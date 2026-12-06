@@ -17,7 +17,23 @@ data class CurfewNavItem(
 /** Destinations shown in the primary navigation controls, in their display order. */
 val PrimaryNavItems = listOf(
     CurfewNavItem(CurfewDestination.Daily, R.string.pane_alarm, R.drawable.ic_alarm_rounded),
+    CurfewNavItem(CurfewDestination.Checkpoints, R.string.checkpoints_title, R.drawable.ic_schedule_24),
     CurfewNavItem(CurfewDestination.Enforcement, R.string.nav_bedtime, R.drawable.ic_lock_rounded),
     CurfewNavItem(CurfewDestination.Settings, R.string.pane_settings, R.drawable.ic_settings_rounded),
     CurfewNavItem(CurfewDestination.Account, R.string.pane_account, R.drawable.ic_link_rounded),
 )
+
+/**
+ * Whether this destination is displayed inside [primary]'s navigation section, so the rail and
+ * bottom bar keep the section highlighted while one of its pushed screens is open.
+ */
+internal fun CurfewDestination.belongsTo(primary: CurfewDestination): Boolean = this == primary || when (primary) {
+    CurfewDestination.Daily -> this in setOf(
+        CurfewDestination.Edit,
+        CurfewDestination.Readiness,
+        CurfewDestination.CheckIn,
+        CurfewDestination.Review,
+    )
+    CurfewDestination.Checkpoints -> this == CurfewDestination.CheckpointHistory || this == CurfewDestination.CheckpointEditor
+    else -> false
+}

@@ -13,6 +13,9 @@ enum class CurfewDestination(val route: String) {
     Settings("settings"),
     Account("account"),
     Enforcement("enforcement"),
+    Checkpoints("checkpoints"),
+    CheckpointHistory("checkpoint-history"),
+    CheckpointEditor("checkpoint-editor"),
     Welcome("welcome");
 
     companion object {

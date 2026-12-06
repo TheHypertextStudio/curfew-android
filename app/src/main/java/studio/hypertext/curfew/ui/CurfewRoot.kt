@@ -27,6 +27,10 @@ import studio.hypertext.curfew.account.AccountViewModel
 import studio.hypertext.curfew.alarm.AlarmSetupViewModel
 import studio.hypertext.curfew.alarm.AlarmSetupUiState
 import studio.hypertext.curfew.platform.SystemSettingsLauncher
+import studio.hypertext.curfew.ui.checkpoints.CheckpointEditorEntry
+import studio.hypertext.curfew.ui.checkpoints.CheckpointHistoryEntry
+import studio.hypertext.curfew.ui.checkpoints.CheckpointsEntry
+import studio.hypertext.curfew.ui.checkpoints.CheckpointsViewModel
 import studio.hypertext.curfew.ui.theme.CurfewTheme
 
 /**
@@ -51,6 +55,7 @@ internal fun CurfewRoot(
     val ringing: RingingAlarmViewModel = hiltViewModel()
     val account: AccountViewModel = hiltViewModel()
     val setup: AlarmSetupViewModel = hiltViewModel()
+    val checkpoints: CheckpointsViewModel = hiltViewModel()
     val activeAlarm by ringing.presentation.collectAsStateWithLifecycle()
     val entry by setup.entry.collectAsStateWithLifecycle()
     val initialAlarm by produceState<AlarmSetupUiState?>(null, setup) {
@@ -111,6 +116,13 @@ internal fun CurfewRoot(
                         CurfewDestination.Settings -> SettingsEntry(journey, setup.state.collectAsStateWithLifecycle().value)
                         CurfewDestination.Enforcement -> BedtimeEntry(systemSettings, protectionEntry, onProtectionEntryConsumed)
                         CurfewDestination.Account -> AccountEntry(account, systemSettings)
+                        CurfewDestination.Checkpoints -> CheckpointsEntry(
+                            journey,
+                            setup.state.collectAsStateWithLifecycle().value,
+                            checkpoints,
+                        )
+                        CurfewDestination.CheckpointEditor -> CheckpointEditorEntry(journey, checkpoints)
+                        CurfewDestination.CheckpointHistory -> CheckpointHistoryEntry(checkpoints)
                         else -> Unit
                     }
                 }
