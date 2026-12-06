@@ -57,6 +57,7 @@ internal fun CurfewApp(
             onBack = onBack,
             onOpenSettings = onOpenSettings,
             showSettingsAction = !useRail && !useBottomBar,
+            onOpenCheckpoints = { navigation.navigate(CurfewDestination.Checkpoints) },
         )
     }
 

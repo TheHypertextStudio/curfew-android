@@ -92,5 +92,8 @@ internal val CurfewDestination.paneTitle: Int
         CurfewDestination.Settings -> R.string.pane_settings
         CurfewDestination.Account -> R.string.pane_account
         CurfewDestination.Enforcement -> R.string.pane_protection
+        CurfewDestination.Checkpoints -> R.string.checkpoints_title
+        CurfewDestination.CheckpointHistory -> R.string.checkpoint_history_title
+        CurfewDestination.CheckpointEditor -> R.string.checkpoint_editor_pane
         CurfewDestination.Welcome -> R.string.pane_welcome
     }

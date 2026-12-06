@@ -138,6 +138,7 @@ class CurfewArchitectureTest {
         assertEquals(
             listOf(
                 CurfewDestination.Daily,
+                CurfewDestination.Checkpoints,
                 CurfewDestination.Enforcement,
                 CurfewDestination.Settings,
                 CurfewDestination.Account,

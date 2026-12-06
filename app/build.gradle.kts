@@ -106,9 +106,9 @@ dependencies {
         }
     }
     implementation("com.google.zxing:core:3.5.4")
-    implementation("androidx.camera:camera-camera2:1.6.0")
-    implementation("androidx.camera:camera-lifecycle:1.6.0")
-    implementation("androidx.camera:camera-view:1.6.0")
+    implementation("androidx.camera:camera-camera2:1.7.0")
+    implementation("androidx.camera:camera-lifecycle:1.7.0")
+    implementation("androidx.camera:camera-view:1.7.0")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.navigation3.runtime)
@@ -133,7 +133,7 @@ dependencies {
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.browser)
     implementation(libs.okhttp)
-    implementation("studio.hypertext.curfew:curfew-protocols:0.0.13")
+    implementation("studio.hypertext.curfew:curfew-protocols:0.0.16")
     ksp(libs.androidx.room.compiler)
     "gmsImplementation"(libs.firebase.messaging)
     testImplementation(libs.junit)
@@ -305,3 +305,26 @@ val generateScreenshotCatalogPreviews by tasks.registering(Exec::class) {
 tasks.matching { it.name.matches(Regex("(compile|ksp).*ScreenshotTestKotlin")) }.configureEach {
     dependsOn(generateScreenshotCatalogPreviews)
 }
+
+val checkSourceFileLimits by tasks.registering {
+    group = "verification"
+    description = "Fails when any authored Kotlin source or test file exceeds 500 lines."
+    val sourceRoot = layout.projectDirectory.dir("src")
+    inputs.dir(sourceRoot)
+    doLast {
+        val limit = 500
+        val root = sourceRoot.asFile
+        val oversized = root.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .map { it to it.useLines { lines -> lines.count() } }
+            .filter { (_, count) -> count > limit }
+            .map { (file, count) -> "${file.relativeTo(root)}: $count lines" }
+            .toList()
+        check(oversized.isEmpty()) {
+            "Source files over $limit lines. Split by responsibility and compose screen-scoped state:\n" +
+                oversized.joinToString("\n")
+        }
+    }
+}
+
+tasks.named("check") { dependsOn(checkSourceFileLimits) }

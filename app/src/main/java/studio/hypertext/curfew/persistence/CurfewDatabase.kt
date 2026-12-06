@@ -122,16 +122,24 @@ interface AlarmRecoveryAuditDao {
         SyncOutboxEntity::class,
         CallbackDefinitionEntity::class,
         AlarmRecoveryAuditEntity::class,
+        CheckpointDefinitionEntity::class,
+        CheckpointQuestionEntity::class,
+        CheckpointResponseEntity::class,
+        CheckpointAnswerEntity::class,
     ],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
     exportSchema = true,
 )
+/**
+ * The app's private Room database, file `curfew-private.db`. It includes the four checkpoint entities and [checkpointDao], added in schema version 3 through an auto-migration. [open] returns one process-wide instance, so callers must not close it.
+ */
 abstract class CurfewDatabase : RoomDatabase() {
     abstract fun alarmRecoveryAuditDao(): AlarmRecoveryAuditDao
     abstract fun alarmCampaignDao(): AlarmCampaignDao
     abstract fun syncOutboxDao(): SyncOutboxDao
     abstract fun callbackDefinitionDao(): CallbackDefinitionDao
+    abstract fun checkpointDao(): CheckpointDao
 
     companion object {
         @Volatile

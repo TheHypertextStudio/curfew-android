@@ -21,10 +21,12 @@ Then run, from the repository root:
 
 ```sh
 ./gradlew testPlainDebugUnitTest testGmsDebugUnitTest
-./gradlew lintPlainDebug lintGmsDebug
+./gradlew checkSourceFileLimits lintPlainDebug lintGmsDebug
 ./gradlew assemblePlainDebug assembleGmsDebug
 ```
 
 The `plain` and `gms` distributions differ only in optional Google Play Services support; build and test both. The release tasks, runtime isolation check and license check listed in the [README](../README.md#build-distributions) are not needed for a contribution. Release builds stay unsigned without the protected signing variables.
 
 No device or emulator is needed for these commands. The [testing guide](TESTING.md) describes the instrumented and screenshot suites that do need one.
+
+`checkSourceFileLimits` fails when any Kotlin file under `app/src` has more than 500 lines. Split such a file by responsibility and give each screen its own composed UI state instead of widening one state class.

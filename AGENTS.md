@@ -2,6 +2,13 @@
 
 Commit messages use one of these scopes: `account`, `alarm`, `callback`, `ci`, `dx`, `sync`, or `ui`.
 
+## Source size and state
+
+No Kotlin source or test file may exceed 500 lines. `./gradlew :app:checkSourceFileLimits`
+enforces this and CI runs it. Split by responsibility before the limit, not after.
+Compose screens take a composed, screen-scoped UI state and a grouped actions object.
+Do not grow a single state class or pass dozens of parameters to a composable.
+
 ## Kotlin documentation
 
 Add or update KDoc for every top-level Kotlin declaration you introduce or

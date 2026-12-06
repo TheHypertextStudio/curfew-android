@@ -54,6 +54,19 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.CheckpointActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Curfew"
+            android:windowSoftInputMode="adjustResize" />
+
+        <receiver
+            android:name=".platform.CheckpointReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".platform.AlarmTransitionReceiver"
             android:exported="false" />

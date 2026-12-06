@@ -56,6 +56,7 @@ internal fun SettingsRoute(
         onReadiness = { journey.navigate(CurfewDestination.Readiness) },
         onAccount = { journey.navigate(CurfewDestination.Account) },
         onBedtimeProtection = { journey.navigate(CurfewDestination.Enforcement) },
+        onCheckpoints = { journey.navigate(CurfewDestination.Checkpoints) },
     )
 }
 
