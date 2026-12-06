@@ -28,6 +28,8 @@ class AlarmRecoveryReceiver : BroadcastReceiver() {
                             .disarmOnReboot()
                     }
                 }
+                // A checkpoint failure must not stop the wake alarm from being restored, so it runs first and alone.
+                runCatching { CheckpointScheduling.rescheduleAll(context.applicationContext) }
                 restorePending(context.applicationContext)
             } finally {
                 pendingResult.finish()

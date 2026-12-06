@@ -42,6 +42,18 @@ object PersistenceModule {
 
     @Provides
     @Singleton
+    fun provideCheckpointDao(
+        database: CurfewDatabase,
+    ): CheckpointDao = database.checkpointDao()
+
+    @Provides
+    @Singleton
+    fun provideCheckpointRepository(
+        dao: CheckpointDao,
+    ): CheckpointRepository = CheckpointRepository(dao)
+
+    @Provides
+    @Singleton
     fun provideCurfewPreferences(
         @ApplicationContext context: Context,
     ): CurfewPreferences = CurfewPreferences(context)

@@ -13,6 +13,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Instrumented checks on the installed manifest: privileged components, including the single checkpoint activity, must be non-exported or signature-permission protected.
+ * Reads package info from the real installed app, so it reflects the merged manifest of the build under test.
+ */
 @RunWith(AndroidJUnit4::class)
 class ManifestSecurityInstrumentedTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -22,9 +26,16 @@ class ManifestSecurityInstrumentedTest {
         val packageInfo = context.packageManager.getPackageInfo(
             context.packageName,
             PackageManager.PackageInfoFlags.of(
-                (PackageManager.GET_RECEIVERS or PackageManager.GET_SERVICES).toLong(),
+                (PackageManager.GET_ACTIVITIES or PackageManager.GET_RECEIVERS or PackageManager.GET_SERVICES).toLong(),
             ),
         )
+
+        val checkpointActivities = packageInfo.activities.orEmpty()
+            .filter { it.name.endsWith("CheckpointActivity") }
+        assertEquals(1, checkpointActivities.size)
+        checkpointActivities.forEach { activity ->
+            assertFalse("${activity.name} must not be exported", activity.exported)
+        }
 
         packageInfo.receivers.orEmpty()
             .forEach { receiver ->
