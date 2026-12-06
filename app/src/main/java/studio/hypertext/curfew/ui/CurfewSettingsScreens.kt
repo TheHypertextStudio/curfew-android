@@ -53,6 +53,7 @@ internal fun CurfewSettingsScreen(
     onReadiness: () -> Unit,
     onAccount: () -> Unit,
     onBedtimeProtection: () -> Unit = {},
+    onCheckpoints: () -> Unit = {},
 ) {
     TaskContent {
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -71,6 +72,12 @@ internal fun CurfewSettingsScreen(
                     enforcementSummary ?: "App interruption",
                     R.drawable.ic_lock_rounded,
                     onBedtimeProtection,
+                )
+                SettingRow(
+                    "Checkpoints",
+                    "Scheduled reflections",
+                    R.drawable.ic_schedule_24,
+                    onCheckpoints,
                 )
             }
         }

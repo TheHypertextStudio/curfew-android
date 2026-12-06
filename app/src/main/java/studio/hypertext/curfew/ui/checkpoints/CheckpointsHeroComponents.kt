@@ -34,6 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -68,12 +70,12 @@ internal fun DayRhythmDotMatrix(definitions: List<CheckpointDefinition>, modifie
     val activeDot = scheme.primary
     val secondaryDot = scheme.primary.copy(alpha = 0.45f)
 
-    Canvas(modifier = modifier.fillMaxWidth().height(52.dp)) {
+    Canvas(modifier = modifier.fillMaxWidth().height(68.dp)) {
         val cols = 24
-        val rows = 4
+        val rows = 5
         val stepX = size.width / cols
         val stepY = size.height / rows
-        val baseRadius = (minOf(stepX, stepY) * 0.24f).coerceIn(2.dp.toPx(), 4.dp.toPx())
+        val baseRadius = (minOf(stepX, stepY) * 0.27f).coerceIn(2.2.dp.toPx(), 4.5.dp.toPx())
         for (col in 0 until cols) {
             val isExact = col in activeHours
             val isAdjacent = !isExact && ((col - 1) in activeHours || (col + 1) in activeHours)
@@ -81,10 +83,10 @@ internal fun DayRhythmDotMatrix(definitions: List<CheckpointDefinition>, modifie
                 val center = Offset(stepX * (col + 0.5f), stepY * (row + 0.5f))
                 val color = when {
                     isExact -> activeDot
-                    isAdjacent && row in 1..2 -> secondaryDot
+                    isAdjacent && row in 1..3 -> secondaryDot
                     else -> baseDot
                 }
-                val radius = if (isExact && row in 1..2) baseRadius * 1.25f else baseRadius
+                val radius = if (isExact && row in 1..3) baseRadius * 1.28f else baseRadius
                 drawCircle(color = color, radius = radius, center = center)
             }
         }
@@ -130,9 +132,9 @@ internal fun WeekdayDotStrip(
 ) {
     val scheme = MaterialTheme.colorScheme
     val interactive = onToggle != null
-    val circleSize = if (interactive) 40.dp else 26.dp
+    val circleSize = if (interactive) 40.dp else 22.dp
     Row(
-        horizontalArrangement = Arrangement.spacedBy(if (interactive) 6.dp else 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (interactive) 6.dp else 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DayOfWeek.entries.forEach { day ->
@@ -194,12 +196,20 @@ internal fun NextUpHeroStage(definitions: List<CheckpointDefinition>, actions: C
         definitions.filter { it.enabled }.mapNotNull { def -> scheduler.next(def, now, zone)?.let { def to it } }.minByOrNull { it.second }
     }
 
+    val stageBrush = if (nextEntry != null || definitions.isEmpty()) {
+        Brush.verticalGradient(0f to scheme.primaryContainer, 1f to scheme.secondaryContainer.copy(alpha = 0.72f))
+    } else {
+        Brush.verticalGradient(0f to scheme.surfaceContainerHigh, 1f to scheme.surfaceContainer)
+    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(36.dp),
-        color = if (nextEntry != null || definitions.isEmpty()) scheme.primaryContainer else scheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(40.dp),
+        color = Color.Transparent,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            modifier = Modifier.background(stageBrush).padding(horizontal = 24.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
             DayRhythmDotMatrix(definitions = definitions)
             when {
                 definitions.isEmpty() -> {
@@ -234,24 +244,29 @@ internal fun NextUpHeroStage(definitions: List<CheckpointDefinition>, actions: C
                     val dayLabel = describeNextDayLabel(context, nextInstant, zone, locale)
                     val timeLabel = describeHeroSchedule(context, definition.schedule, locale)
                     val questionsCount = pluralStringResource(R.plurals.checkpoint_question_count, definition.questions.size, definition.questions.size)
+                    val timeStyle = if (definition.schedule is CheckpointSchedule.Fixed) {
+                        MaterialTheme.typography.displayMediumEmphasized
+                    } else {
+                        MaterialTheme.typography.displaySmallEmphasized
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("${stringResource(R.string.checkpoint_next_up_label)} · $dayLabel", style = MaterialTheme.typography.labelLarge, color = scheme.primary)
-                        Text(timeLabel, style = MaterialTheme.typography.displaySmallEmphasized, color = scheme.onPrimaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(timeLabel, style = timeStyle, color = scheme.onPrimaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text("${definition.name} · ${describeCue(context, definition.cue)} · $questionsCount", style = MaterialTheme.typography.titleMedium, color = scheme.onPrimaryContainer.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     // A flow keeps the labelled button whole at large text sizes by moving the icon
                     // buttons to a second line instead of squeezing the label into a column.
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                        Button(onClick = onNew, modifier = Modifier.weight(1f).heightIn(min = 50.dp)) {
-                            Icon(painterResource(R.drawable.ic_add_24), contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
+                        Button(onClick = onNew, modifier = Modifier.weight(1f).heightIn(min = 54.dp)) {
+                            Icon(painterResource(R.drawable.ic_add_24), contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.checkpoint_action_new))
                         }
-                        FilledTonalIconButton(onClick = { onEdit(definition) }, modifier = Modifier.size(50.dp)) {
-                            Icon(painterResource(R.drawable.ic_edit_24), contentDescription = stringResource(R.string.checkpoint_action_edit), modifier = Modifier.size(20.dp))
+                        FilledTonalIconButton(onClick = { onEdit(definition) }, modifier = Modifier.size(54.dp)) {
+                            Icon(painterResource(R.drawable.ic_edit_24), contentDescription = stringResource(R.string.checkpoint_action_edit), modifier = Modifier.size(22.dp))
                         }
-                        FilledTonalIconButton(onClick = onOpenHistory, modifier = Modifier.size(50.dp)) {
-                            Icon(painterResource(R.drawable.ic_history_24), contentDescription = stringResource(R.string.checkpoint_action_view_history), modifier = Modifier.size(20.dp))
+                        FilledTonalIconButton(onClick = onOpenHistory, modifier = Modifier.size(54.dp)) {
+                            Icon(painterResource(R.drawable.ic_history_24), contentDescription = stringResource(R.string.checkpoint_action_view_history), modifier = Modifier.size(22.dp))
                         }
                     }
                 }

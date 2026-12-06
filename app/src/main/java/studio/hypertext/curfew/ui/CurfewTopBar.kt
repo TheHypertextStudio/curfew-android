@@ -46,6 +46,7 @@ fun CurfewTopBar(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     showSettingsAction: Boolean = true,
+    onOpenCheckpoints: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     if (currentDestination == CurfewDestination.Welcome) return
@@ -80,7 +81,9 @@ fun CurfewTopBar(
             }
         },
         navigationIcon = {
-            if (currentDestination != CurfewDestination.Daily) {
+            val isPrimary = PrimaryNavItems.any { it.destination == currentDestination }
+            val showBack = if (showSettingsAction) currentDestination != CurfewDestination.Daily else !isPrimary
+            if (showBack) {
                 IconButton(onClick = onBack) {
                     Icon(painterResource(R.drawable.ic_arrow_back_rounded), stringResource(R.string.nav_back))
                 }
@@ -88,6 +91,20 @@ fun CurfewTopBar(
         },
         actions = {
             if (currentDestination == CurfewDestination.Daily && showSettingsAction) {
+                if (onOpenCheckpoints != null) {
+                    val checkpointsLabel = stringResource(R.string.checkpoints_title)
+                    FilledTonalIconButton(
+                        onClick = onOpenCheckpoints,
+                        shapes = IconButtonDefaults.shapes(),
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        modifier = Modifier.padding(end = 4.dp),
+                    ) {
+                        Icon(painterResource(R.drawable.ic_schedule_24), checkpointsLabel)
+                    }
+                }
                 TooltipBox(
                     positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
                     tooltip = {

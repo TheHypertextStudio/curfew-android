@@ -9,10 +9,12 @@ import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
+import studio.hypertext.curfew.checkpoint.Answer
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.CheckpointDraft
 import studio.hypertext.curfew.checkpoint.CheckpointQuestion
 import studio.hypertext.curfew.checkpoint.CheckpointSchedule
+import studio.hypertext.curfew.checkpoint.CheckpointSession
 import studio.hypertext.curfew.ui.checkpoints.CheckpointEditorActions
 import studio.hypertext.curfew.ui.checkpoints.CheckpointEditorScreen
 import studio.hypertext.curfew.ui.checkpoints.CheckpointEditorUiState
@@ -180,5 +182,51 @@ class CheckpointsShellCaptureInstrumentedTest {
             compose.onNodeWithText(YearMonth.from(today).year.toString(), substring = true).performClick()
             capture("$profile-history-jump")
         }
+    }
+
+    /** Captures the full-screen prompt on a rating question with the skip slot empty and a 1 / 3 pill. */
+    @Test
+    fun promptRating() {
+        val questions = listOf(
+            CheckpointQuestion.Rating("q1", "How is your day going?", 10, "Rough", "Great"),
+            CheckpointQuestion.Choice("q2", "What deserves your focus next?", listOf("Deep work", "Walk outside", "Wrap up")),
+            CheckpointQuestion.Text("q3", "One note for later"),
+        )
+        val session = CheckpointSession(questions, index = 0, answers = mapOf("q1" to Answer.Rating(8)))
+        compose.setContent {
+            CurfewTheme {
+                CheckpointPromptScreen(
+                    name = "Afternoon check-in",
+                    timeLabel = "3:00 PM",
+                    phase = PromptPhase.Asking(session),
+                    secondsUntilSkip = 25,
+                    onAnswer = { _, _ -> },
+                    onNext = {},
+                    onSkip = {},
+                    onClose = {},
+                )
+            }
+        }
+        capture("$profile-prompt-rating")
+    }
+
+    /** Captures the chrome-free completion screen after the last question is answered. */
+    @Test
+    fun promptFinished() {
+        compose.setContent {
+            CurfewTheme {
+                CheckpointPromptScreen(
+                    name = "Afternoon check-in",
+                    timeLabel = "3:00 PM",
+                    phase = PromptPhase.Finished(PromptOutcome.SAVED),
+                    secondsUntilSkip = 0,
+                    onAnswer = { _, _ -> },
+                    onNext = {},
+                    onSkip = {},
+                    onClose = {},
+                )
+            }
+        }
+        capture("$profile-prompt-finished")
     }
 }
