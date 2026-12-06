@@ -305,3 +305,26 @@ val generateScreenshotCatalogPreviews by tasks.registering(Exec::class) {
 tasks.matching { it.name.matches(Regex("(compile|ksp).*ScreenshotTestKotlin")) }.configureEach {
     dependsOn(generateScreenshotCatalogPreviews)
 }
+
+val checkSourceFileLimits by tasks.registering {
+    group = "verification"
+    description = "Fails when any authored Kotlin source or test file exceeds 500 lines."
+    val sourceRoot = layout.projectDirectory.dir("src")
+    inputs.dir(sourceRoot)
+    doLast {
+        val limit = 500
+        val root = sourceRoot.asFile
+        val oversized = root.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .map { it to it.useLines { lines -> lines.count() } }
+            .filter { (_, count) -> count > limit }
+            .map { (file, count) -> "${file.relativeTo(root)}: $count lines" }
+            .toList()
+        check(oversized.isEmpty()) {
+            "Source files over $limit lines. Split by responsibility and compose screen-scoped state:\n" +
+                oversized.joinToString("\n")
+        }
+    }
+}
+
+tasks.named("check") { dependsOn(checkSourceFileLimits) }

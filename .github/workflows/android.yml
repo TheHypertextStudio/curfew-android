@@ -44,6 +44,7 @@ jobs:
         working-directory: curfew-android
         run: >-
           ./gradlew
+          checkSourceFileLimits
           test${{ matrix.distribution }}DebugUnitTest
           lint${{ matrix.distribution }}Debug
           assemble${{ matrix.distribution }}Debug
