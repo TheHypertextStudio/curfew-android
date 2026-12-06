@@ -36,12 +36,7 @@ fun CurfewNavigationBar(
     ) {
         PrimaryNavItems.forEach { item ->
             val label = stringResource(item.labelRes)
-            val isSelected = currentDestination == item.destination ||
-                (item.destination == CurfewDestination.Daily &&
-                    (currentDestination == CurfewDestination.Edit ||
-                        currentDestination == CurfewDestination.Readiness ||
-                        currentDestination == CurfewDestination.CheckIn ||
-                        currentDestination == CurfewDestination.Review))
+            val isSelected = currentDestination.belongsTo(item.destination)
 
             NavigationBarItem(
                 selected = isSelected,
