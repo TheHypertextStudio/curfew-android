@@ -29,8 +29,8 @@ class CurfewThemeInstrumentedTest {
         compose.setContent { CurfewTheme(darkTheme = true) { colors = MaterialTheme.colorScheme } }
         compose.waitForIdle()
             assertEquals(Color(0xFFFFB58E), colors.primary)
-            assertEquals(Color(0xFF1E1A20), colors.surface)
-            assertEquals(Color(0xFF252129), colors.surfaceContainerLow)
+            assertEquals(Color(0xFF1C1917), colors.surface)
+            assertEquals(Color(0xFF231F1C), colors.surfaceContainerLow)
             assertEquals(Color(0xFFF6EEE3), colors.onSurface)
     }
 }

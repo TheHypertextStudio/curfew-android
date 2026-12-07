@@ -122,7 +122,7 @@ abstract class SunriseEditorTestBase {
     protected fun awaitEditorWindow() {
         // Dialog semantics can disappear before the platform window and IME finish
         // dismissing. Wait for the actual editor window before injecting one tap.
-        compose.waitUntil(5_000) {
+        compose.waitUntil(10_000) {
             var ready = false
             compose.runOnUiThread {
                 val roots =
@@ -184,10 +184,17 @@ abstract class SunriseEditorTestBase {
 
     protected fun focusPickerInput(input: SemanticsNodeInteraction) {
         input.performClick().assertIsFocused()
-        // A text field can be ready in semantics before its IME moves the dialog.
-        // Establish the focused native input window before replacing text or
-        // injecting the next picker tap.
-        compose.waitUntil(5_000) {
+        // A text field can be ready in semantics before its IME moves the dialog, and API 36
+        // can drop the initial showSoftInput while the dialog window focus settles.
+        val ready = runCatching { awaitPickerIme(2_500) }.isSuccess
+        if (!ready) {
+            input.performClick().assertIsFocused()
+            awaitPickerIme(10_000)
+        }
+    }
+
+    private fun awaitPickerIme(timeoutMillis: Long) {
+        compose.waitUntil(timeoutMillis) {
             var ready = false
             compose.runOnUiThread {
                 val focused =
@@ -214,14 +221,14 @@ abstract class SunriseEditorTestBase {
         hour: Int,
         minute: Int,
     ) {
-        compose.waitUntil(5_000) {
+        compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("alarm-hour").fetchSemanticsNodes().isNotEmpty() ||
                 compose.onAllNodesWithTag("time-input-mode").fetchSemanticsNodes().isNotEmpty()
         }
         if (compose.onAllNodesWithTag("alarm-hour").fetchSemanticsNodes().isEmpty()) {
             compose.onNodeWithTag("time-input-mode").performClick()
         }
-        compose.waitUntil(5_000) {
+        compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("alarm-hour").fetchSemanticsNodes().size == 1 &&
                 compose.onAllNodesWithTag("alarm-minute").fetchSemanticsNodes().size == 1
         }

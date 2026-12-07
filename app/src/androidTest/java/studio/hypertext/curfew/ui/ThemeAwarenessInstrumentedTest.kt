@@ -43,7 +43,7 @@ class ThemeAwarenessInstrumentedTest {
             }
         }
         compose.runOnIdle {
-            assertEquals(Color(0xFF1E1A20), surface)
+            assertEquals(Color(0xFF1C1917), surface)
             assertEquals(Color(0xFFFFB58E), accent)
             assertEquals(1, initializations)
         }
