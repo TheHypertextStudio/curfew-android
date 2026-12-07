@@ -4,16 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -54,7 +54,10 @@ fun AlarmRingingScreen(
         containerColor = MaterialTheme.colorScheme.surface,
         bottomBar = {
             Column(
-                Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 24.dp, vertical = 16.dp),
+                Modifier
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                    ).padding(horizontal = 24.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -72,8 +75,12 @@ fun AlarmRingingScreen(
     ) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
-                    .fillMaxWidth().padding(horizontal = 28.dp, vertical = 32.dp),
+                modifier =
+                    Modifier
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
+                        .fillMaxWidth()
+                        .padding(horizontal = 28.dp, vertical = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -88,12 +95,13 @@ fun AlarmRingingScreen(
                 BasicText(
                     time,
                     modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        color = MaterialTheme.colorScheme.primary,
-                        fontFamily = MaterialTheme.typography.titleLarge.fontFamily,
-                        fontFeatureSettings = "tnum",
-                        textAlign = TextAlign.Center,
-                    ),
+                    style =
+                        MaterialTheme.typography.displayLarge.copy(
+                            color = MaterialTheme.colorScheme.primary,
+                            fontFamily = MaterialTheme.typography.titleLarge.fontFamily,
+                            fontFeatureSettings = "tnum",
+                            textAlign = TextAlign.Center,
+                        ),
                     maxLines = 1,
                     autoSize = TextAutoSize.StepBased(minFontSize = 32.sp, maxFontSize = 88.sp),
                 )

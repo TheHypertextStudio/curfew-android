@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.StateFlow
 import studio.hypertext.curfew.alarm.AlarmSetupUiState
 import studio.hypertext.curfew.callback.CheckInViewModel
 import studio.hypertext.curfew.platform.rememberVerifierSetupExport
@@ -17,10 +18,11 @@ import studio.hypertext.curfew.platform.rememberVerifierSetupExport
 @Composable
 internal fun CheckInEntry(
     journey: AlarmSetupJourney,
-    alarm: AlarmSetupUiState,
+    alarmState: StateFlow<AlarmSetupUiState>,
     onWelcomeChoice: suspend (Boolean) -> Unit,
     inlineHeader: (@Composable () -> Unit)?,
 ) {
+    val alarm by alarmState.collectAsStateWithLifecycle()
     val model: CheckInViewModel = hiltViewModel()
     val operation by model.state.collectAsStateWithLifecycle()
     val export = rememberVerifierSetupExport(model::exportSetupFile)
@@ -74,12 +76,16 @@ internal fun CheckInRoute(
                     form.editing = false
                     true
                 }
+
                 form.advanced && hasPlaceFlow -> {
                     form.advanced = false
                     form.preferCode = true
                     true
                 }
-                else -> false
+
+                else -> {
+                    false
+                }
             }
         }
         journey.onCheckInBack = interceptBack
@@ -109,10 +115,11 @@ internal fun CheckInRoute(
         setupFileSaved = fileSaved,
         placeCodeSelected = alarm.placeCodeSelected,
         consumerContent = placeCheckInContent,
-        onUseForAlarm = if (scheduled != null && scheduled.schedule.callbackId != alarm.callbackId && alarm.conditionVerified) {
-            { journey.navigate(CurfewDestination.Edit) }
-        } else {
-            null
-        },
+        onUseForAlarm =
+            if (scheduled != null && scheduled.schedule.callbackId != alarm.callbackId && alarm.conditionVerified) {
+                { journey.navigate(CurfewDestination.Edit) }
+            } else {
+                null
+            },
     )
 }

@@ -10,8 +10,9 @@ import studio.hypertext.curfew.alarm.AlarmSaveFailure
  * message.
  */
 @Composable
-internal fun alarmSaveMessage(failure: AlarmSaveFailure?): String? = when (failure) {
-    AlarmSaveFailure.FUTURE_TIME_REQUIRED -> stringResource(R.string.alarm_choose_future_date_time)
-    AlarmSaveFailure.SAVE_FAILED -> stringResource(R.string.alarm_save_failed)
-    null -> null
-}
+internal fun alarmSaveMessage(failure: AlarmSaveFailure?): String? =
+    when (failure) {
+        AlarmSaveFailure.FUTURE_TIME_REQUIRED -> stringResource(R.string.alarm_choose_future_date_time)
+        AlarmSaveFailure.SAVE_FAILED -> stringResource(R.string.alarm_save_failed)
+        null -> null
+    }

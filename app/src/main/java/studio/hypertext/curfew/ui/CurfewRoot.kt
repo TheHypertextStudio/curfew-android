@@ -20,12 +20,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import studio.hypertext.curfew.LaunchRequest
 import studio.hypertext.curfew.account.AccountViewModel
-import studio.hypertext.curfew.alarm.AlarmSetupViewModel
 import studio.hypertext.curfew.alarm.AlarmSetupUiState
+import studio.hypertext.curfew.alarm.AlarmSetupViewModel
 import studio.hypertext.curfew.platform.SystemSettingsLauncher
 import studio.hypertext.curfew.ui.checkpoints.CheckpointEditorEntry
 import studio.hypertext.curfew.ui.checkpoints.CheckpointHistoryEntry
@@ -56,74 +57,151 @@ internal fun CurfewRoot(
     val account: AccountViewModel = hiltViewModel()
     val setup: AlarmSetupViewModel = hiltViewModel()
     val checkpoints: CheckpointsViewModel = hiltViewModel()
+    val appearanceModel: AppearanceViewModel = hiltViewModel()
     val activeAlarm by ringing.presentation.collectAsStateWithLifecycle()
     val entry by setup.entry.collectAsStateWithLifecycle()
+    val appearance by appearanceModel.appearance.collectAsStateWithLifecycle()
     val initialAlarm by produceState<AlarmSetupUiState?>(null, setup) {
         value = setup.state.first { it.loaded }
     }
     val shell = rememberSaveableStateHolder()
 
     RestoreOnResumeEffect(setup::onResume)
-    AccountFeedback(account)
+    AccountFeedback(account.messages)
     LocalActivity.current?.let { ShowOverKeyguardEffect(it, active = activeAlarm != null) }
 
-    CurfewTheme {
+    CurfewTheme(appearance = appearance) {
         val presentation = activeAlarm
         val initial = initialAlarm
         when {
-            presentation != null -> key(presentation.snapshot.state.campaignId) {
-                AlarmRingingHost(
-                    alarm = presentation,
-                    onApprovePlaceCode = ringing::approvePlaceCode,
-                    onOpenCheckIn = systemSettings::openCheckIn,
-                    onSecuritySettings = systemSettings::openSecuritySettings,
-                )
+            presentation != null -> {
+                key(presentation.snapshot.state.campaignId) {
+                    AlarmRingingHost(
+                        alarm = presentation,
+                        onApprovePlaceCode = ringing::approvePlaceCode,
+                        onOpenCheckIn = systemSettings::openCheckIn,
+                        onSecuritySettings = systemSettings::openSecuritySettings,
+                    )
+                }
             }
-            !entry.loaded -> SetupLoading()
-            entry.loadError -> FirstUseLoadErrorScreen(setup::retryFirstUse)
-            initial == null -> SetupLoading()
-            else -> shell.SaveableStateProvider(APP_SHELL_KEY) {
-                CurfewJourney(
-                    entry = entry,
-                    initialAlarm = initial,
-                    alarm = setup.state,
-                    actions = AlarmSetupActions(
-                        onSaveAlarm = setup::saveAlarm,
-                        onToggleAlarm = setup::toggleAlarm,
-                        onWelcomeChoice = setup::chooseWelcome,
-                        onPrepareDraft = setup::prepareDraft,
-                        onSetupActivated = setup::clearDraft,
-                    ),
-                    navigationEffects = { navigation ->
-                        AccountRecoveryNavigation(account, navigation)
-                        ProtectionNavigation(protectionEntry, navigation)
-                    },
-                ) { destination, journey, inlineHeader ->
-                    when (destination) {
-                        CurfewDestination.CheckIn -> CheckInEntry(
-                            journey,
-                            setup.state.collectAsStateWithLifecycle().value,
-                            setup::chooseWelcome,
-                            inlineHeader,
-                        )
-                        CurfewDestination.Readiness -> ReadinessEntry(
-                            journey,
-                            setup.state.collectAsStateWithLifecycle().value,
-                            systemSettings,
-                            setup::refreshCapabilities,
-                            setup::acknowledgeLimitations,
-                        )
-                        CurfewDestination.Settings -> SettingsEntry(journey, setup.state.collectAsStateWithLifecycle().value)
-                        CurfewDestination.Enforcement -> BedtimeEntry(systemSettings, protectionEntry, onProtectionEntryConsumed)
-                        CurfewDestination.Account -> AccountEntry(account, systemSettings)
-                        CurfewDestination.Checkpoints -> CheckpointsEntry(
-                            journey,
-                            setup.state.collectAsStateWithLifecycle().value,
-                            checkpoints,
-                        )
-                        CurfewDestination.CheckpointEditor -> CheckpointEditorEntry(journey, checkpoints)
-                        CurfewDestination.CheckpointHistory -> CheckpointHistoryEntry(checkpoints)
-                        else -> Unit
+
+            !entry.loaded -> {
+                SetupLoading()
+            }
+
+            entry.loadError -> {
+                FirstUseLoadErrorScreen(setup::retryFirstUse)
+            }
+
+            initial == null -> {
+                SetupLoading()
+            }
+
+            else -> {
+                shell.SaveableStateProvider(APP_SHELL_KEY) {
+                    CurfewJourney(
+                        entry = entry,
+                        initialAlarm = initial,
+                        alarm = setup.state,
+                        actions =
+                            AlarmSetupActions(
+                                onSaveAlarm = setup::saveAlarm,
+                                onToggleAlarm = setup::toggleAlarm,
+                                onWelcomeChoice = setup::chooseWelcome,
+                                onPrepareDraft = setup::prepareDraft,
+                                onSetupActivated = setup::clearDraft,
+                            ),
+                        navigationEffects = { navigation ->
+                            AccountRecoveryNavigation(account.needsRecovery, navigation)
+                            ProtectionNavigation(protectionEntry, navigation)
+                        },
+                    ) { destination, journey, inlineHeader ->
+                        when (destination) {
+                            CurfewDestination.CheckIn -> {
+                                CheckInEntry(
+                                    journey,
+                                    setup.state,
+                                    setup::chooseWelcome,
+                                    inlineHeader,
+                                )
+                            }
+
+                            CurfewDestination.Readiness -> {
+                                ReadinessEntry(
+                                    journey,
+                                    setup.state,
+                                    systemSettings,
+                                    setup::refreshCapabilities,
+                                    setup::acknowledgeLimitations,
+                                )
+                            }
+
+                            CurfewDestination.Settings -> {
+                                SettingsEntry(journey) { category ->
+                                    when (category) {
+                                        SettingsCategory.CHECK_IN -> {
+                                            CheckInEntry(journey, setup.state, setup::chooseWelcome, inlineHeader)
+                                        }
+
+                                        SettingsCategory.ALARM_SETUP -> {
+                                            ReadinessEntry(
+                                                journey,
+                                                setup.state,
+                                                systemSettings,
+                                                setup::refreshCapabilities,
+                                                setup::acknowledgeLimitations,
+                                            )
+                                        }
+
+                                        SettingsCategory.BEDTIME_PROTECTION -> {
+                                            BedtimeEntry(systemSettings, protectionEntry, onProtectionEntryConsumed)
+                                        }
+
+                                        SettingsCategory.ACCOUNT -> {
+                                            AccountEntry(
+                                                account.state,
+                                                account::restoreRecoveryKey,
+                                                account::acknowledgeRecoveryKey,
+                                                systemSettings,
+                                            )
+                                        }
+
+                                        SettingsCategory.APPEARANCE -> {}
+                                    }
+                                }
+                            }
+
+                            CurfewDestination.Appearance -> {
+                                AppearanceEntry()
+                            }
+
+                            CurfewDestination.Enforcement -> {
+                                BedtimeEntry(systemSettings, protectionEntry, onProtectionEntryConsumed)
+                            }
+
+                            CurfewDestination.Account -> {
+                                AccountEntry(
+                                    account.state,
+                                    account::restoreRecoveryKey,
+                                    account::acknowledgeRecoveryKey,
+                                    systemSettings,
+                                )
+                            }
+
+                            CurfewDestination.Checkpoints -> {
+                                CheckpointsEntry(journey, setup.state, checkpoints)
+                            }
+
+                            CurfewDestination.CheckpointEditor -> {
+                                CheckpointEditorEntry(journey, checkpoints)
+                            }
+
+                            CurfewDestination.CheckpointHistory -> {
+                                CheckpointHistoryEntry(journey, checkpoints)
+                            }
+
+                            else -> {}
+                        }
                     }
                 }
             }
@@ -136,8 +214,11 @@ internal fun CurfewRoot(
  * attention.
  */
 @Composable
-private fun AccountRecoveryNavigation(account: AccountViewModel, navigation: CurfewNavigationState) {
-    val recovery by account.needsRecovery.collectAsStateWithLifecycle(initialValue = false)
+private fun AccountRecoveryNavigation(
+    needsRecovery: Flow<Boolean>,
+    navigation: CurfewNavigationState,
+) {
+    val recovery by needsRecovery.collectAsStateWithLifecycle(initialValue = false)
     LaunchedEffect(recovery) {
         if (recovery) navigation.navigate(CurfewDestination.Account)
     }
@@ -163,12 +244,12 @@ private fun ProtectionNavigation(
  * resource IDs, never callback details or recovery-key text.
  */
 @Composable
-private fun AccountFeedback(account: AccountViewModel) {
+private fun AccountFeedback(messages: Flow<Int>) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(account, lifecycle) {
+    LaunchedEffect(messages, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            account.messages.collect { message ->
+            messages.collect { message ->
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
         }

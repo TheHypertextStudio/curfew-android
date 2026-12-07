@@ -51,6 +51,18 @@
     <string name="nav_back">Back</string>
     <string name="nav_bedtime">Bedtime</string>
     <string name="nav_edit_alarm">Edit alarm</string>
+    <string name="daily_no_alarm_set">No alarm set</string>
+    <string name="daily_choose_wake_time">Choose a wake time</string>
+    <string name="daily_one_night_complete">One-night alarm complete</string>
+    <string name="daily_needs_attention">Needs attention</string>
+    <string name="daily_weekday_selected">%1$s, selected</string>
+    <string name="daily_weekday_not_selected">%1$s, not selected</string>
+    <string name="daily_check_in_not_connected">Not connected</string>
+    <string name="daily_check_in_not_tested">Not tested</string>
+    <string name="daily_finish_setup">Finish setup</string>
+    <string name="daily_recurrence_every_day">Every day</string>
+    <string name="daily_recurrence_weekdays">Monday–Friday</string>
+    <string name="daily_occurrence_state">%1$s, %2$s</string>
     <string name="system_destination_unavailable">Couldn’t open this screen on your device.</string>
     <string name="accessibility_service_description">Interrupts chosen entertainment apps during active bedtime and focus sessions to protect your rest and work boundaries. Only observes foreground package names when a session is active. Never reads screen contents, collects keystrokes, or transmits activity.</string>
     <string name="enforcement_channel_name">Bedtime &amp; Focus Protection</string>
@@ -60,4 +72,15 @@
     <string name="enforcement_notification_body">Chosen apps are interrupted. Emergency stop is always available.</string>
     <string name="enforcement_emergency_stop">Emergency stop</string>
     <string name="enforcement_notification_action_stop">Stop protection</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_appearance_subtitle">Follows your device’s light and dark theme.</string>
+    <string name="settings_appearance_palette_curfew">Curfew</string>
+    <string name="settings_appearance_palette_dusk">Dusk</string>
+    <string name="settings_appearance_palette_sage">Sage</string>
+    <string name="settings_appearance_palette_dynamic">Dynamic color</string>
+    <string name="settings_bedtime_protection_title">Bedtime &amp; focus protection</string>
+    <string name="settings_bedtime_protection_fallback">App interruption</string>
+    <string name="settings_check_in_not_tested">%1$s · Not tested</string>
+    <string name="settings_account_signed_in">Signed in</string>
+    <string name="settings_account_not_signed_in">Not signed in · Optional</string>
 </resources>

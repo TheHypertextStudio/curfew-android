@@ -30,8 +30,16 @@ import studio.hypertext.curfew.checkin.PlaceEnrollment
  */
 private sealed interface PlaceScanTarget {
     val label: String
-    data class Draft(override val label: String, val draftId: String) : PlaceScanTarget
-    data class Existing(override val label: String, val enrollment: PlaceEnrollment) : PlaceScanTarget
+
+    data class Draft(
+        override val label: String,
+        val draftId: String,
+    ) : PlaceScanTarget
+
+    data class Existing(
+        override val label: String,
+        val enrollment: PlaceEnrollment,
+    ) : PlaceScanTarget
 }
 
 /**
@@ -54,38 +62,39 @@ internal fun PlaceCheckInHost(
     var activeScanTarget by remember { mutableStateOf<PlaceScanTarget?>(null) }
     var refreshEpoch by remember { mutableIntStateOf(0) }
 
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("image/png"),
-    ) { uri ->
-        val draft = pendingExportDraft
-        pendingExportDraft = null
-        if (uri == null || draft == null) {
-            exportBusy = false
-        } else {
-            scope.launch {
-                try {
-                    withContext(Dispatchers.IO) {
-                        val bitmap = PlaceCodeImage.create(draft.payload)
-                        try {
-                            requireNotNull(context.contentResolver.openOutputStream(uri)).use { output ->
-                                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
+    val exportLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("image/png"),
+        ) { uri ->
+            val draft = pendingExportDraft
+            pendingExportDraft = null
+            if (uri == null || draft == null) {
+                exportBusy = false
+            } else {
+                scope.launch {
+                    try {
+                        withContext(Dispatchers.IO) {
+                            val bitmap = PlaceCodeImage.create(draft.payload)
+                            try {
+                                requireNotNull(context.contentResolver.openOutputStream(uri)).use { output ->
+                                    check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
+                                }
+                            } finally {
+                                bitmap.recycle()
                             }
-                        } finally {
-                            bitmap.recycle()
+                            places.markExported(draft.enrollment.id)
                         }
-                        places.markExported(draft.enrollment.id)
+                        refreshEpoch++
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        exportError = "Couldn’t save the code. Choose another location and try again."
+                    } finally {
+                        exportBusy = false
                     }
-                    refreshEpoch++
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    exportError = "Couldn’t save the code. Choose another location and try again."
-                } finally {
-                    exportBusy = false
                 }
             }
         }
-    }
 
     val target = activeScanTarget
     if (target != null) {
@@ -99,6 +108,7 @@ internal fun PlaceCheckInHost(
                                 is PlaceScanTarget.Draft -> {
                                     places.enroll(target.draftId, payload)
                                 }
+
                                 is PlaceScanTarget.Existing -> {
                                     PlaceCheckIn.enroll(PlaceDraft(target.enrollment, payload), payload)
                                 }
@@ -130,9 +140,10 @@ internal fun PlaceCheckInHost(
             onPrint = { draft ->
                 scope.launch {
                     try {
-                        val bitmap = withContext(Dispatchers.Default) {
-                            PlaceCodeImage.create(draft.payload)
-                        }
+                        val bitmap =
+                            withContext(Dispatchers.Default) {
+                                PlaceCodeImage.create(draft.payload)
+                            }
                         try {
                             val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
                             printManager?.print(
@@ -152,11 +163,12 @@ internal fun PlaceCheckInHost(
                 }
             },
             onScan = { draft, enrollment ->
-                activeScanTarget = when {
-                    draft != null -> PlaceScanTarget.Draft(draft.enrollment.label, draft.enrollment.id)
-                    enrollment != null -> PlaceScanTarget.Existing(enrollment.label, enrollment)
-                    else -> null
-                }
+                activeScanTarget =
+                    when {
+                        draft != null -> PlaceScanTarget.Draft(draft.enrollment.label, draft.enrollment.id)
+                        enrollment != null -> PlaceScanTarget.Existing(enrollment.label, enrollment)
+                        else -> null
+                    }
             },
             onAdvanced = onAdvanced,
             onDone = onDone,

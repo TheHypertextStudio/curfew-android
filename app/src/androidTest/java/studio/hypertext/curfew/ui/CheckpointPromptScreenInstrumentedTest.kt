@@ -32,15 +32,16 @@ class CheckpointPromptScreenInstrumentedTest {
 
     @Test
     fun multiQuestionFlowHasNoDismissOrCountdownAndHidesHeaderWhenDone() {
-        val questions = listOf(
-            CheckpointQuestion.Rating("r", "Focus level?", scaleMax = 10, lowLabel = "Scattered", highLabel = "Locked in"),
-            CheckpointQuestion.Choice(
-                "c",
-                "What describes the morning?",
-                listOf("Deep uninterrupted work on the plan", "Back-to-back syncs"),
-            ),
-            CheckpointQuestion.Text("t", "What matters next?"),
-        )
+        val questions =
+            listOf(
+                CheckpointQuestion.Rating("r", "Focus level?", scaleMax = 10, lowLabel = "Scattered", highLabel = "Locked in"),
+                CheckpointQuestion.Choice(
+                    "c",
+                    "What describes the morning?",
+                    listOf("Deep uninterrupted work on the plan", "Back-to-back syncs"),
+                ),
+                CheckpointQuestion.Text("t", "What matters next?"),
+            )
         var phase by mutableStateOf<PromptPhase>(PromptPhase.Asking(CheckpointSession(questions)))
         var secondsUntilSkip by mutableIntStateOf(20)
         var closed = false
@@ -59,11 +60,12 @@ class CheckpointPromptScreenInstrumentedTest {
                     onNext = {
                         val asking = phase as? PromptPhase.Asking ?: return@CheckpointPromptScreen
                         val next = asking.session.advanceIfReady()
-                        phase = if (next.isComplete) {
-                            PromptPhase.Finished(PromptOutcome.SAVED)
-                        } else {
-                            PromptPhase.Asking(next)
-                        }
+                        phase =
+                            if (next.isComplete) {
+                                PromptPhase.Finished(PromptOutcome.SAVED)
+                            } else {
+                                PromptPhase.Asking(next)
+                            }
                     },
                     onSkip = { phase = PromptPhase.Finished(PromptOutcome.SKIPPED) },
                     onClose = { closed = true },
@@ -77,7 +79,7 @@ class CheckpointPromptScreenInstrumentedTest {
         compose.onNodeWithText("1 / 3").assertIsDisplayed()
         compose.onAllNodesWithText("Question 1 of 3", substring = true).assertCountEquals(0)
         compose.onAllNodesWithText("Skip available in", substring = true).assertCountEquals(0)
-        compose.onAllNodesWithText("Skip this one").assertCountEquals(0)
+        compose.onAllNodesWithText("Skip").assertCountEquals(0)
         compose.onAllNodesWithText("Dismiss").assertCountEquals(0)
         compose.onAllNodesWithText("Snooze").assertCountEquals(0)
         compose.onNodeWithText("Next").assertIsNotEnabled().assertHeightIsAtLeast(48.dp)
@@ -87,7 +89,8 @@ class CheckpointPromptScreenInstrumentedTest {
         compose.onNodeWithText("Next").assertIsEnabled().performClick()
 
         // Multi-word Choice option wraps cleanly and stays accessible.
-        compose.onNodeWithText("Deep uninterrupted work on the plan")
+        compose
+            .onNodeWithText("Deep uninterrupted work on the plan")
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
             .performClick()
@@ -95,7 +98,7 @@ class CheckpointPromptScreenInstrumentedTest {
 
         // Countdown reaches 0 -> Skip reveals in the reserved slot; Text answer completes flow.
         secondsUntilSkip = 0
-        compose.onNodeWithText("Skip this one").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithText("Skip").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         compose.onNodeWithText("Type here").performTextInput("Ship the release")
         compose.onNodeWithText("Done").assertIsEnabled().performClick()
 

@@ -1,86 +1,182 @@
 package studio.hypertext.curfew.ui
 
-import android.content.res.Configuration
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.animateBounds
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
-/** Minimum window width for Curfew's wide navigation layouts. */
-private const val WIDE_WINDOW_DP = 600
-/**
- * Minimum height for a wide window to use the rail instead of short landscape navigation.
- */
-private const val NAV_RAIL_MIN_HEIGHT_DP = 480
-/**
- * Maximum usable height at which a visible keyboard moves the check-in header into the task
- * content.
- */
-private const val INLINE_HEADER_MAX_HEIGHT_DP = 200
+/** Active chrome flags derived from live window dimensions and keyboard visibility. */
+private data class ShellChromeLayout(
+    val useRail: Boolean,
+    val useBottomBar: Boolean,
+    val showTopBar: Boolean,
+    val showSettingsAction: Boolean,
+)
+
+/** Resolves which navigation controls belong on screen for the supplied container bounds. */
+private fun resolveShellChromeLayout(
+    maxWidth: Dp,
+    maxHeight: Dp,
+    showNavigation: Boolean,
+    compactKeyboard: Boolean,
+): ShellChromeLayout {
+    val wide = maxWidth >= CurfewBreakpoints.MediumWindow
+    val useRail = showNavigation && wide && maxHeight >= CurfewBreakpoints.NavigationRailMinHeight
+    val useBottomBar = showNavigation && !compactKeyboard && wide && !useRail && maxWidth > maxHeight
+    return ShellChromeLayout(
+        useRail = useRail,
+        useBottomBar = useBottomBar,
+        showTopBar = !compactKeyboard,
+        showSettingsAction = !useRail && !useBottomBar,
+    )
+}
 
 /**
- * Adaptive navigation shell. It chooses a rail, bottom bar, or compact top bar for the current
- * window and renders the destination supplied by its caller. It owns no feature state.
+ * Adaptive navigation chrome for Curfew. It reads live container bounds inside a [LookaheadScope],
+ * slides and fades [CurfewNavigationRail], [CurfewNavigationBar], top bars, and container colors
+ * across window size transitions, and delegates screen layout to destinations.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun CurfewApp(
     navigation: CurfewNavigationState,
     onBack: () -> Unit,
-    onEditAlarm: () -> Unit,
     onOpenSettings: () -> Unit,
+    topBar: @Composable (CurfewDestination, showSettingsAction: Boolean) -> Unit = { destination, showSettings ->
+        if (destination != CurfewDestination.CheckpointHistory && destination != CurfewDestination.CheckpointEditor) {
+            CurfewTopBar(
+                currentDestination = destination,
+                onBack = onBack,
+                onOpenSettings = onOpenSettings,
+                showSettingsAction = showSettings,
+                onOpenCheckpoints = { navigation.navigate(CurfewDestination.Checkpoints) },
+            )
+        }
+    },
     content: @Composable (CurfewDestination, inlineHeader: (@Composable () -> Unit)?) -> Unit,
 ) {
-    val configuration = LocalConfiguration.current
-    val wide = configuration.screenWidthDp >= WIDE_WINDOW_DP
-    val useRail = wide && configuration.screenHeightDp >= NAV_RAIL_MIN_HEIGHT_DP
-    val useBottomBar = wide && !useRail && configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val destination = navigation.currentDestination
-    val showChrome = destination != CurfewDestination.Welcome
+    val showTopChrome = destination != CurfewDestination.Welcome
+    val showNavigation = showTopChrome && destination != CurfewDestination.CheckpointEditor
     val density = LocalDensity.current
     val imeHeight = WindowInsets.ime.getBottom(density)
     val availableHeight = with(density) { (LocalWindowInfo.current.containerSize.height - imeHeight).toDp() }
-    val compactKeyboard = destination == CurfewDestination.CheckIn && imeHeight > 0 && availableHeight < INLINE_HEADER_MAX_HEIGHT_DP.dp
-    val topBar: @Composable () -> Unit = {
-        CurfewTopBar(
-            currentDestination = destination,
-            onBack = onBack,
-            onOpenSettings = onOpenSettings,
-            showSettingsAction = !useRail && !useBottomBar,
-            onOpenCheckpoints = { navigation.navigate(CurfewDestination.Checkpoints) },
-        )
-    }
+    val compactKeyboard =
+        destination == CurfewDestination.CheckIn && imeHeight > 0 && availableHeight < CurfewBreakpoints.InlineHeaderMaxHeight
+    val spatialIntSize = curfewSpatialSpec<IntSize>()
+    val spatialOffset = curfewSpatialSpec<IntOffset>()
+    val effectsFloat = curfewEffectsSpec<Float>()
+    val boundsTransform = curfewBoundsTransform()
 
-    Row(Modifier.fillMaxSize()) {
-        if (useRail && showChrome) {
-            CurfewNavigationRail(destination, onNavigate = navigation::navigate, onEditAlarm = onEditAlarm)
-        }
-        Scaffold(
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-            contentWindowInsets = if (showChrome) WindowInsets.safeDrawing else WindowInsets(0, 0, 0, 0),
-            topBar = { if (!compactKeyboard) topBar() },
-            bottomBar = {
-                if (useBottomBar && showChrome && !compactKeyboard) {
-                    CurfewNavigationBar(destination, onNavigate = navigation::navigate)
+    LookaheadScope {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val chrome = resolveShellChromeLayout(maxWidth, maxHeight, showNavigation, compactKeyboard)
+            val scheme = MaterialTheme.colorScheme
+            val containerColor by animateColorAsState(
+                targetValue = if (chrome.useRail) scheme.surfaceContainer else scheme.background,
+                animationSpec = curfewEffectsSpec(),
+                label = "shell_container",
+            )
+            val bar: @Composable () -> Unit = { topBar(destination, chrome.showSettingsAction) }
+
+            CompositionLocalProvider(
+                LocalCurfewHasNavigationRail provides chrome.useRail,
+                LocalCurfewContentStartPadding provides if (chrome.useRail) 0.dp else CurfewSpacing.ScreenMargin,
+            ) {
+                Row(Modifier.fillMaxSize()) {
+                    AnimatedVisibility(
+                        visible = chrome.useRail,
+                        enter = slideInHorizontally(spatialOffset) { -it } + expandHorizontally(spatialIntSize) + fadeIn(effectsFloat),
+                        exit = slideOutHorizontally(spatialOffset) { -it } + shrinkHorizontally(spatialIntSize) + fadeOut(effectsFloat),
+                    ) {
+                        CurfewNavigationRail(destination, onNavigate = navigation::navigate)
+                    }
+                    Scaffold(
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .animateBounds(lookaheadScope = this@LookaheadScope, boundsTransform = boundsTransform)
+                                .consumeWindowInsets(
+                                    if (chrome.useRail) {
+                                        WindowInsets.safeDrawing.only(
+                                            WindowInsetsSides.Start,
+                                        )
+                                    } else {
+                                        WindowInsets(0, 0, 0, 0)
+                                    },
+                                ),
+                        containerColor = containerColor,
+                        contentWindowInsets =
+                            if (showTopChrome) {
+                                WindowInsets.safeDrawing.only(
+                                    if (chrome.useRail) WindowInsetsSides.End else WindowInsetsSides.Horizontal,
+                                )
+                            } else {
+                                WindowInsets(0, 0, 0, 0)
+                            },
+                        topBar = {
+                            AnimatedVisibility(
+                                visible = chrome.showTopBar,
+                                enter = slideInVertically(spatialOffset) { -it } + expandVertically(spatialIntSize) + fadeIn(effectsFloat),
+                                exit = slideOutVertically(spatialOffset) { -it } + shrinkVertically(spatialIntSize) + fadeOut(effectsFloat),
+                            ) {
+                                bar()
+                            }
+                        },
+                        bottomBar = {
+                            AnimatedVisibility(
+                                visible = chrome.useBottomBar,
+                                enter = slideInVertically(spatialOffset) { it } + expandVertically(spatialIntSize) + fadeIn(effectsFloat),
+                                exit = slideOutVertically(spatialOffset) { it } + shrinkVertically(spatialIntSize) + fadeOut(effectsFloat),
+                            ) {
+                                CurfewNavigationBar(destination, onNavigate = navigation::navigate)
+                            }
+                        },
+                    ) { padding ->
+                        CurfewNavGraph(
+                            navigation = navigation,
+                            onBack = onBack,
+                            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+                        ) { entry ->
+                            content(entry, bar.takeIf { compactKeyboard && entry == CurfewDestination.CheckIn })
+                        }
+                    }
                 }
-            },
-        ) { padding ->
-            CurfewNavGraph(
-                navigation = navigation,
-                onBack = onBack,
-                modifier = Modifier.padding(padding).consumeWindowInsets(padding),
-            ) { entry ->
-                content(entry, topBar.takeIf { compactKeyboard && entry == CurfewDestination.CheckIn })
             }
         }
     }

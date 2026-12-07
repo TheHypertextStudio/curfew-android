@@ -27,17 +27,17 @@ import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.Answer
 import studio.hypertext.curfew.checkpoint.CheckpointQuestion
 
-/**
- * Localized one-line instruction under the prompt, chosen by the question type.
- */
-@Composable
-internal fun hintFor(question: CheckpointQuestion): String = stringResource(
-    when (question) {
-        is CheckpointQuestion.Rating -> R.string.checkpoint_hint_rating
-        is CheckpointQuestion.YesNo, is CheckpointQuestion.Choice -> R.string.checkpoint_hint_choose
-        is CheckpointQuestion.Text -> R.string.checkpoint_hint_text
-    },
-)
+/** Maximum rating options displayed in a single horizontal row before wrapping into two rows. */
+private const val SINGLE_ROW_RATING_MAX = 5
+
+/** Row height for compact single-row rating scales and yes/no pairs. */
+private val SingleRowRatingHeight = 88.dp
+
+/** Row height when larger rating scales wrap into two rows. */
+private val WrappedRatingRowHeight = 68.dp
+
+/** Fixed height of the multi-line free-text answer box on the prompt screen. */
+private val TextAnswerFieldHeight = 104.dp
 
 /**
  * Numeric scale from 1 to `scaleMax` as connected option rows, with the low/high end labels beneath.
@@ -52,21 +52,25 @@ internal fun RatingAnswer(
 ) {
     // Ten targets in one row would each be about 33 dp wide, under the 48 dp minimum, so a
     // long scale wraps into two rows of near-equal length.
-    val perRow = if (question.scaleMax <= 5) question.scaleMax else (question.scaleMax + 1) / 2
+    val perRow = if (question.scaleMax <= SINGLE_ROW_RATING_MAX) question.scaleMax else (question.scaleMax + 1) / 2
     val rows = (1..question.scaleMax).chunked(perRow)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight)) {
         rows.forEach { row ->
             ConnectedOptionRow(
                 labels = row.map { it.toString() },
                 selected = answer?.value?.let { value -> row.indexOf(value).takeIf { it >= 0 } },
                 onSelect = { onAnswer(Answer.Rating(row[it])) },
-                height = if (rows.size == 1) 88.dp else 68.dp,
+                height = if (rows.size == 1) SingleRowRatingHeight else WrappedRatingRowHeight,
                 textStyleBig = true,
             )
         }
         if (question.lowLabel.isNotEmpty() || question.highLabel.isNotEmpty()) {
             Row(
-                Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 8.dp),
+                Modifier.fillMaxWidth().padding(
+                    start = CurfewSpacing.ActionCluster,
+                    end = CurfewSpacing.ActionCluster,
+                    top = CurfewSpacing.Tight,
+                ),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(question.lowLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -97,14 +101,16 @@ internal fun TextAnswer(
             onAnswer(Answer.Text(it))
         },
         placeholder = { Text(stringResource(R.string.checkpoint_text_placeholder)) },
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(CurfewRadii.Sheet),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        colors = TextFieldDefaults.colors(
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(104.dp),
+        colors =
+            TextFieldDefaults.colors(
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(TextAnswerFieldHeight),
     )
 }

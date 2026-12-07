@@ -1,6 +1,5 @@
 package studio.hypertext.curfew.ui
 
-import android.os.SystemClock
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -9,17 +8,17 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -34,8 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,11 +42,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -60,14 +56,18 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.alarm.OWNER_RECOVERY_HOLD_MILLIS
 import studio.hypertext.curfew.alarm.OWNER_RECOVERY_REASON_MINIMUM
+import kotlin.time.TimeSource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,20 +100,30 @@ fun AlarmRecoveryScreen(
             )
         },
         bottomBar = {
-            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).imePadding().padding(24.dp)) {
+            Column(
+                Modifier
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                    ).imePadding()
+                    .padding(24.dp),
+            ) {
                 if (error != null) {
-                    Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    Text(
+                        error,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                     Spacer(Modifier.height(16.dp))
                 }
                 if (credentialAvailable) {
                     key(trimmed) {
-                    RecoveryHoldButton(
-                        enabled = length >= OWNER_RECOVERY_REASON_MINIMUM && !busy,
-                        busy = busy,
-                        onBegin = { onBeginHold(trimmed) },
-                        onCancel = onCancelHold,
-                        onConfirm = onConfirm,
-                    )
+                        RecoveryHoldButton(
+                            enabled = length >= OWNER_RECOVERY_REASON_MINIMUM && !busy,
+                            busy = busy,
+                            onBegin = { onBeginHold(trimmed) },
+                            onCancel = onCancelHold,
+                            onConfirm = onConfirm,
+                        )
                     }
                 } else {
                     Button(onClick = onSecuritySettings, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
@@ -124,22 +134,39 @@ fun AlarmRecoveryScreen(
         },
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState(LocalTaskInitialScroll.current)).padding(24.dp),
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState(LocalTaskInitialScroll.current))
+                .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             if (credentialAvailable) {
                 Text("This stops the alarm without completing $conditionLabel.", style = MaterialTheme.typography.bodyLarge)
                 OutlinedTextField(
-                value = reason,
-                onValueChange = { reason = it },
-                enabled = !busy,
-                label = { Text("What happened?") },
-                minLines = 4,
-                supportingText = if (length < OWNER_RECOVERY_REASON_MINIMUM) {
-                    { Text(if (length == 0) "At least 50 characters" else "${OWNER_RECOVERY_REASON_MINIMUM - length} more characters") }
-                } else null,
-                modifier = Modifier.fillMaxWidth(),
-            )
+                    value = reason,
+                    onValueChange = { reason = it },
+                    enabled = !busy,
+                    label = { Text("What happened?") },
+                    minLines = 4,
+                    supportingText =
+                        if (length < OWNER_RECOVERY_REASON_MINIMUM) {
+                            {
+                                Text(
+                                    if (length ==
+                                        0
+                                    ) {
+                                        "At least 50 characters"
+                                    } else {
+                                        "${OWNER_RECOVERY_REASON_MINIMUM - length} more characters"
+                                    },
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             } else {
                 Text("Set a screen lock to use recovery.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -178,24 +205,26 @@ private fun RecoveryHoldButton(
         if (!latestEnabled || timer != null) return
         latestBegin()
         accessibleHold = accessible
-        timer = scope.launch {
-            val startedAt = SystemClock.elapsedRealtime()
-            // Reduced motion must not shorten the confirmation or finish its indicator early.
-            do {
-                withContext(Dispatchers.Default) { delay(50) }
-                progress = ((SystemClock.elapsedRealtime() - startedAt).toFloat() / OWNER_RECOVERY_HOLD_MILLIS).coerceAtMost(1f)
-            } while (progress < 1f)
-            latestConfirm()
-            accessibleHold = false
-            timer = null
-            progress = 0f
-        }
+        timer =
+            scope.launch {
+                val startedAt = TimeSource.Monotonic.markNow()
+                // Reduced motion must not shorten the confirmation or finish its indicator early.
+                do {
+                    withContext(Dispatchers.Default) { delay(50) }
+                    progress = (startedAt.elapsedNow().inWholeMilliseconds.toFloat() / OWNER_RECOVERY_HOLD_MILLIS).coerceAtMost(1f)
+                } while (progress < 1f)
+                latestConfirm()
+                accessibleHold = false
+                timer = null
+                progress = 0f
+            }
     }
 
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) cancel()
-        }
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) cancel()
+            }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
@@ -207,35 +236,56 @@ private fun RecoveryHoldButton(
         onClick = { if (accessibleHold) cancel() else start(accessible = true) },
         enabled = enabled,
         interactionSource = interactions,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)
-            .onFocusChanged { if (!it.isFocused && timer != null) cancel() }
-            .onPreviewKeyEvent {
-                if (it.key !in listOf(Key.Enter, Key.NumPadEnter, Key.Spacebar)) false
-                else {
-                    when (it.type) {
-                        KeyEventType.KeyDown -> if (it.nativeKeyEvent.repeatCount == 0) start(accessible = false)
-                        KeyEventType.KeyUp -> cancel()
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .onFocusChanged { if (!it.isFocused && timer != null) cancel() }
+                .onPreviewKeyEvent {
+                    if (it.key !in listOf(Key.Enter, Key.NumPadEnter, Key.Spacebar)) {
+                        false
+                    } else {
+                        when (it.type) {
+                            KeyEventType.KeyDown -> if (it.nativeKeyEvent.repeatCount == 0) start(accessible = false)
+                            KeyEventType.KeyUp -> cancel()
+                        }
+                        true
                     }
-                    true
-                }
-            }
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(pass = PointerEventPass.Initial)
-                    down.consume()
-                    if (!latestEnabled) return@awaitEachGesture
-                    val press = PressInteraction.Press(down.position)
-                    scope.launch { interactions.emit(press) }
-                    start(accessible = false)
-                    val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
-                    up?.consume()
-                    scope.launch { interactions.emit(if (up != null) PressInteraction.Release(press) else PressInteraction.Cancel(press)) }
-                    cancel()
-                }
-            },
+                }.pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(pass = PointerEventPass.Initial)
+                        down.consume()
+                        if (!latestEnabled) return@awaitEachGesture
+                        val press = PressInteraction.Press(down.position)
+                        scope.launch { interactions.emit(press) }
+                        start(accessible = false)
+                        val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
+                        up?.consume()
+                        scope.launch {
+                            interactions.emit(
+                                if (up !=
+                                    null
+                                ) {
+                                    PressInteraction.Release(press)
+                                } else {
+                                    PressInteraction.Cancel(press)
+                                },
+                            )
+                        }
+                        cancel()
+                    }
+                },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(if (busy) "Confirming…" else if (accessibleHold) "Cancel confirmation" else "Hold for 3 seconds")
+            Text(
+                if (busy) {
+                    "Confirming…"
+                } else if (accessibleHold) {
+                    "Cancel confirmation"
+                } else {
+                    "Hold for 3 seconds"
+                },
+            )
             if (timer != null) {
                 Spacer(Modifier.height(2.dp))
                 LinearProgressIndicator(

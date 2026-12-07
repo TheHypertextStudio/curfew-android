@@ -22,8 +22,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -52,7 +52,6 @@ import studio.hypertext.curfew.checkpoint.Answer
 import studio.hypertext.curfew.checkpoint.CheckpointQuestion
 import studio.hypertext.curfew.checkpoint.CheckpointSession
 
-
 /**
  * How a checkpoint prompt ended, which selects the message on the finished screen.
  * [SAVED] means answers were stored, [SKIPPED] means the user chose Skip, and [EXPIRED] means the
@@ -64,8 +63,13 @@ enum class PromptOutcome { SAVED, SKIPPED, EXPIRED }
  * What [CheckpointPromptScreen] is showing: [Asking] while a session is in progress, then [Finished] once.
  */
 sealed interface PromptPhase {
-    data class Asking(val session: CheckpointSession) : PromptPhase
-    data class Finished(val outcome: PromptOutcome) : PromptPhase
+    data class Asking(
+        val session: CheckpointSession,
+    ) : PromptPhase
+
+    data class Finished(
+        val outcome: PromptOutcome,
+    ) : PromptPhase
 }
 
 /**
@@ -73,14 +77,29 @@ sealed interface PromptPhase {
  * stable across question transitions and when Skip appears.
  */
 internal val HeaderHeight = 80.dp
+
 /**
  * Fixed height of the bottom dock: primary button, spacing, and the [SlotHeight] slot.
  */
 internal val DockHeight = 144.dp
+
 /**
  * Height reserved under the primary button for the Skip button, reserved even while Skip is hidden.
  */
-internal val SlotHeight = 48.dp
+internal val SlotHeight = CurfewControls.MinTouchTarget
+
+/** Vertical gradient transition stop where the prompt backdrop fades into [surface]. */
+private const val PROMPT_BACKDROP_GRADIENT_STOP = 0.65f
+
+/** Horizontal slide fraction divisor (1/3 width) between sequential checkpoint questions. */
+private const val QUESTION_SLIDE_DIVISOR = 3
+
+/** Header emblem diameter next to the checkpoint name on the full-screen prompt. */
+private val PromptHeaderMarkSize = 40.dp
+
+/** Height of the primary Yes/No answer row matching single-row rating tiles. */
+private val PromptYesNoRowHeight = 88.dp
+
 /**
  * Number of lines reserved for the question text; longer prompts are ellipsized.
  */
@@ -118,89 +137,104 @@ fun CheckpointPromptScreen(
     val scheme = MaterialTheme.colorScheme
     val motion = rememberMotionEnabled()
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(0f to scheme.primaryContainer, 0.65f to scheme.surface)),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(0f to scheme.primaryContainer, PROMPT_BACKDROP_GRADIENT_STOP to scheme.surface)),
         contentAlignment = Alignment.TopCenter,
     ) {
         BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.systemBars)
-                .imePadding(),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .imePadding(),
             contentAlignment = Alignment.TopCenter,
         ) {
             val layoutMode = CurfewLayoutMode.forWidthDp(maxWidth.value.toInt())
-            val containerModifier = if (layoutMode == CurfewLayoutMode.COMPACT) {
-                Modifier.fillMaxSize()
-            } else {
-                Modifier.widthIn(max = 580.dp).fillMaxSize()
-            }
-            Column(modifier = containerModifier) {
-                when (phase) {
-                    is PromptPhase.Asking -> {
-                        val session = phase.session
-                        PromptHeader(name, timeLabel, session)
-                        AnimatedContent(
-                            targetState = session.index,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .clipToBounds(),
-                            transitionSpec = {
-                                if (motion) {
-                                    (slideInHorizontally { it / 3 } + fadeIn()) togetherWith
-                                        (slideOutHorizontally { -it / 3 } + fadeOut())
-                                } else {
-                                    EnterTransition.None togetherWith ExitTransition.None
-                                }
-                            },
-                            label = "question",
-                        ) { index ->
-                            val question = session.questions[index.coerceAtMost(session.questions.lastIndex)]
-                            QuestionPane(
-                                question = question,
-                                answer = session.answers[question.id],
-                                // Ignore taps arriving on an outgoing slide after advancing.
-                                onAnswer = { answer -> if (index == session.index) onAnswer(question.id, answer) },
-                            )
-                        }
-                        Dock(
-                            buttonText = stringResource(
-                                if (session.index == session.questions.lastIndex) {
-                                    R.string.checkpoint_action_done
-                                } else {
-                                    R.string.checkpoint_action_next
+            val containerModifier =
+                if (layoutMode == CurfewLayoutMode.COMPACT) {
+                    Modifier.fillMaxSize()
+                } else {
+                    Modifier.widthIn(max = CurfewPaneRatios.MaxPromptColumnWidth).fillMaxSize()
+                }
+            val effectsFloat = curfewEffectsSpec<Float>()
+            AnimatedContent(
+                targetState = phase,
+                contentKey = { it::class },
+                transitionSpec = { fadeIn(effectsFloat) togetherWith fadeOut(effectsFloat) },
+                modifier = containerModifier,
+                label = "prompt_phase",
+            ) { currentPhase ->
+                Column(Modifier.fillMaxSize()) {
+                    when (currentPhase) {
+                        is PromptPhase.Asking -> {
+                            val session = currentPhase.session
+                            PromptHeader(name, timeLabel, session)
+                            AnimatedContent(
+                                targetState = session.index,
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                        .clipToBounds(),
+                                transitionSpec = {
+                                    if (motion) {
+                                        (slideInHorizontally { it / QUESTION_SLIDE_DIVISOR } + fadeIn()) togetherWith
+                                            (slideOutHorizontally { -it / QUESTION_SLIDE_DIVISOR } + fadeOut())
+                                    } else {
+                                        EnterTransition.None togetherWith ExitTransition.None
+                                    }
                                 },
-                            ),
-                            buttonEnabled = session.canAdvance,
-                            onButton = onNext,
-                        ) {
-                            AnimatedVisibility(
-                                visible = secondsUntilSkip <= 0,
-                                enter = if (motion) fadeIn() else EnterTransition.None,
-                                exit = ExitTransition.None,
+                                label = "question",
+                            ) { index ->
+                                val question = session.questions[index.coerceAtMost(session.questions.lastIndex)]
+                                QuestionPane(
+                                    question = question,
+                                    answer = session.answers[question.id],
+                                    // Ignore taps arriving on an outgoing slide after advancing.
+                                    onAnswer = { answer -> if (index == session.index) onAnswer(question.id, answer) },
+                                )
+                            }
+                            Dock(
+                                buttonText =
+                                    stringResource(
+                                        if (session.index == session.questions.lastIndex) {
+                                            R.string.checkpoint_action_done
+                                        } else {
+                                            R.string.checkpoint_action_next
+                                        },
+                                    ),
+                                buttonEnabled = session.canAdvance,
+                                onButton = onNext,
                             ) {
-                                TextButton(onClick = onSkip, modifier = Modifier.height(SlotHeight)) {
-                                    Text(
-                                        text = stringResource(R.string.checkpoint_action_skip),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = scheme.onSurfaceVariant,
-                                    )
+                                AnimatedVisibility(
+                                    visible = secondsUntilSkip <= 0,
+                                    enter = if (motion) fadeIn() else EnterTransition.None,
+                                    exit = ExitTransition.None,
+                                ) {
+                                    TextButton(onClick = onSkip, modifier = Modifier.height(SlotHeight)) {
+                                        Text(
+                                            text = stringResource(R.string.checkpoint_action_skip),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = scheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
-                    is PromptPhase.Finished -> {
-                        // Drop header and counters once the checkpoint is done.
-                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            FinishedContent(outcome = phase.outcome)
+
+                        is PromptPhase.Finished -> {
+                            // Drop header and counters once the checkpoint is done.
+                            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                FinishedContent(outcome = currentPhase.outcome)
+                            }
+                            Dock(
+                                buttonText = stringResource(R.string.checkpoint_action_close),
+                                buttonEnabled = true,
+                                onButton = onClose,
+                            ) {}
                         }
-                        Dock(
-                            buttonText = stringResource(R.string.checkpoint_action_close),
-                            buttonEnabled = true,
-                            onButton = onClose,
-                        ) {}
                     }
                 }
             }
@@ -214,18 +248,28 @@ fun CheckpointPromptScreen(
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun PromptHeader(name: String, timeLabel: String, session: CheckpointSession) {
+internal fun PromptHeader(
+    name: String,
+    timeLabel: String,
+    session: CheckpointSession,
+) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(HeaderHeight)
-            .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(HeaderHeight)
+                .padding(
+                    start = CurfewSpacing.Comfortable,
+                    end = CurfewSpacing.Comfortable,
+                    top = CurfewSpacing.ScreenMargin,
+                    bottom = CurfewSpacing.Tight,
+                ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
     ) {
-        MorphingMark(Modifier.size(40.dp), scheme.primary)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        MorphingMark(Modifier.size(PromptHeaderMarkSize), scheme.primary)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CurfewSpacing.BaselineGap)) {
             Text(
                 text = name,
                 style = MaterialTheme.typography.titleMediumEmphasized,
@@ -243,17 +287,18 @@ internal fun PromptHeader(name: String, timeLabel: String, session: CheckpointSe
         if (session.questions.size > 1) {
             Surface(
                 shape = CircleShape,
-                color = scheme.surface.copy(alpha = 0.72f),
+                color = scheme.surface.copy(alpha = CurfewAlpha.ELEVATED_SCRIM),
             ) {
                 Text(
-                    text = stringResource(
-                        R.string.checkpoint_header_step_compact,
-                        session.index + 1,
-                        session.questions.size,
-                    ),
+                    text =
+                        stringResource(
+                            R.string.checkpoint_header_step_compact,
+                            session.index + 1,
+                            session.questions.size,
+                        ),
                     style = MaterialTheme.typography.labelLargeEmphasized,
                     color = scheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = CurfewSpacing.Compact, vertical = CurfewSpacing.ActionCluster),
                 )
             }
         }
@@ -275,12 +320,13 @@ internal fun QuestionPane(
     val style = MaterialTheme.typography.headlineLargeEmphasized
     val boxHeight: Dp = with(LocalDensity.current) { style.lineHeight.toDp() } * QUESTION_LINES
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = CurfewSpacing.Comfortable),
     ) {
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(CurfewSpacing.SheetPadding))
         // Bottom-anchored so a one-line question sits against its answer controls and the
         // controls never move when the next question is longer or shorter.
         Box(Modifier.fillMaxWidth().height(boxHeight), contentAlignment = Alignment.BottomStart) {
@@ -289,39 +335,42 @@ internal fun QuestionPane(
                 style = style,
                 maxLines = QUESTION_LINES,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.sectionHeading(),
             )
         }
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = hintFor(question),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.height(24.dp),
-        )
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(CurfewSpacing.SectionPadding))
         when (question) {
-            is CheckpointQuestion.Rating -> RatingAnswer(question, answer as? Answer.Rating, onAnswer)
-            is CheckpointQuestion.YesNo -> ConnectedOptionRow(
-                labels = listOf(
-                    stringResource(R.string.checkpoint_answer_yes),
-                    stringResource(R.string.checkpoint_answer_no),
-                ),
-                selected = (answer as? Answer.YesNo)?.let { if (it.value) 0 else 1 },
-                onSelect = { onAnswer(Answer.YesNo(it == 0)) },
-                height = 88.dp,
-                textStyleBig = true,
-            )
-            is CheckpointQuestion.Choice -> ConnectedOptionColumn(
-                labels = question.options,
-                selected = (answer as? Answer.Choice)?.index,
-                onSelect = { onAnswer(Answer.Choice(it)) },
-            )
-            is CheckpointQuestion.Text -> TextAnswer(question, answer as? Answer.Text, onAnswer)
+            is CheckpointQuestion.Rating -> {
+                RatingAnswer(question, answer as? Answer.Rating, onAnswer)
+            }
+
+            is CheckpointQuestion.YesNo -> {
+                ConnectedOptionRow(
+                    labels =
+                        listOf(
+                            stringResource(R.string.checkpoint_answer_yes),
+                            stringResource(R.string.checkpoint_answer_no),
+                        ),
+                    selected = (answer as? Answer.YesNo)?.let { if (it.value) 0 else 1 },
+                    onSelect = { onAnswer(Answer.YesNo(it == 0)) },
+                    height = PromptYesNoRowHeight,
+                    textStyleBig = true,
+                )
+            }
+
+            is CheckpointQuestion.Choice -> {
+                ConnectedOptionColumn(
+                    labels = question.options,
+                    selected = (answer as? Answer.Choice)?.index,
+                    onSelect = { onAnswer(Answer.Choice(it)) },
+                )
+            }
+
+            is CheckpointQuestion.Text -> {
+                TextAnswer(question, answer as? Answer.Text, onAnswer)
+            }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(CurfewSpacing.SheetPadding))
     }
 }
 
@@ -337,17 +386,24 @@ internal fun Dock(
     slot: @Composable () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(DockHeight)
-            .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(DockHeight)
+                .padding(
+                    start = CurfewSpacing.Comfortable,
+                    end = CurfewSpacing.Comfortable,
+                    top = CurfewSpacing.Tight,
+                    bottom = CurfewSpacing.SheetPadding,
+                ),
+        verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
     ) {
         ExpressiveButton(text = buttonText, enabled = buttonEnabled, onClick = onButton)
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(SlotHeight),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(SlotHeight),
             contentAlignment = Alignment.Center,
         ) { slot() }
     }

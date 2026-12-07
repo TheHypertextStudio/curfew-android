@@ -10,6 +10,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import studio.hypertext.curfew.ui.theme.AppearanceSettings
+import studio.hypertext.curfew.ui.theme.ThemePalette
 
 private val Context.curfewPreferences by preferencesDataStore(name = "curfew_preferences")
 
@@ -21,6 +23,7 @@ data class CurfewPreferenceState(
     val selectedCallbackId: String?,
     val accountSignedIn: Boolean,
     val verifiedCallbackId: String? = null,
+    val appearance: AppearanceSettings = AppearanceSettings(),
 ) {
     fun isCallbackReady(callbackId: String): Boolean = selectedCallbackId == callbackId && verifiedCallbackId == callbackId
 }
@@ -42,8 +45,13 @@ class CurfewPreferences(
                 selectedCallbackId = CallbackSelectionPreferences.decode(preferences).selectedCallbackId,
                 verifiedCallbackId = CallbackSelectionPreferences.decode(preferences).verifiedCallbackId,
                 accountSignedIn = AccountSessionPreferences.decode(preferences).signedIn,
+                appearance = AppearanceSettings(palette = ThemePalette.fromKey(preferences[APPEARANCE_PALETTE])),
             )
         }
+
+    suspend fun setThemePalette(palette: ThemePalette) {
+        store.edit { it[APPEARANCE_PALETTE] = palette.storageKey }
+    }
 
     suspend fun setPrimaryAlarmDevice(deviceId: String) {
         require(deviceId.isNotBlank())
@@ -88,5 +96,6 @@ class CurfewPreferences(
         val READINESS_ACKNOWLEDGED = booleanPreferencesKey("readiness_acknowledged")
         val TEST_SOUND_COMPLETED = booleanPreferencesKey("alarm_sound_confirmed")
         val WRITER_COUNTER = longPreferencesKey("device_writer_counter")
+        val APPEARANCE_PALETTE = stringPreferencesKey("appearance_palette")
     }
 }

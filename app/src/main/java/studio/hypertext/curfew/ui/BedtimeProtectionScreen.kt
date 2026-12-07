@@ -46,16 +46,18 @@ internal fun BedtimeProtectionScreen(
     TaskContent {
         if (interceptedPackage != null) {
             Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                ),
+                colors =
+                    CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    ),
                 shape = MaterialTheme.shapes.large,
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
@@ -65,7 +67,9 @@ internal fun BedtimeProtectionScreen(
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
-                        text = "Curfew sent you to the Home screen when ${chosenAppName(interceptedPackage)} opened because a protection session is running.",
+                        text = "Curfew sent you to the Home screen when ${chosenAppName(
+                            interceptedPackage,
+                        )} opened because a protection session is running.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Row(
@@ -89,9 +93,10 @@ internal fun BedtimeProtectionScreen(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
@@ -123,15 +128,17 @@ internal fun BedtimeProtectionScreen(
                 color = MaterialTheme.colorScheme.primaryContainer,
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    val purposeName = when (activeSession.purpose) {
-                        EnforcementPurpose.BEDTIME -> "Bedtime protection"
-                        EnforcementPurpose.PROTECTED_WORK -> "Protected work"
-                    }
+                    val purposeName =
+                        when (activeSession.purpose) {
+                            EnforcementPurpose.BEDTIME -> "Bedtime protection"
+                            EnforcementPurpose.PROTECTED_WORK -> "Protected work"
+                        }
                     Text(
                         text = "$purposeName is active",
                         style = MaterialTheme.typography.titleMedium,
@@ -140,16 +147,19 @@ internal fun BedtimeProtectionScreen(
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
-                        text = "Runs for ${sessionLengthLabel(activeSession.durationMinutes)}. Curfew interrupts your chosen apps until it ends.",
+                        text = "Runs for ${sessionLengthLabel(
+                            activeSession.durationMinutes,
+                        )}. Curfew interrupts your chosen apps until it ends.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                     Button(
                         onClick = onEmergencyStop,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                        ),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError,
+                            ),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text("Emergency stop")
@@ -162,9 +172,10 @@ internal fun BedtimeProtectionScreen(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
@@ -206,9 +217,10 @@ internal fun BedtimeProtectionScreen(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
@@ -226,9 +238,10 @@ internal fun BedtimeProtectionScreen(
                 CuratedEntertainmentApps.ALL.forEach { app ->
                     val isChecked = app.packageName in chosenApps
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -262,9 +275,10 @@ private fun chosenAppName(packageName: String): String =
  * Describes a session length in whole hours when it divides evenly, as the start buttons
  * offer, and in minutes otherwise.
  */
-private fun sessionLengthLabel(durationMinutes: Int): String = when {
-    durationMinutes == 60 -> "1 hour"
-    durationMinutes % 60 == 0 -> "${durationMinutes / 60} hours"
-    durationMinutes == 1 -> "1 minute"
-    else -> "$durationMinutes minutes"
-}
+private fun sessionLengthLabel(durationMinutes: Int): String =
+    when {
+        durationMinutes == 60 -> "1 hour"
+        durationMinutes % 60 == 0 -> "${durationMinutes / 60} hours"
+        durationMinutes == 1 -> "1 minute"
+        else -> "$durationMinutes minutes"
+    }

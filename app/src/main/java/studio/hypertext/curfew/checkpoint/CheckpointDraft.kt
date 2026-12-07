@@ -39,23 +39,45 @@ data class QuestionDraft(
  */
 sealed interface DraftError {
     data object NameBlank : DraftError
+
     data object NoQuestions : DraftError
+
     data object NoWeekdays : DraftError
+
     data object WindowOrder : DraftError
+
     data object IntervalOrder : DraftError
+
     data object IntervalTooShort : DraftError
-    data class PromptBlank(val index: Int) : DraftError
-    data class TooFewOptions(val index: Int) : DraftError
-    data class TooManyOptions(val index: Int) : DraftError
-    data class DuplicateOptions(val index: Int) : DraftError
+
+    data class PromptBlank(
+        val index: Int,
+    ) : DraftError
+
+    data class TooFewOptions(
+        val index: Int,
+    ) : DraftError
+
+    data class TooManyOptions(
+        val index: Int,
+    ) : DraftError
+
+    data class DuplicateOptions(
+        val index: Int,
+    ) : DraftError
 }
 
 /**
  * Outcome of building a draft: a valid definition or every error found, so the editor can show them all at once.
  */
 sealed interface DraftResult {
-    data class Valid(val definition: CheckpointDefinition) : DraftResult
-    data class Invalid(val errors: List<DraftError>) : DraftResult
+    data class Valid(
+        val definition: CheckpointDefinition,
+    ) : DraftResult
+
+    data class Invalid(
+        val errors: List<DraftError>,
+    ) : DraftResult
 }
 
 /**
@@ -89,11 +111,16 @@ data class CheckpointDraft(
         val errors = mutableListOf<DraftError>()
         if (weekdays.isEmpty()) errors += DraftError.NoWeekdays
         when (kind) {
-            ScheduleKind.FIXED -> Unit
-            ScheduleKind.WINDOW ->
+            ScheduleKind.FIXED -> {
+                Unit
+            }
+
+            ScheduleKind.WINDOW -> {
                 if (Duration.between(windowStart, windowEnd) < CheckpointSchedule.Window.MINIMUM_SPAN) {
                     errors += DraftError.WindowOrder
                 }
+            }
+
             ScheduleKind.INTERVAL -> {
                 if (intervalUntil.isBefore(intervalFrom)) errors += DraftError.IntervalOrder
                 if (everyMinutes < CheckpointSchedule.Interval.MINIMUM_EVERY.toMinutes()) {
@@ -116,12 +143,20 @@ data class CheckpointDraft(
                 id = id,
                 name = name.trim(),
                 questions = built,
-                schedule = when (kind) {
-                    ScheduleKind.FIXED -> CheckpointSchedule.Fixed(fixedTime)
-                    ScheduleKind.WINDOW -> CheckpointSchedule.Window(windowStart, windowEnd)
-                    ScheduleKind.INTERVAL ->
-                        CheckpointSchedule.Interval(intervalFrom, intervalUntil, Duration.ofMinutes(everyMinutes.toLong()))
-                },
+                schedule =
+                    when (kind) {
+                        ScheduleKind.FIXED -> {
+                            CheckpointSchedule.Fixed(fixedTime)
+                        }
+
+                        ScheduleKind.WINDOW -> {
+                            CheckpointSchedule.Window(windowStart, windowEnd)
+                        }
+
+                        ScheduleKind.INTERVAL -> {
+                            CheckpointSchedule.Interval(intervalFrom, intervalUntil, Duration.ofMinutes(everyMinutes.toLong()))
+                        }
+                    },
                 weekdays = weekdays,
                 cue = cue,
                 enabled = enabled,
@@ -136,42 +171,51 @@ data class CheckpointDraft(
             starterPrompt: String = "How is your day going?",
             lowLabel: String = "Rough",
             highLabel: String = "Great",
-        ): CheckpointDraft = from(
-            CheckpointDefinition.default(
-                id = id,
-                name = defaultName,
-                starterPrompt = starterPrompt,
-                lowLabel = lowLabel,
-                highLabel = highLabel,
-            ),
-        )
+        ): CheckpointDraft =
+            from(
+                CheckpointDefinition.default(
+                    id = id,
+                    name = defaultName,
+                    starterPrompt = starterPrompt,
+                    lowLabel = lowLabel,
+                    highLabel = highLabel,
+                ),
+            )
 
         fun from(definition: CheckpointDefinition): CheckpointDraft {
-            val base = CheckpointDraft(
-                id = definition.id,
-                name = definition.name,
-                kind = ScheduleKind.FIXED,
-                fixedTime = LocalTime.of(15, 0),
-                windowStart = LocalTime.of(14, 0),
-                windowEnd = LocalTime.of(16, 0),
-                intervalFrom = LocalTime.of(9, 0),
-                intervalUntil = LocalTime.of(18, 0),
-                everyMinutes = 180,
-                weekdays = definition.weekdays,
-                cue = definition.cue,
-                enabled = definition.enabled,
-                questions = definition.questions.map(QuestionDraft::from),
-            )
-            return when (val schedule = definition.schedule) {
-                is CheckpointSchedule.Fixed -> base.copy(kind = ScheduleKind.FIXED, fixedTime = schedule.time)
-                is CheckpointSchedule.Window ->
-                    base.copy(kind = ScheduleKind.WINDOW, windowStart = schedule.start, windowEnd = schedule.end)
-                is CheckpointSchedule.Interval -> base.copy(
-                    kind = ScheduleKind.INTERVAL,
-                    intervalFrom = schedule.from,
-                    intervalUntil = schedule.until,
-                    everyMinutes = schedule.every.toMinutes().toInt(),
+            val base =
+                CheckpointDraft(
+                    id = definition.id,
+                    name = definition.name,
+                    kind = ScheduleKind.FIXED,
+                    fixedTime = LocalTime.of(15, 0),
+                    windowStart = LocalTime.of(14, 0),
+                    windowEnd = LocalTime.of(16, 0),
+                    intervalFrom = LocalTime.of(9, 0),
+                    intervalUntil = LocalTime.of(18, 0),
+                    everyMinutes = 180,
+                    weekdays = definition.weekdays,
+                    cue = definition.cue,
+                    enabled = definition.enabled,
+                    questions = definition.questions.map(QuestionDraft::from),
                 )
+            return when (val schedule = definition.schedule) {
+                is CheckpointSchedule.Fixed -> {
+                    base.copy(kind = ScheduleKind.FIXED, fixedTime = schedule.time)
+                }
+
+                is CheckpointSchedule.Window -> {
+                    base.copy(kind = ScheduleKind.WINDOW, windowStart = schedule.start, windowEnd = schedule.end)
+                }
+
+                is CheckpointSchedule.Interval -> {
+                    base.copy(
+                        kind = ScheduleKind.INTERVAL,
+                        intervalFrom = schedule.from,
+                        intervalUntil = schedule.until,
+                        everyMinutes = schedule.every.toMinutes().toInt(),
+                    )
+                }
             }
         }
     }
@@ -180,22 +224,34 @@ data class CheckpointDraft(
 /**
  * Validates one question draft and converts it to a [CheckpointQuestion]. Appends to [errors] and returns null when the draft is invalid. A rating scale is clamped into the allowed range rather than rejected.
  */
-private fun QuestionDraft.build(index: Int, errors: MutableList<DraftError>): CheckpointQuestion? {
+private fun QuestionDraft.build(
+    index: Int,
+    errors: MutableList<DraftError>,
+): CheckpointQuestion? {
     if (prompt.isBlank()) {
         errors += DraftError.PromptBlank(index)
         return null
     }
     val text = prompt.trim()
     return when (kind) {
-        QuestionKind.RATING -> CheckpointQuestion.Rating(
-            id = id,
-            prompt = text,
-            scaleMax = scaleMax.coerceIn(CheckpointQuestion.Rating.MIN_SCALE, CheckpointQuestion.Rating.MAX_SCALE),
-            lowLabel = lowLabel.trim(),
-            highLabel = highLabel.trim(),
-        )
-        QuestionKind.YES_NO -> CheckpointQuestion.YesNo(id, text)
-        QuestionKind.TEXT -> CheckpointQuestion.Text(id, text)
+        QuestionKind.RATING -> {
+            CheckpointQuestion.Rating(
+                id = id,
+                prompt = text,
+                scaleMax = scaleMax.coerceIn(CheckpointQuestion.Rating.MIN_SCALE, CheckpointQuestion.Rating.MAX_SCALE),
+                lowLabel = lowLabel.trim(),
+                highLabel = highLabel.trim(),
+            )
+        }
+
+        QuestionKind.YES_NO -> {
+            CheckpointQuestion.YesNo(id, text)
+        }
+
+        QuestionKind.TEXT -> {
+            CheckpointQuestion.Text(id, text)
+        }
+
         QuestionKind.CHOICE -> {
             val options = optionsText.lines().map { it.trim() }.filter { it.isNotEmpty() }
             when {
@@ -212,21 +268,33 @@ private fun QuestionDraft.build(index: Int, errors: MutableList<DraftError>): Ch
 /**
  * Converts a stored question back into editor form, keeping its id so history stays attached.
  */
-private fun QuestionDraft.Companion.from(question: CheckpointQuestion): QuestionDraft = when (question) {
-    is CheckpointQuestion.Rating -> QuestionDraft(
-        prompt = question.prompt,
-        kind = QuestionKind.RATING,
-        scaleMax = question.scaleMax,
-        lowLabel = question.lowLabel,
-        highLabel = question.highLabel,
-        id = question.id,
-    )
-    is CheckpointQuestion.YesNo -> QuestionDraft(question.prompt, QuestionKind.YES_NO, id = question.id)
-    is CheckpointQuestion.Text -> QuestionDraft(question.prompt, QuestionKind.TEXT, id = question.id)
-    is CheckpointQuestion.Choice -> QuestionDraft(
-        prompt = question.prompt,
-        kind = QuestionKind.CHOICE,
-        optionsText = question.options.joinToString("\n"),
-        id = question.id,
-    )
-}
+fun QuestionDraft.Companion.from(question: CheckpointQuestion): QuestionDraft =
+    when (question) {
+        is CheckpointQuestion.Rating -> {
+            QuestionDraft(
+                prompt = question.prompt,
+                kind = QuestionKind.RATING,
+                scaleMax = question.scaleMax,
+                lowLabel = question.lowLabel,
+                highLabel = question.highLabel,
+                id = question.id,
+            )
+        }
+
+        is CheckpointQuestion.YesNo -> {
+            QuestionDraft(question.prompt, QuestionKind.YES_NO, id = question.id)
+        }
+
+        is CheckpointQuestion.Text -> {
+            QuestionDraft(question.prompt, QuestionKind.TEXT, id = question.id)
+        }
+
+        is CheckpointQuestion.Choice -> {
+            QuestionDraft(
+                prompt = question.prompt,
+                kind = QuestionKind.CHOICE,
+                optionsText = question.options.joinToString("\n"),
+                id = question.id,
+            )
+        }
+    }

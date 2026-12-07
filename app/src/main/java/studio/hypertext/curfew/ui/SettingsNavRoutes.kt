@@ -11,62 +11,100 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.account.AccountUiState
-import studio.hypertext.curfew.account.AccountViewModel
-import studio.hypertext.curfew.alarm.AlarmSetupUiState
 import studio.hypertext.curfew.platform.SystemSettingsLauncher
+import studio.hypertext.curfew.ui.theme.ThemePalette
+import studio.hypertext.curfew.ui.theme.supportsDynamicWallpaperColor
 
 /**
  * Resolves the settings model for the current NavEntry and refreshes capability summaries when
  * that screen resumes.
  */
 @Composable
-internal fun SettingsEntry(journey: AlarmSetupJourney, alarm: AlarmSetupUiState) {
+internal fun SettingsEntry(
+    journey: AlarmSetupJourney,
+    detailContent: (@Composable (SettingsCategory) -> Unit)? = null,
+) {
     val model: SettingsViewModel = hiltViewModel()
     val settings by model.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.refreshCapabilities() }
-    SettingsRoute(journey, alarm, settings)
+    SettingsRoute(
+        journey = journey,
+        settings = settings,
+        supportsWallpaperColors = supportsDynamicWallpaperColor(),
+        onThemePaletteChange = model::setThemePalette,
+        detailContent = detailContent,
+    )
 }
 
 /**
- * Combines alarm setup status with the settings entry's account and protection summaries. It
- * delegates navigation to the shared shell.
+ * Resolves the appearance route so compact and medium screens adjust color palette independently
+ * of the root Settings summary list.
+ */
+@Composable
+internal fun AppearanceEntry() {
+    val model: SettingsViewModel = hiltViewModel()
+    val settings by model.state.collectAsStateWithLifecycle()
+    AppearanceSettingsScreen(
+        appearance = settings.appearance,
+        supportsWallpaperColors = supportsDynamicWallpaperColor(),
+        onThemePaletteChange = model::setThemePalette,
+    )
+}
+
+/**
+ * Renders the Settings screen from [settings] without touching AlarmSetupViewModel state and
+ * delegates navigation and detail-pane rendering to the shared shell.
  */
 @Composable
 internal fun SettingsRoute(
     journey: AlarmSetupJourney,
-    alarm: AlarmSetupUiState,
     settings: SettingsUiState,
+    supportsWallpaperColors: Boolean = true,
+    onThemePaletteChange: (ThemePalette) -> Unit = {},
+    detailContent: (@Composable (SettingsCategory) -> Unit)? = null,
 ) {
     CurfewSettingsScreen(
-        alarm.conditionLabel,
-        alarm.conditionVerified,
-        alarm.readiness.canArm,
-        settings.accountSignedIn,
-        enforcementSummary = stringResource(
-            when (settings.protection) {
-                ProtectionStatus.ACTIVE -> R.string.protection_status_active
-                ProtectionStatus.READY -> R.string.protection_status_ready
-                ProtectionStatus.NEEDS_ATTENTION -> R.string.protection_status_needs_attention
-            },
-        ),
+        conditionLabel = settings.conditionLabel,
+        conditionVerified = settings.conditionVerified,
+        readinessComplete = settings.readinessComplete,
+        signedIn = settings.accountSignedIn,
+        enforcementSummary =
+            stringResource(
+                when (settings.protection) {
+                    ProtectionStatus.ACTIVE -> R.string.protection_status_active
+                    ProtectionStatus.READY -> R.string.protection_status_ready
+                    ProtectionStatus.NEEDS_ATTENTION -> R.string.protection_status_needs_attention
+                },
+            ),
         onCheckIn = { journey.navigate(CurfewDestination.CheckIn) },
         onReadiness = { journey.navigate(CurfewDestination.Readiness) },
         onAccount = { journey.navigate(CurfewDestination.Account) },
         onBedtimeProtection = { journey.navigate(CurfewDestination.Enforcement) },
         onCheckpoints = { journey.navigate(CurfewDestination.Checkpoints) },
+        onAppearance = { journey.navigate(CurfewDestination.Appearance) },
+        appearance = settings.appearance,
+        supportsWallpaperColors = supportsWallpaperColors,
+        onThemePaletteChange = onThemePaletteChange,
+        detailContent = detailContent,
     )
 }
 
 /**
- * Binds the Activity-owned account model to the account screen and browser launcher. The model
- * outlives the route because Android may deliver the browser result elsewhere.
+ * Collects [accountState] once at the Account NavEntry boundary and wires browser enrollment and
+ * recovery actions without holding a ViewModel reference inside UI children.
  */
 @Composable
-internal fun AccountEntry(model: AccountViewModel, systemSettings: SystemSettingsLauncher) {
-    val state by model.state.collectAsStateWithLifecycle()
+internal fun AccountEntry(
+    accountState: StateFlow<AccountUiState>,
+    onRestoreRecoveryKey: (String) -> Unit,
+    onAcknowledgeRecoveryKey: () -> Unit,
+    systemSettings: SystemSettingsLauncher,
+) {
+    val state by accountState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     AccountRoute(
@@ -83,8 +121,8 @@ internal fun AccountEntry(model: AccountViewModel, systemSettings: SystemSetting
                 }
             }
         },
-        onRestoreRecoveryKey = model::restoreRecoveryKey,
-        onAcknowledgeRecoveryKey = model::acknowledgeRecoveryKey,
+        onRestoreRecoveryKey = onRestoreRecoveryKey,
+        onAcknowledgeRecoveryKey = onAcknowledgeRecoveryKey,
     )
 }
 

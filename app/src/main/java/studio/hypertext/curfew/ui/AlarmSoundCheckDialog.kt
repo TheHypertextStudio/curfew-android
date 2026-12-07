@@ -21,28 +21,53 @@ internal fun AlarmSoundCheckDialog(
     val heard = state == AlarmSoundCheckState.AWAITING_CONFIRMATION || state == AlarmSoundCheckState.SAVE_FAILED
     AlertDialog(
         onDismissRequest = { if (state != AlarmSoundCheckState.SAVING) onCancel() },
-        title = { Text(when (state) {
-            AlarmSoundCheckState.FAILED -> "No sound played"
-            AlarmSoundCheckState.SAVE_FAILED -> "Couldn’t save confirmation"
-            AlarmSoundCheckState.PLAYING -> "Alarm sound"
-            AlarmSoundCheckState.SAVING -> "Saving…"
-            else -> "Did you hear the alarm?"
-        }, modifier = Modifier.fillMaxWidth()) },
-        text = if (state == AlarmSoundCheckState.SAVE_FAILED) null else {
-            {
+        title = {
+            Text(
                 when (state) {
-                    AlarmSoundCheckState.FAILED -> Text("Check your alarm volume and try again.", modifier = Modifier.fillMaxWidth())
-                    AlarmSoundCheckState.AWAITING_CONFIRMATION -> TextButton(onClick = onReplay) { SoundCheckActionText("Play again") }
-                    else -> CircularProgressIndicator(Modifier.size(24.dp))
+                    AlarmSoundCheckState.FAILED -> "No sound played"
+                    AlarmSoundCheckState.SAVE_FAILED -> "Couldn’t save confirmation"
+                    AlarmSoundCheckState.PLAYING -> "Alarm sound"
+                    AlarmSoundCheckState.SAVING -> "Saving…"
+                    else -> "Did you hear the alarm?"
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        text =
+            if (state == AlarmSoundCheckState.SAVE_FAILED) {
+                null
+            } else {
+                {
+                    when (state) {
+                        AlarmSoundCheckState.FAILED -> Text("Check your alarm volume and try again.", modifier = Modifier.fillMaxWidth())
+                        AlarmSoundCheckState.AWAITING_CONFIRMATION -> TextButton(onClick = onReplay) { SoundCheckActionText("Play again") }
+                        else -> CircularProgressIndicator(Modifier.size(24.dp))
+                    }
+                }
+            },
+        confirmButton = {
+            if (!busy) {
+                TextButton(onClick = if (heard) onConfirm else onReplay) {
+                    SoundCheckActionText(
+                        if (state ==
+                            AlarmSoundCheckState.SAVE_FAILED
+                        ) {
+                            "Try saving again"
+                        } else if (heard) {
+                            "I heard it"
+                        } else {
+                            "Try again"
+                        },
+                    )
                 }
             }
         },
-        confirmButton = {
-            if (!busy) TextButton(onClick = if (heard) onConfirm else onReplay) {
-                SoundCheckActionText(if (state == AlarmSoundCheckState.SAVE_FAILED) "Try saving again" else if (heard) "I heard it" else "Try again")
-            }
+        dismissButton = {
+            TextButton(
+                onClick = onCancel,
+                enabled = state != AlarmSoundCheckState.SAVING,
+            ) { SoundCheckActionText("Not now") }
         },
-        dismissButton = { TextButton(onClick = onCancel, enabled = state != AlarmSoundCheckState.SAVING) { SoundCheckActionText("Not now") } },
     )
 }
 

@@ -7,9 +7,7 @@ import androidx.compose.runtime.Composable
  * or grant any capabilities.
  */
 @Composable
-internal fun WelcomeRoute(
-    appState: AlarmSetupJourney,
-) {
+internal fun WelcomeRoute(appState: AlarmSetupJourney) {
     CurfewWelcomeScreen(
         onContinue = {
             appState.setupMode = true

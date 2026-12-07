@@ -1,10 +1,10 @@
 package studio.hypertext.curfew.ui.checkpoints
 
-import java.time.LocalDate
-import java.time.YearMonth
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.CheckpointDraft
 import studio.hypertext.curfew.checkpoint.DraftError
+import java.time.LocalDate
+import java.time.YearMonth
 
 /**
  * What the Checkpoints overview shows: the saved definitions and whether checkpoint alerts
@@ -85,6 +85,7 @@ internal data class CheckpointEditorActions(
 
 /** Events History can send to its owner. */
 internal data class CheckpointHistoryActions(
+    val onBack: () -> Unit = {},
     val onPreviousMonth: () -> Unit = {},
     val onNextMonth: () -> Unit = {},
     val onSelectMonth: (YearMonth) -> Unit = {},

@@ -1,99 +1,395 @@
 package studio.hypertext.curfew.ui
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.animateBounds
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.material3.adaptive.*
-import androidx.compose.material3.adaptive.layout.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.Posture
+import androidx.compose.material3.adaptive.WindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.AnimatedPane
+import androidx.compose.material3.adaptive.layout.HingePolicy
+import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
+import androidx.compose.material3.adaptive.layout.SupportingPaneScaffold
+import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldValue
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LookaheadScope
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 // Initial viewport can be restored by a host or supplied by screenshot fixtures.
 internal val LocalTaskInitialScroll = staticCompositionLocalOf { 0 }
 
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+/** Structural layout mode selected for [SetupTaskContent] from container bounds and fold posture. */
+private enum class SetupLayoutMode { TABLETOP, PAIRED, STACKED }
+
+/** Derived spacing, pane mode, and fold-hinge measurements for [SetupTaskContent]. */
+private data class SetupPaneMetrics(
+    val mode: SetupLayoutMode,
+    val gutter: Dp,
+    val topFoldHeight: Dp,
+    val bottomFoldHeight: Dp,
+    val foldGapHeight: Dp,
+)
+
+/**
+ * Adaptive two-section task scaffold used by onboarding and setup routes. Uses [LookaheadScope],
+ * `movableContentOf`, `animateBounds`, and [SupportingPaneScaffold] so transitions between paired,
+ * stacked, and hinged layouts preserve live child state and animate without jumping.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-internal fun SetupTaskContent(posture: Posture? = null, pairedMinWidth: Dp = 1000.dp, introduction: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun SetupTaskContent(
+    posture: Posture? = null,
+    pairedMinWidth: Dp = CurfewBreakpoints.PairedSetupWidth,
+    introduction: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val inDetailPane = LocalInSettingsDetailPane.current
     val adaptive = currentWindowAdaptiveInfoV2()
-    val density = LocalDensity.current
     val actualPosture = posture ?: adaptive.windowPosture
+    val boundsTransform = curfewBoundsTransform()
+    val effectsFloat = curfewEffectsSpec<Float>()
     var origin by remember { mutableStateOf(Offset.Zero) }
-    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding().onGloballyPositioned { origin = it.positionInWindow() }) {
-        val gutter = if (maxWidth < 360.dp) 16.dp else 24.dp
-        val paired = (maxWidth / density.fontScale.coerceAtLeast(1f) >= pairedMinWidth && maxWidth > maxHeight) ||
-            actualPosture.hingeList.any { it.isVertical && (it.isSeparating || it.isOccluding) }
-        @Composable fun Purpose(modifier: Modifier) {
-            Box(modifier.testTag("setup-purpose"), contentAlignment = Alignment.TopCenter) {
-                Column(Modifier.widthIn(max = if (paired) 560.dp else 720.dp).fillMaxWidth().padding(horizontal = gutter, vertical = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)) { introduction() }
+
+    val currentIntroduction by rememberUpdatedState(introduction)
+    val currentContent by rememberUpdatedState(content)
+
+    val purposeSlot =
+        remember {
+            movableContentOf { paired: Boolean, gutter: Dp ->
+                SetupSlotColumn(
+                    tag = "setup-purpose",
+                    inDetailPane = inDetailPane,
+                    paired = paired,
+                    horizontalPadding = gutter,
+                    verticalPadding = if (inDetailPane) CurfewSpacing.Compact else CurfewSpacing.Comfortable,
+                    itemSpacing = CurfewSpacing.SheetPadding,
+                    content = { currentIntroduction() },
+                )
             }
         }
-        @Composable fun Work(modifier: Modifier) {
-            Box(modifier.testTag("setup-work"), contentAlignment = Alignment.TopCenter) {
-                Column(Modifier.widthIn(max = if (paired) 560.dp else 720.dp).fillMaxWidth().padding(horizontal = gutter, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
+    val workSlot =
+        remember {
+            movableContentOf { paired: Boolean, gutter: Dp ->
+                SetupSlotColumn(
+                    tag = "setup-work",
+                    inDetailPane = inDetailPane,
+                    paired = paired,
+                    horizontalPadding = gutter,
+                    verticalPadding = CurfewSpacing.PaneGap,
+                    itemSpacing = CurfewSpacing.PaneGap,
+                    content = { currentContent() },
+                )
             }
         }
-        val horizontalHinge = actualPosture.hingeList.firstOrNull { !it.isVertical && (it.isSeparating || it.isOccluding) }
-        if (horizontalHinge != null) {
-            val height = with(density) { maxHeight.toPx() }
-            val above = (horizontalHinge.bounds.top - origin.y).coerceIn(0f, height)
-            val below = (horizontalHinge.bounds.bottom - origin.y).coerceIn(above, height)
-            val topHeight = with(density) { above.toDp() }
-            val bottomHeight = with(density) { (height - below).toDp() }
-            Column(Modifier.fillMaxSize()) {
-                Purpose(Modifier.fillMaxWidth().height(topHeight).verticalScroll(rememberScrollState(LocalTaskInitialScroll.current)).heightIn(min = topHeight))
-                Spacer(Modifier.height(with(density) { (below - above).toDp() }))
-                Work(Modifier.fillMaxWidth().height(bottomHeight).verticalScroll(rememberScrollState(LocalTaskInitialScroll.current)).heightIn(min = bottomHeight))
-            }
-        } else if (paired) {
-            SupportingPaneScaffold(
-                directive = calculatePaneScaffoldDirective(WindowAdaptiveInfo(adaptive.windowSizeClass, actualPosture), HingePolicy.AlwaysAvoid).copy(
-                    maxHorizontalPartitions = 2, defaultPanePreferredWidth = maxWidth / 2,
-                ),
-                value = ThreePaneScaffoldValue(PaneAdaptedValue.Expanded, PaneAdaptedValue.Expanded, PaneAdaptedValue.Hidden),
-                mainPane = { AnimatedPane { Purpose(Modifier.fillMaxSize().verticalScroll(rememberScrollState(LocalTaskInitialScroll.current)).heightIn(min = maxHeight)) } },
-                supportingPane = { AnimatedPane { Work(Modifier.fillMaxSize().verticalScroll(rememberScrollState(LocalTaskInitialScroll.current)).heightIn(min = maxHeight)) } },
+
+    LookaheadScope {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .setupSafeArea(inDetailPane)
+                .onGloballyPositioned { coordinates ->
+                    val nextOrigin = coordinates.positionInWindow()
+                    if (origin != nextOrigin) origin = nextOrigin
+                },
+        ) {
+            val metrics =
+                rememberSetupPaneMetrics(
+                    maxWidth = maxWidth,
+                    maxHeight = maxHeight,
+                    originY = origin.y,
+                    posture = actualPosture,
+                    pairedMinWidth = pairedMinWidth,
+                    inDetailPane = inDetailPane,
+                )
+            val isPaired = metrics.mode == SetupLayoutMode.PAIRED
+
+            AnimatedContent(
+                targetState = metrics.mode,
+                transitionSpec = { fadeIn(effectsFloat) togetherWith fadeOut(effectsFloat) },
                 modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            val viewport = maxHeight
-            Layout(
-                content = { Purpose(Modifier.fillMaxWidth()); Work(Modifier.fillMaxWidth()) },
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState(LocalTaskInitialScroll.current)),
-            ) { children, constraints ->
-                val work = children[1].measure(constraints.copy(minHeight = 0))
-                val purpose = children[0].measure(constraints.copy(minHeight = 0))
-                val contentHeight = purpose.height + work.height
-                val height = maxOf(viewport.roundToPx(), contentHeight)
-                val top = 0
-                layout(constraints.maxWidth, height) {
-                    purpose.placeRelative(0, top)
-                    work.placeRelative(0, top + purpose.height)
+                label = "setup_layout_mode",
+            ) { mode ->
+                when (mode) {
+                    SetupLayoutMode.TABLETOP -> {
+                        TabletopSetupLayout(
+                            metrics = metrics,
+                            boundsTransform = boundsTransform,
+                            purposeSlot = { purposeSlot(false, metrics.gutter) },
+                            workSlot = { workSlot(false, metrics.gutter) },
+                        )
+                    }
+
+                    SetupLayoutMode.PAIRED -> {
+                        PairedSetupLayout(
+                            windowInfo = WindowAdaptiveInfo(adaptive.windowSizeClass, actualPosture),
+                            maxWidth = maxWidth,
+                            maxHeight = maxHeight,
+                            boundsTransform = boundsTransform,
+                            purposeSlot = { purposeSlot(isPaired, metrics.gutter) },
+                            workSlot = { workSlot(isPaired, metrics.gutter) },
+                        )
+                    }
+
+                    SetupLayoutMode.STACKED -> {
+                        StackedSetupLayout(
+                            viewport = maxHeight,
+                            boundsTransform = boundsTransform,
+                            purposeSlot = { purposeSlot(false, metrics.gutter) },
+                            workSlot = { workSlot(false, metrics.gutter) },
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+/** Resolves the setup layout mode, animated gutter, and horizontal fold heights for the active window. */
 @Composable
-internal fun SetupIntroduction(icon: Int, title: String, body: String?) {
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
-        Icon(painterResource(icon), null, modifier = Modifier.padding(16.dp).size(32.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+private fun rememberSetupPaneMetrics(
+    maxWidth: Dp,
+    maxHeight: Dp,
+    originY: Float,
+    posture: Posture,
+    pairedMinWidth: Dp,
+    inDetailPane: Boolean,
+): SetupPaneMetrics {
+    val density = LocalDensity.current
+    val spatialDp = curfewSpatialSpec<Dp>()
+    val horizontalHinge =
+        posture.hingeList
+            .firstOrNull { !it.isVertical && (it.isSeparating || it.isOccluding) }
+            .takeUnless { inDetailPane }
+    val hasVerticalHinge = posture.hingeList.any { it.isVertical && (it.isSeparating || it.isOccluding) }
+    val wideLandscape = maxWidth / density.fontScale.coerceAtLeast(1f) >= pairedMinWidth && maxWidth > maxHeight
+    val mode =
+        when {
+            horizontalHinge != null -> SetupLayoutMode.TABLETOP
+            !inDetailPane && (wideLandscape || hasVerticalHinge) -> SetupLayoutMode.PAIRED
+            else -> SetupLayoutMode.STACKED
+        }
+    val baseGutter =
+        if (!inDetailPane && maxWidth < CurfewBreakpoints.NarrowContent) {
+            CurfewSpacing.ScreenMargin
+        } else {
+            CurfewSpacing.Comfortable
+        }
+    val gutter by animateDpAsState(baseGutter, spatialDp, label = "setup_gutter")
+    if (horizontalHinge == null) {
+        return SetupPaneMetrics(mode, gutter, topFoldHeight = 0.dp, bottomFoldHeight = 0.dp, foldGapHeight = 0.dp)
     }
-    Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+    val totalHeightPx = with(density) { maxHeight.toPx() }
+    val abovePx = (horizontalHinge.bounds.top - originY).coerceIn(0f, totalHeightPx)
+    val belowPx = (horizontalHinge.bounds.bottom - originY).coerceIn(abovePx, totalHeightPx)
+    return with(density) {
+        SetupPaneMetrics(
+            mode = mode,
+            gutter = gutter,
+            topFoldHeight = abovePx.toDp(),
+            bottomFoldHeight = (totalHeightPx - belowPx).toDp(),
+            foldGapHeight = (belowPx - abovePx).toDp(),
+        )
+    }
+}
+
+/** Applies outer safe-drawing insets for standalone screens while letting embedded detail sheets own edge margins. */
+private fun Modifier.setupSafeArea(inDetailPane: Boolean): Modifier = if (inDetailPane) imePadding() else safeDrawingPadding().imePadding()
+
+/** Constrains standalone columns to readable setup widths while filling embedded Settings detail sheets flush. */
+private fun Modifier.setupColumnWidth(
+    inDetailPane: Boolean,
+    paired: Boolean,
+): Modifier =
+    when {
+        inDetailPane -> fillMaxWidth()
+        paired -> widthIn(max = CurfewPaneRatios.PairedSetupMaxColumnWidth).fillMaxWidth()
+        else -> widthIn(max = CurfewPaneRatios.SingleSetupMaxColumnWidth).fillMaxWidth()
+    }
+
+/** Framed column slot shared by [SetupTaskContent]'s introduction and interactive form sections. */
+@Composable
+private fun SetupSlotColumn(
+    tag: String,
+    inDetailPane: Boolean,
+    paired: Boolean,
+    horizontalPadding: Dp,
+    verticalPadding: Dp,
+    itemSpacing: Dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val alignment = if (inDetailPane) Alignment.TopStart else Alignment.TopCenter
+    Box(Modifier.fillMaxWidth().testTag(tag), contentAlignment = alignment) {
+        Column(
+            modifier =
+                Modifier
+                    .setupColumnWidth(inDetailPane, paired)
+                    .padding(horizontal = horizontalPadding, vertical = verticalPadding),
+            verticalArrangement = Arrangement.spacedBy(itemSpacing),
+            content = content,
+        )
+    }
+}
+
+/** Vertically scrollable pane with animated lookahead bounds for tabletop and paired columns. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun LookaheadScope.SetupScrollablePane(
+    boundsTransform: BoundsTransform,
+    minHeight: Dp,
+    fixedHeight: Dp? = null,
+    content: @Composable () -> Unit,
+) {
+    val sizeModifier = if (fixedHeight != null) Modifier.fillMaxWidth().height(fixedHeight) else Modifier.fillMaxSize()
+    Box(
+        sizeModifier
+            .verticalScroll(rememberScrollState(LocalTaskInitialScroll.current))
+            .heightIn(min = minHeight)
+            .animateBounds(this, boundsTransform = boundsTransform),
+    ) {
+        content()
+    }
+}
+
+/** Splits the introduction above and actions below a horizontal separating or occluding fold. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun LookaheadScope.TabletopSetupLayout(
+    metrics: SetupPaneMetrics,
+    boundsTransform: BoundsTransform,
+    purposeSlot: @Composable () -> Unit,
+    workSlot: @Composable () -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        SetupScrollablePane(boundsTransform, minHeight = metrics.topFoldHeight, fixedHeight = metrics.topFoldHeight) {
+            purposeSlot()
+        }
+        Spacer(Modifier.height(metrics.foldGapHeight))
+        SetupScrollablePane(boundsTransform, minHeight = metrics.bottomFoldHeight, fixedHeight = metrics.bottomFoldHeight) {
+            workSlot()
+        }
+    }
+}
+
+/** Places introduction and work panes side by side via [SupportingPaneScaffold], respecting vertical hinges. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalSharedTransitionApi::class)
+@Composable
+private fun LookaheadScope.PairedSetupLayout(
+    windowInfo: WindowAdaptiveInfo,
+    maxWidth: Dp,
+    maxHeight: Dp,
+    boundsTransform: BoundsTransform,
+    purposeSlot: @Composable () -> Unit,
+    workSlot: @Composable () -> Unit,
+) {
+    SupportingPaneScaffold(
+        directive =
+            calculatePaneScaffoldDirective(windowInfo, HingePolicy.AlwaysAvoid).copy(
+                maxHorizontalPartitions = 2,
+                defaultPanePreferredWidth = maxWidth / 2,
+            ),
+        value = ThreePaneScaffoldValue(PaneAdaptedValue.Expanded, PaneAdaptedValue.Expanded, PaneAdaptedValue.Hidden),
+        mainPane = {
+            AnimatedPane {
+                SetupScrollablePane(boundsTransform, minHeight = maxHeight) { purposeSlot() }
+            }
+        },
+        supportingPane = {
+            AnimatedPane {
+                SetupScrollablePane(boundsTransform, minHeight = maxHeight) { workSlot() }
+            }
+        },
+        modifier = Modifier.fillMaxSize(),
+    )
+}
+
+/** Stacks introduction above actions in one vertically scrollable column filling at least [viewport]. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun LookaheadScope.StackedSetupLayout(
+    viewport: Dp,
+    boundsTransform: BoundsTransform,
+    purposeSlot: @Composable () -> Unit,
+    workSlot: @Composable () -> Unit,
+) {
+    Layout(
+        content = {
+            Box(Modifier.fillMaxWidth().animateBounds(this, boundsTransform = boundsTransform)) { purposeSlot() }
+            Box(Modifier.fillMaxWidth().animateBounds(this, boundsTransform = boundsTransform)) { workSlot() }
+        },
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState(LocalTaskInitialScroll.current)),
+    ) { children, constraints ->
+        val work = children[1].measure(constraints.copy(minHeight = 0))
+        val purpose = children[0].measure(constraints.copy(minHeight = 0))
+        val height = maxOf(viewport.roundToPx(), purpose.height + work.height)
+        layout(constraints.maxWidth, height) {
+            purpose.placeRelative(0, 0)
+            work.placeRelative(0, purpose.height)
+        }
+    }
+}
+
+/**
+ * Hero icon tile, headline, and optional explanatory paragraph introducing a setup or settings task.
+ */
+@Composable
+internal fun SetupIntroduction(
+    icon: Int,
+    title: String,
+    body: String?,
+) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
+        Icon(
+            painterResource(icon),
+            null,
+            modifier = Modifier.padding(CurfewSpacing.PaneGap).size(CurfewControls.FeatureIconSize),
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+    }
+    Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.sectionHeading())
     if (body != null) Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
