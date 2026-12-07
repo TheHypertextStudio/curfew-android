@@ -31,17 +31,30 @@ internal fun CurfewJourney(
     CurfewApp(
         navigation = setup.navigation,
         onBack = { setup.back(alarm.value.alarmBusy) },
-        onEditAlarm = { setup.openEditor(alarm.value.sunriseAlarm == null) },
         onOpenSettings = {
             setup.setupMode = false
             setup.navigate(CurfewDestination.Settings)
         },
+        topBar = { destination, showSettings ->
+            if (destination != CurfewDestination.CheckpointHistory && destination != CurfewDestination.CheckpointEditor) {
+                CurfewTopBar(
+                    currentDestination = destination,
+                    onBack = { setup.back(alarm.value.alarmBusy) },
+                    onOpenSettings = {
+                        setup.setupMode = false
+                        setup.navigate(CurfewDestination.Settings)
+                    },
+                    showSettingsAction = showSettings,
+                    onOpenCheckpoints = { setup.navigate(CurfewDestination.Checkpoints) },
+                )
+            }
+        },
     ) { destination, inlineHeader ->
         when (destination) {
             CurfewDestination.Welcome -> WelcomeRoute(setup)
-            CurfewDestination.Daily -> DailyRoute(setup, alarm.collectAsStateWithLifecycle().value, actions)
-            CurfewDestination.Edit -> EditRoute(setup, alarm.collectAsStateWithLifecycle().value, actions)
-            CurfewDestination.Review -> ReviewRoute(setup, alarm.collectAsStateWithLifecycle().value, actions)
+            CurfewDestination.Daily -> DailyEntry(setup, alarm, actions)
+            CurfewDestination.Edit -> EditEntry(setup, alarm, actions)
+            CurfewDestination.Review -> ReviewEntry(setup, alarm, actions)
             else -> otherRoute(destination, setup, inlineHeader)
         }
     }

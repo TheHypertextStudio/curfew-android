@@ -1,5 +1,13 @@
 package studio.hypertext.curfew.ui.checkpoints
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,10 +47,29 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.QuestionDraft
 import studio.hypertext.curfew.checkpoint.QuestionKind
+import studio.hypertext.curfew.ui.CurfewControls
+import studio.hypertext.curfew.ui.CurfewPredictiveBack
+import studio.hypertext.curfew.ui.CurfewRadii
+import studio.hypertext.curfew.ui.CurfewSpacing
+import studio.hypertext.curfew.ui.curfewEffectsSpec
+import studio.hypertext.curfew.ui.curfewSpatialSpec
+import studio.hypertext.curfew.ui.fullWidthPrimaryAction
+import studio.hypertext.curfew.ui.sectionHeading
+
+/** Minimum allowed rating scale ceiling in the question editor stepper. */
+private const val RATING_SCALE_MIN = 3
+
+/** Maximum allowed rating scale ceiling in the question editor stepper. */
+private const val RATING_SCALE_MAX = 10
+
+/** Minimum visible text lines reserved for entering multiple-choice options. */
+private const val CHOICE_OPTIONS_MIN_LINES = 3
+
+/** Maximum expanded lines before the choice-options input scrolls internally. */
+private const val CHOICE_OPTIONS_MAX_LINES = 6
 
 /**
  * Modal bottom sheet for editing one question of a checkpoint draft.
@@ -67,24 +94,28 @@ internal fun QuestionEditorSheet(
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
-    val kinds = listOf(
-        QuestionKind.RATING to R.string.checkpoint_kind_rating,
-        QuestionKind.YES_NO to R.string.checkpoint_kind_yes_no,
-        QuestionKind.CHOICE to R.string.checkpoint_kind_choice,
-        QuestionKind.TEXT to R.string.checkpoint_kind_text,
-    )
+    val effectsFloat = curfewEffectsSpec<Float>()
+    val sheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
+    val kinds =
+        listOf(
+            QuestionKind.RATING to R.string.checkpoint_kind_rating,
+            QuestionKind.YES_NO to R.string.checkpoint_kind_yes_no,
+            QuestionKind.CHOICE to R.string.checkpoint_kind_choice,
+            QuestionKind.TEXT to R.string.checkpoint_kind_text,
+        )
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = CurfewSpacing.Comfortable, vertical = CurfewSpacing.Compact),
+            verticalArrangement = Arrangement.spacedBy(CurfewSpacing.PaneGap),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -94,10 +125,14 @@ internal fun QuestionEditorSheet(
                 Text(
                     text = stringResource(R.string.checkpoint_sheet_question_title, index + 1),
                     style = MaterialTheme.typography.headlineSmallEmphasized,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.sectionHeading(),
                 )
-                if (canDelete) {
-                    IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
+                AnimatedVisibility(
+                    visible = canDelete,
+                    enter = scaleIn(effectsFloat, initialScale = CurfewPredictiveBack.TOOLBAR_ACTION_ENTER_SCALE) + fadeIn(effectsFloat),
+                    exit = scaleOut(effectsFloat, targetScale = CurfewPredictiveBack.TOOLBAR_ACTION_ENTER_SCALE) + fadeOut(effectsFloat),
+                ) {
+                    IconButton(onClick = onDelete, modifier = Modifier.size(CurfewControls.MinTouchTarget)) {
                         Icon(
                             painter = painterResource(R.drawable.ic_delete_24),
                             contentDescription = stringResource(R.string.checkpoint_action_remove_question),
@@ -122,13 +157,14 @@ internal fun QuestionEditorSheet(
                             ToggleButton(
                                 checked = question.kind == kind,
                                 onCheckedChange = { onChange(question.copy(kind = kind)) },
-                                shapes = when (idx) {
-                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                    kinds.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
-                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                shapes =
+                                    when (idx) {
+                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                        kinds.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                    },
+                                contentPadding = PaddingValues(horizontal = CurfewSpacing.Tight, vertical = CurfewSpacing.ListRowGap),
+                                modifier = Modifier.weight(1f).heightIn(min = CurfewControls.MinTouchTarget),
                             ) {
                                 Text(stringResource(labelRes), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
@@ -138,23 +174,40 @@ internal fun QuestionEditorSheet(
                 }
             }
 
-            when (question.kind) {
-                QuestionKind.RATING -> RatingQuestionOptions(question, onChange)
-                QuestionKind.CHOICE -> OutlinedTextField(
-                    value = question.optionsText,
-                    onValueChange = { onChange(question.copy(optionsText = it)) },
-                    label = { Text(stringResource(R.string.checkpoint_choice_options_label)) },
-                    minLines = 3,
-                    maxLines = 6,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                QuestionKind.YES_NO, QuestionKind.TEXT -> Unit
+            AnimatedContent(
+                targetState = question.kind,
+                transitionSpec = { fadeIn(effectsFloat) togetherWith fadeOut(effectsFloat) },
+                modifier = Modifier.fillMaxWidth().animateContentSize(curfewSpatialSpec()),
+                label = "question_kind_options",
+            ) { kind ->
+                Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.PaneGap)) {
+                    when (kind) {
+                        QuestionKind.RATING -> {
+                            RatingQuestionOptions(question, onChange)
+                        }
+
+                        QuestionKind.CHOICE -> {
+                            OutlinedTextField(
+                                value = question.optionsText,
+                                onValueChange = { onChange(question.copy(optionsText = it)) },
+                                label = { Text(stringResource(R.string.checkpoint_choice_options_label)) },
+                                minLines = CHOICE_OPTIONS_MIN_LINES,
+                                maxLines = CHOICE_OPTIONS_MAX_LINES,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+
+                        QuestionKind.YES_NO, QuestionKind.TEXT -> {
+                            Unit
+                        }
+                    }
+                }
             }
 
-            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Button(onClick = onDismiss, modifier = Modifier.fullWidthPrimaryAction()) {
                 Text(stringResource(R.string.checkpoint_action_done_sheet))
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(CurfewSpacing.PaneGap))
         }
     }
 }
@@ -165,29 +218,35 @@ internal fun QuestionEditorSheet(
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun RatingQuestionOptions(question: QuestionDraft, onChange: (QuestionDraft) -> Unit) {
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+private fun RatingQuestionOptions(
+    question: QuestionDraft,
+    onChange: (QuestionDraft) -> Unit,
+) {
+    Surface(shape = RoundedCornerShape(CurfewRadii.Banner), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = CurfewSpacing.PaneGap, vertical = CurfewSpacing.Compact),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(stringResource(R.string.checkpoint_rating_range, question.scaleMax), style = MaterialTheme.typography.titleMediumEmphasized)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.checkpoint_rating_range, question.scaleMax),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight)) {
                 OutlinedButton(
-                    onClick = { onChange(question.copy(scaleMax = (question.scaleMax - 1).coerceAtLeast(3))) },
-                    enabled = question.scaleMax > 3,
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    onClick = { onChange(question.copy(scaleMax = (question.scaleMax - 1).coerceAtLeast(RATING_SCALE_MIN))) },
+                    enabled = question.scaleMax > RATING_SCALE_MIN,
+                    modifier = Modifier.heightIn(min = CurfewControls.MinTouchTarget),
                 ) { Text("−") }
                 OutlinedButton(
-                    onClick = { onChange(question.copy(scaleMax = (question.scaleMax + 1).coerceAtMost(10))) },
-                    enabled = question.scaleMax < 10,
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    onClick = { onChange(question.copy(scaleMax = (question.scaleMax + 1).coerceAtMost(RATING_SCALE_MAX))) },
+                    enabled = question.scaleMax < RATING_SCALE_MAX,
+                    modifier = Modifier.heightIn(min = CurfewControls.MinTouchTarget),
                 ) { Text("+") }
             }
         }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact)) {
         OutlinedTextField(
             value = question.lowLabel,
             onValueChange = { onChange(question.copy(lowLabel = it)) },

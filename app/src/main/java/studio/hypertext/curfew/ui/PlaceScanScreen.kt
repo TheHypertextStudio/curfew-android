@@ -27,16 +27,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.launch
 import studio.hypertext.curfew.checkin.PlaceQr
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PlaceScanScreen(label: String, onScan: suspend (String) -> Unit, onCancel: () -> Unit) {
+internal fun PlaceScanScreen(
+    label: String,
+    onScan: suspend (String) -> Unit,
+    onCancel: () -> Unit,
+) {
     val context = LocalContext.current
-    var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
+    var granted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+    }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     var attempt by remember { mutableIntStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -44,37 +50,84 @@ internal fun PlaceScanScreen(label: String, onScan: suspend (String) -> Unit, on
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-        }
+        val observer =
+            androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event ==
+                    androidx.lifecycle.Lifecycle.Event.ON_RESUME
+                ) {
+                    granted =
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                }
+            }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
     BackHandler { if (!busy) onCancel() }
-    Scaffold(contentWindowInsets = WindowInsets.safeDrawing, modifier = Modifier.semantics { paneTitle = "Scan code" }, topBar = { TopAppBar(windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal), title = { Text("Scan code") }, navigationIcon = { TextButton(onClick = onCancel, enabled = !busy) { Text("Back") } }) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Scaffold(contentWindowInsets = WindowInsets.safeDrawing, modifier = Modifier.semantics { paneTitle = "Scan code" }, topBar = {
+        TopAppBar(
+            windowInsets =
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+            title = { Text("Scan code") },
+            navigationIcon = { TextButton(onClick = onCancel, enabled = !busy) { Text("Back") } },
+        )
+    }) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Text("Point the camera at your $label code.", style = MaterialTheme.typography.headlineSmall)
-            Text("Camera images stay on this phone. Cancelling leaves the alarm unchanged.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Camera images stay on this phone. Cancelling leaves the alarm unchanged.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (!granted) {
                 Text("Allow camera access to scan your saved code.")
-                Button(onClick = { request.launch(Manifest.permission.CAMERA) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Allow camera") }
-                TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }) { Text("Camera settings") }
+                Button(onClick = {
+                    request.launch(Manifest.permission.CAMERA)
+                }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Allow camera") }
+                TextButton(onClick = {
+                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+                }) { Text("Camera settings") }
             } else {
-                CameraCodePreview(attempt, label, onError = { error = "Couldn’t open the camera. Check camera access and try again." }, onDecoded = { payload ->
+                CameraCodePreview(attempt, label, onError = {
+                    error = "Couldn’t open the camera. Check camera access and try again."
+                }, onDecoded = { payload ->
                     if (!busy) {
                         busy = true
                         scope.launch {
-                            try { onScan(payload) }
-                            catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-                            catch (_: IllegalArgumentException) { error = "That isn’t the code for this check-in. Try your saved code." }
-                            catch (_: Exception) { error = "Couldn’t save the check-in. The alarm is unchanged; try again." }
-                            finally { busy = false }
+                            try {
+                                onScan(payload)
+                            } catch (
+                                cancelled: kotlinx.coroutines.CancellationException,
+                            ) {
+                                throw cancelled
+                            } catch (
+                                _: IllegalArgumentException,
+                            ) {
+                                error = "That isn’t the code for this check-in. Try your saved code."
+                            } catch (
+                                _: Exception,
+                            ) {
+                                error = "Couldn’t save the check-in. The alarm is unchanged; try again."
+                            } finally {
+                                busy = false
+                            }
                         }
                     }
                 })
             }
             error?.let { TaskMessage(it, error = true) }
-            if (error != null && granted) Button(onClick = { error = null; attempt++ }, enabled = !busy) { Text("Try again") }
+            if (error != null && granted) {
+                Button(onClick = {
+                    error = null
+                    attempt++
+                }, enabled = !busy) { Text("Try again") }
+            }
             if (busy) Text("Checking code…")
             TextButton(onClick = onCancel, enabled = !busy) { Text("Cancel scan") }
         }
@@ -82,7 +135,12 @@ internal fun PlaceScanScreen(label: String, onScan: suspend (String) -> Unit, on
 }
 
 @Composable
-private fun CameraCodePreview(attempt: Int, label: String, onError: () -> Unit, onDecoded: (String) -> Unit) {
+private fun CameraCodePreview(
+    attempt: Int,
+    label: String,
+    onError: () -> Unit,
+    onDecoded: (String) -> Unit,
+) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val view = remember { PreviewView(context).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
@@ -103,8 +161,10 @@ private fun CameraCodePreview(attempt: Int, label: String, onError: () -> Unit, 
                     val buffer = plane.buffer.duplicate()
                     val offset = buffer.position()
                     val pixels = ByteArray(image.width * image.height)
-                    for (y in 0 until image.height) for (x in 0 until image.width) {
-                        pixels[y * image.width + x] = buffer.get(offset + y * plane.rowStride + x * plane.pixelStride)
+                    for (y in 0 until image.height) {
+                        for (x in 0 until image.width) {
+                            pixels[y * image.width + x] = buffer.get(offset + y * plane.rowStride + x * plane.pixelStride)
+                        }
                     }
                     PlaceQr.decode(pixels, image.width, image.height)?.takeIf { delivered.compareAndSet(false, true) }?.let {
                         main.execute { if (alive) decoded(it) }
@@ -112,15 +172,21 @@ private fun CameraCodePreview(attempt: Int, label: String, onError: () -> Unit, 
                 }
             } catch (_: Exception) {
                 if (delivered.compareAndSet(false, true)) main.execute { if (alive) failed() }
-            } finally { image.close() }
+            } finally {
+                image.close()
+            }
         }
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
-            if (alive) try {
-                check(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
-                provider = future.get()
-                provider!!.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
-            } catch (_: Exception) { failed() }
+            if (alive) {
+                try {
+                    check(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+                    provider = future.get()
+                    provider!!.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                } catch (_: Exception) {
+                    failed()
+                }
+            }
         }, main)
         onDispose {
             alive = false
@@ -129,6 +195,13 @@ private fun CameraCodePreview(attempt: Int, label: String, onError: () -> Unit, 
             executor.shutdown()
         }
     }
-    AndroidView(factory = { view }, modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp, max = 360.dp).aspectRatio(1f)
-        .semantics { contentDescription = "Camera preview for $label code" })
+    AndroidView(
+        factory = { view },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 200.dp, max = 360.dp)
+                .aspectRatio(1f)
+                .semantics { contentDescription = "Camera preview for $label code" },
+    )
 }

@@ -1,10 +1,15 @@
 package studio.hypertext.curfew.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -13,6 +18,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,6 +38,7 @@ import studio.hypertext.curfew.ui.checkpoints.CheckpointsOverviewActions
 import studio.hypertext.curfew.ui.checkpoints.CheckpointsOverviewScreen
 import studio.hypertext.curfew.ui.checkpoints.CheckpointsOverviewUiState
 import studio.hypertext.curfew.ui.checkpoints.DayActivity
+import studio.hypertext.curfew.ui.checkpoints.HistoryAnswerPreview
 import studio.hypertext.curfew.ui.checkpoints.HistoryBadgeTone
 import studio.hypertext.curfew.ui.checkpoints.HistoryDayGroup
 import studio.hypertext.curfew.ui.checkpoints.HistoryEntry
@@ -52,16 +60,18 @@ class CheckpointsFlowInstrumentedTest {
     val compose = createComposeRule()
 
     private val today = LocalDate.now()
-    private val sampleDefinition = CheckpointDefinition(
-        id = "afternoon",
-        name = "Afternoon check-in",
-        questions = listOf(
-            CheckpointQuestion.Rating("q1", "How is your day going?", 10, "Rough", "Great"),
-            CheckpointQuestion.Text("q2", "What is taking your attention?"),
-        ),
-        schedule = CheckpointSchedule.Fixed(LocalTime.of(15, 0)),
-        weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
-    )
+    private val sampleDefinition =
+        CheckpointDefinition(
+            id = "afternoon",
+            name = "Afternoon checkpoint",
+            questions =
+                listOf(
+                    CheckpointQuestion.Rating("q1", "How is your day going?", 10, "Rough", "Great"),
+                    CheckpointQuestion.Text("q2", "What is taking your attention?"),
+                ),
+            schedule = CheckpointSchedule.Fixed(LocalTime.of(15, 0)),
+            weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
+        )
 
     /** Walks through overview -> editor steps 1 to 3 -> question sheet -> save inside the shell. */
     @Test
@@ -83,41 +93,58 @@ class CheckpointsFlowInstrumentedTest {
                 CurfewApp(
                     navigation = navigation,
                     onBack = { stack.removeLastOrNull() },
-                    onEditAlarm = {},
                     onOpenSettings = {},
+                    topBar = { dest, showSettings ->
+                        if (dest != CurfewDestination.CheckpointHistory && dest != CurfewDestination.CheckpointEditor) {
+                            CurfewTopBar(
+                                dest,
+                                onBack = { stack.removeLastOrNull() },
+                                onOpenSettings = {},
+                                showSettingsAction = showSettings,
+                            )
+                        }
+                    },
                 ) { current, _ ->
                     when (current) {
-                        CurfewDestination.Checkpoints -> CheckpointsOverviewScreen(
-                            CheckpointsOverviewUiState(listOf(sampleDefinition)),
-                            CheckpointsOverviewActions(
-                                onNew = {
-                                    editorState = CheckpointEditorUiState(CheckpointDraft.blank("new-1"), isNew = true, step = 0)
-                                    navigation.navigate(CurfewDestination.CheckpointEditor)
-                                },
-                            ),
-                        )
-                        CurfewDestination.CheckpointEditor -> CheckpointEditorScreen(
-                            editorState,
-                            CheckpointEditorActions(
-                                onClose = { stack.removeLastOrNull() },
-                                onNextStep = { editorState = editorState.copy(step = (editorState.step + 1).coerceAtMost(2)) },
-                                onPreviousStep = { editorState = editorState.copy(step = (editorState.step - 1).coerceAtLeast(0)) },
-                                onSelectStep = { step -> editorState = editorState.copy(step = step) },
-                                onChange = { transform -> editorState = editorState.copy(draft = transform(editorState.draft)) },
-                                onSave = {
-                                    savedCount++
-                                    stack.removeLastOrNull()
-                                },
-                            ),
-                        )
-                        else -> Unit
+                        CurfewDestination.Checkpoints -> {
+                            CheckpointsOverviewScreen(
+                                CheckpointsOverviewUiState(listOf(sampleDefinition)),
+                                CheckpointsOverviewActions(
+                                    onNew = {
+                                        editorState = CheckpointEditorUiState(CheckpointDraft.blank("new-1"), isNew = true, step = 0)
+                                        navigation.navigate(CurfewDestination.CheckpointEditor)
+                                    },
+                                ),
+                            )
+                        }
+
+                        CurfewDestination.CheckpointEditor -> {
+                            CheckpointEditorScreen(
+                                editorState,
+                                CheckpointEditorActions(
+                                    onClose = { stack.removeLastOrNull() },
+                                    onNextStep = { editorState = editorState.copy(step = (editorState.step + 1).coerceAtMost(2)) },
+                                    onPreviousStep = { editorState = editorState.copy(step = (editorState.step - 1).coerceAtLeast(0)) },
+                                    onSelectStep = { step -> editorState = editorState.copy(step = step) },
+                                    onChange = { transform -> editorState = editorState.copy(draft = transform(editorState.draft)) },
+                                    onSave = {
+                                        savedCount++
+                                        stack.removeLastOrNull()
+                                    },
+                                ),
+                            )
+                        }
+
+                        else -> {
+                            Unit
+                        }
                     }
                 }
             }
         }
 
         compose.onNodeWithText("New checkpoint").performClick()
-        compose.onNodeWithText("Name and questions").assertIsDisplayed()
+        compose.onNodeWithText("Questions").assertIsDisplayed()
         assertTrue(compose.onAllNodesWithText("What should it ask?").fetchSemanticsNodes().isEmpty())
 
         compose.onNodeWithText("How is your day going?").performClick()
@@ -154,36 +181,58 @@ class CheckpointsFlowInstrumentedTest {
                     ),
                 )
             }
-            val entry = HistoryEntry("r1", sampleDefinition.id, today, sampleDefinition.name, "3:00 PM", "How is your day going? 8", "8 / 10", HistoryBadgeTone.RATING)
+            val entry =
+                HistoryEntry(
+                    "r1",
+                    sampleDefinition.id,
+                    today,
+                    sampleDefinition.name,
+                    "3:00 PM",
+                    listOf(HistoryAnswerPreview("How is your day going?", "8")),
+                    "8 / 10",
+                    HistoryBadgeTone.RATING,
+                )
             CurfewTheme {
                 CurfewApp(
                     navigation = navigation,
                     onBack = { stack.removeLastOrNull() },
-                    onEditAlarm = {},
                     onOpenSettings = {},
+                    topBar = { dest, showSettings ->
+                        if (dest != CurfewDestination.CheckpointHistory && dest != CurfewDestination.CheckpointEditor) {
+                            CurfewTopBar(
+                                dest,
+                                onBack = { stack.removeLastOrNull() },
+                                onOpenSettings = {},
+                                showSettingsAction = showSettings,
+                            )
+                        }
+                    },
                 ) { current, _ ->
                     if (current == CurfewDestination.CheckpointHistory) {
                         CheckpointHistoryScreen(
-                            state = CheckpointHistoryUiState(
-                                filter = filter,
-                                summary = HistoryMonthSummary(
-                                    dayActivity = mapOf(today to DayActivity.ANSWERED),
-                                    answeredCount = 1,
-                                    totalCount = 1,
-                                    hasAnyHistory = true,
+                            state =
+                                CheckpointHistoryUiState(
+                                    filter = filter,
+                                    summary =
+                                        HistoryMonthSummary(
+                                            dayActivity = mapOf(today to DayActivity.ANSWERED),
+                                            answeredCount = 1,
+                                            totalCount = 1,
+                                            hasAnyHistory = true,
+                                        ),
+                                    dayGroups = listOf(HistoryDayGroup(today, listOf(entry))),
                                 ),
-                                dayGroups = listOf(HistoryDayGroup(today, listOf(entry))),
-                            ),
-                            actions = CheckpointHistoryActions(
-                                onSelectMonth = {
-                                    selectedMonth = it
-                                    filter = filter.copy(selectedMonth = it)
-                                },
-                                onSearch = {
-                                    searchQuery = it
-                                    filter = filter.copy(searchQuery = it)
-                                },
-                            ),
+                            actions =
+                                CheckpointHistoryActions(
+                                    onSelectMonth = {
+                                        selectedMonth = it
+                                        filter = filter.copy(selectedMonth = it)
+                                    },
+                                    onSearch = {
+                                        searchQuery = it
+                                        filter = filter.copy(searchQuery = it)
+                                    },
+                                ),
                         )
                     }
                 }
@@ -195,8 +244,59 @@ class CheckpointsFlowInstrumentedTest {
         compose.onNodeWithText("Jan").performClick()
         compose.runOnIdle { assertEquals(YearMonth.of(priorYear, 1), selectedMonth) }
 
+        compose.onNodeWithContentDescription("Search answers").performClick()
         compose.onNodeWithText("Search answers").performTextInput("focused")
         compose.runOnIdle { assertEquals("focused", searchQuery) }
         compose.onNodeWithContentDescription("Clear search").assertIsDisplayed()
+    }
+
+    /** Resizes a live container across compact, medium, and expanded bounds and checks controls remain intact. */
+    @Test
+    fun windowResizeReflowsBetweenCompactMediumAndExpanded() {
+        val windowSize = mutableStateOf(DpSize(390.dp, 844.dp))
+        compose.setContent {
+            val stack = remember { mutableStateListOf(CurfewDestination.Daily, CurfewDestination.Checkpoints) }
+            val navigation = remember { CurfewNavigationState(stack) }
+            CurfewTheme {
+                DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(windowSize.value)) {
+                    Box(Modifier.fillMaxSize()) {
+                        CurfewApp(
+                            navigation = navigation,
+                            onBack = { stack.removeLastOrNull() },
+                            onOpenSettings = {},
+                            topBar = { dest, showSettings ->
+                                CurfewTopBar(
+                                    dest,
+                                    onBack = { stack.removeLastOrNull() },
+                                    onOpenSettings = {},
+                                    showSettingsAction = showSettings,
+                                )
+                            },
+                        ) { current, _ ->
+                            if (current == CurfewDestination.Checkpoints) {
+                                CheckpointsOverviewScreen(
+                                    CheckpointsOverviewUiState(listOf(sampleDefinition)),
+                                    CheckpointsOverviewActions(),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Afternoon checkpoint").assertIsDisplayed()
+
+        compose.runOnIdle { windowSize.value = DpSize(720.dp, 1000.dp) }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Settings").assertIsDisplayed()
+        compose.onNodeWithText("Edit checkpoint").assertIsDisplayed()
+
+        compose.runOnIdle { windowSize.value = DpSize(1100.dp, 820.dp) }
+        compose.waitForIdle()
+        compose.onNodeWithText("How is your day going?").assertIsDisplayed()
+
+        compose.runOnIdle { windowSize.value = DpSize(390.dp, 844.dp) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Afternoon checkpoint").assertIsDisplayed()
     }
 }

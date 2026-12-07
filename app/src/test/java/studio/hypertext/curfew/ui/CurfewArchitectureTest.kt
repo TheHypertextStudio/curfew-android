@@ -14,20 +14,21 @@ import studio.hypertext.curfew.readiness.AlarmReadiness
  * navigation specification.
  */
 class CurfewArchitectureTest {
-
     @Test
     fun `CurfewDestination maps all known routes bidirectionally`() {
-        val destinations = listOf(
-            CurfewDestination.Daily to "daily",
-            CurfewDestination.Edit to "edit",
-            CurfewDestination.CheckIn to "check-in",
-            CurfewDestination.Readiness to "readiness",
-            CurfewDestination.Review to "review",
-            CurfewDestination.Settings to "settings",
-            CurfewDestination.Account to "account",
-            CurfewDestination.Enforcement to "enforcement",
-            CurfewDestination.Welcome to "welcome",
-        )
+        val destinations =
+            listOf(
+                CurfewDestination.Daily to "daily",
+                CurfewDestination.Edit to "edit",
+                CurfewDestination.CheckIn to "check-in",
+                CurfewDestination.Readiness to "readiness",
+                CurfewDestination.Review to "review",
+                CurfewDestination.Settings to "settings",
+                CurfewDestination.Appearance to "appearance",
+                CurfewDestination.Account to "account",
+                CurfewDestination.Enforcement to "enforcement",
+                CurfewDestination.Welcome to "welcome",
+            )
 
         for ((destination, route) in destinations) {
             assertEquals(route, destination.route)
@@ -79,56 +80,64 @@ class CurfewArchitectureTest {
 
     @Test
     fun `AlarmSetupUiState evaluates canArm strictly`() {
-        val notReady = AlarmSetupUiState(
-            readiness = AlarmReadiness(
-                canArm = false,
-                requiredActions = emptySet(),
-                disclosures = emptySet(),
-                presentation = AlarmPresentation.FULL_SCREEN,
-            ),
-            callbackId = "cb-1",
-            conditionLabel = "Morning check-in",
-            conditionVerified = true,
-        )
+        val notReady =
+            AlarmSetupUiState(
+                readiness =
+                    AlarmReadiness(
+                        canArm = false,
+                        requiredActions = emptySet(),
+                        disclosures = emptySet(),
+                        presentation = AlarmPresentation.FULL_SCREEN,
+                    ),
+                callbackId = "cb-1",
+                conditionLabel = "Morning check-in",
+                conditionVerified = true,
+            )
         assertFalse(notReady.canArm)
 
-        val missingConnection = AlarmSetupUiState(
-            readiness = AlarmReadiness(
-                canArm = true,
-                requiredActions = emptySet(),
-                disclosures = emptySet(),
-                presentation = AlarmPresentation.FULL_SCREEN,
-            ),
-            callbackId = null,
-            conditionLabel = null,
-            conditionVerified = false,
-        )
+        val missingConnection =
+            AlarmSetupUiState(
+                readiness =
+                    AlarmReadiness(
+                        canArm = true,
+                        requiredActions = emptySet(),
+                        disclosures = emptySet(),
+                        presentation = AlarmPresentation.FULL_SCREEN,
+                    ),
+                callbackId = null,
+                conditionLabel = null,
+                conditionVerified = false,
+            )
         assertFalse(missingConnection.canArm)
 
-        val unverifiedConnection = AlarmSetupUiState(
-            readiness = AlarmReadiness(
-                canArm = true,
-                requiredActions = emptySet(),
-                disclosures = emptySet(),
-                presentation = AlarmPresentation.FULL_SCREEN,
-            ),
-            callbackId = "cb-1",
-            conditionLabel = "Morning check-in",
-            conditionVerified = false,
-        )
+        val unverifiedConnection =
+            AlarmSetupUiState(
+                readiness =
+                    AlarmReadiness(
+                        canArm = true,
+                        requiredActions = emptySet(),
+                        disclosures = emptySet(),
+                        presentation = AlarmPresentation.FULL_SCREEN,
+                    ),
+                callbackId = "cb-1",
+                conditionLabel = "Morning check-in",
+                conditionVerified = false,
+            )
         assertFalse(unverifiedConnection.canArm)
 
-        val readyState = AlarmSetupUiState(
-            readiness = AlarmReadiness(
-                canArm = true,
-                requiredActions = emptySet(),
-                disclosures = emptySet(),
-                presentation = AlarmPresentation.FULL_SCREEN,
-            ),
-            callbackId = "cb-1",
-            conditionLabel = "Morning check-in",
-            conditionVerified = true,
-        )
+        val readyState =
+            AlarmSetupUiState(
+                readiness =
+                    AlarmReadiness(
+                        canArm = true,
+                        requiredActions = emptySet(),
+                        disclosures = emptySet(),
+                        presentation = AlarmPresentation.FULL_SCREEN,
+                    ),
+                callbackId = "cb-1",
+                conditionLabel = "Morning check-in",
+                conditionVerified = true,
+            )
         assertTrue(readyState.canArm)
     }
 
@@ -141,7 +150,6 @@ class CurfewArchitectureTest {
                 CurfewDestination.Checkpoints,
                 CurfewDestination.Enforcement,
                 CurfewDestination.Settings,
-                CurfewDestination.Account,
             ),
             destinations,
         )
@@ -150,6 +158,10 @@ class CurfewArchitectureTest {
             assertTrue(item.labelRes != 0)
             assertTrue(item.iconRes != 0)
         }
-    }
 
+        assertTrue(CurfewDestination.Appearance.belongsTo(CurfewDestination.Settings))
+        assertFalse(CurfewDestination.Appearance.belongsTo(CurfewDestination.Daily))
+        assertTrue(CurfewDestination.Account.belongsTo(CurfewDestination.Settings))
+        assertFalse(CurfewDestination.Account.belongsTo(CurfewDestination.Daily))
+    }
 }

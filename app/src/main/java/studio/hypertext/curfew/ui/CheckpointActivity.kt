@@ -19,13 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import java.time.Duration
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -33,16 +28,24 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import studio.hypertext.curfew.checkpoint.CheckpointSession
-import studio.hypertext.curfew.checkpoint.fromSavedState
-import studio.hypertext.curfew.checkpoint.toSavedState
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.CheckpointExpiry
 import studio.hypertext.curfew.checkpoint.CheckpointResponse
+import studio.hypertext.curfew.checkpoint.CheckpointSession
 import studio.hypertext.curfew.checkpoint.ResponseStatus
+import studio.hypertext.curfew.checkpoint.fromSavedState
+import studio.hypertext.curfew.checkpoint.toSavedState
 import studio.hypertext.curfew.persistence.CheckpointRepository
+import studio.hypertext.curfew.persistence.CurfewPreferenceState
+import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.platform.CheckpointNotifier
+import studio.hypertext.curfew.ui.theme.AppearanceSettings
 import studio.hypertext.curfew.ui.theme.CurfewTheme
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /**
  * Shows one open prompt. It is a separate activity from MainActivity so that it can sit over the
@@ -64,7 +67,9 @@ class CheckpointActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         enableEdgeToEdge()
         setContent {
-            CurfewTheme {
+            val prefsStore = remember(applicationContext) { CurfewPreferences(applicationContext) }
+            val prefs by prefsStore.state.collectAsStateWithLifecycle(initialValue = null)
+            CurfewTheme(appearance = prefs?.appearance ?: AppearanceSettings()) {
                 val checkpointId = activeCheckpointId
                 val responseId = activeResponseId
                 if (checkpointId != null && responseId != null) {
@@ -97,24 +102,36 @@ class CheckpointActivity : ComponentActivity() {
         // Application-lifetime scope so tapping Close right after Done cannot cancel the DB write.
         private val persistenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-        fun intent(context: Context, checkpointId: String, responseId: String): Intent =
+        fun intent(
+            context: Context,
+            checkpointId: String,
+            responseId: String,
+        ): Intent =
             Intent(context, CheckpointActivity::class.java)
                 .putExtra(EXTRA_CHECKPOINT_ID, checkpointId)
                 .putExtra(EXTRA_RESPONSE_ID, responseId)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
 
-    private data class LoadedPrompt(val definition: CheckpointDefinition, val response: CheckpointResponse)
+    private data class LoadedPrompt(
+        val definition: CheckpointDefinition,
+        val response: CheckpointResponse,
+    )
 
     @Composable
-    private fun CheckpointHost(checkpointId: String, responseId: String, onClose: () -> Unit) {
+    private fun CheckpointHost(
+        checkpointId: String,
+        responseId: String,
+        onClose: () -> Unit,
+    ) {
         val context = LocalContext.current
         val repository = remember { CheckpointRepository(context) }
         val loaded by produceState<LoadedPrompt?>(null, checkpointId, responseId) {
             val definition = repository.definition(checkpointId)
             val response = repository.response(responseId)
-            val expired = response != null &&
-                CheckpointExpiry.isExpired(Duration.between(response.firedAt, Instant.now()))
+            val expired =
+                response != null &&
+                    CheckpointExpiry.isExpired(Duration.between(response.firedAt, Instant.now()))
             if (definition == null || response == null || response.status != ResponseStatus.OPEN || expired) {
                 repository.expireStale()
                 CheckpointNotifier.cancel(context, checkpointId)
@@ -132,17 +149,22 @@ class CheckpointActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun PromptSession(prompt: LoadedPrompt, repository: CheckpointRepository, onClose: () -> Unit) {
+    private fun PromptSession(
+        prompt: LoadedPrompt,
+        repository: CheckpointRepository,
+        onClose: () -> Unit,
+    ) {
         val definition = prompt.definition
         val responseId = prompt.response.id
         val appContext = LocalContext.current.applicationContext
-        val locale = LocalConfiguration.current.locales[0]
-        val saver = remember(definition, responseId) {
-            Saver<CheckpointSession, List<String>>(
-                save = { it.toSavedState() },
-                restore = { CheckpointSession.fromSavedState(definition.questions, it) },
-            )
-        }
+        val locale = rememberAppLocale()
+        val saver =
+            remember(definition, responseId) {
+                Saver<CheckpointSession, List<String>>(
+                    save = { it.toSavedState() },
+                    restore = { CheckpointSession.fromSavedState(definition.questions, it) },
+                )
+            }
         var session by rememberSaveable(responseId, stateSaver = saver) {
             mutableStateOf(CheckpointSession(definition.questions))
         }
@@ -171,19 +193,26 @@ class CheckpointActivity : ComponentActivity() {
             }
         }
 
-        val timeLabel = remember(prompt.response.firedAt, locale) {
-            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-                .withLocale(locale)
-                .format(prompt.response.firedAt.atZone(ZoneId.systemDefault()))
-        }
+        val timeLabel =
+            remember(prompt.response.firedAt, locale) {
+                DateTimeFormatter
+                    .ofLocalizedTime(FormatStyle.SHORT)
+                    .withLocale(locale)
+                    .format(prompt.response.firedAt.atZone(ZoneId.systemDefault()))
+            }
 
-        fun submitResolution(status: ResponseStatus, answers: Map<String, studio.hypertext.curfew.checkpoint.Answer>, target: PromptOutcome) {
+        fun submitResolution(
+            status: ResponseStatus,
+            answers: Map<String, studio.hypertext.curfew.checkpoint.Answer>,
+            target: PromptOutcome,
+        ) {
             if (submitting || outcome != null) return
             submitting = true
             persistenceScope.launch {
-                val saved = withContext(NonCancellable) {
-                    repository.resolve(responseId, status, definition.questions, answers)
-                }
+                val saved =
+                    withContext(NonCancellable) {
+                        repository.resolve(responseId, status, definition.questions, answers)
+                    }
                 CheckpointNotifier.cancel(appContext, definition.id)
                 withContext(Dispatchers.Main) {
                     submitting = false

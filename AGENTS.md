@@ -9,6 +9,19 @@ enforces this and CI runs it. Split by responsibility before the limit, not afte
 Compose screens take a composed, screen-scoped UI state and a grouped actions object.
 Do not grow a single state class or pass dozens of parameters to a composable.
 
+## Adaptive layout and motion
+
+Do not switch layouts, visibility, surface colors, or responsive padding/spacing with raw
+`if` or `when` branches. Adaptive panes and responsive groups must animate with
+`LookaheadScope` plus `Modifier.animateBounds` and `movableContentOf`, `AnimatedVisibility`,
+`AnimatedContent`, `Modifier.animateContentSize`, `animateColorAsState`, and `animateDpAsState`
+using `MaterialTheme.motionScheme` (falling back to `snap()` when system motion is off) so
+windowed resizing and orientation changes never jump. Wire predictive back via
+`predictivePopTransitionSpec` on `NavDisplay` and `PredictiveBackHandler` with scrubbed
+`graphicsLayer` transforms rather than abrupt jumps. Place shared breakpoints, spacing, radii,
+and ratios in `CurfewMetrics.kt` instead of repeating raw literals, and decompose nested
+composables and modifier blocks into small named helpers.
+
 ## Kotlin documentation
 
 Add or update KDoc for every top-level Kotlin declaration you introduce or

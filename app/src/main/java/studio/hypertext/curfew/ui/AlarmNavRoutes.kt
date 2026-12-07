@@ -2,10 +2,46 @@ package studio.hypertext.curfew.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.StateFlow
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.alarm.AlarmSetupUiState
 import studio.hypertext.curfew.readiness.AlarmSoundCheckState
+
+/** Collects [alarmState] once at the Daily NavEntry boundary and binds [DailyRoute]. */
+@Composable
+internal fun DailyEntry(
+    appState: AlarmSetupJourney,
+    alarmState: StateFlow<AlarmSetupUiState>,
+    actions: AlarmSetupActions,
+) {
+    val state by alarmState.collectAsStateWithLifecycle()
+    DailyRoute(appState, state, actions)
+}
+
+/** Collects [alarmState] once at the Edit NavEntry boundary and binds [EditRoute]. */
+@Composable
+internal fun EditEntry(
+    appState: AlarmSetupJourney,
+    alarmState: StateFlow<AlarmSetupUiState>,
+    actions: AlarmSetupActions,
+) {
+    val state by alarmState.collectAsStateWithLifecycle()
+    EditRoute(appState, state, actions)
+}
+
+/** Collects [alarmState] once at the Review NavEntry boundary and binds [ReviewRoute]. */
+@Composable
+internal fun ReviewEntry(
+    appState: AlarmSetupJourney,
+    alarmState: StateFlow<AlarmSetupUiState>,
+    actions: AlarmSetupActions,
+) {
+    val state by alarmState.collectAsStateWithLifecycle()
+    ReviewRoute(appState, state, actions)
+}
 
 /**
  * Binds the saved alarm and readiness to the daily screen. User actions enter the relevant

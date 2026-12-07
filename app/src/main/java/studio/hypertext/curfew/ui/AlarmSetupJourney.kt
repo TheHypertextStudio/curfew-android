@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import studio.hypertext.curfew.R
@@ -17,6 +16,7 @@ import studio.hypertext.curfew.alarm.AlarmSetupDraft
 import studio.hypertext.curfew.alarm.AlarmSetupEntry
 import studio.hypertext.curfew.alarm.AlarmSetupUiState
 import studio.hypertext.curfew.alarm.SunriseSchedule
+import java.io.IOException
 
 /**
  * Persistence operations shared by the multi-screen alarm setup journey. Draft and welcome
@@ -109,24 +109,32 @@ internal class AlarmSetupJourney(
  * Chooses the first unfinished task for a draft: wake time, check-in, platform readiness, or
  * review.
  */
-private fun nextAlarmSetupDestination(draft: AlarmSetupDraft?, state: AlarmSetupUiState): CurfewDestination = when {
-    draft == null -> CurfewDestination.Edit
-    !state.conditionVerified || state.callbackId == null || state.conditionLabel == null -> CurfewDestination.CheckIn
-    !state.readiness.canArm -> CurfewDestination.Readiness
-    else -> CurfewDestination.Review
-}
+private fun nextAlarmSetupDestination(
+    draft: AlarmSetupDraft?,
+    state: AlarmSetupUiState,
+): CurfewDestination =
+    when {
+        draft == null -> CurfewDestination.Edit
+        !state.conditionVerified || state.callbackId == null || state.conditionLabel == null -> CurfewDestination.CheckIn
+        !state.readiness.canArm -> CurfewDestination.Readiness
+        else -> CurfewDestination.Review
+    }
 
 /**
  * Restores the back stack and the setup draft for this composition. The initial persisted
  * state is used only when there is no saved navigation state.
  */
 @Composable
-internal fun rememberAlarmSetupJourney(entry: AlarmSetupEntry, state: AlarmSetupUiState): AlarmSetupJourney {
-    val firstDestination = when {
-        entry.showWelcome -> CurfewDestination.Welcome
-        entry.startSetup -> nextAlarmSetupDestination(entry.draft, state)
-        else -> CurfewDestination.Daily
-    }
+internal fun rememberAlarmSetupJourney(
+    entry: AlarmSetupEntry,
+    state: AlarmSetupUiState,
+): AlarmSetupJourney {
+    val firstDestination =
+        when {
+            entry.showWelcome -> CurfewDestination.Welcome
+            entry.startSetup -> nextAlarmSetupDestination(entry.draft, state)
+            else -> CurfewDestination.Daily
+        }
     val navigation = rememberCurfewNavigationState(firstDestination, entry.startSetup, entry.draft != null)
     val setup = rememberSaveable { mutableStateOf(entry.startSetup || entry.showWelcome) }
     val draft = rememberSaveable(stateSaver = AlarmSetupDraftSaver) { mutableStateOf(entry.draft) }

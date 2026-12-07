@@ -10,7 +10,10 @@ import androidx.compose.runtime.DisposableEffect
  * Disposal clears the flags when the alarm ends or its composition is removed.
  */
 @Composable
-internal fun ShowOverKeyguardEffect(activity: Activity, active: Boolean) {
+internal fun ShowOverKeyguardEffect(
+    activity: Activity,
+    active: Boolean,
+) {
     if (!active) return
     DisposableEffect(activity) {
         activity.setShowWhenLocked(true)

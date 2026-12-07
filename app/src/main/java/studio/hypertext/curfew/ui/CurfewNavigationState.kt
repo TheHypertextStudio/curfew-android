@@ -44,14 +44,15 @@ class CurfewNavigationState(
     }
 
     companion object {
-        val Saver = listSaver<CurfewNavigationState, String>(
-            save = { state -> state.backStack.map { it.route } },
-            restore = { routes ->
-                val list = routes.map { CurfewDestination.fromRoute(it) }.toMutableStateList()
-                if (list.isEmpty()) list.add(CurfewDestination.Daily)
-                CurfewNavigationState(list)
-            },
-        )
+        val Saver =
+            listSaver<CurfewNavigationState, String>(
+                save = { state -> state.backStack.map { it.route } },
+                restore = { routes ->
+                    val list = routes.map { CurfewDestination.fromRoute(it) }.toMutableStateList()
+                    if (list.isEmpty()) list.add(CurfewDestination.Daily)
+                    CurfewNavigationState(list)
+                },
+            )
     }
 }
 
@@ -64,8 +65,8 @@ fun rememberCurfewNavigationState(
     initialDestination: CurfewDestination = CurfewDestination.Daily,
     startSetup: Boolean = false,
     hasDraft: Boolean = false,
-): CurfewNavigationState {
-    return rememberSaveable(saver = CurfewNavigationState.Saver) {
+): CurfewNavigationState =
+    rememberSaveable(saver = CurfewNavigationState.Saver) {
         val initialList = mutableStateListOf<CurfewDestination>()
         initialList.add(CurfewDestination.Daily)
         if (startSetup && hasDraft && initialDestination != CurfewDestination.Edit) {
@@ -76,4 +77,3 @@ fun rememberCurfewNavigationState(
         }
         CurfewNavigationState(initialList)
     }
-}

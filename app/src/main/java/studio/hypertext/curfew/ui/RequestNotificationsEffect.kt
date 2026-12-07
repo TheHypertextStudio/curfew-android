@@ -13,8 +13,9 @@ import androidx.compose.runtime.remember
  */
 @Composable
 internal fun rememberRequestNotifications(onResult: () -> Unit): () -> Unit {
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        onResult()
-    }
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            onResult()
+        }
     return remember(launcher) { { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) } }
 }

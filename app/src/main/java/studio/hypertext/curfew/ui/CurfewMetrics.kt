@@ -1,0 +1,168 @@
+package studio.hypertext.curfew.ui
+
+import androidx.compose.ui.unit.dp
+
+/**
+ * Window-width and height thresholds that drive navigation chrome, two-column splits, and
+ * vertical density adjustments across phones, foldables, tablets, and desktop windows.
+ */
+internal object CurfewBreakpoints {
+    /** Width below which task screens tighten outer horizontal gutters from 24 dp to 16 dp. */
+    val NarrowContent = 360.dp
+
+    /** Material 3 medium window-width threshold where navigation chrome leaves the top bar. */
+    val MediumWindow = 600.dp
+
+    /** Minimum width where the daily alarm screen splits into two weighted side-by-side columns. */
+    val DailyTwoColumn = 720.dp
+
+    /** Minimum content width enabling the Settings two-pane List-Detail layout beside the rail. */
+    val SettingsListDetailMinWidth = 740.dp
+
+    /** Material 3 expanded window-width threshold enabling side-by-side supporting panes. */
+    val ExpandedWindow = 840.dp
+
+    /** Width above which landscape setup tasks split introduction and form side by side. */
+    val PairedSetupWidth = 1000.dp
+
+    /** Minimum window height required to display the vertical navigation rail instead of a bar. */
+    val NavigationRailMinHeight = 480.dp
+
+    /** Height below which detail hero cards compress their internal vertical padding. */
+    val CompactHeroHeight = 540.dp
+
+    /** Remaining height threshold below which check-in screens fold chrome inline above IME. */
+    val InlineHeaderMaxHeight = 200.dp
+}
+
+/**
+ * Shared spacing rhythm across Curfew chrome, cards, sheets, and vertical lists.
+ */
+internal object CurfewSpacing {
+    /** Tight vertical separation between closely paired title and subtitle lines. */
+    val BaselineGap = 2.dp
+
+    /** Leading inset when an expanded supporting sheet sits directly beside the rail edge. */
+    val RailAdjacentStart = 4.dp
+
+    /** Minimum spacing step between dense grid cells, dot strips, and hairline stack gaps. */
+    val Tiny = 4.dp
+
+    /** Horizontal separation between clustered top-app-bar icon buttons and compact icons. */
+    val ActionCluster = 6.dp
+
+    /** Standard small gap between related controls inside a row or header. */
+    val Tight = 8.dp
+
+    /** Vertical spacing between consecutive cards in scrolling history and question lists. */
+    val ListRowGap = 10.dp
+
+    /** Medium spacing separating form sections, pane columns, and card internal rows. */
+    val Compact = 12.dp
+
+    /** Vertical breathing room inside option rows and hero card headers. */
+    val CardGap = 14.dp
+
+    /** Gap separating adjacent panes in expanded supporting layouts and tablet rows. */
+    val PaneGap = 16.dp
+
+    /** Standard compact screen margin aligning outer content with top bar bounds. */
+    val ScreenMargin = 16.dp
+
+    /** Horizontal inner padding for dense list cards, summary rows, and alert banners. */
+    val CardInset = 18.dp
+
+    /** Internal inset inside expanded supporting-pane detail sheets and bottom sheets. */
+    val SheetPadding = 20.dp
+
+    /** Generous outer horizontal padding on medium/expanded screens and hero containers. */
+    val Comfortable = 24.dp
+
+    /** Bottom clearance before edge-to-edge scrolling panes and hero sections. */
+    val SectionPadding = 28.dp
+
+    /** Extra bottom list clearance for wide horizontal card grids. */
+    val ListBottomBreath = 32.dp
+}
+
+/**
+ * Proportional pane split weights, rail header alignment offsets, and readable column caps.
+ */
+internal object CurfewPaneRatios {
+    /** Primary sheet fraction in expanded supporting-pane screens (58% detail / 42% list). */
+    const val SUPPORTING_PRIMARY_WEIGHT = 0.58f
+
+    /** Secondary list fraction paired with [SUPPORTING_PRIMARY_WEIGHT]. */
+    const val SUPPORTING_SECONDARY_WEIGHT = 0.42f
+
+    /** Target fraction allocated to the left Settings list pane in List-Detail mode. */
+    const val SETTINGS_LIST_WEIGHT = 0.36f
+
+    /** Target fraction allocated to the right Settings detail sheet in List-Detail mode. */
+    const val SETTINGS_DETAIL_WEIGHT = 0.64f
+
+    /** Minimum readable width for the left Settings list pane before clamping. */
+    val SettingsListMinWidth = 280.dp
+
+    /** Maximum readable width for the left Settings list pane in wide landscape windows. */
+    val SettingsListMaxWidth = 360.dp
+
+    /** Primary alarm card weight in the two-column tablet daily alarm view. */
+    const val DAILY_PRIMARY_WEIGHT = 1.3f
+
+    /** Secondary readiness and schedule weight paired with [DAILY_PRIMARY_WEIGHT]. */
+    const val DAILY_SECONDARY_WEIGHT = 0.9f
+
+    /** Fixed card width inside the horizontal medium-window supporting strip. */
+    val MediumStripCardWidth = 300.dp
+
+    /** Collapsed rail header start padding aligning the 48 dp sunrise toggle over rail icons. */
+    val RailHeaderCollapsedStart = 24.dp
+
+    /** Expanded rail header start padding aligning the sunrise toggle with destination labels. */
+    val RailHeaderExpandedStart = 16.dp
+
+    /** Readable maximum width for single-column task and settings screens. */
+    val MaxTaskColumnWidth = 640.dp
+
+    /** Maximum column width per pane when a setup task splits side by side on wide windows. */
+    val PairedSetupMaxColumnWidth = 560.dp
+
+    /** Maximum column width when a setup task renders as one centered single column. */
+    val SingleSetupMaxColumnWidth = 720.dp
+
+    /** Readable line-length cap for the full-screen checkpoint prompt column. */
+    val MaxPromptColumnWidth = 580.dp
+}
+
+/**
+ * Gesture-driven translation, scale, and opacity limits for predictive-back transitions.
+ */
+internal object CurfewPredictiveBack {
+    /** Minimum scale of the foreground page at full predictive-back drag commit. */
+    const val EXITING_SURFACE_MIN_SCALE = 0.92f
+
+    /** Starting scale of the revealed previous page as predictive-back drag begins. */
+    const val INCOMING_SURFACE_START_SCALE = 0.95f
+
+    /** Minimum opacity of the foreground surface during predictive-back drag. */
+    const val EXITING_SURFACE_MIN_ALPHA = 0.84f
+
+    /** Initial/target scale when toolbar icon buttons appear or dismiss inline. */
+    const val TOOLBAR_ACTION_ENTER_SCALE = 0.86f
+
+    /** Horizontal slide distance divisor (1/8 width) for standard destination pushes and pops. */
+    const val DESTINATION_SLIDE_DIVISOR = 8
+
+    /** Horizontal exit travel divisor (1/6 width) for the foreground route on predictive back. */
+    const val EXIT_SLIDE_DIVISOR = 6
+
+    /** Parallax travel divisor (1/12 width) keeping the underlying route anchored behind drag. */
+    const val INCOMING_PARALLAX_DIVISOR = 12
+
+    /** Maximum horizontal shift applied to the editor body during step-level predictive back. */
+    val EditorDragShift = 28.dp
+
+    /** Maximum horizontal shift applied to the History search field during predictive back. */
+    val SearchDragShift = 20.dp
+}

@@ -1,5 +1,13 @@
 package studio.hypertext.curfew.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,22 +33,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntSize
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.account.AccountRecoveryState
 import studio.hypertext.curfew.persistence.AccountSessionState
 import studio.hypertext.curfew.readiness.AlarmReadiness
 import studio.hypertext.curfew.readiness.AlarmSoundCheckState
 import studio.hypertext.curfew.readiness.ReadinessAction
+import studio.hypertext.curfew.ui.theme.AppearanceSettings
+import studio.hypertext.curfew.ui.theme.ThemePalette
 
 /**
- * Displays status and links to the alarm, check-in, account, and protection settings. The
- * owning route provides each status and destination callback.
+ * Displays status and links to Check-in, Alarm setup, protection, Checkpoints, Appearance, and
+ * Account settings, adapting between single-column and canonical List-Detail panes.
  */
 @Composable
 internal fun CurfewSettingsScreen(
@@ -54,37 +63,35 @@ internal fun CurfewSettingsScreen(
     onAccount: () -> Unit,
     onBedtimeProtection: () -> Unit = {},
     onCheckpoints: () -> Unit = {},
+    onAppearance: () -> Unit = {},
+    appearance: AppearanceSettings = AppearanceSettings(),
+    supportsWallpaperColors: Boolean = true,
+    onThemePaletteChange: (ThemePalette) -> Unit = {},
+    detailContent: (@Composable (SettingsCategory) -> Unit)? = null,
 ) {
-    TaskContent {
-        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            Column {
-                SettingRow(
-                    "Check-in",
-                    conditionLabel?.let {
-                        if (conditionVerified) it else "$it · Not tested"
-                    } ?: "Not connected",
-                    R.drawable.ic_link_rounded,
-                    onCheckIn,
-                )
-                SettingRow("Alarm setup", if (readinessComplete) "Ready" else "Needs attention", R.drawable.ic_lock_rounded, onReadiness)
-                SettingRow(
-                    "Bedtime & focus protection",
-                    enforcementSummary ?: "App interruption",
-                    R.drawable.ic_lock_rounded,
-                    onBedtimeProtection,
-                )
-                SettingRow(
-                    "Checkpoints",
-                    "Scheduled reflections",
-                    R.drawable.ic_schedule_24,
-                    onCheckpoints,
-                )
-            }
-        }
-        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            SettingRow("Account", if (signedIn) "Signed in" else "Not signed in · Optional", onClick = onAccount)
-        }
-    }
+    CurfewSettingsListDetailScreen(
+        state =
+            SettingsScreenState(
+                conditionLabel = conditionLabel,
+                conditionVerified = conditionVerified,
+                readinessComplete = readinessComplete,
+                signedIn = signedIn,
+                enforcementSummary = enforcementSummary,
+                appearance = appearance,
+                supportsWallpaperColors = supportsWallpaperColors,
+            ),
+        actions =
+            SettingsScreenActions(
+                onAppearance = onAppearance,
+                onCheckIn = onCheckIn,
+                onReadiness = onReadiness,
+                onBedtimeProtection = onBedtimeProtection,
+                onCheckpoints = onCheckpoints,
+                onAccount = onAccount,
+                onThemePaletteChange = onThemePaletteChange,
+            ),
+        detailContent = detailContent,
+    )
 }
 
 /**
@@ -182,7 +189,7 @@ internal fun AlarmReadinessScreen(
     SetupTaskContent(
         introduction = {
             if (next == ReadinessAction.PLAY_TEST_SOUND || soundState != AlarmSoundCheckState.CLOSED) {
-                Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+                Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.sectionHeading())
                 if (purpose != null) Text(purpose, style = MaterialTheme.typography.bodyLarge)
             } else {
                 SetupIntroduction(R.drawable.ic_alarm_rounded, title, purpose)
@@ -204,16 +211,19 @@ internal fun AlarmReadinessScreen(
         } else {
             Button(
                 onClick = callback,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                modifier = Modifier.fullWidthHeroAction(),
             ) { Text(label, textAlign = TextAlign.Center) }
         }
         if (readiness.canArm && soundState == AlarmSoundCheckState.CLOSED) {
-            TextButton(onClick = onPlayTestSound, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Test alarm sound") }
+            TextButton(
+                onClick = onPlayTestSound,
+                modifier = Modifier.fullWidthTouchTarget(),
+            ) { Text("Test alarm sound") }
         }
         if (next == null && !inSetup) {
             TextButton(onClick = {
                 showLimits = !showLimits
-            }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            }, modifier = Modifier.fullWidthTouchTarget()) {
                 Text(if (showLimits) "Hide alarm reliability details" else "What can prevent my alarm?")
             }
             if (showLimits) {
@@ -244,6 +254,7 @@ internal fun CurfewAccountScreen(
     initialRecoveryKey: String = "",
 ) {
     var recoveryKey by rememberSaveable { mutableStateOf(initialRecoveryKey) }
+    val effectsFloat = curfewEffectsSpec<Float>()
     TaskContent {
         Text(
             when {
@@ -253,59 +264,69 @@ internal fun CurfewAccountScreen(
             },
             style = MaterialTheme.typography.bodyLarge,
         )
-        when (recoveryState) {
-            AccountRecoveryState.EnterRecoveryKey -> {
-                OutlinedTextField(
-                    value = recoveryKey,
-                    onValueChange = { recoveryKey = it.trim() },
-                    label = { Text("Recovery Key") },
-                    supportingText = { Text("Use the key you saved when you connected your first device.") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
-                Button(onClick = {
-                    onRestoreRecoveryKey(recoveryKey)
-                }, enabled = recoveryKey.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                    Text("Restore settings")
-                }
-            }
-
-            is AccountRecoveryState.SaveRecoveryKey -> {
-                Text("Save your Recovery Key", style = MaterialTheme.typography.titleLarge)
-                Text(
-                    "Keep this key outside Curfew. You need it to restore your encrypted settings. " +
-                        "Account recovery codes cannot replace it.",
-                )
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    SelectionContainer {
-                        Text(
-                            recoveryState.encodedRecoveryKey,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                            modifier = Modifier.padding(20.dp),
+        AnimatedContent(
+            targetState = recoveryState,
+            contentKey = { it?.let { state -> state::class } },
+            transitionSpec = { fadeIn(effectsFloat) togetherWith fadeOut(effectsFloat) },
+            modifier = Modifier.fillMaxWidth().animateContentSize(curfewSpatialSpec()),
+            label = "account_recovery_state",
+        ) { activeRecovery ->
+            Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Comfortable)) {
+                when (activeRecovery) {
+                    AccountRecoveryState.EnterRecoveryKey -> {
+                        OutlinedTextField(
+                            value = recoveryKey,
+                            onValueChange = { recoveryKey = it.trim() },
+                            label = { Text("Recovery Key") },
+                            supportingText = { Text("Use the key you saved when you connected your first device.") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
                         )
+                        Button(onClick = {
+                            onRestoreRecoveryKey(recoveryKey)
+                        }, enabled = recoveryKey.isNotBlank(), modifier = Modifier.fullWidthHeroAction()) {
+                            Text("Restore settings")
+                        }
                     }
-                }
-                Button(
-                    onClick = onAcknowledgeRecoveryKey,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                ) { Text("I saved my Recovery Key") }
-            }
 
-            AccountRecoveryState.Ready, null -> {
-                Button(
-                    onClick = if (AccountSessionState(signedIn, enrolled).needsEnrollment) onEnrollAccount else onOpenAccount,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                ) {
-                    Text(
-                        if (!signedIn) {
-                            "Sign in"
-                        } else if (!enrolled) {
-                            "Continue setup"
-                        } else {
-                            "Manage account"
-                        },
-                    )
+                    is AccountRecoveryState.SaveRecoveryKey -> {
+                        Text("Save your Recovery Key", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Keep this key outside Curfew. You need it to restore your encrypted settings. " +
+                                "Account recovery codes cannot replace it.",
+                        )
+                        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                            SelectionContainer {
+                                Text(
+                                    activeRecovery.encodedRecoveryKey,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                                    modifier = Modifier.padding(CurfewSpacing.SheetPadding),
+                                )
+                            }
+                        }
+                        Button(
+                            onClick = onAcknowledgeRecoveryKey,
+                            modifier = Modifier.fullWidthHeroAction(),
+                        ) { Text("I saved my Recovery Key") }
+                    }
+
+                    AccountRecoveryState.Ready, null -> {
+                        Button(
+                            onClick = if (AccountSessionState(signedIn, enrolled).needsEnrollment) onEnrollAccount else onOpenAccount,
+                            modifier = Modifier.fullWidthHeroAction(),
+                        ) {
+                            Text(
+                                if (!signedIn) {
+                                    "Sign in"
+                                } else if (!enrolled) {
+                                    "Continue setup"
+                                } else {
+                                    "Manage account"
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -326,9 +347,14 @@ internal fun AlarmSoundTestContent(
 ) {
     val playing = state == AlarmSoundCheckState.PLAYING
     val heard = state == AlarmSoundCheckState.AWAITING_CONFIRMATION || state == AlarmSoundCheckState.SAVE_FAILED
+    val spatialIntSize = curfewSpatialSpec<IntSize>()
+    val effectsFloat = curfewEffectsSpec<Float>()
     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.extraLarge) {
-        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Icon(painterResource(R.drawable.ic_alarm_rounded), null, Modifier.size(48.dp))
+        Column(
+            Modifier.fillMaxWidth().animateContentSize(curfewSpatialSpec()).padding(CurfewSpacing.Comfortable),
+            verticalArrangement = Arrangement.spacedBy(CurfewSpacing.PaneGap),
+        ) {
+            Icon(painterResource(R.drawable.ic_alarm_rounded), null, Modifier.size(CurfewControls.MinTouchTarget))
             Text(
                 when (state) {
                     AlarmSoundCheckState.PLAYING -> "Listen for your alarm"
@@ -340,18 +366,61 @@ internal fun AlarmSoundTestContent(
                 },
                 style = MaterialTheme.typography.headlineSmall,
             )
-            if (playing || state == AlarmSoundCheckState.SAVING) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (state == AlarmSoundCheckState.FAILED) Text("Check your phone’s alarm volume, then play it again.")
-            if (state == AlarmSoundCheckState.SAVE_FAILED) Text("Try confirming again. You don’t need to replay the sound.")
-            if (heard) Button(onClick = onConfirm, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("I heard it") }
-            if (heard) TextButton(onClick = onStop) { Text("Close preview") }
-            if (state != AlarmSoundCheckState.SAVING) {
-                if (playing) {
-                    OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Stop preview") }
-                } else if (heard) {
-                    OutlinedButton(onClick = onPlay, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Play again") }
-                } else {
-                    Button(onClick = onPlay, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Play alarm preview") }
+            AnimatedVisibility(
+                visible = playing || state == AlarmSoundCheckState.SAVING,
+                enter = expandVertically(spatialIntSize) + fadeIn(effectsFloat),
+                exit = shrinkVertically(spatialIntSize) + fadeOut(effectsFloat),
+            ) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            AnimatedVisibility(
+                visible = state == AlarmSoundCheckState.FAILED,
+                enter = expandVertically(spatialIntSize) + fadeIn(effectsFloat),
+                exit = shrinkVertically(spatialIntSize) + fadeOut(effectsFloat),
+            ) {
+                Text("Check your phone’s alarm volume, then play it again.")
+            }
+            AnimatedVisibility(
+                visible = state == AlarmSoundCheckState.SAVE_FAILED,
+                enter = expandVertically(spatialIntSize) + fadeIn(effectsFloat),
+                exit = shrinkVertically(spatialIntSize) + fadeOut(effectsFloat),
+            ) {
+                Text("Try confirming again. You don’t need to replay the sound.")
+            }
+            AnimatedVisibility(
+                visible = heard,
+                enter = expandVertically(spatialIntSize) + fadeIn(effectsFloat),
+                exit = shrinkVertically(spatialIntSize) + fadeOut(effectsFloat),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight)) {
+                    Button(
+                        onClick = onConfirm,
+                        modifier = Modifier.fullWidthHeroAction(),
+                    ) { Text("I heard it") }
+                    TextButton(onClick = onStop) { Text("Close preview") }
+                }
+            }
+            AnimatedContent(
+                targetState = state,
+                transitionSpec = { fadeIn(effectsFloat) togetherWith fadeOut(effectsFloat) },
+                label = "alarm_sound_actions",
+            ) { actionState ->
+                when {
+                    actionState == AlarmSoundCheckState.SAVING -> {
+                        Unit
+                    }
+
+                    actionState == AlarmSoundCheckState.PLAYING -> {
+                        OutlinedButton(onClick = onStop, modifier = Modifier.fullWidthPrimaryAction()) { Text("Stop preview") }
+                    }
+
+                    actionState == AlarmSoundCheckState.AWAITING_CONFIRMATION || actionState == AlarmSoundCheckState.SAVE_FAILED -> {
+                        OutlinedButton(onClick = onPlay, modifier = Modifier.fullWidthPrimaryAction()) { Text("Play again") }
+                    }
+
+                    else -> {
+                        Button(onClick = onPlay, modifier = Modifier.fullWidthHeroAction()) { Text("Play alarm preview") }
+                    }
                 }
             }
         }

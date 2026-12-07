@@ -1,25 +1,66 @@
 package studio.hypertext.curfew.ui.theme
 
+import android.os.Build
+import android.provider.Settings
+import android.text.format.DateFormat
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import studio.hypertext.curfew.ui.LocalAppLocale
+import studio.hypertext.curfew.ui.LocalMotionEnabled
+import studio.hypertext.curfew.ui.LocalUse24HourFormat
 
+/**
+ * Returns whether Android dynamic wallpaper theming is supported by this OS release.
+ * Keeps `android.os.Build` checks confined to the theme boundary so Settings composables stay pure.
+ */
+internal fun supportsDynamicWallpaperColor(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/**
+ * Applies Curfew's Material 3 expressive theme using [appearance] (defaulting to Curfew's own
+ * warm palette and system light/dark mode) and bridges system display preferences into ambient
+ * composition locals once at the UI root.
+ */
 @Composable
 fun CurfewTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    appearance: AppearanceSettings = AppearanceSettings(),
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val useDynamic = dynamicColor || (appearance.palette == ThemePalette.DYNAMIC && supportsDynamicWallpaperColor())
+    val colorScheme =
+        when {
+            useDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
+
+            else -> {
+                curfewColorScheme(appearance.palette, darkTheme)
+            }
         }
-        darkTheme -> CurfewDarkColorScheme
-        else -> CurfewLightColorScheme
+    val use24Hour = LocalUse24HourFormat.current ?: DateFormat.is24HourFormat(context)
+    val appLocale = LocalAppLocale.current ?: configuration.locales[0]
+    val motionEnabled =
+        LocalMotionEnabled.current ?: (
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) != 0f
+        )
+    CompositionLocalProvider(
+        LocalUse24HourFormat provides use24Hour,
+        LocalAppLocale provides appLocale,
+        LocalMotionEnabled provides motionEnabled,
+    ) {
+        MaterialExpressiveTheme(colorScheme = colorScheme, typography = Typography, content = content)
     }
-    MaterialExpressiveTheme(colorScheme = colorScheme, typography = Typography, content = content)
 }
