@@ -7,7 +7,18 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.SyncResult
 import android.os.Bundle
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.runBlocking
+
+/** Provides the singleton [CurfewSyncCoordinator] to framework-constructed sync adapters. */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+internal interface CurfewWakeSyncEntryPoint {
+    fun syncCoordinator(): CurfewSyncCoordinator
+}
 
 /**
  * Bridges Android's `SyncManager` (Settings toggles, **Sync now**, and periodic fallback) into
@@ -25,7 +36,15 @@ class CurfewWakeSyncAdapter(
         syncResult: SyncResult,
     ) {
         val manual = extras.getBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, false)
-        val outcome = runBlocking { CurfewSyncCoordinator.shared(context).syncWake(manual = manual) }
+        val syncCoordinator =
+            runCatching {
+                EntryPointAccessors
+                    .fromApplication(context.applicationContext, CurfewWakeSyncEntryPoint::class.java)
+                    .syncCoordinator()
+            }.getOrElse {
+                CurfewSyncCoordinator.shared(context)
+            }
+        val outcome = runBlocking { syncCoordinator.syncWake(manual = manual) }
         applySyncOutcome(outcome, syncResult)
     }
 

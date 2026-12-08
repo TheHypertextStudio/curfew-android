@@ -6,6 +6,7 @@ import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.setBody
 import io.ktor.http.Parameters
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -48,6 +49,7 @@ internal class OAuthTokenRefresher(
     private val accessTokenKey: String = ProductionServices.ACCESS_TOKEN_KEY,
     private val refreshTokenKey: String = ProductionServices.REFRESH_TOKEN_KEY,
     private val httpClient: HttpClient = CurfewHttpClient.shared,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val refreshMutex = Mutex()
 
@@ -57,7 +59,7 @@ internal class OAuthTokenRefresher(
      */
     suspend fun refresh(failedAccessToken: String? = null): TokenRefreshResult =
         refreshMutex.withLock {
-            withContext(Dispatchers.IO) {
+            withContext(ioDispatcher) {
                 val currentAccess = readSecret(accessTokenKey)
                 if (failedAccessToken != null && currentAccess != null && currentAccess != failedAccessToken) {
                     setReauthRequired(false)

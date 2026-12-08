@@ -7,6 +7,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -42,11 +43,13 @@ private data class OAuthClientRegistrationResponse(
 class OAuthDynamicClientRegistrar(
     context: Context,
     private val httpClient: HttpClient = CurfewHttpClient.shared,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val secrets = AndroidKeystoreSecretStore(context)
 
+    /** Returns the cached OAuth `client_id` or registers this native client dynamically. */
     suspend fun registeredClientId(): String =
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             secrets.get(ProductionServices.OAUTH_CLIENT_CACHE_KEY)?.toString(Charsets.UTF_8)?.let { return@withContext it }
             val endpoint = "${ProductionServices.ACCOUNT_ORIGIN}/api/auth/oauth2/register"
             val payload =

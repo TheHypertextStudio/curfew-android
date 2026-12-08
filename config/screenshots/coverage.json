@@ -94,7 +94,7 @@
     "bedtime_interrupted"
   ],
   "reviewedSources": {
-    "app/src/main/AndroidManifest.xml": "6a7a63f1122ffd01163b832edf54572fb0522916873f2cc257648db1bb778e9e",
+    "app/src/main/AndroidManifest.xml": "7b575592c30100d8ab37a983973a72919dbc0eb04f9f677bdf1ec98ecb6ed67a",
     "app/src/main/java/studio/hypertext/curfew/MainActivity.kt": "364efd95e68f5df36b21c9a4eac2a7c8cdf8d9c1fa3705bfcfca90e910f4692a",
     "app/src/main/java/studio/hypertext/curfew/account/AccountRecoveryCoordinator.kt": "b0b4c05ce269502d0bfe3e46fbe174b052500141e0d72dad875abb91e19ab65a",
     "app/src/main/java/studio/hypertext/curfew/platform/CheckpointHistoryShare.kt": "33bde80969943500a3990e4c2c329b2c7d83957700fc4dd371ac51702c0bbe5f",
@@ -121,7 +121,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/CheckInNavRoutes.kt": "02bc972c5619bc3b969048e68dfcf39d8c37b8851efc1fd24419196078a3327e",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckInScreen.kt": "0286805356e1d3572d7ce1262385ebae99363cac886fcabe67e6bf0a177339ad",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckInSummary.kt": "dc76e19427a417113b0c5f2e37b72b1e453310fa92df0288670f5236786b9177",
-    "app/src/main/java/studio/hypertext/curfew/ui/CheckpointActivity.kt": "750f6ee16d71123d387d3f6f98ff473c20d93a3ad4e5a48b1de405e80cf4526e",
+    "app/src/main/java/studio/hypertext/curfew/ui/CheckpointActivity.kt": "902a0d0b625566123b52bebc905dc71afa3412b5133cfb803e924df7dc28b6c6",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckpointFormat.kt": "4f0c1d0577bb2a7b30f4518682f7ea4dca30ee8e9c2d724fb55e9af3661643b4",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckpointPromptAnswers.kt": "88c2acb921e54306da45c0613af34e59f0f2e867911fe1ceca8e11de05078492",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckpointPromptFinished.kt": "de7e7a830795993e9efcff916ede575071b6308a173e7b54bba3ae9014f9d0de",

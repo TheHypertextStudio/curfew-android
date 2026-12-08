@@ -5,54 +5,54 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
+import dagger.hilt.android.AndroidEntryPoint
+import java.time.Instant
+import java.time.ZoneId
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.checkpoint.CheckpointDeferralPolicy
 import studio.hypertext.curfew.checkpoint.CheckpointPlanner
 import studio.hypertext.curfew.checkpoint.CheckpointScheduler
 import studio.hypertext.curfew.checkpoint.DeferralContext
 import studio.hypertext.curfew.checkpoint.DeferralDecision
+import studio.hypertext.curfew.di.ApplicationScope
+import studio.hypertext.curfew.di.IoDispatcher
+import studio.hypertext.curfew.di.goAsyncBounded
 import studio.hypertext.curfew.persistence.CheckpointRepository
-import java.time.Instant
-import java.time.ZoneId
 
 /** Rebuilds every checkpoint alarm from storage. Alarms do not survive a reboot or an app update. */
 object CheckpointScheduling {
-    suspend fun rescheduleAll(
-        context: Context,
-        knownIds: Set<String> = emptySet(),
-    ) {
+    suspend fun rescheduleAll(context: Context, knownIds: Set<String> = emptySet()) {
         val planner = CheckpointPlanner(CheckpointScheduler(), AndroidCheckpointAlarmGateway(context))
         planner.rescheduleAll(CheckpointRepository(context).definitions(), ZoneId.systemDefault(), knownIds)
     }
 }
 
 /**
- * Manifest-registered receiver for the checkpoint alarm. It reads the checkpoint id, scheduled time, and deferral flag from the intent and finishes the work on an IO coroutine under `goAsync`, which Android limits to roughly ten seconds. Do not rename it, because the manifest and scheduled PendingIntents reference it.
+ * Manifest-registered receiver for the checkpoint alarm. It reads the checkpoint id, scheduled
+ * time, and deferral flag from the intent and finishes the work on an IO coroutine under bounded
+ * `goAsync`, which Android limits to roughly ten seconds. Do not rename it, because the manifest
+ * and scheduled PendingIntents reference it.
  */
+@AndroidEntryPoint
 class CheckpointReceiver : BroadcastReceiver() {
-    override fun onReceive(
-        context: Context,
-        intent: Intent,
-    ) {
+    @Inject @ApplicationScope lateinit var applicationScope: CoroutineScope
+
+    @Inject @IoDispatcher lateinit var ioDispatcher: CoroutineDispatcher
+
+    @Inject lateinit var checkpointRepository: CheckpointRepository
+
+    override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != AndroidCheckpointAlarmGateway.ACTION_FIRE) return
         val checkpointId = intent.getStringExtra(AndroidCheckpointAlarmGateway.EXTRA_CHECKPOINT_ID) ?: return
-        val scheduledAt =
-            intent
-                .getLongExtra(AndroidCheckpointAlarmGateway.EXTRA_SCHEDULED_AT, -1L)
-                .takeIf { it > 0L }
-                ?.let(Instant::ofEpochMilli)
+        val scheduledAt = intent.getLongExtra(AndroidCheckpointAlarmGateway.EXTRA_SCHEDULED_AT, -1L)
+            .takeIf { it > 0L }
+            ?.let(Instant::ofEpochMilli)
         val deferred = intent.getBooleanExtra(AndroidCheckpointAlarmGateway.EXTRA_DEFERRED, false)
-        val pendingResult = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                fire(context.applicationContext, checkpointId, scheduledAt, deferred)
-            } finally {
-                pendingResult.finish()
-            }
+        goAsyncBounded(applicationScope, ioDispatcher) {
+            fire(context.applicationContext, checkpointId, scheduledAt, deferred)
         }
     }
 
@@ -62,9 +62,8 @@ class CheckpointReceiver : BroadcastReceiver() {
         scheduledAt: Instant?,
         deferred: Boolean,
     ) {
-        val repository = CheckpointRepository(context)
         val gateway = AndroidCheckpointAlarmGateway(context)
-        val definition = repository.definition(checkpointId)
+        val definition = checkpointRepository.definition(checkpointId)
         if (definition == null) {
             gateway.cancel(checkpointId)
             return
@@ -76,37 +75,24 @@ class CheckpointReceiver : BroadcastReceiver() {
         }
         if (!definition.enabled) return
 
-        val wakeAlarmActive =
-            AlarmRuntimeRepository(context).pending().any {
-                it is AlarmCampaignState.Ringing || it is AlarmCampaignState.Quiet
-            }
+        val wakeAlarmActive = AlarmRuntimeRepository(context).pending().any {
+            it is AlarmCampaignState.Ringing || it is AlarmCampaignState.Quiet
+        }
         val audioMode = context.getSystemService(AudioManager::class.java)?.mode ?: AudioManager.MODE_NORMAL
-        val inPhoneCall =
-            audioMode == AudioManager.MODE_IN_CALL ||
-                audioMode == AudioManager.MODE_IN_COMMUNICATION ||
-                audioMode == AudioManager.MODE_RINGTONE
-        val filter =
-            context.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter
-                ?: NotificationManager.INTERRUPTION_FILTER_ALL
-        val dndActive =
-            filter != NotificationManager.INTERRUPTION_FILTER_ALL &&
-                filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
+        val inPhoneCall = audioMode == AudioManager.MODE_IN_CALL ||
+            audioMode == AudioManager.MODE_IN_COMMUNICATION ||
+            audioMode == AudioManager.MODE_RINGTONE
+        val filter = context.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter
+            ?: NotificationManager.INTERRUPTION_FILTER_ALL
+        val dndActive = filter != NotificationManager.INTERRUPTION_FILTER_ALL &&
+            filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
 
         val now = Instant.now()
-        when (
-            val decision =
-                CheckpointDeferralPolicy.decide(DeferralContext(wakeAlarmActive, inPhoneCall, dndActive, deferred))
-        ) {
-            is DeferralDecision.Defer -> {
-                gateway.scheduleDeferred(checkpointId, now.plus(decision.delay))
-            }
-
-            DeferralDecision.DropAsMissed -> {
-                repository.recordMissed(checkpointId, definition.name, now)
-            }
-
+        when (val decision = CheckpointDeferralPolicy.decide(DeferralContext(wakeAlarmActive, inPhoneCall, dndActive, deferred))) {
+            is DeferralDecision.Defer -> gateway.scheduleDeferred(checkpointId, now.plus(decision.delay))
+            DeferralDecision.DropAsMissed -> checkpointRepository.recordMissed(checkpointId, definition.name, now)
             DeferralDecision.Deliver -> {
-                val responseId = repository.open(checkpointId, definition.name, now)
+                val responseId = checkpointRepository.open(checkpointId, definition.name, now)
                 CheckpointNotifier.show(context, definition, responseId)
             }
         }

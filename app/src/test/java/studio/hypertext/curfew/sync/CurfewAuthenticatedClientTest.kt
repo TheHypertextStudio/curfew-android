@@ -9,6 +9,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import studio.hypertext.curfew.account.DeviceProofAuthException
@@ -180,4 +181,96 @@ class CurfewAuthenticatedClientTest {
             }
         }
     }
+
+    @Test
+    fun sendsIfNoneMatchAndPreservesEtagOnNotModified() =
+        runBlocking {
+            val seenIfNoneMatch = mutableListOf<String?>()
+            val engine =
+                MockEngine { request ->
+                    seenIfNoneMatch += request.headers[HttpHeaders.IfNoneMatch]
+                    respond(
+                        content = "",
+                        status = HttpStatusCode.NotModified,
+                        headers = headersOf(HttpHeaders.ETag, "\"v42\""),
+                    )
+                }
+            val client =
+                CurfewAuthenticatedClient(
+                    httpClient = CurfewHttpClient.create(engine, retryBaseDelayMs = 1L),
+                    readAccessToken = { "good-token" },
+                    refreshToken = { TokenRefreshResult.MissingCredentials },
+                    createProof = { token, _, _, _ -> "proof:$token" },
+                    deviceIdProvider = { "device-6" },
+                )
+
+            val response =
+                client.execute(
+                    method = HttpMethod.Get,
+                    endpoint = "https://sync.thecurfew.app/sync/wake/status",
+                    ifNoneMatch = "\"v41\"",
+                )
+            assertEquals(304, response.statusCode)
+            assertEquals("", response.body)
+            assertEquals("\"v42\"", response.etag)
+            assertNull(response.problemDetails)
+
+            client.execute(
+                method = HttpMethod.Get,
+                endpoint = "https://sync.thecurfew.app/sync/wake/status",
+                ifNoneMatch = "   ",
+            )
+            assertEquals(listOf("\"v41\"", null), seenIfNoneMatch)
+        }
+
+    @Test
+    fun decodesProblemDetailsWithoutLeakingBodyUnlessRequested() =
+        runBlocking {
+            val problemJson =
+                """
+                {
+                  "type": "https://thecurfew.app/problems/device-revoked",
+                  "title": "Device revoked",
+                  "status": 403,
+                  "detail": "Enroll this device again to resume sync.",
+                  "error": "device_revoked"
+                }
+                """.trimIndent()
+            val engine =
+                MockEngine {
+                    respond(
+                        content = problemJson,
+                        status = HttpStatusCode.Forbidden,
+                        headers = headersOf(HttpHeaders.ContentType, "application/problem+json; charset=utf-8"),
+                    )
+                }
+            val client =
+                CurfewAuthenticatedClient(
+                    httpClient = CurfewHttpClient.create(engine, retryBaseDelayMs = 1L),
+                    readAccessToken = { "token-1" },
+                    refreshToken = { TokenRefreshResult.Rejected(401) },
+                    createProof = { token, _, _, _ -> "proof:$token" },
+                    deviceIdProvider = { "device-7" },
+                )
+
+            val hiddenBodyResponse =
+                client.execute(
+                    method = HttpMethod.Get,
+                    endpoint = "https://sync.thecurfew.app/sync/wake/status",
+                )
+            assertEquals(403, hiddenBodyResponse.statusCode)
+            assertEquals("", hiddenBodyResponse.body)
+            assertEquals("Device revoked", hiddenBodyResponse.problemDetails?.title)
+            assertEquals("device_revoked", hiddenBodyResponse.problemDetails?.error)
+            assertEquals(403, hiddenBodyResponse.problemDetails?.status)
+
+            val visibleBodyResponse =
+                client.execute(
+                    method = HttpMethod.Get,
+                    endpoint = "https://sync.thecurfew.app/sync/wake/status",
+                    readBodyOnStatuses = setOf(403),
+                )
+            assertEquals(problemJson, visibleBodyResponse.body)
+            assertEquals("Enroll this device again to resume sync.", visibleBodyResponse.problemDetails?.detail)
+        }
 }

@@ -8,6 +8,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
 import studio.hypertext.curfew.account.DeviceProofAuthException
@@ -22,6 +23,8 @@ internal data class AuthenticatedHttpResponse(
     val statusCode: Int,
     val body: String,
     val accessTokenUsed: String,
+    val etag: String? = null,
+    val problemDetails: ProblemDetails? = null,
 )
 
 /** Raised when an authenticated sync or recovery call starts without a stored access token. */
@@ -47,7 +50,8 @@ internal class CurfewAuthenticatedClient(
     /**
      * Executes an authenticated [method] request against [endpoint], automatically refreshing the
      * access token once on `401`/`403` from either the `/sync/device-proof/challenge` preflight or
-     * the target endpoint itself.
+     * the target endpoint itself. Sends `If-None-Match` when [ifNoneMatch] is non-blank, captures
+     * any response `ETag`, and decodes RFC 7807 `application/problem+json` error payloads.
      */
     suspend fun execute(
         method: HttpMethod,
@@ -56,6 +60,7 @@ internal class CurfewAuthenticatedClient(
         maxBytes: Int = CurfewHttpClient.DEFAULT_MAX_BYTES,
         deviceIdHeaderName: String = DEFAULT_DEVICE_ID_HEADER,
         readBodyOnStatuses: Set<Int> = emptySet(),
+        ifNoneMatch: String? = null,
     ): AuthenticatedHttpResponse {
         val firstToken = readAccessToken()?.takeIf(String::isNotBlank)
             ?: throw MissingAccessTokenException()
@@ -67,6 +72,7 @@ internal class CurfewAuthenticatedClient(
                 maxBytes = maxBytes,
                 deviceIdHeaderName = deviceIdHeaderName,
                 readBodyOnStatuses = readBodyOnStatuses,
+                ifNoneMatch = ifNoneMatch,
                 accessToken = firstToken,
             )
         if (firstAttempt.statusCode != 401 && firstAttempt.statusCode != 403) {
@@ -81,6 +87,7 @@ internal class CurfewAuthenticatedClient(
             maxBytes = maxBytes,
             deviceIdHeaderName = deviceIdHeaderName,
             readBodyOnStatuses = readBodyOnStatuses,
+            ifNoneMatch = ifNoneMatch,
             accessToken = refreshed.accessToken,
         )
     }
@@ -92,6 +99,7 @@ internal class CurfewAuthenticatedClient(
         maxBytes: Int,
         deviceIdHeaderName: String,
         readBodyOnStatuses: Set<Int>,
+        ifNoneMatch: String?,
         accessToken: String,
     ): AuthenticatedHttpResponse {
         val proof =
@@ -110,6 +118,7 @@ internal class CurfewAuthenticatedClient(
                 bearerAuth(accessToken)
                 header("DPoP", proof)
                 header(deviceIdHeaderName, deviceIdProvider())
+                ifNoneMatch?.takeIf(String::isNotBlank)?.let { header(HttpHeaders.IfNoneMatch, it) }
                 accept(ContentType.Application.Json)
                 if (jsonBody != null) {
                     contentType(ContentType.Application.Json)
@@ -117,16 +126,29 @@ internal class CurfewAuthenticatedClient(
                 }
             }
         val status = response.status.value
-        val body =
-            if (status in 200..299 || status in readBodyOnStatuses) {
+        val etag = response.headers[HttpHeaders.ETag]
+        val contentType = response.headers[HttpHeaders.ContentType]
+        val shouldReadBody = status in 200..299 || status in readBodyOnStatuses
+        val shouldReadProblem = status >= 400 && ProblemDetails.isProblemJson(contentType)
+        val rawBody =
+            if (shouldReadBody || shouldReadProblem) {
                 response.readBoundedBody(maxBytes)
             } else {
                 ""
+            }
+        val body = if (shouldReadBody) rawBody else ""
+        val problemDetails =
+            if (shouldReadProblem) {
+                ProblemDetails.parseOrNull(contentType, rawBody)
+            } else {
+                null
             }
         return AuthenticatedHttpResponse(
             statusCode = status,
             body = body,
             accessTokenUsed = accessToken,
+            etag = etag,
+            problemDetails = problemDetails,
         )
     }
 

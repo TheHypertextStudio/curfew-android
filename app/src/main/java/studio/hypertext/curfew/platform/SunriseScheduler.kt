@@ -3,18 +3,21 @@ package studio.hypertext.curfew.platform
 import android.content.Context
 import android.util.Log
 import androidx.datastore.preferences.preferencesDataStore
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
-import studio.hypertext.curfew.alarm.SunriseOccurrenceCompletion
 import studio.hypertext.curfew.alarm.SunriseOccurrencePhase
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.SunriseScheduleController
 import studio.hypertext.curfew.alarm.SunriseScheduleLock
+import studio.hypertext.curfew.alarm.SunriseOccurrenceCompletion
 import studio.hypertext.curfew.callback.CallbackPollScheduler
 import studio.hypertext.curfew.callback.callbackPollScheduler
 import studio.hypertext.curfew.checkin.CheckInCatalog
@@ -23,8 +26,6 @@ import studio.hypertext.curfew.checkin.PlaceCheckInAlarmLifecycle
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.persistence.SunriseAlarmPreferences
-import java.time.Instant
-import java.time.ZoneId
 
 /**
  * Single DataStore delegate for the Sunrise schedule journal. Reusing it keeps Activity,
@@ -40,6 +41,7 @@ private val Context.sunriseAlarmDataStore by preferencesDataStore(name = "sunris
 internal class SunriseScheduler(
     context: Context,
     injectedCallbackPolling: CallbackPollScheduler? = null,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : PlaceCheckInAlarmLifecycle {
     private val context = context.applicationContext
     private val callbackPolling by lazy { injectedCallbackPolling ?: this.context.callbackPollScheduler() }
@@ -48,25 +50,21 @@ internal class SunriseScheduler(
     val state = preferences.state
 
     private val runtime by lazy {
-        val campaigns =
-            object : SunriseCampaignStore {
-                override suspend fun load(campaignId: String) = repository.load(campaignId)
+        val campaigns = object : SunriseCampaignStore {
+            override suspend fun load(campaignId: String) = repository.load(campaignId)
 
-                override suspend fun callbackId(campaignId: String) = repository.callbackId(campaignId)
+            override suspend fun callbackId(campaignId: String) = repository.callbackId(campaignId)
 
-                override suspend fun putScheduled(
-                    state: AlarmCampaignState.Scheduled,
-                    callbackId: String,
-                ) {
-                    repository.save(state, callbackId = callbackId)
-                }
-
-                override suspend fun removeScheduled(campaignId: String) {
-                    val dao = CurfewDatabase.open(this@SunriseScheduler.context).alarmCampaignDao()
-                    dao.deleteScheduled(campaignId)
-                    callbackPolling.cancel(campaignId)
-                }
+            override suspend fun putScheduled(state: AlarmCampaignState.Scheduled, callbackId: String) {
+                repository.save(state, callbackId = callbackId)
             }
+
+            override suspend fun removeScheduled(campaignId: String) {
+                val dao = CurfewDatabase.open(this@SunriseScheduler.context).alarmCampaignDao()
+                dao.deleteScheduled(campaignId)
+                callbackPolling.cancel(campaignId)
+            }
+        }
         SunriseCampaignRuntime(
             campaigns,
             AndroidAlarmClockGateway(this.context),
@@ -87,32 +85,28 @@ internal class SunriseScheduler(
         schedule: SunriseSchedule,
         now: Instant = Instant.now(),
         zone: ZoneId = ZoneId.systemDefault(),
-    ): SavedSunriseAlarm = withContext(Dispatchers.IO) { controller.save(schedule, now, zone) }
+    ): SavedSunriseAlarm = withContext(ioDispatcher) { controller.save(schedule, now, zone) }
 
-    override suspend fun revokeCondition(
-        id: String,
-        revoke: suspend () -> Unit,
-    ) = withContext(Dispatchers.IO) {
+    override suspend fun revokeCondition(id: String, revoke: suspend () -> Unit) = withContext(ioDispatcher) {
         controller.revokeCondition(id, Instant.now(), ZoneId.systemDefault(), revoke)
     }
 
     suspend fun restore(
         now: Instant = Instant.now(),
         zone: ZoneId = ZoneId.systemDefault(),
-    ): SavedSunriseAlarm? = withContext(Dispatchers.IO) { controller.restore(now, zone) }
+    ): SavedSunriseAlarm? = withContext(ioDispatcher) { controller.restore(now, zone) }
 
     suspend fun consume(campaignId: String): SavedSunriseAlarm? =
-        withContext(Dispatchers.IO) { controller.consume(campaignId) }
+        withContext(ioDispatcher) { controller.consume(campaignId) }
 
-    suspend fun completeOccurrence(campaignId: String) =
-        withContext(Dispatchers.IO) {
-            SunriseOccurrenceCompletion(
-                consume = { consume(it) },
-                scheduleNext = { restore() },
-                cancelTransition = { AndroidAlarmClockGateway(context).cancel(it) },
-                cancelPolling = callbackPolling::cancel,
-            ).complete(campaignId)
-        }
+    suspend fun completeOccurrence(campaignId: String) = withContext(ioDispatcher) {
+        SunriseOccurrenceCompletion(
+            consume = { consume(it) },
+            scheduleNext = { restore() },
+            cancelTransition = { AndroidAlarmClockGateway(context).cancel(it) },
+            cancelPolling = callbackPolling::cancel,
+        ).complete(campaignId)
+    }
 
     /** Finish an alarm already released by a place code and enqueue follow-up if needed. */
     override suspend fun finishOccurrence(campaignId: String): PlaceAlarmCompletion =
@@ -130,10 +124,9 @@ internal class SunriseScheduler(
             PlaceAlarmCompletion.NEXT_ALARM_UNAVAILABLE
         }
 
-    suspend fun currentPhase(): SunriseOccurrencePhase? =
-        withContext(Dispatchers.IO) {
-            preferences.read()?.occurrence?.let { runtime.phase(it.campaignId) }
-        }
+    suspend fun currentPhase(): SunriseOccurrencePhase? = withContext(ioDispatcher) {
+        preferences.read()?.occurrence?.let { runtime.phase(it.campaignId) }
+    }
 
     companion object {
         private const val LOG_TAG = "SunriseScheduler"

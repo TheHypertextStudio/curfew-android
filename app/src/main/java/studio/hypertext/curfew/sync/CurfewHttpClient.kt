@@ -27,6 +27,10 @@ import studio.hypertext.curfew.BuildConfig
 import java.io.IOException
 import java.net.InetAddress
 import java.net.Socket
+import java.time.Duration
+import java.time.Instant
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 import javax.net.SocketFactory
 
@@ -58,11 +62,15 @@ internal object CurfewHttpClient {
     /** First-party `User-Agent` header sent on every HTTP and WebSocket handshake request. */
     val USER_AGENT: String = "CurfewAndroid/${BuildConfig.VERSION_NAME}"
 
+    /** Maximum backoff delay in milliseconds enforced across production HTTP retry attempts. */
+    const val MAX_RETRY_DELAY_MILLIS = 5_000L
+
     private const val DEFAULT_RETRY_BASE_DELAY_MILLIS = 100L
-    private const val MAX_RETRY_DELAY_MILLIS = 2_000L
+    private const val DEFAULT_TEST_MAX_RETRY_DELAY_MILLIS = 2_000L
+    private const val MILLIS_PER_SECOND = 1_000L
     private const val HEADER_DPOP = "DPoP"
     private const val CHALLENGE_PATH = "/sync/device-proof/challenge"
-    private val retryableServerStatuses = setOf(500, 502, 503, 504)
+    private val retryableServerStatuses = setOf(429, 500, 502, 503, 504)
 
     /** Lenient JSON codec aligned with OIDC/Ktor responses (`ignoreUnknownKeys = true`). */
     val json: Json =
@@ -90,6 +98,7 @@ internal object CurfewHttpClient {
             }
             configureCommon(
                 retryBaseDelayMs = DEFAULT_RETRY_BASE_DELAY_MILLIS,
+                maxRetryDelayMs = MAX_RETRY_DELAY_MILLIS,
                 socketTimeoutMs = TIMEOUT_MILLIS,
                 requestTimeoutMs = REQUEST_TIMEOUT_MILLIS,
                 includeWebSockets = false,
@@ -112,6 +121,7 @@ internal object CurfewHttpClient {
             }
             configureCommon(
                 retryBaseDelayMs = DEFAULT_RETRY_BASE_DELAY_MILLIS,
+                maxRetryDelayMs = MAX_RETRY_DELAY_MILLIS,
                 socketTimeoutMs = HttpTimeoutConfig.INFINITE_TIMEOUT_MS,
                 requestTimeoutMs = HttpTimeoutConfig.INFINITE_TIMEOUT_MS,
                 includeWebSockets = true,
@@ -121,26 +131,68 @@ internal object CurfewHttpClient {
 
     /**
      * Builds a configured Ktor client around a caller-supplied [engine] such as `MockEngine`,
-     * using [retryBaseDelayMs] as the initial exponential backoff for idempotent retries.
+     * using [retryBaseDelayMs] as the initial exponential backoff and clamping retries (including
+     * RFC 9110 `Retry-After` delays) to [maxRetryDelayMs] relative to [now].
      */
     fun create(
         engine: HttpClientEngine,
         retryBaseDelayMs: Long = 10L,
+        maxRetryDelayMs: Long = DEFAULT_TEST_MAX_RETRY_DELAY_MILLIS,
+        now: () -> Instant = Instant::now,
     ): HttpClient =
         HttpClient(engine) {
             configureCommon(
                 retryBaseDelayMs = retryBaseDelayMs,
+                maxRetryDelayMs = maxRetryDelayMs,
                 socketTimeoutMs = TIMEOUT_MILLIS,
                 requestTimeoutMs = REQUEST_TIMEOUT_MILLIS,
                 includeWebSockets = true,
+                now = now,
             )
         }
 
+    /**
+     * Parses an RFC 9110 `Retry-After` header value (non-negative delta-seconds or IMF-fixdate)
+     * relative to [now] and clamps the resulting delay into `0L..maxRetryDelayMs`. Returns `null`
+     * when [headerValue] is missing or unparseable.
+     */
+    internal fun parseRetryAfterMillis(
+        headerValue: String?,
+        now: Instant = Instant.now(),
+        maxRetryDelayMs: Long = MAX_RETRY_DELAY_MILLIS,
+    ): Long? {
+        val trimmed = headerValue?.trim()?.takeIf(String::isNotEmpty) ?: return null
+        val ceilingMs = maxRetryDelayMs.coerceAtLeast(0L)
+        if (trimmed.all { it in '0'..'9' }) {
+            val seconds = trimmed.toLongOrNull() ?: return ceilingMs
+            val millis =
+                if (seconds > Long.MAX_VALUE / MILLIS_PER_SECOND) {
+                    Long.MAX_VALUE
+                } else {
+                    seconds * MILLIS_PER_SECOND
+                }
+            return millis.coerceIn(0L, ceilingMs)
+        }
+        val targetInstant =
+            runCatching {
+                ZonedDateTime.parse(trimmed, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant()
+            }.getOrNull() ?: return null
+        val deltaMillis =
+            try {
+                Duration.between(now, targetInstant).toMillis()
+            } catch (_: ArithmeticException) {
+                if (targetInstant.isAfter(now)) ceilingMs else 0L
+            }
+        return deltaMillis.coerceIn(0L, ceilingMs)
+    }
+
     private fun HttpClientConfig<*>.configureCommon(
         retryBaseDelayMs: Long,
+        maxRetryDelayMs: Long,
         socketTimeoutMs: Long,
         requestTimeoutMs: Long,
         includeWebSockets: Boolean,
+        now: () -> Instant = Instant::now,
     ) {
         expectSuccess = false
         followRedirects = false
@@ -165,8 +217,13 @@ internal object CurfewHttpClient {
                         encodedPath = request.url.encodedPath,
                     )
             }
-            delayMillis { retry ->
-                (retryBaseDelayMs shl (retry - 1).coerceAtLeast(0)).coerceAtMost(MAX_RETRY_DELAY_MILLIS)
+            delayMillis(respectRetryAfterHeader = false) { retry ->
+                val ceilingMs = maxRetryDelayMs.coerceAtLeast(0L)
+                parseRetryAfterMillis(
+                    headerValue = response?.headers?.get(HttpHeaders.RetryAfter),
+                    now = now(),
+                    maxRetryDelayMs = ceilingMs,
+                ) ?: (retryBaseDelayMs shl (retry - 1).coerceAtLeast(0)).coerceAtMost(ceilingMs)
             }
         }
         install(HttpTimeout) {

@@ -3,6 +3,7 @@ package studio.hypertext.curfew.sync
 import android.content.Context
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpMethod
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -16,6 +17,7 @@ import studio.hypertext.curfew.protocols.WakeCampaignState
 import studio.hypertext.curfew.protocols.WakeStatus
 import java.time.Instant
 
+/** Builds serialized [WakeStatus] wire payloads from local [AlarmCampaignState] values. */
 object WakeStatusFactory {
     fun create(
         state: AlarmCampaignState,
@@ -54,9 +56,14 @@ object WakeStatusFactory {
     }
 }
 
+/**
+ * Publishes campaign state transitions to `/sync/wake/status` using optimistic concurrency on
+ * `statusVersion` and updating the local writer counter on acceptance.
+ */
 class WakeStatusPublisher(
     context: Context,
     private val httpClient: HttpClient = CurfewHttpClient.shared,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val appContext = context.applicationContext
 
@@ -64,7 +71,7 @@ class WakeStatusPublisher(
         state: AlarmCampaignState,
         updatedAt: Instant = Instant.now(),
     ): Boolean =
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             val repository = AlarmRuntimeRepository(appContext)
             var nextVersion = repository.statusVersion(state.campaignId) + 1
             val endpoint = "${ProductionServices.SYNC_ORIGIN}/sync/wake/status"

@@ -5,6 +5,7 @@ import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseOccurrencePhase
 import studio.hypertext.curfew.alarm.SunriseScheduleRuntime
+import studio.hypertext.curfew.di.suspendRunCatching
 
 interface SunriseCampaignStore {
     suspend fun load(campaignId: String): AlarmCampaignState?
@@ -19,6 +20,11 @@ interface SunriseCampaignStore {
     suspend fun removeScheduled(campaignId: String)
 }
 
+/**
+ * Platform-backed [SunriseScheduleRuntime] that persists scheduled campaign state in [campaigns]
+ * and registers exact alarm-clock transitions through [gateway]. Rolls back scheduled store writes
+ * if [AlarmClockGateway.setAlarmClock] fails.
+ */
 class SunriseCampaignRuntime(
     private val campaigns: SunriseCampaignStore,
     private val gateway: AlarmClockGateway,
@@ -62,7 +68,7 @@ class SunriseCampaignRuntime(
             gateway.setAlarmClock(occurrence.campaignId, occurrence.startsAt)
         } catch (failure: Exception) {
             if (changed) {
-                runCatching {
+                suspendRunCatching {
                     if (previous is AlarmCampaignState.Scheduled) {
                         campaigns.putScheduled(previous, requireNotNull(previousCallback))
                     } else {
