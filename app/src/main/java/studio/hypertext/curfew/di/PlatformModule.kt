@@ -11,7 +11,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import javax.inject.Qualifier
 import javax.inject.Singleton
 
@@ -24,8 +26,33 @@ import javax.inject.Singleton
 annotation class IoDispatcher
 
 /**
- * Provides Android system services and the qualified I/O dispatcher to Hilt. Consumers can
- * receive a service directly at the platform edge without retaining a screen.
+ * Qualifier for CPU-bound work and default structured concurrency dispatchers. Inject it when a
+ * consumer runs computation or coordinates work that should not occupy the I/O or main pools.
+ */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class DefaultDispatcher
+
+/**
+ * Qualifier for main-thread UI dispatching using `Dispatchers.Main.immediate`. Inject it when a
+ * consumer needs immediate main-thread execution without extra dispatch hops when already on main.
+ */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class MainDispatcher
+
+/**
+ * Qualifier for the process-wide [CoroutineScope] backed by a [SupervisorJob]. Inject it for work
+ * that must outlive an Activity or [android.content.BroadcastReceiver] without leaking an ad-hoc scope.
+ */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class ApplicationScope
+
+/**
+ * Provides Android system services, coroutine dispatchers, and the application-lifetime scope to
+ * Hilt. Consumers can receive a service or execution context at the platform edge without
+ * retaining a screen or constructing ad-hoc scopes.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -58,4 +85,21 @@ object PlatformModule {
     @Singleton
     @IoDispatcher
     fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+    @Provides
+    @Singleton
+    @DefaultDispatcher
+    fun provideDefaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
+
+    @Provides
+    @Singleton
+    @MainDispatcher
+    fun provideMainDispatcher(): CoroutineDispatcher = Dispatchers.Main.immediate
+
+    @Provides
+    @Singleton
+    @ApplicationScope
+    fun provideApplicationScope(
+        @DefaultDispatcher defaultDispatcher: CoroutineDispatcher,
+    ): CoroutineScope = CoroutineScope(SupervisorJob() + defaultDispatcher)
 }

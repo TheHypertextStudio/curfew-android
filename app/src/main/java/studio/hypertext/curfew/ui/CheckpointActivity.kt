@@ -21,10 +21,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -35,6 +37,8 @@ import studio.hypertext.curfew.checkpoint.CheckpointSession
 import studio.hypertext.curfew.checkpoint.ResponseStatus
 import studio.hypertext.curfew.checkpoint.fromSavedState
 import studio.hypertext.curfew.checkpoint.toSavedState
+import studio.hypertext.curfew.di.ApplicationScope
+import studio.hypertext.curfew.di.IoDispatcher
 import studio.hypertext.curfew.persistence.CheckpointRepository
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.platform.CheckpointNotifier
@@ -51,7 +55,16 @@ import java.time.format.FormatStyle
  * keyguard without turning the launcher entry point into one, and so it has no way to reach the
  * rest of the app while locked.
  */
+@AndroidEntryPoint
 class CheckpointActivity : ComponentActivity() {
+    @Inject @ApplicationScope lateinit var applicationScope: CoroutineScope
+
+    @Inject @IoDispatcher lateinit var ioDispatcher: CoroutineDispatcher
+
+    @Inject lateinit var curfewPreferences: CurfewPreferences
+
+    @Inject lateinit var checkpointRepository: CheckpointRepository
+
     private var activeCheckpointId by mutableStateOf<String?>(null)
     private var activeResponseId by mutableStateOf<String?>(null)
 
@@ -66,8 +79,7 @@ class CheckpointActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         enableEdgeToEdge()
         setContent {
-            val prefsStore = remember(applicationContext) { CurfewPreferences(applicationContext) }
-            val prefs by prefsStore.state.collectAsStateWithLifecycle(initialValue = null)
+            val prefs by curfewPreferences.state.collectAsStateWithLifecycle(initialValue = null)
             CurfewTheme(appearance = prefs?.appearance ?: AppearanceSettings()) {
                 val checkpointId = activeCheckpointId
                 val responseId = activeResponseId
@@ -98,9 +110,6 @@ class CheckpointActivity : ComponentActivity() {
         private const val EXTRA_CHECKPOINT_ID = "checkpoint_id"
         private const val EXTRA_RESPONSE_ID = "response_id"
 
-        // Application-lifetime scope so tapping Close right after Done cannot cancel the DB write.
-        private val persistenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
         fun intent(
             context: Context,
             checkpointId: String,
@@ -124,7 +133,7 @@ class CheckpointActivity : ComponentActivity() {
         onClose: () -> Unit,
     ) {
         val context = LocalContext.current
-        val repository = remember { CheckpointRepository(context) }
+        val repository = checkpointRepository
         val loaded by produceState<LoadedPrompt?>(null, checkpointId, responseId) {
             val definition = repository.definition(checkpointId)
             val response = repository.response(responseId)
@@ -181,7 +190,7 @@ class CheckpointActivity : ComponentActivity() {
             while (outcome == null) {
                 elapsedMillis = SystemClock.elapsedRealtime() - openedAt
                 if (CheckpointExpiry.isExpired(Duration.between(prompt.response.firedAt, Instant.now()))) {
-                    persistenceScope.launch {
+                    applicationScope.launch(ioDispatcher) {
                         withContext(NonCancellable) { repository.expireStale() }
                     }
                     CheckpointNotifier.cancel(appContext, definition.id)
@@ -207,7 +216,7 @@ class CheckpointActivity : ComponentActivity() {
         ) {
             if (submitting || outcome != null) return
             submitting = true
-            persistenceScope.launch {
+            applicationScope.launch(ioDispatcher) {
                 val saved =
                     withContext(NonCancellable) {
                         repository.resolve(responseId, status, definition.questions, answers)

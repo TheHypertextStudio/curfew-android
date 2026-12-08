@@ -1,6 +1,7 @@
 package studio.hypertext.curfew.sync
 
 import android.content.Context
+import androidx.hilt.work.HiltWorker
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -11,20 +12,34 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import java.time.Duration
 import java.util.concurrent.TimeUnit
 
 /**
- * WorkManager background worker delivering encrypted outbox wake records via [CurfewSyncCoordinator].
+ * WorkManager background worker delivering encrypted outbox wake records via the injected
+ * [CurfewSyncCoordinator].
  */
-class WakeSyncWorker(
-    appContext: Context,
-    workerParameters: WorkerParameters,
+@HiltWorker
+class WakeSyncWorker @AssistedInject internal constructor(
+    @Assisted appContext: Context,
+    @Assisted workerParameters: WorkerParameters,
+    private val syncCoordinator: CurfewSyncCoordinator,
 ) : CoroutineWorker(appContext, workerParameters) {
+    constructor(
+        appContext: Context,
+        workerParameters: WorkerParameters,
+    ) : this(
+        appContext = appContext,
+        workerParameters = workerParameters,
+        syncCoordinator = CurfewSyncCoordinator.shared(appContext),
+    )
+
     override suspend fun doWork(): Result =
-        when (CurfewSyncCoordinator.shared(applicationContext).syncWake(manual = false)) {
+        when (syncCoordinator.syncWake(manual = false)) {
             is SyncExecutionResult.Success,
             SyncExecutionResult.SkippedDisabled,
             SyncExecutionResult.SkippedNotEnrolled,

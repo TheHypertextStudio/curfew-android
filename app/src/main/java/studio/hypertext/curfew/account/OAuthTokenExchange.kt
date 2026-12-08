@@ -10,6 +10,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.Parameters
 import io.ktor.http.Url
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -21,6 +22,7 @@ import org.publicvalue.multiplatform.oidc.types.CodeChallengeMethod
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.account.system.AndroidSystemAccountRegistry
 import studio.hypertext.curfew.config.ProductionServices
+import studio.hypertext.curfew.di.suspendRunCatching
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.sync.CurfewHttpClient
@@ -42,9 +44,10 @@ private data class OAuthUserInfoResponse(
 class OAuthTokenExchange(
     private val context: Context,
     private val httpClient: HttpClient = CurfewHttpClient.shared,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     internal suspend fun exchange(callbackUrl: String): AccountRecoveryState =
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             val callback = OAuthCallbackValidator.parse(callbackUrl)
             val state = callback.state
             val code = callback.code
@@ -115,7 +118,7 @@ class OAuthTokenExchange(
                 }
             val enrolled = recoveryState == AccountRecoveryState.Ready
             if (enrolled) preferences.setAccountEnrolled(true)
-            runCatching {
+            suspendRunCatching {
                 val registry = AndroidSystemAccountRegistry(context)
                 val snapshot = registry.registerSignedInAccount(identity, deviceId, enrolled)
                 preferences.setSystemAccountRegistered(true, snapshot.accountName)
@@ -131,20 +134,26 @@ class OAuthTokenExchange(
         val alreadyReadable =
             parsed.displayName != defaultLabel && !parsed.displayName.startsWith("$defaultLabel (")
         if (alreadyReadable) return parsed
-        return runCatching {
+        return suspendRunCatching {
             val response =
                 httpClient.get("${ProductionServices.ACCOUNT_ORIGIN}/api/auth/oauth2/userinfo") {
                     bearerAuth(accessToken)
                     accept(ContentType.Application.Json)
                 }
-            if (response.status.value !in 200..299) return parsed
-            val claims = CurfewHttpClient.json.decodeFromString<OAuthUserInfoResponse>(response.readBoundedBody())
-            val label =
-                listOf(claims.email, claims.preferredUsername, claims.name)
-                    .firstNotNullOfOrNull { value -> value?.trim()?.takeIf(String::isNotBlank) }
-                    ?: return parsed
-            val subject = claims.sub?.trim()?.takeIf(String::isNotBlank) ?: parsed.subject
-            AccountIdentity(subject = subject, displayName = label)
+            if (response.status.value !in 200..299) {
+                parsed
+            } else {
+                val claims = CurfewHttpClient.json.decodeFromString<OAuthUserInfoResponse>(response.readBoundedBody())
+                val label =
+                    listOf(claims.email, claims.preferredUsername, claims.name)
+                        .firstNotNullOfOrNull { value -> value?.trim()?.takeIf(String::isNotBlank) }
+                if (label == null) {
+                    parsed
+                } else {
+                    val subject = claims.sub?.trim()?.takeIf(String::isNotBlank) ?: parsed.subject
+                    AccountIdentity(subject = subject, displayName = label)
+                }
+            }
         }.getOrDefault(parsed)
     }
 }

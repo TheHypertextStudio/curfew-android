@@ -5,6 +5,7 @@ import android.accounts.OnAccountsUpdateListener
 import android.content.ContentResolver
 import android.content.Context
 import android.os.Bundle
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,22 +39,24 @@ interface SyncStatusRepository {
 
 /**
  * Observes Android's [ContentResolver] sync status observer and [AccountManager] account updates
- * alongside persisted [CurfewPreferences] sync timestamps.
+ * alongside persisted [CurfewPreferences] sync timestamps on the injected [applicationScope] and
+ * [ioDispatcher].
  */
 internal class AndroidSystemSyncStatusRepository(
     context: Context,
     private val preferences: CurfewPreferences,
+    private val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : SyncStatusRepository {
     private val appContext = context.applicationContext
     private val config = SystemAccountConfig.from(appContext)
     private val registry = AndroidSystemAccountRegistry(appContext)
     private val accountManager = AccountManager.get(appContext)
-    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val systemSignals: Flow<SystemSyncState> =
         callbackFlow {
             fun emitSnapshot() {
-                ioScope.launch {
+                launch(ioDispatcher) {
                     val account = registry.activeAccount()
                     val master = ContentResolver.getMasterSyncAutomatically()
                     val wakeEnabled = account != null && ContentResolver.getSyncAutomatically(account, config.wakeAuthority)
@@ -88,7 +91,7 @@ internal class AndroidSystemSyncStatusRepository(
                 ContentResolver.removeStatusChangeListener(syncHandle)
                 runCatching { accountManager.removeOnAccountsUpdatedListener(accountsListener) }
             }
-        }.flowOn(Dispatchers.IO).shareIn(ioScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+        }.flowOn(ioDispatcher).shareIn(applicationScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
     override val state: Flow<SystemSyncState> =
         combine(systemSignals, preferences.state) { system, prefs ->
@@ -99,7 +102,7 @@ internal class AndroidSystemSyncStatusRepository(
         }.distinctUntilChanged()
 
     override fun setWakeSyncEnabled(enabled: Boolean) {
-        ioScope.launch {
+        applicationScope.launch(ioDispatcher) {
             val account = registry.activeAccount() ?: return@launch
             ContentResolver.setIsSyncable(account, config.wakeAuthority, 1)
             ContentResolver.setSyncAutomatically(account, config.wakeAuthority, enabled)
@@ -113,7 +116,7 @@ internal class AndroidSystemSyncStatusRepository(
 
     override fun requestManualWakeSync(): Boolean {
         val account = registry.activeAccount() ?: return false
-        ioScope.launch {
+        applicationScope.launch(ioDispatcher) {
             val extras =
                 Bundle().apply {
                     putBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, true)

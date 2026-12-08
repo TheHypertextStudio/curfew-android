@@ -9,6 +9,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -20,10 +21,13 @@ import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
 import studio.hypertext.curfew.account.OAuthTokenRefresher
 import studio.hypertext.curfew.account.TokenRefreshResult
 import studio.hypertext.curfew.config.ProductionServices
+import studio.hypertext.curfew.di.suspendRunCatching
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.persistence.CurfewPreferences
+import studio.hypertext.curfew.persistence.SyncOutboxDao
 import studio.hypertext.curfew.persistence.SyncOutboxEntity
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
+import studio.hypertext.curfew.security.SecretStore
 
 /**
  * Classified outcome of one serialized wake-sync run, mapped directly onto Android `SyncResult`
@@ -74,6 +78,7 @@ internal class CurfewSyncCoordinator(
     private val recordLastSyncedAt: suspend (Long) -> Unit,
     private val refreshAccessToken: suspend (String) -> TokenRefreshResult = { TokenRefreshResult.MissingCredentials },
     private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val syncMutex = Mutex()
     private var lastPeerKeySyncAtMs: Long? = null
@@ -84,7 +89,7 @@ internal class CurfewSyncCoordinator(
      */
     suspend fun syncWake(manual: Boolean): SyncExecutionResult =
         syncMutex.withLock {
-            withContext(Dispatchers.IO) {
+            withContext(ioDispatcher) {
                 if (!isEnrolled()) return@withContext SyncExecutionResult.SkippedNotEnrolled
                 if (!manual && !syncPolicy.isAutoSyncAllowed()) {
                     return@withContext SyncExecutionResult.SkippedDisabled
@@ -95,7 +100,7 @@ internal class CurfewSyncCoordinator(
                         lastPeerKeySyncAtMs == null ||
                         now - requireNotNull(lastPeerKeySyncAtMs) >= PEER_KEY_DISTRIBUTION_INTERVAL_MS
                 if (shouldDistributePeerKeys) {
-                    if (runCatching { distributePeerKeys() }.isSuccess) {
+                    if (suspendRunCatching { distributePeerKeys() }.isSuccess) {
                         lastPeerKeySyncAtMs = now
                     }
                 }
@@ -178,33 +183,53 @@ internal class CurfewSyncCoordinator(
             }
         }
 
-        private fun createAndroid(
-            appContext: Context,
-            httpClient: HttpClient = CurfewHttpClient.shared,
+        /** Creates a [CurfewSyncCoordinator] from injected persistence, crypto, and network ports. */
+        internal fun create(
+            context: Context,
+            preferences: CurfewPreferences,
+            outboxDao: SyncOutboxDao,
+            secrets: SecretStore,
+            proofAuthenticator: NativeDeviceProofAuthenticator,
+            accountRecovery: AndroidAccountRecovery,
+            tokenRefresher: OAuthTokenRefresher,
+            httpClient: HttpClient,
+            ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
         ): CurfewSyncCoordinator {
-            val preferences = CurfewPreferences(appContext)
-            val dao = CurfewDatabase.open(appContext).syncOutboxDao()
-            val proofAuthenticator = NativeDeviceProofAuthenticator(appContext, httpClient)
-            val deviceId = proofAuthenticator.deviceId()
+            val appContext = context.applicationContext
+            val deviceId by lazy { proofAuthenticator.deviceId() }
             return CurfewSyncCoordinator(
                 isEnrolled = { preferences.state.first().accountEnrolled },
                 syncPolicy = AndroidSyncPolicy(appContext),
-                distributePeerKeys = { AndroidAccountRecovery(appContext, httpClient).distributeRootKeyToPeers() },
-                loadOldestOutbox = dao::oldest,
-                acknowledgeOutbox = dao::acknowledge,
-                recordFailure = dao::recordFailure,
+                distributePeerKeys = accountRecovery::distributeRootKeyToPeers,
+                loadOldestOutbox = outboxDao::oldest,
+                acknowledgeOutbox = outboxDao::acknowledge,
+                recordFailure = outboxDao::recordFailure,
                 readAccessToken = {
-                    AndroidKeystoreSecretStore(appContext)
-                        .get(ProductionServices.ACCESS_TOKEN_KEY)
-                        ?.toString(Charsets.UTF_8)
+                    secrets.get(ProductionServices.ACCESS_TOKEN_KEY)?.toString(Charsets.UTF_8)
                 },
                 deliverOperation = { operation, accessToken ->
                     postEncryptedRecord(httpClient, proofAuthenticator, deviceId, operation, accessToken)
                 },
                 recordLastSyncedAt = preferences::recordWakeSync,
-                refreshAccessToken = OAuthTokenRefresher.shared(appContext)::refresh,
+                refreshAccessToken = tokenRefresher::refresh,
+                ioDispatcher = ioDispatcher,
             )
         }
+
+        private fun createAndroid(
+            appContext: Context,
+            httpClient: HttpClient = CurfewHttpClient.shared,
+        ): CurfewSyncCoordinator =
+            create(
+                context = appContext,
+                preferences = CurfewPreferences(appContext),
+                outboxDao = CurfewDatabase.open(appContext).syncOutboxDao(),
+                secrets = AndroidKeystoreSecretStore(appContext),
+                proofAuthenticator = NativeDeviceProofAuthenticator(appContext, httpClient),
+                accountRecovery = AndroidAccountRecovery(appContext, httpClient),
+                tokenRefresher = OAuthTokenRefresher.shared(appContext),
+                httpClient = httpClient,
+            )
 
         internal fun classifyHttpStatus(status: Int): SyncRecordDelivery =
             when (status) {

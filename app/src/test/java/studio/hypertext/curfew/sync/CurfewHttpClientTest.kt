@@ -11,9 +11,11 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.IOException
+import java.time.Instant
 
 /**
  * Verifies [CurfewHttpClient] User-Agent stamping, strict non-redirect handling, idempotent retry
@@ -128,4 +130,105 @@ class CurfewHttpClientTest {
             }
             Unit
         }
+
+    @Test
+    fun retriesUnsignedGetAndChallengeOn429WithClampedRetryAfter() =
+        runBlocking {
+            var attempts = 0
+            val fixedNow = Instant.parse("2026-12-08T12:00:00Z")
+            val engine =
+                MockEngine {
+                    attempts += 1
+                    if (attempts == 1) {
+                        respond(
+                            content = "rate limited",
+                            status = HttpStatusCode.TooManyRequests,
+                            headers = headersOf(HttpHeaders.RetryAfter, "Tue, 08 Dec 2026 12:00:05 GMT"),
+                        )
+                    } else {
+                        respond("ok", HttpStatusCode.OK)
+                    }
+                }
+            val client =
+                CurfewHttpClient.create(
+                    engine = engine,
+                    retryBaseDelayMs = 1L,
+                    maxRetryDelayMs = 20L,
+                    now = { fixedNow },
+                )
+
+            val response = client.get("https://sync.thecurfew.app/health")
+            assertEquals(200, response.status.value)
+            assertEquals(2, attempts)
+
+            var dpop429Attempts = 0
+            val dpopClient =
+                CurfewHttpClient.create(
+                    engine =
+                        MockEngine {
+                            dpop429Attempts += 1
+                            respond("slow down", HttpStatusCode.TooManyRequests)
+                        },
+                    retryBaseDelayMs = 1L,
+                )
+            val dpopResponse =
+                dpopClient.get("https://sync.thecurfew.app/sync/wake/status") {
+                    header("DPoP", "single-use-proof")
+                }
+            assertEquals(429, dpopResponse.status.value)
+            assertEquals(1, dpop429Attempts)
+
+            var challenge429Attempts = 0
+            val challengeClient =
+                CurfewHttpClient.create(
+                    engine =
+                        MockEngine {
+                            challenge429Attempts += 1
+                            if (challenge429Attempts == 1) {
+                                respond(
+                                    content = "rate limited",
+                                    status = HttpStatusCode.TooManyRequests,
+                                    headers = headersOf(HttpHeaders.RetryAfter, "1"),
+                                )
+                            } else {
+                                respond("""{"nonce":"n2"}""", HttpStatusCode.OK)
+                            }
+                        },
+                    retryBaseDelayMs = 1L,
+                    maxRetryDelayMs = 20L,
+                )
+            val challengeResponse =
+                challengeClient.post("https://sync.thecurfew.app/sync/device-proof/challenge")
+            assertEquals(200, challengeResponse.status.value)
+            assertEquals(2, challenge429Attempts)
+        }
+
+    @Test
+    fun parsesRfc9110RetryAfterDeltaSecondsAndImfFixdateWithClamping() {
+        val fixedNow = Instant.parse("2026-12-08T12:00:00Z")
+
+        assertEquals(0L, CurfewHttpClient.parseRetryAfterMillis("0", fixedNow, 2_000L))
+        assertEquals(1_000L, CurfewHttpClient.parseRetryAfterMillis("1", fixedNow, 2_000L))
+        assertEquals(2_000L, CurfewHttpClient.parseRetryAfterMillis("30", fixedNow, 2_000L))
+        assertEquals(
+            CurfewHttpClient.MAX_RETRY_DELAY_MILLIS,
+            CurfewHttpClient.parseRetryAfterMillis("99999999999999999999", fixedNow),
+        )
+        assertNull(CurfewHttpClient.parseRetryAfterMillis("-5", fixedNow, 2_000L))
+        assertNull(CurfewHttpClient.parseRetryAfterMillis("not-a-date", fixedNow, 2_000L))
+        assertNull(CurfewHttpClient.parseRetryAfterMillis(null, fixedNow, 2_000L))
+
+        assertEquals(
+            1_500L,
+            CurfewHttpClient.parseRetryAfterMillis("Tue, 08 Dec 2026 12:00:02 GMT", fixedNow.plusMillis(500L), 5_000L),
+        )
+        assertEquals(
+            2_000L,
+            CurfewHttpClient.parseRetryAfterMillis("Tue, 08 Dec 2026 12:00:10 GMT", fixedNow, 2_000L),
+        )
+        assertEquals(
+            0L,
+            CurfewHttpClient.parseRetryAfterMillis("Tue, 08 Dec 2026 11:59:55 GMT", fixedNow, 2_000L),
+        )
+    }
 }
