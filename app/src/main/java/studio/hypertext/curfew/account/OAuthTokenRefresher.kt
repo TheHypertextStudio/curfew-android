@@ -1,24 +1,21 @@
 package studio.hypertext.curfew.account
 
 import android.content.Context
+import io.ktor.client.HttpClient
+import io.ktor.client.request.forms.FormDataContent
+import io.ktor.client.request.setBody
+import io.ktor.http.Parameters
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import org.publicvalue.multiplatform.oidc.OpenIdConnectException
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.security.SecretStore
-import studio.hypertext.curfew.sync.BoundedHttpResponse
 import studio.hypertext.curfew.sync.CurfewHttpClient
-import java.net.URI
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
 
 /** Outcome of refreshing an expired OAuth access token via `/api/auth/oauth2/token`. */
 internal sealed interface TokenRefreshResult {
@@ -50,15 +47,13 @@ internal class OAuthTokenRefresher(
     private val clientIdKey: String = ProductionServices.OAUTH_CLIENT_CACHE_KEY,
     private val accessTokenKey: String = ProductionServices.ACCESS_TOKEN_KEY,
     private val refreshTokenKey: String = ProductionServices.REFRESH_TOKEN_KEY,
-    private val postForm: suspend (URI, String) -> BoundedHttpResponse = { endpoint, body ->
-        CurfewHttpClient.postForm(endpoint, body)
-    },
+    private val httpClient: HttpClient = CurfewHttpClient.shared,
 ) {
     private val refreshMutex = Mutex()
 
     /**
-     * Exchanges the stored refresh token for fresh tokens, or returns the already-rotated
-     * [accessTokenKey] when another caller refreshed past [failedAccessToken].
+     * Exchanges the stored refresh token for fresh tokens via `oidc-core`, or returns the
+     * already-rotated [accessTokenKey] when another caller refreshed past [failedAccessToken].
      */
     suspend fun refresh(failedAccessToken: String? = null): TokenRefreshResult =
         refreshMutex.withLock {
@@ -72,65 +67,58 @@ internal class OAuthTokenRefresher(
                     ?: return@withContext TokenRefreshResult.MissingCredentials
                 val refreshToken = readSecret(refreshTokenKey)
                     ?: return@withContext TokenRefreshResult.MissingCredentials
-                val endpoint = URI("$accountOrigin/api/auth/oauth2/token")
-                val form =
-                    linkedMapOf(
-                        "grant_type" to "refresh_token",
-                        "refresh_token" to refreshToken,
-                        "client_id" to clientId,
-                        "resource" to syncOrigin,
-                    ).entries.joinToString("&") { (key, value) ->
-                        "${encode(key)}=${encode(value)}"
-                    }
-                val response =
+                val oidcClient =
+                    CurfewOidcClient.create(
+                        clientId = clientId,
+                        accountOrigin = accountOrigin,
+                        httpClient = httpClient,
+                    )
+                val tokenResponse =
                     try {
-                        postForm(endpoint, form)
+                        oidcClient.refreshToken(refreshToken) {
+                            val existing = (body as? FormDataContent)?.formData
+                            setBody(
+                                FormDataContent(
+                                    Parameters.build {
+                                        existing?.let(::appendAll)
+                                        append("resource", syncOrigin)
+                                    },
+                                ),
+                            )
+                        }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
+                    } catch (unsuccessful: OpenIdConnectException.UnsuccessfulTokenRequest) {
+                        val status = unsuccessful.statusCode.value
+                        if (status in REJECTED_STATUSES) {
+                            setReauthRequired(true)
+                            return@withContext TokenRefreshResult.Rejected(status)
+                        }
+                        return@withContext TokenRefreshResult.TransientFailure
                     } catch (_: Exception) {
                         return@withContext TokenRefreshResult.TransientFailure
                     }
-                val status = response.statusCode
-                if (status in REJECTED_STATUSES) {
-                    setReauthRequired(true)
-                    return@withContext TokenRefreshResult.Rejected(status)
-                }
-                if (status !in 200..299) {
+                val tokenType = tokenResponse.token_type
+                if (tokenType != null && !tokenType.equals("Bearer", ignoreCase = true)) {
                     return@withContext TokenRefreshResult.TransientFailure
                 }
-                val parsed =
-                    runCatching { parseTokenPayload(response.body) }.getOrNull()
+                val newAccess =
+                    tokenResponse.access_token.takeIf(String::isNotBlank)
+                        ?: return@withContext TokenRefreshResult.TransientFailure
+                val newRefresh =
+                    tokenResponse.refresh_token?.takeIf(String::isNotBlank)
                         ?: return@withContext TokenRefreshResult.TransientFailure
                 // Persist the rotated refresh token before exposing its paired access token so a
                 // process crash cannot strand the account on a spent credential.
-                secrets.put(refreshTokenKey, parsed.refreshToken.toByteArray(Charsets.UTF_8))
-                secrets.put(accessTokenKey, parsed.accessToken.toByteArray(Charsets.UTF_8))
+                secrets.put(refreshTokenKey, newRefresh.toByteArray(Charsets.UTF_8))
+                secrets.put(accessTokenKey, newAccess.toByteArray(Charsets.UTF_8))
                 setReauthRequired(false)
-                TokenRefreshResult.Refreshed(parsed.accessToken)
+                TokenRefreshResult.Refreshed(newAccess)
             }
         }
 
     private fun readSecret(key: String): String? =
         secrets.get(key)?.toString(Charsets.UTF_8)?.takeIf(String::isNotBlank)
-
-    private fun parseTokenPayload(body: String): RefreshedTokens {
-        val json = Json.parseToJsonElement(body).jsonObject
-        val tokenType = json["token_type"]?.jsonPrimitive?.contentOrNull
-        require(tokenType.equals("Bearer", ignoreCase = true))
-        val access = json["access_token"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)
-            ?: error("OAuth refresh response omitted access_token")
-        val refresh = json["refresh_token"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)
-            ?: error("OAuth refresh response omitted refresh_token")
-        return RefreshedTokens(accessToken = access, refreshToken = refresh)
-    }
-
-    private fun encode(value: String): String =
-        URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20")
-
-    private data class RefreshedTokens(
-        val accessToken: String,
-        val refreshToken: String,
-    )
 
     companion object {
         private val REJECTED_STATUSES = setOf(400, 401, 403)

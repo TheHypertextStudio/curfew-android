@@ -1,13 +1,18 @@
 package studio.hypertext.curfew.sync
 
 import android.content.Context
+import io.ktor.client.request.accept
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import studio.hypertext.curfew.account.AndroidAccountRecovery
 import studio.hypertext.curfew.account.DeviceProofAuthException
 import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
@@ -18,7 +23,6 @@ import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.persistence.SyncOutboxEntity
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
-import java.net.URI
 
 /**
  * Classified outcome of one serialized wake-sync run, mapped directly onto Android `SyncResult`
@@ -206,33 +210,32 @@ internal class CurfewSyncCoordinator(
                 else -> SyncRecordDelivery.IO_ERROR
             }
 
-        private fun postEncryptedRecord(
+        private suspend fun postEncryptedRecord(
             proofAuthenticator: NativeDeviceProofAuthenticator,
             deviceId: String,
             operation: SyncOutboxEntity,
             accessToken: String,
         ): SyncRecordDelivery =
             try {
-                val endpoint = URI("${ProductionServices.SYNC_ORIGIN}/sync/records")
+                val endpoint = "${ProductionServices.SYNC_ORIGIN}/sync/records"
                 val jsonBody = operation.encryptedPayload.toString(Charsets.UTF_8)
                 val proof =
                     proofAuthenticator.proof(
                         accessToken = accessToken,
                         method = "POST",
-                        canonicalUrl = endpoint.toASCIIString(),
+                        canonicalUrl = endpoint,
                         jsonBody = jsonBody,
                     )
-                val request =
-                    Request
-                        .Builder()
-                        .url(endpoint.toASCIIString())
-                        .post(jsonBody.toRequestBody(CurfewHttpClient.JSON_MEDIA_TYPE))
-                        .header("Accept", "application/json")
-                        .header("Authorization", "Bearer $accessToken")
-                        .header("X-Curfew-Device-ID", deviceId)
-                        .header("DPoP", proof)
-                        .build()
-                val status = CurfewHttpClient.execute(request, maxBytes = 8 * 1024).statusCode
+                val response =
+                    CurfewHttpClient.shared.post(endpoint) {
+                        accept(ContentType.Application.Json)
+                        contentType(ContentType.Application.Json)
+                        bearerAuth(accessToken)
+                        header("X-Curfew-Device-ID", deviceId)
+                        header("DPoP", proof)
+                        setBody(jsonBody)
+                    }
+                val status = response.status.value
                 if (status in 300..399) SyncRecordDelivery.IO_ERROR else classifyHttpStatus(status)
             } catch (_: DeviceProofAuthException) {
                 SyncRecordDelivery.AUTH_ERROR

@@ -1,17 +1,25 @@
 package studio.hypertext.curfew.account
 
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.forms.FormDataContent
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.hypertext.curfew.account.system.InMemorySecretStore
-import studio.hypertext.curfew.sync.BoundedHttpResponse
+import studio.hypertext.curfew.sync.CurfewHttpClient
 import java.io.IOException
 
 /**
  * Verifies [OAuthTokenRefresher] single-flight dedup, crash-safe refresh-token rotation order,
- * rejection flagging (`reauthRequired`), and transient failure preservation.
+ * RFC 8707 `resource` parameter preservation with `oidc-core`, rejection flagging
+ * (`reauthRequired`), and transient failure preservation.
  */
 class OAuthTokenRefresherTest {
     @Test
@@ -26,6 +34,19 @@ class OAuthTokenRefresherTest {
                 }
             val recordingStore = RecordingSecretStore(baseSecrets, writeOrder)
             var reauthFlag: Boolean? = null
+            val mockEngine =
+                MockEngine { request ->
+                    val form = (request.body as? FormDataContent)?.formData
+                    assertEquals("refresh_token", form?.get("grant_type"))
+                    assertEquals("refresh-v1", form?.get("refresh_token"))
+                    assertEquals("client-1", form?.get("client_id"))
+                    assertEquals("https://sync.thecurfew.app", form?.get("resource"))
+                    respond(
+                        content = """{"token_type":"Bearer","access_token":"access-v2","refresh_token":"refresh-v2"}""",
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                    )
+                }
 
             val refresher =
                 OAuthTokenRefresher(
@@ -36,14 +57,7 @@ class OAuthTokenRefresherTest {
                     clientIdKey = CLIENT_KEY,
                     accessTokenKey = ACCESS_KEY,
                     refreshTokenKey = REFRESH_KEY,
-                    postForm = { _, form ->
-                        assertTrue(form.contains("grant_type=refresh_token"))
-                        assertTrue(form.contains("refresh_token=refresh-v1"))
-                        BoundedHttpResponse(
-                            200,
-                            """{"token_type":"Bearer","access_token":"access-v2","refresh_token":"refresh-v2"}""",
-                        )
-                    },
+                    httpClient = CurfewHttpClient.create(mockEngine),
                 )
 
             val result = refresher.refresh("expired-access")
@@ -65,6 +79,11 @@ class OAuthTokenRefresherTest {
                     put(REFRESH_KEY, "refresh-v2".toByteArray())
                 }
             var httpCalls = 0
+            val mockEngine =
+                MockEngine {
+                    httpCalls++
+                    error("should not hit network when access token already rotated")
+                }
             val refresher =
                 OAuthTokenRefresher(
                     secrets = secrets,
@@ -72,10 +91,7 @@ class OAuthTokenRefresherTest {
                     clientIdKey = CLIENT_KEY,
                     accessTokenKey = ACCESS_KEY,
                     refreshTokenKey = REFRESH_KEY,
-                    postForm = { _, _ ->
-                        httpCalls++
-                        error("should not hit network when access token already rotated")
-                    },
+                    httpClient = CurfewHttpClient.create(mockEngine),
                 )
 
             val result = refresher.refresh(failedAccessToken = "older-expired-access")
@@ -94,6 +110,14 @@ class OAuthTokenRefresherTest {
                     put(REFRESH_KEY, "revoked-refresh".toByteArray())
                 }
             var reauthRequired = false
+            val mockEngine =
+                MockEngine {
+                    respond(
+                        content = """{"error":"invalid_grant"}""",
+                        status = HttpStatusCode.Unauthorized,
+                        headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                    )
+                }
             val refresher =
                 OAuthTokenRefresher(
                     secrets = secrets,
@@ -101,7 +125,7 @@ class OAuthTokenRefresherTest {
                     clientIdKey = CLIENT_KEY,
                     accessTokenKey = ACCESS_KEY,
                     refreshTokenKey = REFRESH_KEY,
-                    postForm = { _, _ -> BoundedHttpResponse(401, """{"error":"invalid_grant"}""") },
+                    httpClient = CurfewHttpClient.create(mockEngine),
                 )
 
             val result = refresher.refresh("expired-access")
@@ -120,6 +144,7 @@ class OAuthTokenRefresherTest {
                     put(REFRESH_KEY, "refresh-v1".toByteArray())
                 }
             var reauthRequired = false
+            val mockEngine = MockEngine { throw IOException("offline") }
             val refresher =
                 OAuthTokenRefresher(
                     secrets = secrets,
@@ -127,7 +152,7 @@ class OAuthTokenRefresherTest {
                     clientIdKey = CLIENT_KEY,
                     accessTokenKey = ACCESS_KEY,
                     refreshTokenKey = REFRESH_KEY,
-                    postForm = { _, _ -> throw IOException("offline") },
+                    httpClient = CurfewHttpClient.create(mockEngine),
                 )
 
             val result = refresher.refresh("expired-access")

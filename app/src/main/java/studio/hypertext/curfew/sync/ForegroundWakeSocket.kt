@@ -1,17 +1,29 @@
 package studio.hypertext.curfew.sync
 
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.Response
-import okhttp3.WebSocket
-import okhttp3.WebSocketListener
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.header
+import io.ktor.websocket.Frame
+import io.ktor.websocket.readText
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import studio.hypertext.curfew.config.ProductionServices
 import java.net.URI
 
+/**
+ * Ktor WebSocket client providing best-effort wake change signals while an alarm is active.
+ * Ciphertext state is still fetched and authenticated through the versioned sync polling worker.
+ */
 class ForegroundWakeSocket(
-    private val client: OkHttpClient = CurfewHttpClient.shared,
+    private val client: HttpClient = CurfewHttpClient.shared,
 ) {
-    private var webSocket: WebSocket? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var socketJob: Job? = null
 
     fun connect(
         endpoint: URI,
@@ -26,56 +38,36 @@ class ForegroundWakeSocket(
         require(deviceId.isNotBlank())
         require(deviceProof.isNotBlank())
         close()
-        val request =
-            Request
-                .Builder()
-                .url(endpoint.toASCIIString())
-                .header("Authorization", "Bearer $bearerToken")
-                .header("X-Curfew-Device-ID", deviceId)
-                .header("DPoP", deviceProof)
-                .build()
-        webSocket =
-            client.newWebSocket(
-                request,
-                object : WebSocketListener() {
-                    override fun onMessage(
-                        webSocket: WebSocket,
-                        text: String,
+        val job =
+            scope.launch {
+                try {
+                    client.webSocket(
+                        urlString = endpoint.toASCIIString(),
+                        request = {
+                            bearerAuth(bearerToken)
+                            header("X-Curfew-Device-ID", deviceId)
+                            header("DPoP", deviceProof)
+                        },
                     ) {
-                        // The socket is only an acceleration signal; ciphertext is fetched and
-                        // authenticated through the versioned sync channel.
-                        if (text.length <= 32 * 1024) onCiphertextRecordAvailable()
+                        for (frame in incoming) {
+                            val text = (frame as? Frame.Text)?.readText() ?: continue
+                            if (text.length <= CurfewHttpClient.DEFAULT_MAX_BYTES) {
+                                onCiphertextRecordAvailable()
+                            }
+                        }
                     }
-
-                    override fun onClosing(
-                        webSocket: WebSocket,
-                        code: Int,
-                        reason: String,
-                    ) {
-                        webSocket.close(code, null)
-                    }
-
-                    override fun onClosed(
-                        webSocket: WebSocket,
-                        code: Int,
-                        reason: String,
-                    ) {
-                        onDisconnected()
-                    }
-
-                    override fun onFailure(
-                        webSocket: WebSocket,
-                        t: Throwable,
-                        response: Response?,
-                    ) {
-                        onDisconnected()
-                    }
-                },
-            )
+                    onDisconnected()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    onDisconnected()
+                }
+            }
+        socketJob = job
     }
 
     fun close() {
-        webSocket?.close(1000, null)
-        webSocket = null
+        socketJob?.cancel()
+        socketJob = null
     }
 }

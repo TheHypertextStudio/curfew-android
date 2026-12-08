@@ -1,11 +1,7 @@
 package studio.hypertext.curfew.account
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import java.util.Base64
+import org.publicvalue.multiplatform.oidc.types.IdToken
+import org.publicvalue.multiplatform.oidc.types.Jwt
 
 /**
  * Display metadata extracted opportunistically from OIDC `id_token` or JWT `access_token` claims
@@ -18,11 +14,13 @@ data class AccountIdentity(
 )
 
 /**
- * Parses display identity claims (`email`, `preferred_username`, `name`, `sub`) from JWT payloads.
- * Runs purely on the JVM with a 16 KB payload ceiling so malformed tokens fall back safely.
+ * Parses display identity claims (`email`, `preferred_username`, `name`, `sub`) from JWT payloads
+ * via `oidc-core` [Jwt.parse]. Enforces a 16 KB decoded payload ceiling so malformed or oversized
+ * tokens fall back safely.
  */
 object AccountIdentityParser {
     private const val MAX_JWT_PAYLOAD_BYTES = 16 * 1024
+    private const val MAX_ENCODED_PAYLOAD_CHARS = MAX_JWT_PAYLOAD_BYTES * 4 / 3
     private const val SUBJECT_PREVIEW_LENGTH = 8
 
     /**
@@ -35,8 +33,8 @@ object AccountIdentityParser {
         defaultLabel: String,
         subjectLabel: (String) -> String,
     ): AccountIdentity {
-        val claims = parseJwtPayload(idToken) ?: parseJwtPayload(accessToken)
-        val subject = claims?.stringClaim("sub")
+        val claims = parsePayload(idToken) ?: parsePayload(accessToken)
+        val subject = claims?.sub?.trim()?.takeIf(String::isNotEmpty)
         val preferredName =
             claims?.stringClaim("email")
                 ?: claims?.stringClaim("preferred_username")
@@ -50,19 +48,15 @@ object AccountIdentityParser {
         return AccountIdentity(subject = subject, displayName = displayName)
     }
 
-    internal fun parseJwtPayload(jwt: String?): JsonObject? {
+    private fun parsePayload(jwt: String?): IdToken? {
         if (jwt.isNullOrBlank()) return null
         val parts = jwt.split('.')
         if (parts.size < 2) return null
         val encodedPayload = parts[1]
-        if (encodedPayload.isBlank() || encodedPayload.length > MAX_JWT_PAYLOAD_BYTES * 2) return null
-        return runCatching {
-            val decoded = Base64.getUrlDecoder().decode(encodedPayload)
-            if (decoded.size > MAX_JWT_PAYLOAD_BYTES) return null
-            Json.parseToJsonElement(decoded.toString(Charsets.UTF_8)).jsonObject
-        }.getOrNull()
+        if (encodedPayload.isBlank() || encodedPayload.length > MAX_ENCODED_PAYLOAD_CHARS) return null
+        return runCatching { Jwt.parse(jwt).payload }.getOrNull()
     }
 
-    private fun JsonObject.stringClaim(key: String): String? =
-        this[key]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf(String::isNotEmpty)
+    private fun IdToken.stringClaim(key: String): String? =
+        (additionalClaims[key] as? String)?.trim()?.takeIf(String::isNotEmpty)
 }

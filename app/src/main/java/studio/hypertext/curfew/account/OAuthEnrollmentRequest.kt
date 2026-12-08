@@ -1,13 +1,15 @@
 package studio.hypertext.curfew.account
 
+import io.ktor.http.URLBuilder
+import io.ktor.http.encodeURLParameter
+import org.publicvalue.multiplatform.oidc.flows.Pkce
+import org.publicvalue.multiplatform.oidc.types.CodeChallengeMethod
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.protocols.CurfewFirstPartyOAuthScope
 import java.net.URI
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
-import java.security.MessageDigest
 import java.security.SecureRandom
-import java.util.Base64
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
  * Scopes requested for native enrollment. Standard identity and refresh scopes are combined
@@ -46,45 +48,40 @@ data class OAuthEnrollmentRequest(
                 "OAuth redirect must be Curfew's registered native callback"
             }
 
-            val challenge =
-                Base64.getUrlEncoder().withoutPadding().encodeToString(
-                    MessageDigest
-                        .getInstance("SHA-256")
-                        .digest(codeVerifier.toByteArray(StandardCharsets.US_ASCII)),
-                )
-            val query =
-                linkedMapOf(
-                    "client_id" to clientId,
-                    "redirect_uri" to redirectUri.toASCIIString(),
-                    "response_type" to "code",
-                    "scope" to CURFEW_ANDROID_SCOPES,
-                    "resource" to ProductionServices.SYNC_ORIGIN,
-                    "state" to state,
-                    "code_challenge" to challenge,
-                    "code_challenge_method" to "S256",
-                ).entries.joinToString("&") { (key, value) ->
-                    "${encode(key)}=${encode(value)}"
-                }
+            val pkce = Pkce(CodeChallengeMethod.S256, codeVerifier)
             val base = issuer.toASCIIString().trimEnd('/')
+            val authorizationUrl =
+                URLBuilder("$base/api/auth/oauth2/authorize")
+                    .apply {
+                        listOf(
+                            "client_id" to clientId,
+                            "redirect_uri" to redirectUri.toASCIIString(),
+                            "response_type" to "code",
+                            "scope" to CURFEW_ANDROID_SCOPES,
+                            "resource" to ProductionServices.SYNC_ORIGIN,
+                            "state" to state,
+                            "code_challenge" to pkce.codeChallenge,
+                            "code_challenge_method" to (CodeChallengeMethod.S256.queryString ?: "S256"),
+                        ).forEach { (key, value) ->
+                            encodedParameters.append(
+                                key.encodeURLParameter(spaceToPlus = false),
+                                value.encodeURLParameter(spaceToPlus = false),
+                            )
+                        }
+                    }.buildString()
             return OAuthEnrollmentRequest(
-                authorizationUri = URI("$base/api/auth/oauth2/authorize?$query"),
+                authorizationUri = URI(authorizationUrl),
                 tokenUri = URI("$base/api/auth/oauth2/token"),
-                codeVerifier = codeVerifier,
-                codeChallenge = challenge,
+                codeVerifier = pkce.codeVerifier,
+                codeChallenge = pkce.codeChallenge,
                 state = state,
             )
         }
 
+        @OptIn(ExperimentalEncodingApi::class)
         private fun randomUrlSafe(byteCount: Int): String =
             ByteArray(byteCount).also(SecureRandom()::nextBytes).let {
-                Base64.getUrlEncoder().withoutPadding().encodeToString(it)
+                Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(it)
             }
-
-        private fun encode(value: String): String =
-            URLEncoder
-                .encode(
-                    value,
-                    StandardCharsets.UTF_8,
-                ).replace("+", "%20")
     }
 }

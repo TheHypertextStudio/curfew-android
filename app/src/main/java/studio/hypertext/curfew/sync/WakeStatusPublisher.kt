@@ -1,14 +1,20 @@
 package studio.hypertext.curfew.sync
 
 import android.content.Context
+import io.ktor.client.HttpClient
+import io.ktor.client.request.accept
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import studio.hypertext.curfew.account.DeviceProofAuthException
 import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
 import studio.hypertext.curfew.account.OAuthTokenRefresher
@@ -19,7 +25,6 @@ import studio.hypertext.curfew.platform.AlarmRuntimeRepository
 import studio.hypertext.curfew.protocols.WakeCampaignState
 import studio.hypertext.curfew.protocols.WakeStatus
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
-import java.net.URI
 import java.time.Instant
 
 object WakeStatusFactory {
@@ -62,6 +67,7 @@ object WakeStatusFactory {
 
 class WakeStatusPublisher(
     context: Context,
+    private val httpClient: HttpClient = CurfewHttpClient.shared,
 ) {
     private val appContext = context.applicationContext
 
@@ -77,37 +83,39 @@ class WakeStatusPublisher(
                     ?: return@withContext false
             val repository = AlarmRuntimeRepository(appContext)
             var nextVersion = repository.statusVersion(state.campaignId) + 1
-            val endpoint = URI("${ProductionServices.SYNC_ORIGIN}/sync/wake/status")
-            val proofAuthenticator = NativeDeviceProofAuthenticator(appContext)
+            val endpoint = "${ProductionServices.SYNC_ORIGIN}/sync/wake/status"
+            val proofAuthenticator = NativeDeviceProofAuthenticator(appContext, httpClient)
             val deviceId = proofAuthenticator.deviceId()
             var refreshedOnce = false
             repeat(3) {
                 val status = WakeStatusFactory.create(state, nextVersion, updatedAt)
                 val jsonBody = Json.encodeToString(status)
-                val response =
+                var responseBody = ""
+                val responseCode =
                     try {
                         val proof =
                             proofAuthenticator.proof(
                                 accessToken = accessToken,
                                 method = "POST",
-                                canonicalUrl = endpoint.toASCIIString(),
+                                canonicalUrl = endpoint,
                                 jsonBody = jsonBody,
                             )
-                        val request =
-                            Request
-                                .Builder()
-                                .url(endpoint.toASCIIString())
-                                .post(jsonBody.toRequestBody(CurfewHttpClient.JSON_MEDIA_TYPE))
-                                .header("Accept", "application/json")
-                                .header("Authorization", "Bearer $accessToken")
-                                .header("X-Curfew-Device-ID", deviceId)
-                                .header("DPoP", proof)
-                                .build()
-                        CurfewHttpClient.execute(request)
+                        val response =
+                            httpClient.post(endpoint) {
+                                accept(ContentType.Application.Json)
+                                contentType(ContentType.Application.Json)
+                                bearerAuth(accessToken)
+                                header("X-Curfew-Device-ID", deviceId)
+                                header("DPoP", proof)
+                                setBody(jsonBody)
+                            }
+                        if (response.status.value == 409) {
+                            responseBody = response.readBoundedBody()
+                        }
+                        response.status.value
                     } catch (authFailure: DeviceProofAuthException) {
-                        BoundedHttpResponse(authFailure.statusCode, "")
+                        authFailure.statusCode
                     }
-                val responseCode = response.statusCode
                 if (responseCode in 200..299) {
                     repository.save(state, writerCounter = nextVersion)
                     return@withContext true
@@ -122,11 +130,10 @@ class WakeStatusPublisher(
                     return@withContext false
                 }
                 if (responseCode in 300..399 || responseCode != 409) return@withContext false
-                val errorBody = response.body
                 val current =
                     runCatching {
                         Json.decodeFromJsonElement<WakeStatus>(
-                            Json.parseToJsonElement(errorBody).jsonObject.getValue("current"),
+                            Json.parseToJsonElement(responseBody).jsonObject.getValue("current"),
                         )
                     }.getOrNull() ?: return@withContext false
                 if (

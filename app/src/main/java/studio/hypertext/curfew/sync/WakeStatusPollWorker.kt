@@ -7,12 +7,17 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import io.ktor.client.request.accept
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.http.ContentType
+import io.ktor.http.URLBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
-import okhttp3.Request
 import studio.hypertext.curfew.account.DeviceProofAuthException
 import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
 import studio.hypertext.curfew.account.OAuthTokenRefresher
@@ -26,12 +31,15 @@ import studio.hypertext.curfew.protocols.RemoteOverride
 import studio.hypertext.curfew.protocols.WakeCampaignState
 import studio.hypertext.curfew.protocols.WakeStatus
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
-import java.net.URI
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+
+/** Bounded status and response payload read while polling sync endpoints. */
+private data class PollHttpResult(
+    val statusCode: Int,
+    val body: String,
+)
 
 class WakeStatusPollWorker(
     appContext: Context,
@@ -192,41 +200,43 @@ class WakeStatusPollWorker(
             Json.decodeFromString(response.body)
         }
 
-    private fun executeFetch(
+    private suspend fun executeFetch(
         resource: String,
         campaignId: String,
         accessToken: String,
         proofAuthenticator: NativeDeviceProofAuthenticator,
         deviceId: String,
-    ): BoundedHttpResponse {
-        val encodedCampaign = URLEncoder.encode(campaignId, StandardCharsets.UTF_8)
+    ): PollHttpResult {
         val path =
             when (resource) {
                 "wake-status" -> "sync/wake/status"
                 "remote-overrides/active" -> "sync/remote-overrides/active"
                 else -> error("unsupported sync resource")
             }
-        val endpoint = URI("${ProductionServices.SYNC_ORIGIN}/$path?campaignId=$encodedCampaign")
+        val endpoint =
+            URLBuilder("${ProductionServices.SYNC_ORIGIN}/$path")
+                .apply { parameters.append("campaignId", campaignId) }
+                .buildString()
         return try {
             val proof =
                 proofAuthenticator.proof(
                     accessToken = accessToken,
                     method = "GET",
-                    canonicalUrl = endpoint.toASCIIString(),
+                    canonicalUrl = endpoint,
                 )
-            val request =
-                Request
-                    .Builder()
-                    .url(endpoint.toASCIIString())
-                    .get()
-                    .header("Accept", "application/json")
-                    .header("Authorization", "Bearer $accessToken")
-                    .header("X-Curfew-Device-ID", deviceId)
-                    .header("DPoP", proof)
-                    .build()
-            CurfewHttpClient.execute(request)
+            val response =
+                CurfewHttpClient.shared.get(endpoint) {
+                    accept(ContentType.Application.Json)
+                    bearerAuth(accessToken)
+                    header("X-Curfew-Device-ID", deviceId)
+                    header("DPoP", proof)
+                }
+            PollHttpResult(
+                statusCode = response.status.value,
+                body = response.readBoundedBody(),
+            )
         } catch (authFailure: DeviceProofAuthException) {
-            BoundedHttpResponse(authFailure.statusCode, "")
+            PollHttpResult(authFailure.statusCode, "")
         }
     }
 
