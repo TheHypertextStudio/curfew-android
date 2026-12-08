@@ -187,19 +187,30 @@ internal fun AlarmReadinessScreen(
         introduction = {
             if (next == ReadinessAction.PLAY_TEST_SOUND || soundState != AlarmSoundCheckState.CLOSED) {
                 Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.sectionHeading())
-                if (purpose != null) Text(purpose, style = MaterialTheme.typography.bodyLarge)
+                if (purpose != null) {
+                    Text(
+                        purpose,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             } else {
                 SetupIntroduction(R.drawable.ic_alarm_rounded, title, purpose)
             }
         },
     ) {
         if (next == ReadinessAction.ACKNOWLEDGE_LIMITATIONS) {
-            Text("Keep your phone powered on", style = MaterialTheme.typography.titleMedium)
-            Text("An alarm cannot ring while your phone is off. After restarting, unlock it once so Curfew can resume your alarms.")
-            Text("Check settings that can silence alarms", style = MaterialTheme.typography.titleMedium)
+            SettingsCardHeading("Keep your phone powered on")
+            Text(
+                "An alarm cannot ring while your phone is off. After restarting, unlock it once so Curfew can resume your alarms.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            SettingsCardHeading("Check settings that can silence alarms")
             Text(
                 "Allow alarms through Do Not Disturb and your phone’s battery restrictions. " +
                     "Force-stopping or uninstalling Curfew prevents it from ringing.",
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -228,6 +239,7 @@ internal fun AlarmReadinessScreen(
                     "Unlock your phone after restarting so alarms can resume. " +
                         "Powering off, force-stopping, or uninstalling Curfew can prevent the alarm. " +
                         "Do Not Disturb and manufacturer battery settings can also affect sound and delivery.",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -256,7 +268,7 @@ internal fun AlarmSoundTestContent(
             verticalArrangement = Arrangement.spacedBy(CurfewSpacing.PaneGap),
         ) {
             Icon(painterResource(R.drawable.ic_alarm_rounded), null, Modifier.size(CurfewControls.MinTouchTarget))
-            Text(
+            SettingsHeroHeading(
                 when (state) {
                     AlarmSoundCheckState.PLAYING -> "Listen for your alarm"
                     AlarmSoundCheckState.AWAITING_CONFIRMATION -> "Did you hear it?"
@@ -265,7 +277,6 @@ internal fun AlarmSoundTestContent(
                     AlarmSoundCheckState.SAVING -> "Saving your sound check…"
                     else -> "Hear what will wake you up"
                 },
-                style = MaterialTheme.typography.headlineSmall,
             )
             AnimatedVisibility(
                 visible = playing || state == AlarmSoundCheckState.SAVING,

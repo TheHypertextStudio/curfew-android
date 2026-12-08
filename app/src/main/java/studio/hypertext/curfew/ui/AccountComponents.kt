@@ -127,11 +127,7 @@ internal fun SignedOutAccountCard(
                         verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tiny),
                     ) {
                         if (isStagingEnvironment) AccountEnvironmentBadge()
-                        Text(
-                            text = stringResource(R.string.account_local_headline),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = scheme.onSurface,
-                        )
+                        SettingsHeroHeading(text = stringResource(R.string.account_local_headline))
                     }
                 }
                 Text(
@@ -220,7 +216,7 @@ private fun AccountBenefitRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.SemiBold,
                 color = scheme.onSurface,
             )
             Text(
@@ -255,11 +251,7 @@ internal fun EnterRecoveryKeyCard(
                 horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.ScreenMargin),
             ) {
                 AccountCircleBadge(R.drawable.ic_key_rounded)
-                Text(
-                    text = stringResource(R.string.account_recovery_enter_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = scheme.onSurface,
-                )
+                SettingsHeroHeading(text = stringResource(R.string.account_recovery_enter_title))
             }
             OutlinedTextField(
                 value = recoveryKey,
@@ -300,11 +292,7 @@ internal fun SaveRecoveryKeyCard(
             modifier = Modifier.fillMaxWidth().padding(CurfewSpacing.SheetPadding),
             verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Comfortable),
         ) {
-            Text(
-                text = stringResource(R.string.account_recovery_save_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = scheme.onSurface,
-            )
+            SettingsHeroHeading(text = stringResource(R.string.account_recovery_save_title))
             Text(
                 text = stringResource(R.string.account_recovery_save_body),
                 style = MaterialTheme.typography.bodyMedium,
@@ -342,9 +330,8 @@ internal fun ReauthRequiredBanner(
             modifier = Modifier.padding(CurfewSpacing.ScreenMargin),
             verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
         ) {
-            Text(
+            SettingsCalloutHeading(
                 text = stringResource(R.string.account_reauth_title),
-                style = MaterialTheme.typography.titleSmall,
                 color = scheme.onErrorContainer,
             )
             Text(

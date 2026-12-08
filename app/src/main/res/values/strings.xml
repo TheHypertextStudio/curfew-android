@@ -73,12 +73,12 @@
     <string name="enforcement_emergency_stop">Emergency stop</string>
     <string name="enforcement_notification_action_stop">Stop protection</string>
     <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_appearance_palette_heading">Color palette</string>
     <string name="settings_appearance_subtitle">Follows your device’s light and dark theme.</string>
     <string name="settings_appearance_palette_curfew">Curfew</string>
     <string name="settings_appearance_palette_dusk">Dusk</string>
     <string name="settings_appearance_palette_sage">Sage</string>
     <string name="settings_appearance_palette_dynamic">Dynamic color</string>
-    <string name="settings_bedtime_protection_title">Bedtime &amp; focus protection</string>
     <string name="settings_bedtime_protection_fallback">App interruption</string>
     <string name="settings_check_in_not_tested">%1$s · Not tested</string>
     <string name="settings_account_signed_in">Signed in</string>

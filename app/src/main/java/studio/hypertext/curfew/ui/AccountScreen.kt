@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.account.AccountRecoveryState
@@ -155,11 +154,8 @@ private fun ConnectedAccountContent(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(CurfewSpacing.BaselineGap),
                     ) {
-                        Text(
+                        SettingsCardHeading(
                             text = state.accountLabel ?: stringResource(R.string.account_default_label),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = scheme.onSurface,
                         )
                         Text(
                             text =

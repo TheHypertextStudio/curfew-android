@@ -264,6 +264,7 @@ internal fun CheckInScreen(
                         )
                         Text(
                             "Keep the file private. It allows your service to stop the alarm.",
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -320,6 +321,7 @@ internal fun CheckInScreen(
                 if (state.connectionDetails) {
                     Text(
                         "The setup file allows your service to stop your alarm. Share it only with that service.",
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (verified) {

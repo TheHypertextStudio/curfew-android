@@ -223,7 +223,7 @@ internal fun SettingRow(
             maxWidth.value / LocalDensity.current.fontScale.coerceAtLeast(1f) >= SETTING_ROW_LEADING_ICON_MIN_WIDTH_DP
         ListItem(
             modifier = Modifier.fullWidthHeroAction().clickable(role = Role.Button, onClick = onClick),
-            supportingContent = detail?.let { { Text(it) } },
+            supportingContent = detail?.let { { SettingsRowDetail(it) } },
             leadingContent =
                 icon?.takeIf { showLeadingIcon }?.let {
                     {
@@ -237,7 +237,7 @@ internal fun SettingRow(
             trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right_rounded), null) },
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
-            Text(title)
+            SettingsRowTitle(title)
         }
     }
 }
