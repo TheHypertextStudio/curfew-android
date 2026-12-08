@@ -7,21 +7,15 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import io.ktor.client.request.accept
-import io.ktor.client.request.bearerAuth
-import io.ktor.client.request.get
-import io.ktor.client.request.header
-import io.ktor.http.ContentType
+import io.ktor.client.HttpClient
+import io.ktor.http.HttpMethod
 import io.ktor.http.URLBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
-import studio.hypertext.curfew.account.DeviceProofAuthException
 import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
-import studio.hypertext.curfew.account.OAuthTokenRefresher
-import studio.hypertext.curfew.account.TokenRefreshResult
 import studio.hypertext.curfew.alarm.AlarmCampaignEngine
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.config.ProductionServices
@@ -35,16 +29,11 @@ import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
-/** Bounded status and response payload read while polling sync endpoints. */
-private data class PollHttpResult(
-    val statusCode: Int,
-    val body: String,
-)
-
 class WakeStatusPollWorker(
     appContext: Context,
     workerParameters: WorkerParameters,
 ) : CoroutineWorker(appContext, workerParameters) {
+    private val httpClient: HttpClient = CurfewHttpClient.shared
     override suspend fun doWork(): Result {
         val campaignId = inputData.getString(KEY_CAMPAIGN_ID) ?: return Result.failure()
         val failureCount = inputData.getInt(KEY_FAILURE_COUNT, 0)
@@ -59,19 +48,18 @@ class WakeStatusPollWorker(
         ) {
             return completeCampaign(campaignId)
         }
-        var accessToken =
-            AndroidKeystoreSecretStore(applicationContext)
-                .get(ProductionServices.ACCESS_TOKEN_KEY)
-                ?.toString(Charsets.UTF_8)
-                ?: return Result.success()
-        val proofAuthenticator = NativeDeviceProofAuthenticator(applicationContext)
+        AndroidKeystoreSecretStore(applicationContext)
+            .get(ProductionServices.ACCESS_TOKEN_KEY)
+            ?.toString(Charsets.UTF_8)
+            ?: return Result.success()
+        val proofAuthenticator = NativeDeviceProofAuthenticator(applicationContext, httpClient)
         val deviceId = proofAuthenticator.deviceId()
+        val authenticatedClient =
+            CurfewAuthenticatedClient.forContext(applicationContext, httpClient, proofAuthenticator)
 
         val activeOverride =
             runCatching {
-                fetchWithRefresh<RemoteOverride>("remote-overrides/active", campaignId, accessToken, proofAuthenticator, deviceId) {
-                    accessToken = it
-                }
+                fetchWithRefresh<RemoteOverride>(authenticatedClient, "remote-overrides/active", campaignId)
             }.getOrNull()
         if (activeOverride != null && deviceId in activeOverride.targetDeviceIds) {
             val terminal =
@@ -87,9 +75,7 @@ class WakeStatusPollWorker(
 
         val status =
             runCatching {
-                fetchWithRefresh<WakeStatus>("wake-status", campaignId, accessToken, proofAuthenticator, deviceId) {
-                    accessToken = it
-                }
+                fetchWithRefresh<WakeStatus>(authenticatedClient, "wake-status", campaignId)
             }.getOrElse {
                 WakeStatusPollScheduler.schedule(
                     applicationContext,
@@ -121,12 +107,10 @@ class WakeStatusPollWorker(
                     WakeCampaignState.Overridden -> {
                         val override =
                             fetchWithRefresh<RemoteOverride>(
+                                authenticatedClient,
                                 "remote-overrides/active",
                                 campaignId,
-                                accessToken,
-                                proofAuthenticator,
-                                deviceId,
-                            ) { accessToken = it }
+                            )
                         if (deviceId !in override.targetDeviceIds) return@runCatching null
                         WakeConvergenceReducer().applyOverride(
                             local,
@@ -171,74 +155,31 @@ class WakeStatusPollWorker(
         }
 
     private suspend inline fun <reified T> fetchWithRefresh(
+        authenticatedClient: CurfewAuthenticatedClient,
         resource: String,
         campaignId: String,
-        accessToken: String,
-        proofAuthenticator: NativeDeviceProofAuthenticator,
-        deviceId: String,
-        crossinline onRefreshed: (String) -> Unit,
     ): T =
         withContext(Dispatchers.IO) {
-            val firstResponse = executeFetch(resource, campaignId, accessToken, proofAuthenticator, deviceId)
-            val response =
-                if (firstResponse.statusCode == 401 || firstResponse.statusCode == 403) {
-                    val refreshed =
-                        OAuthTokenRefresher.shared(applicationContext).refresh(accessToken)
-                            as? TokenRefreshResult.Refreshed
-                    if (refreshed != null) {
-                        onRefreshed(refreshed.accessToken)
-                        executeFetch(resource, campaignId, refreshed.accessToken, proofAuthenticator, deviceId)
-                    } else {
-                        firstResponse
-                    }
-                } else {
-                    firstResponse
+            val path =
+                when (resource) {
+                    "wake-status" -> "sync/wake/status"
+                    "remote-overrides/active" -> "sync/remote-overrides/active"
+                    else -> error("unsupported sync resource")
                 }
+            val endpoint =
+                URLBuilder("${ProductionServices.SYNC_ORIGIN}/$path")
+                    .apply { parameters.append("campaignId", campaignId) }
+                    .buildString()
+            val response =
+                authenticatedClient.execute(
+                    method = HttpMethod.Get,
+                    endpoint = endpoint,
+                )
             val status = response.statusCode
             if (status in 300..399) error("sync redirects are rejected")
             if (status !in 200..299) error("sync returned HTTP $status")
             Json.decodeFromString(response.body)
         }
-
-    private suspend fun executeFetch(
-        resource: String,
-        campaignId: String,
-        accessToken: String,
-        proofAuthenticator: NativeDeviceProofAuthenticator,
-        deviceId: String,
-    ): PollHttpResult {
-        val path =
-            when (resource) {
-                "wake-status" -> "sync/wake/status"
-                "remote-overrides/active" -> "sync/remote-overrides/active"
-                else -> error("unsupported sync resource")
-            }
-        val endpoint =
-            URLBuilder("${ProductionServices.SYNC_ORIGIN}/$path")
-                .apply { parameters.append("campaignId", campaignId) }
-                .buildString()
-        return try {
-            val proof =
-                proofAuthenticator.proof(
-                    accessToken = accessToken,
-                    method = "GET",
-                    canonicalUrl = endpoint,
-                )
-            val response =
-                CurfewHttpClient.shared.get(endpoint) {
-                    accept(ContentType.Application.Json)
-                    bearerAuth(accessToken)
-                    header("X-Curfew-Device-ID", deviceId)
-                    header("DPoP", proof)
-                }
-            PollHttpResult(
-                statusCode = response.status.value,
-                body = response.readBoundedBody(),
-            )
-        } catch (authFailure: DeviceProofAuthException) {
-            PollHttpResult(authFailure.statusCode, "")
-        }
-    }
 
     private fun retryDelay(failureCount: Int): Duration {
         val seconds = (15L shl failureCount.coerceIn(0, 2)).coerceAtMost(60L)

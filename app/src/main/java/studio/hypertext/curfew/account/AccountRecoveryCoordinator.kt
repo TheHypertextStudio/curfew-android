@@ -1,19 +1,19 @@
 package studio.hypertext.curfew.account
 
-import studio.hypertext.curfew.protocols.RecoveryKeyEnvelope
-import studio.hypertext.curfew.protocols.RootKeyEnvelope
-import studio.hypertext.curfew.security.AccountRootKeyRecovery
 import java.security.SecureRandom
 import java.time.Instant
 import java.util.Base64
+import studio.hypertext.curfew.protocols.RecoveryKeyEnvelope
+import studio.hypertext.curfew.protocols.RootKeyEnvelope
+import studio.hypertext.curfew.security.AccountRootKeyRecovery
 
 interface AccountRecoveryTransport {
-    fun getRootEnvelope(): RootKeyEnvelope?
+    suspend fun getRootEnvelope(): RootKeyEnvelope?
 
-    fun getRecoveryEnvelope(): RecoveryKeyEnvelope?
+    suspend fun getRecoveryEnvelope(): RecoveryKeyEnvelope?
 
     /** Returns false when another device already created the envelope for this epoch. */
-    fun putRecoveryEnvelope(envelope: RecoveryKeyEnvelope): Boolean
+    suspend fun putRecoveryEnvelope(envelope: RecoveryKeyEnvelope): Boolean
 }
 
 interface AccountRootKeySink {
@@ -29,9 +29,7 @@ sealed interface AccountRecoveryState {
 
     data object EnterRecoveryKey : AccountRecoveryState
 
-    data class SaveRecoveryKey(
-        val encodedRecoveryKey: String,
-    ) : AccountRecoveryState
+    data class SaveRecoveryKey(val encodedRecoveryKey: String) : AccountRecoveryState
 }
 
 class AccountRecoveryCoordinator(
@@ -41,7 +39,7 @@ class AccountRecoveryCoordinator(
     private val randomBytes: (Int) -> ByteArray = ::secureRandomBytes,
     private val now: () -> String = { Instant.now().toString() },
 ) {
-    fun resumeAfterEnrollment(): AccountRecoveryState {
+    suspend fun resumeAfterEnrollment(): AccountRecoveryState {
         transport.getRootEnvelope()?.let { envelope ->
             keySink.storeRootKey(rootEnvelopeOpener(envelope).requireRootKey())
             return AccountRecoveryState.Ready
@@ -53,15 +51,14 @@ class AccountRecoveryCoordinator(
 
         val rootKey = randomBytes(ROOT_KEY_BYTES).requireSize(ROOT_KEY_BYTES).copyOf()
         val recoveryKey = randomBytes(ROOT_KEY_BYTES).requireSize(ROOT_KEY_BYTES).copyOf()
-        val envelope =
-            AccountRootKeyRecovery.createRecoveryEnvelope(
-                rootKey = rootKey,
-                recoveryKey = recoveryKey,
-                keyEpoch = INITIAL_KEY_EPOCH,
-                createdAt = now(),
-                salt = randomBytes(RECOVERY_SALT_BYTES).requireSize(RECOVERY_SALT_BYTES),
-                nonce = randomBytes(GCM_NONCE_BYTES).requireSize(GCM_NONCE_BYTES),
-            )
+        val envelope = AccountRootKeyRecovery.createRecoveryEnvelope(
+            rootKey = rootKey,
+            recoveryKey = recoveryKey,
+            keyEpoch = INITIAL_KEY_EPOCH,
+            createdAt = now(),
+            salt = randomBytes(RECOVERY_SALT_BYTES).requireSize(RECOVERY_SALT_BYTES),
+            nonce = randomBytes(GCM_NONCE_BYTES).requireSize(GCM_NONCE_BYTES),
+        )
 
         if (!transport.putRecoveryEnvelope(envelope)) {
             rootKey.fill(0)
@@ -77,17 +74,15 @@ class AccountRecoveryCoordinator(
         return AccountRecoveryState.SaveRecoveryKey(encodedRecoveryKey)
     }
 
-    fun restore(encodedRecoveryKey: String): AccountRecoveryState {
-        val recoveryKey =
-            try {
-                Base64.getUrlDecoder().decode(encodedRecoveryKey)
-            } catch (error: IllegalArgumentException) {
-                throw IllegalArgumentException("Curfew Recovery Key is not valid base64url", error)
-            }.requireSize(ROOT_KEY_BYTES)
-        val envelope =
-            requireNotNull(transport.getRecoveryEnvelope()) {
-                "account does not have a recovery envelope"
-            }
+    suspend fun restore(encodedRecoveryKey: String): AccountRecoveryState {
+        val recoveryKey = try {
+            Base64.getUrlDecoder().decode(encodedRecoveryKey)
+        } catch (error: IllegalArgumentException) {
+            throw IllegalArgumentException("Curfew Recovery Key is not valid base64url", error)
+        }.requireSize(ROOT_KEY_BYTES)
+        val envelope = requireNotNull(transport.getRecoveryEnvelope()) {
+            "account does not have a recovery envelope"
+        }
         return try {
             val rootKey = AccountRootKeyRecovery.openRecoveryEnvelope(envelope, recoveryKey)
             keySink.storeRootKey(rootKey.copyOf())
@@ -115,6 +110,7 @@ class AccountRecoveryCoordinator(
         const val RECOVERY_SALT_BYTES = 16
         const val GCM_NONCE_BYTES = 12
 
-        fun secureRandomBytes(size: Int): ByteArray = ByteArray(size).also(SecureRandom()::nextBytes)
+        fun secureRandomBytes(size: Int): ByteArray =
+            ByteArray(size).also(SecureRandom()::nextBytes)
     }
 }

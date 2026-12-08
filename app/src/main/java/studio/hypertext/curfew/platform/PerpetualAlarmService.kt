@@ -41,6 +41,7 @@ import studio.hypertext.curfew.callback.CallbackPollScheduler
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.protocols.CallbackDefinition
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
+import studio.hypertext.curfew.sync.CurfewHttpClient
 import studio.hypertext.curfew.sync.ForegroundWakeSocket
 import studio.hypertext.curfew.sync.WakeStatusPollScheduler
 import java.time.Instant
@@ -315,7 +316,11 @@ class PerpetualAlarmService : Service() {
                         }.getOrNull()
                     } ?: return@launch
                 }
-            val socket = ForegroundWakeSocket()
+            val socket =
+                ForegroundWakeSocket(
+                    client = CurfewHttpClient.webSocket,
+                    scope = serviceScope,
+                )
             wakeSocket = socket
             runCatching {
                 socket.connect(

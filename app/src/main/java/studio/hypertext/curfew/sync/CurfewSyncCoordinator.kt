@@ -1,6 +1,7 @@
 package studio.hypertext.curfew.sync
 
 import android.content.Context
+import io.ktor.client.HttpClient
 import io.ktor.client.request.accept
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.header
@@ -177,15 +178,18 @@ internal class CurfewSyncCoordinator(
             }
         }
 
-        private fun createAndroid(appContext: Context): CurfewSyncCoordinator {
+        private fun createAndroid(
+            appContext: Context,
+            httpClient: HttpClient = CurfewHttpClient.shared,
+        ): CurfewSyncCoordinator {
             val preferences = CurfewPreferences(appContext)
             val dao = CurfewDatabase.open(appContext).syncOutboxDao()
-            val proofAuthenticator = NativeDeviceProofAuthenticator(appContext)
+            val proofAuthenticator = NativeDeviceProofAuthenticator(appContext, httpClient)
             val deviceId = proofAuthenticator.deviceId()
             return CurfewSyncCoordinator(
                 isEnrolled = { preferences.state.first().accountEnrolled },
                 syncPolicy = AndroidSyncPolicy(appContext),
-                distributePeerKeys = { AndroidAccountRecovery(appContext).distributeRootKeyToPeers() },
+                distributePeerKeys = { AndroidAccountRecovery(appContext, httpClient).distributeRootKeyToPeers() },
                 loadOldestOutbox = dao::oldest,
                 acknowledgeOutbox = dao::acknowledge,
                 recordFailure = dao::recordFailure,
@@ -195,7 +199,7 @@ internal class CurfewSyncCoordinator(
                         ?.toString(Charsets.UTF_8)
                 },
                 deliverOperation = { operation, accessToken ->
-                    postEncryptedRecord(proofAuthenticator, deviceId, operation, accessToken)
+                    postEncryptedRecord(httpClient, proofAuthenticator, deviceId, operation, accessToken)
                 },
                 recordLastSyncedAt = preferences::recordWakeSync,
                 refreshAccessToken = OAuthTokenRefresher.shared(appContext)::refresh,
@@ -211,6 +215,7 @@ internal class CurfewSyncCoordinator(
             }
 
         private suspend fun postEncryptedRecord(
+            httpClient: HttpClient,
             proofAuthenticator: NativeDeviceProofAuthenticator,
             deviceId: String,
             operation: SyncOutboxEntity,
@@ -227,7 +232,7 @@ internal class CurfewSyncCoordinator(
                         jsonBody = jsonBody,
                     )
                 val response =
-                    CurfewHttpClient.shared.post(endpoint) {
+                    httpClient.post(endpoint) {
                         accept(ContentType.Application.Json)
                         contentType(ContentType.Application.Json)
                         bearerAuth(accessToken)

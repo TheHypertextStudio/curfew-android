@@ -1,6 +1,10 @@
 package studio.hypertext.curfew.account.system
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.forms.FormDataContent
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,7 +22,9 @@ import org.junit.rules.TemporaryFolder
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.security.SecretStore
+import studio.hypertext.curfew.sync.CurfewHttpClient
 import java.io.File
+import java.io.IOException
 
 /**
  * Verifies [LocalAccountWiper] deletes all account Keystore identifiers, clears the sync outbox,
@@ -75,6 +81,66 @@ class LocalAccountWiperTest {
                 assertNull(state.accountLabel)
                 assertNull(state.lastWakeSyncAtEpochMs)
                 assertEquals("home-checkin", state.selectedCallbackId)
+            } finally {
+                scope.coroutineContext[Job]!!.cancelAndJoin()
+            }
+        }
+
+    @Test
+    fun wipeBestEffortRevokesRefreshTokenViaRfc7009BeforeDeletingSecrets() =
+        runBlocking {
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            try {
+                val store = PreferenceDataStoreFactory.create(scope = scope) { File(directory.root, "revoke.preferences_pb") }
+                val preferences = CurfewPreferences(store)
+                val secrets = InMemorySecretStore().apply {
+                    put(ProductionServices.OAUTH_CLIENT_CACHE_KEY, "client-1".toByteArray())
+                    put(ProductionServices.REFRESH_TOKEN_KEY, "refresh-token-1".toByteArray())
+                }
+                var revokedPath: String? = null
+                var revokedToken: String? = null
+                var revokedHint: String? = null
+                val engine =
+                    MockEngine { request ->
+                        revokedPath = request.url.encodedPath
+                        val form = (request.body as FormDataContent).formData
+                        revokedToken = form["token"]
+                        revokedHint = form["token_type_hint"]
+                        respond("", HttpStatusCode.OK)
+                    }
+                val client = CurfewHttpClient.create(engine, retryBaseDelayMs = 1L)
+
+                LocalAccountWiper(
+                    secretStore = secrets,
+                    preferences = preferences,
+                    clearOutbox = {},
+                    cancelBackgroundWork = {},
+                    revokeRemoteSession = {
+                        LocalAccountWiper.revokeStoredRefreshToken(secrets, client)
+                    },
+                ).wipe()
+
+                assertEquals("/api/auth/oauth2/revoke", revokedPath)
+                assertEquals("refresh-token-1", revokedToken)
+                assertEquals("refresh_token", revokedHint)
+                assertNull(secrets.get(ProductionServices.REFRESH_TOKEN_KEY))
+
+                val offlineSecrets = InMemorySecretStore().apply {
+                    put(ProductionServices.OAUTH_CLIENT_CACHE_KEY, "client-1".toByteArray())
+                    put(ProductionServices.REFRESH_TOKEN_KEY, "refresh-token-2".toByteArray())
+                }
+                val offlineClient =
+                    CurfewHttpClient.create(MockEngine { throw IOException("offline") }, retryBaseDelayMs = 1L)
+                LocalAccountWiper(
+                    secretStore = offlineSecrets,
+                    preferences = preferences,
+                    clearOutbox = {},
+                    cancelBackgroundWork = {},
+                    revokeRemoteSession = {
+                        LocalAccountWiper.revokeStoredRefreshToken(offlineSecrets, offlineClient)
+                    },
+                ).wipe()
+                assertNull(offlineSecrets.get(ProductionServices.REFRESH_TOKEN_KEY))
             } finally {
                 scope.coroutineContext[Job]!!.cancelAndJoin()
             }

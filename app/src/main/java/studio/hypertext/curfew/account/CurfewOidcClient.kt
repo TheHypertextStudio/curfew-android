@@ -27,6 +27,7 @@ internal object CurfewOidcClient {
                     authorizationEndpoint = "$base/api/auth/oauth2/authorize"
                     tokenEndpoint = "$base/api/auth/oauth2/token"
                     userInfoEndpoint = "$base/api/auth/oauth2/userinfo"
+                    revocationEndpoint = "$base/api/auth/oauth2/revoke"
                 }
                 this.clientId = clientId
                 this.scope = scope

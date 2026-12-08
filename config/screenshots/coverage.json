@@ -96,7 +96,7 @@
   "reviewedSources": {
     "app/src/main/AndroidManifest.xml": "6a7a63f1122ffd01163b832edf54572fb0522916873f2cc257648db1bb778e9e",
     "app/src/main/java/studio/hypertext/curfew/MainActivity.kt": "364efd95e68f5df36b21c9a4eac2a7c8cdf8d9c1fa3705bfcfca90e910f4692a",
-    "app/src/main/java/studio/hypertext/curfew/account/AccountRecoveryCoordinator.kt": "fb4b77cf5446e12797d248c5b3251dcb61b09816c35bfe8a71eea3ff8767b022",
+    "app/src/main/java/studio/hypertext/curfew/account/AccountRecoveryCoordinator.kt": "b0b4c05ce269502d0bfe3e46fbe174b052500141e0d72dad875abb91e19ab65a",
     "app/src/main/java/studio/hypertext/curfew/platform/CheckpointHistoryShare.kt": "33bde80969943500a3990e4c2c329b2c7d83957700fc4dd371ac51702c0bbe5f",
     "app/src/main/java/studio/hypertext/curfew/platform/OwnerRecoveryEffect.kt": "9b0f03f5700f08dda8edeceacdddac3cfae64767f390049933693a3af207bd54",
     "app/src/main/java/studio/hypertext/curfew/platform/VerifierSetupExport.kt": "c8ca28ea80f94d8a9cc20b8664ce4b00d33d50436a90d35f5f0a5d8960d63e05",
