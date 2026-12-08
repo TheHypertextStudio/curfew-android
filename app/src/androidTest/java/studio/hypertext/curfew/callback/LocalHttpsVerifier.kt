@@ -18,7 +18,7 @@ import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 import org.json.JSONObject
 import studio.hypertext.curfew.protocols.CallbackDefinition
-import studio.hypertext.curfew.sync.CurfewHttpClient
+import studio.hypertext.curfew.sync.CurfewDebugTls
 
 /** A loopback TLS peer. Its certificate is trusted only inside this instrumentation process. */
 internal class LocalHttpsVerifier : Closeable {
@@ -47,7 +47,7 @@ internal class LocalHttpsVerifier : Closeable {
         val verifierTrustManager =
             trustManagerFactory.trustManagers.filterIsInstance<X509TrustManager>().first()
         HttpsURLConnection.setDefaultSSLSocketFactory(tls.socketFactory)
-        CurfewHttpClient.setDebugTlsDelegate(tls.socketFactory to verifierTrustManager)
+        CurfewDebugTls.setDelegate(tls.socketFactory to verifierTrustManager)
         socket = tls.serverSocketFactory.createServerSocket(0, 10, java.net.InetAddress.getByName("127.0.0.1")) as SSLServerSocket
         executor.submit {
             while (!socket.isClosed) {
@@ -131,7 +131,7 @@ internal class LocalHttpsVerifier : Closeable {
     }
 
     override fun close() {
-        CurfewHttpClient.setDebugTlsDelegate(null)
+        CurfewDebugTls.setDelegate(null)
         socket.close()
         executor.shutdownNow()
         HttpsURLConnection.setDefaultSSLSocketFactory(previousFactory)
