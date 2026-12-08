@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.R
@@ -74,12 +75,12 @@ internal fun AppearanceSettingsScreen(
 ) {
     val scheme = MaterialTheme.colorScheme
     TaskContent {
-        Surface(shape = MaterialTheme.shapes.large, color = scheme.surfaceContainerLow) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = scheme.surfaceContainerLow) {
             AppearanceSettingsContent(
                 appearance = appearance,
                 supportsWallpaperColors = supportsWallpaperColors,
                 onThemePaletteChange = onThemePaletteChange,
-                modifier = Modifier.fillMaxWidth().padding(CurfewSpacing.CardInset),
+                modifier = Modifier.fillMaxWidth().padding(CurfewSpacing.SheetPadding),
             )
         }
     }
@@ -111,11 +112,14 @@ internal fun AppearanceSettingsContent(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(CurfewSpacing.CardGap),
     ) {
-        Text(
-            text = stringResource(R.string.settings_appearance_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = scheme.onSurfaceVariant,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tiny)) {
+            SettingsSectionLabel(stringResource(R.string.settings_appearance_palette_heading))
+            Text(
+                text = stringResource(R.string.settings_appearance_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+            )
+        }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val columns = if (maxWidth >= PaletteGridTwoColMinWidth) 2 else 1
             FlowRow(
@@ -200,6 +204,7 @@ private fun PaletteOptionTile(
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Medium,
                 color = if (selected) scheme.onSecondaryContainer else scheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

@@ -18,10 +18,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.enforcement.CuratedEntertainmentApps
 import studio.hypertext.curfew.enforcement.EnforcementPurpose
 import studio.hypertext.curfew.enforcement.EnforcementSession
@@ -51,20 +47,18 @@ internal fun BedtimeProtectionScreen(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                     ),
-                shape = MaterialTheme.shapes.large,
+                shape = MaterialTheme.shapes.extraLarge,
             ) {
                 Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                            .padding(CurfewSpacing.SheetPadding),
+                    verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
                 ) {
-                    Text(
+                    SettingsCalloutHeading(
                         text = "App interrupted",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.semantics { heading() },
+                        color = MaterialTheme.colorScheme.onErrorContainer,
                     )
                     Text(
                         text = "Curfew sent you to the Home screen when ${chosenAppName(
@@ -89,31 +83,19 @@ internal fun BedtimeProtectionScreen(
 
         if (!isAccessibilityReady) {
             Surface(
-                shape = MaterialTheme.shapes.large,
+                shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
                 Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                            .padding(CurfewSpacing.SheetPadding),
+                    verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
                 ) {
+                    SettingsCardHeading(text = "Accessibility service required")
                     Text(
-                        text = "Accessibility service required",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(
-                        text =
-                            "Curfew can interrupt launches of apps you choose during bedtime or focus hours. " +
-                                "To do this without administrative control, " +
-                                "Android requires Accessibility service access." +
-                                "\n\nCurfew only checks the identity of apps opening " +
-                                "while an active session is running; " +
-                                "it never reads your screen text, captures typing, collects browsing history, " +
-                                "or sends your activity anywhere.",
+                        text = "Curfew can interrupt launches of apps you choose during bedtime or focus hours. To do this without administrative control, Android requires Accessibility service access.\n\nCurfew only checks the identity of apps opening while an active session is running; it never reads your screen text, captures typing, collects browsing history, or sends your activity anywhere.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -131,27 +113,24 @@ internal fun BedtimeProtectionScreen(
 
         if (isSessionActive) {
             Surface(
-                shape = MaterialTheme.shapes.large,
+                shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.primaryContainer,
             ) {
                 Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                            .padding(CurfewSpacing.SheetPadding),
+                    verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
                 ) {
                     val purposeName =
                         when (activeSession.purpose) {
                             EnforcementPurpose.BEDTIME -> "Bedtime protection"
                             EnforcementPurpose.PROTECTED_WORK -> "Protected work"
                         }
-                    Text(
+                    SettingsCardHeading(
                         text = "$purposeName is active",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.semantics { heading() },
                     )
                     Text(
                         text = "Runs for ${sessionLengthLabel(
@@ -175,32 +154,25 @@ internal fun BedtimeProtectionScreen(
             }
         } else {
             Surface(
-                shape = MaterialTheme.shapes.large,
+                shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
                 Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                            .padding(CurfewSpacing.SheetPadding),
+                    verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
                 ) {
+                    SettingsCardHeading(text = "Start protection session")
                     Text(
-                        text = "Start protection session",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(
-                        text =
-                            "Start a bedtime boundary or focused work session. " +
-                                "You can stop anytime with the emergency stop.",
+                        text = "Start a bedtime boundary or focused work session. You can stop anytime with the emergency stop.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
                     ) {
                         Button(
                             onClick = { onStartSession(EnforcementPurpose.BEDTIME, 480) },
@@ -222,28 +194,20 @@ internal fun BedtimeProtectionScreen(
         }
 
         Surface(
-            shape = MaterialTheme.shapes.large,
+            shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Column(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(CurfewSpacing.SheetPadding),
+                verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
             ) {
+                SettingsCardHeading(text = "Chosen entertainment apps")
                 Text(
-                    text = "Chosen entertainment apps",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    text =
-                        "Only the apps you turn on below are interrupted. " +
-                            "Phone calls, messages, maps, authenticators, " +
-                            "banking, and system settings always remain accessible.",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "Only the apps you turn on below are interrupted. Phone calls, messages, maps, authenticators, banking, and system settings always remain accessible.",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
@@ -253,13 +217,13 @@ internal fun BedtimeProtectionScreen(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 4.dp),
+                                .padding(vertical = CurfewSpacing.Tiny),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
+                        SettingsRowTitle(
                             text = app.displayName,
-                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
                             modifier = Modifier.weight(1f),
                         )
                         Switch(

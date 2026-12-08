@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -35,8 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.ui.theme.ThemePalette
@@ -94,7 +91,7 @@ internal fun rememberSettingsPreferenceItems(
                 onNavigate = actions.onReadiness,
             ),
             SettingsPreferenceItem(
-                title = stringResource(R.string.settings_bedtime_protection_title),
+                title = stringResource(R.string.pane_protection),
                 detail = state.enforcementSummary ?: stringResource(R.string.settings_bedtime_protection_fallback),
                 icon = R.drawable.ic_lock_rounded,
                 category = SettingsCategory.BEDTIME_PROTECTION,
@@ -191,20 +188,14 @@ internal fun SettingsListDetailRow(
                 modifier = Modifier.size(CurfewControls.NavIconSize),
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CurfewSpacing.BaselineGap)) {
-                Text(
+                SettingsRowTitle(
                     text = item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    selected = selected,
                     color = contentColor,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
-                Text(
+                SettingsRowDetail(
                     text = item.detail,
-                    style = MaterialTheme.typography.bodyMedium,
                     color = detailColor,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (item.category == null) {
@@ -229,7 +220,6 @@ internal fun SettingsDetailPane(
     externalDetail: (@Composable (SettingsCategory) -> Unit)?,
 ) {
     val effectsFloat = curfewEffectsSpec<Float>()
-    val scheme = MaterialTheme.colorScheme
     AnimatedContent(
         targetState = category,
         transitionSpec = { fadeIn(effectsFloat) togetherWith fadeOut(effectsFloat) },
@@ -241,14 +231,12 @@ internal fun SettingsDetailPane(
                 SettingsCategory.APPEARANCE -> stringResource(R.string.settings_appearance_title)
                 SettingsCategory.CHECK_IN -> stringResource(R.string.check_in_label)
                 SettingsCategory.ALARM_SETUP -> stringResource(R.string.pane_alarm_setup)
-                SettingsCategory.BEDTIME_PROTECTION -> stringResource(R.string.settings_bedtime_protection_title)
+                SettingsCategory.BEDTIME_PROTECTION -> stringResource(R.string.pane_protection)
                 SettingsCategory.ACCOUNT -> stringResource(R.string.pane_account)
             }
         Column(Modifier.fillMaxSize()) {
-            Text(
+            SettingsHeroHeading(
                 text = headerTitle,
-                style = MaterialTheme.typography.headlineSmall,
-                color = scheme.onSurface,
                 modifier =
                     Modifier
                         .fillMaxWidth()

@@ -1,36 +1,16 @@
 package studio.hypertext.curfew.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import studio.hypertext.curfew.R
-import studio.hypertext.curfew.checkin.PlaceCheckInSetupAccess
-import studio.hypertext.curfew.checkin.PlaceDraft
-import studio.hypertext.curfew.checkin.PlaceEnrollment
+import studio.hypertext.curfew.checkin.*
 
 /**
  * Owns the setup screen's draft, loaded enrollment, and short-lived form work. It uses the
@@ -117,14 +97,7 @@ internal fun PlaceCheckInDestination(
         onDone = onDone,
         onUseForAlarm = onUseForAlarm,
         cameraReady = repository.cameraReady(),
-        onRemoveUnavailable =
-            if (error != null && selectedId != null &&
-                enrollment == null
-            ) {
-                ({ confirmation = "remove" })
-            } else {
-                null
-            },
+        onRemoveUnavailable = if (error != null && selectedId != null && enrollment == null) ({ confirmation = "remove" }) else null,
     )
     confirmation?.let { operation ->
         AlertDialog(
@@ -203,7 +176,11 @@ internal fun PlaceCheckInSetup(
     }) {
         when {
             draft != null -> {
-                Text("Keep this code private.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Keep this code private.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Column(Modifier.fillMaxWidth().bringIntoViewRequester(retryRegion)) {
                     error?.let { TaskMessage(it, error = true) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -219,17 +196,14 @@ internal fun PlaceCheckInSetup(
                         ) { Text("Print code") }
                     }
                 }
-                if (draft.exported) Text("Code saved.")
-                Button(onClick = onScan, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                    Text("Scan code")
-                }
+                if (draft.exported) Text("Code saved.", style = MaterialTheme.typography.bodyMedium)
+                Button(onClick = onScan, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Scan code") }
                 TextButton(onClick = onCancel, enabled = !busy) { Text("Cancel code setup") }
             }
 
             enrollment != null -> {
-                Text(
+                SettingsCardHeading(
                     if (cameraReady) "Ready for your alarm" else "Camera access is needed to scan your code.",
-                    style = MaterialTheme.typography.titleMedium,
                 )
                 Button(
                     onClick = if (cameraReady) onDone else onScan,
@@ -250,22 +224,13 @@ internal fun PlaceCheckInSetup(
             }
 
             else -> {
-                OutlinedTextField(
-                    name,
-                    {
-                        if (it.length <=
-                            60
-                        ) {
-                            name = it
-                        }
-                    },
-                    label = { Text("Place name") },
-                    singleLine = true,
-                    enabled = !busy,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth(),
-                )
+                OutlinedTextField(name, {
+                    if (it.length <=
+                        60
+                    ) {
+                        name = it
+                    }
+                }, label = { Text("Place name") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
                 Column(Modifier.fillMaxWidth().bringIntoViewRequester(retryRegion)) {
                     error?.let { TaskMessage(it, error = true) }
                     Button(onClick = {

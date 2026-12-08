@@ -37,12 +37,8 @@ internal fun CheckInSummary(
                 tint = MaterialTheme.colorScheme.primary,
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(label, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    if (verified) "Connected" else "Connection not tested",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                SettingsCardHeading(label)
+                SettingsRowDetail(if (verified) "Connected" else "Connection not tested")
             }
         }
     }

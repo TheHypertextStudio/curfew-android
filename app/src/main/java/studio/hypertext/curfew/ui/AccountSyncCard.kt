@@ -66,10 +66,8 @@ internal fun AndroidSyncCard(
             modifier = Modifier.fillMaxWidth().padding(vertical = CurfewSpacing.Compact),
             verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
         ) {
-            Text(
+            SettingsSectionLabel(
                 text = stringResource(R.string.account_sync_section_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = CurfewSpacing.SheetPadding, vertical = CurfewSpacing.Tiny),
             )
             MasterAutoSyncPausedBanner(
@@ -94,16 +92,8 @@ internal fun AndroidSyncCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(CurfewSpacing.BaselineGap),
                 ) {
-                    Text(
-                        text = stringResource(R.string.sync_authority_wake_label),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = scheme.onSurface,
-                    )
-                    Text(
-                        text = syncSubtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurfaceVariant,
-                    )
+                    SettingsRowTitle(text = stringResource(R.string.sync_authority_wake_label))
+                    SettingsRowDetail(text = syncSubtitle)
                 }
                 Switch(
                     checked = state.wakeSyncEnabled,
@@ -183,9 +173,8 @@ private fun MasterAutoSyncPausedBanner(
                         contentDescription = null,
                         tint = scheme.onSecondaryContainer,
                     )
-                    Text(
+                    SettingsCalloutHeading(
                         text = stringResource(R.string.account_sync_master_off_title),
-                        style = MaterialTheme.typography.titleSmall,
                         color = scheme.onSecondaryContainer,
                     )
                 }
