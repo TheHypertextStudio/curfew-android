@@ -13,7 +13,7 @@ class ServiceOriginTest(unittest.TestCase):
             "curfew-sync" + ".hypertext.studio",
         )
         violations = []
-        for source in (REPOSITORY / "app/src/main").rglob("*.kt"):
+        for source in list((REPOSITORY / "app/src/main").rglob("*.kt")) + [REPOSITORY / "app/build.gradle.kts"]:
             if any(host in source.read_text() for host in retired):
                 violations.append(str(source.relative_to(REPOSITORY)))
         self.assertEqual(
@@ -21,17 +21,20 @@ class ServiceOriginTest(unittest.TestCase):
         )
 
     def test_production_services_are_declared_in_one_configuration(self):
-        source = (
+        services = (
             REPOSITORY
             / "app/src/main/java/studio/hypertext/curfew/config/ProductionServices.kt"
         )
+        build_gradle = (REPOSITORY / "app/build.gradle.kts").read_text()
         self.assertTrue(
-            source.is_file(),
+            services.is_file(),
             "Production service authorities need one shared configuration",
         )
-        configuration = source.read_text()
+        configuration = services.read_text()
         self.assertIn('"https://account.thecurfew.app"', configuration)
         self.assertIn('"https://sync.thecurfew.app"', configuration)
+        self.assertIn('"https://account-staging.thecurfew.app"', build_gradle)
+        self.assertIn('"https://sync-staging.thecurfew.app"', build_gradle)
         for source in (REPOSITORY / "app/src/main").rglob("*.kt"):
             if source.name == "ProductionServices.kt":
                 continue

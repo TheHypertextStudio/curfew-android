@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.hypertext.curfew.account.TokenRefreshResult
 import studio.hypertext.curfew.persistence.SyncOutboxEntity
 
 /**
@@ -66,12 +67,85 @@ class CurfewSyncCoordinatorTest {
             assertTrue(recordedSyncAt == null)
         }
 
+    @Test
+    fun refreshesAccessTokenOnceOn401AndRetriesDelivery() =
+        runBlocking {
+            val seenTokens = mutableListOf<String>()
+            var recordedSyncAt: Long? = null
+            val coordinator =
+                testCoordinator(
+                    operations = listOf(sampleOperation("op-refresh")),
+                    refreshAccessToken = { failed ->
+                        assertEquals("bearer-token", failed)
+                        TokenRefreshResult.Refreshed("fresh-token")
+                    },
+                    deliver = { _, token ->
+                        seenTokens += token
+                        if (token == "bearer-token") SyncRecordDelivery.AUTH_ERROR else SyncRecordDelivery.DELIVERED
+                    },
+                    onRecordedSync = { recordedSyncAt = it },
+                )
+
+            assertEquals(SyncExecutionResult.Success(1), coordinator.syncWake(manual = false))
+            assertEquals(listOf("bearer-token", "fresh-token"), seenTokens)
+            assertEquals(1_700_000_000_000L, recordedSyncAt)
+        }
+
+    @Test
+    fun returnsAuthErrorWhenTokenRefreshIsRejected() =
+        runBlocking {
+            var refreshCalls = 0
+            val coordinator =
+                testCoordinator(
+                    operations = listOf(sampleOperation("op-rejected")),
+                    refreshAccessToken = {
+                        refreshCalls++
+                        TokenRefreshResult.Rejected(401)
+                    },
+                    deliver = { _, _ -> SyncRecordDelivery.AUTH_ERROR },
+                )
+
+            assertEquals(SyncExecutionResult.AuthError, coordinator.syncWake(manual = false))
+            assertEquals(1, refreshCalls)
+        }
+
+    @Test
+    fun throttlesPeerKeyDistributionForAutomaticSyncButRunsOnManualSync() =
+        runBlocking {
+            var now = 1_700_000_000_000L
+            var peerKeyCalls = 0
+            val coordinator =
+                testCoordinator(
+                    operations = emptyList(),
+                    distributePeerKeys = { peerKeyCalls++ },
+                    deliver = { _, _ -> SyncRecordDelivery.DELIVERED },
+                    nowMillis = { now },
+                )
+
+            coordinator.syncWake(manual = false)
+            assertEquals(1, peerKeyCalls)
+
+            now += 60_000L
+            coordinator.syncWake(manual = false)
+            assertEquals(1, peerKeyCalls)
+
+            coordinator.syncWake(manual = true)
+            assertEquals(2, peerKeyCalls)
+
+            now += CurfewSyncCoordinator.PEER_KEY_DISTRIBUTION_INTERVAL_MS
+            coordinator.syncWake(manual = false)
+            assertEquals(3, peerKeyCalls)
+        }
+
     private fun testCoordinator(
         enrolled: Boolean = true,
         autoSyncAllowed: Boolean = true,
         operations: List<SyncOutboxEntity> = emptyList(),
+        distributePeerKeys: suspend () -> Unit = {},
+        refreshAccessToken: suspend (String) -> TokenRefreshResult = { TokenRefreshResult.MissingCredentials },
         deliver: suspend (SyncOutboxEntity, String) -> SyncRecordDelivery,
         onRecordedSync: (Long) -> Unit = {},
+        nowMillis: () -> Long = { 1_700_000_000_000L },
     ): CurfewSyncCoordinator =
         CurfewSyncCoordinator(
             isEnrolled = { enrolled },
@@ -83,14 +157,15 @@ class CurfewSyncCoordinatorTest {
 
                     override fun isAutoSyncAllowed(): Boolean = autoSyncAllowed
                 },
-            distributePeerKeys = {},
+            distributePeerKeys = distributePeerKeys,
             loadOldestOutbox = { operations },
             acknowledgeOutbox = {},
             recordFailure = {},
             readAccessToken = { "bearer-token" },
             deliverOperation = deliver,
             recordLastSyncedAt = onRecordedSync,
-            nowMillis = { 1_700_000_000_000L },
+            refreshAccessToken = refreshAccessToken,
+            nowMillis = nowMillis,
         )
 
     private fun sampleOperation(id: String): SyncOutboxEntity =

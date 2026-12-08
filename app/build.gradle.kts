@@ -16,6 +16,60 @@ plugins {
 
 group = "studio.hypertext.curfew"
 
+fun applyStagingEnvironment(
+    placeholders: MutableMap<String, Any>,
+    resValueFn: (String, String, String) -> Unit,
+    buildConfigFn: (String, String, String) -> Unit,
+) = applyCurfewEnvironment(
+    environment = "staging",
+    appId = "studio.hypertext.curfew.staging",
+    accountOrigin = "https://account-staging.thecurfew.app",
+    syncOrigin = "https://sync-staging.thecurfew.app",
+    syncSocketOrigin = "wss://sync-staging.thecurfew.app",
+    accountPortalUrl = "https://staging.thecurfew.app/account",
+    portalHostLabel = "staging.thecurfew.app",
+    signInEnabled = true,
+    placeholders = placeholders,
+    resValueFn = resValueFn,
+    buildConfigFn = buildConfigFn,
+)
+
+fun applyCurfewEnvironment(
+    environment: String,
+    appId: String,
+    accountOrigin: String,
+    syncOrigin: String,
+    syncSocketOrigin: String,
+    accountPortalUrl: String,
+    portalHostLabel: String,
+    signInEnabled: Boolean,
+    placeholders: MutableMap<String, Any>,
+    resValueFn: (String, String, String) -> Unit,
+    buildConfigFn: (String, String, String) -> Unit,
+) {
+    placeholders["oauthRedirectScheme"] = appId
+    placeholders["syncAuthorityWake"] = "$appId.sync.wake"
+    placeholders["actionSystemAddAccount"] = "$appId.action.SYSTEM_ADD_ACCOUNT"
+    placeholders["actionOpenAccountSettings"] = "$appId.action.OPEN_ACCOUNT_SETTINGS"
+    placeholders["actionOpenRecoveryKey"] = "$appId.action.OPEN_RECOVERY_KEY"
+    placeholders["actionOpenAccountPortal"] = "$appId.action.OPEN_ACCOUNT_PORTAL"
+    resValueFn("string", "curfew_application_id", appId)
+    resValueFn("string", "curfew_account_type", "$appId.account")
+    resValueFn("string", "curfew_sync_authority_wake", "$appId.sync.wake")
+    resValueFn("string", "curfew_action_system_add_account", "$appId.action.SYSTEM_ADD_ACCOUNT")
+    resValueFn("string", "curfew_action_open_account_settings", "$appId.action.OPEN_ACCOUNT_SETTINGS")
+    resValueFn("string", "curfew_action_open_recovery_key", "$appId.action.OPEN_RECOVERY_KEY")
+    resValueFn("string", "curfew_action_open_account_portal", "$appId.action.OPEN_ACCOUNT_PORTAL")
+    resValueFn("string", "account_settings_portal_summary", "Open $portalHostLabel in your browser")
+    buildConfigFn("String", "CURFEW_ENVIRONMENT", "\"$environment\"")
+    buildConfigFn("String", "ACCOUNT_ORIGIN", "\"$accountOrigin\"")
+    buildConfigFn("String", "SYNC_ORIGIN", "\"$syncOrigin\"")
+    buildConfigFn("String", "SYNC_SOCKET_ORIGIN", "\"$syncSocketOrigin\"")
+    buildConfigFn("String", "ACCOUNT_PORTAL_URL", "\"$accountPortalUrl\"")
+    buildConfigFn("String", "OAUTH_REDIRECT_SCHEME", "\"$appId\"")
+    buildConfigFn("boolean", "ACCOUNT_SIGN_IN_ENABLED", signInEnabled.toString())
+}
+
 android {
     experimentalProperties["android.experimental.enableScreenshotTest"] = true
     namespace = "studio.hypertext.curfew"
@@ -23,19 +77,19 @@ android {
 
     defaultConfig {
         applicationId = "studio.hypertext.curfew"
-        manifestPlaceholders["oauthRedirectScheme"] = "studio.hypertext.curfew"
-        manifestPlaceholders["syncAuthorityWake"] = "studio.hypertext.curfew.sync.wake"
-        manifestPlaceholders["actionSystemAddAccount"] = "studio.hypertext.curfew.action.SYSTEM_ADD_ACCOUNT"
-        manifestPlaceholders["actionOpenAccountSettings"] = "studio.hypertext.curfew.action.OPEN_ACCOUNT_SETTINGS"
-        manifestPlaceholders["actionOpenRecoveryKey"] = "studio.hypertext.curfew.action.OPEN_RECOVERY_KEY"
-        manifestPlaceholders["actionOpenAccountPortal"] = "studio.hypertext.curfew.action.OPEN_ACCOUNT_PORTAL"
-        resValue("string", "curfew_application_id", "studio.hypertext.curfew")
-        resValue("string", "curfew_account_type", "studio.hypertext.curfew.account")
-        resValue("string", "curfew_sync_authority_wake", "studio.hypertext.curfew.sync.wake")
-        resValue("string", "curfew_action_system_add_account", "studio.hypertext.curfew.action.SYSTEM_ADD_ACCOUNT")
-        resValue("string", "curfew_action_open_account_settings", "studio.hypertext.curfew.action.OPEN_ACCOUNT_SETTINGS")
-        resValue("string", "curfew_action_open_recovery_key", "studio.hypertext.curfew.action.OPEN_RECOVERY_KEY")
-        resValue("string", "curfew_action_open_account_portal", "studio.hypertext.curfew.action.OPEN_ACCOUNT_PORTAL")
+        applyCurfewEnvironment(
+            environment = "production",
+            appId = "studio.hypertext.curfew",
+            accountOrigin = "https://account.thecurfew.app",
+            syncOrigin = "https://sync.thecurfew.app",
+            syncSocketOrigin = "wss://sync.thecurfew.app",
+            accountPortalUrl = "https://thecurfew.app/account",
+            portalHostLabel = "thecurfew.app",
+            signInEnabled = true,
+            placeholders = manifestPlaceholders,
+            resValueFn = ::resValue,
+            buildConfigFn = ::buildConfigField,
+        )
         minSdk = 33
         targetSdk = 36
         versionCode = 1
@@ -76,29 +130,57 @@ android {
         }
     }
 
+    val useAcceptance = providers.gradleProperty("curfew.acceptance").orNull == "true"
+    val requestedEnvironment = providers.gradleProperty("curfew.environment").orNull
+
     buildTypes {
+        val baseDebug = getByName("debug")
+        create("staging") {
+            initWith(baseDebug)
+            matchingFallbacks += listOf("debug")
+            applicationIdSuffix = ".staging"
+            resValue("string", "app_name", "Curfew Staging")
+            applyStagingEnvironment(manifestPlaceholders, ::resValue, ::buildConfigField)
+        }
         debug {
-            if (providers.gradleProperty("curfew.acceptance").orNull == "true") {
+            if (useAcceptance) {
                 applicationIdSuffix = ".acceptance"
-                manifestPlaceholders["oauthRedirectScheme"] = "studio.hypertext.curfew.acceptance"
-                manifestPlaceholders["syncAuthorityWake"] = "studio.hypertext.curfew.acceptance.sync.wake"
-                manifestPlaceholders["actionSystemAddAccount"] = "studio.hypertext.curfew.acceptance.action.SYSTEM_ADD_ACCOUNT"
-                manifestPlaceholders["actionOpenAccountSettings"] = "studio.hypertext.curfew.acceptance.action.OPEN_ACCOUNT_SETTINGS"
-                manifestPlaceholders["actionOpenRecoveryKey"] = "studio.hypertext.curfew.acceptance.action.OPEN_RECOVERY_KEY"
-                manifestPlaceholders["actionOpenAccountPortal"] = "studio.hypertext.curfew.acceptance.action.OPEN_ACCOUNT_PORTAL"
                 resValue("string", "app_name", "Curfew Test")
-                resValue("string", "curfew_application_id", "studio.hypertext.curfew.acceptance")
-                resValue("string", "curfew_account_type", "studio.hypertext.curfew.acceptance.account")
-                resValue("string", "curfew_sync_authority_wake", "studio.hypertext.curfew.acceptance.sync.wake")
-                resValue("string", "curfew_action_system_add_account", "studio.hypertext.curfew.acceptance.action.SYSTEM_ADD_ACCOUNT")
-                resValue("string", "curfew_action_open_account_settings", "studio.hypertext.curfew.acceptance.action.OPEN_ACCOUNT_SETTINGS")
-                resValue("string", "curfew_action_open_recovery_key", "studio.hypertext.curfew.acceptance.action.OPEN_RECOVERY_KEY")
-                resValue("string", "curfew_action_open_account_portal", "studio.hypertext.curfew.acceptance.action.OPEN_ACCOUNT_PORTAL")
+                applyCurfewEnvironment(
+                    environment = "acceptance",
+                    appId = "studio.hypertext.curfew.acceptance",
+                    accountOrigin = "https://account.thecurfew.app",
+                    syncOrigin = "https://sync.thecurfew.app",
+                    syncSocketOrigin = "wss://sync.thecurfew.app",
+                    accountPortalUrl = "https://thecurfew.app/account",
+                    portalHostLabel = "thecurfew.app",
+                    signInEnabled = false,
+                    placeholders = manifestPlaceholders,
+                    resValueFn = ::resValue,
+                    buildConfigFn = ::buildConfigField,
+                )
+            } else if (requestedEnvironment == "staging") {
+                applicationIdSuffix = ".staging"
+                resValue("string", "app_name", "Curfew Staging")
+                applyStagingEnvironment(manifestPlaceholders, ::resValue, ::buildConfigField)
             }
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            applyCurfewEnvironment(
+                environment = "production",
+                appId = "studio.hypertext.curfew",
+                accountOrigin = "https://account.thecurfew.app",
+                syncOrigin = "https://sync.thecurfew.app",
+                syncSocketOrigin = "wss://sync.thecurfew.app",
+                accountPortalUrl = "https://thecurfew.app/account",
+                portalHostLabel = "thecurfew.app",
+                signInEnabled = true,
+                placeholders = manifestPlaceholders,
+                resValueFn = ::resValue,
+                buildConfigFn = ::buildConfigField,
+            )
             // Production injects the single protected Curfew signing lineage shared by
             // both distributions. Without it the release stays UNSIGNED rather than
             // falling back to the debug key: a debug-signed release installs and runs
@@ -117,6 +199,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures {
+        buildConfig = true
         compose = true
         resValues = true
     }

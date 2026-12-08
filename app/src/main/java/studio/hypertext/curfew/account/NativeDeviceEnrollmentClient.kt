@@ -5,13 +5,15 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.protocols.DeviceEnrollmentRequest
 import studio.hypertext.curfew.protocols.DeviceProof
 import studio.hypertext.curfew.security.AndroidDeviceEncryptionKey
 import studio.hypertext.curfew.security.AndroidDeviceSigner
 import studio.hypertext.curfew.security.NativeDeviceProofFactory
-import java.net.HttpURLConnection
+import studio.hypertext.curfew.sync.CurfewHttpClient
 import java.net.URI
 import java.time.Instant
 
@@ -69,21 +71,17 @@ class NativeDeviceEnrollmentClient(
                 signingPublicKeyJwk = signingJwk,
                 state = state,
             )
-        val connection = endpoint.toURL().openConnection() as HttpURLConnection
-        try {
-            connection.instanceFollowRedirects = false
-            connection.requestMethod = "POST"
-            connection.connectTimeout = 5_000
-            connection.readTimeout = 5_000
-            connection.doOutput = true
-            connection.setRequestProperty("Authorization", "Bearer $accessToken")
-            connection.setRequestProperty("Content-Type", "application/json")
-            connection.outputStream.use { it.write(Json.encodeToString(request).toByteArray()) }
-            val status = connection.responseCode
-            check(status !in 300..399) { "device enrollment redirects are rejected" }
-            check(status in 200..299) { "device enrollment returned HTTP $status" }
-        } finally {
-            connection.disconnect()
-        }
+        val httpRequest =
+            Request
+                .Builder()
+                .url(endpoint.toASCIIString())
+                .post(Json.encodeToString(request).toRequestBody(CurfewHttpClient.JSON_MEDIA_TYPE))
+                .header("Authorization", "Bearer $accessToken")
+                .header("Accept", "application/json")
+                .build()
+        val response = CurfewHttpClient.execute(httpRequest)
+        val status = response.statusCode
+        check(status !in 300..399) { "device enrollment redirects are rejected" }
+        check(status in 200..299) { "device enrollment returned HTTP $status" }
     }
 }

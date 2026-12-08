@@ -69,7 +69,10 @@ internal fun CurfewRoot(
     }
     val shell = rememberSaveableStateHolder()
 
-    RestoreOnResumeEffect(setup::onResume)
+    RestoreOnResumeEffect {
+        setup.onResume()
+        account.onResume()
+    }
     AccountFeedback(account.messages)
     LocalActivity.current?.let { ShowOverKeyguardEffect(it, active = activeAlarm != null) }
 
@@ -115,8 +118,21 @@ internal fun CurfewRoot(
                                 onSetupActivated = setup::clearDraft,
                             ),
                         navigationEffects = { navigation ->
+                            val context = LocalContext.current
                             AccountRecoveryNavigation(account.needsRecovery, navigation)
-                            AccountEntryNavigation(accountEntry, navigation, onAccountEntryConsumed)
+                            AccountEntryNavigation(
+                                accountEntries = accountEntry,
+                                accountState = account.state,
+                                navigation = navigation,
+                                onStartSystemAddAccount = {
+                                    launchAccountSignIn(
+                                        context = context,
+                                        systemSettings = systemSettings,
+                                        onSigningInChange = account::setSigningIn,
+                                    )
+                                },
+                                onConsumed = onAccountEntryConsumed,
+                            )
                             ProtectionNavigation(protectionEntry, navigation)
                         },
                     ) { destination, journey, inlineHeader ->
@@ -164,6 +180,7 @@ internal fun CurfewRoot(
                                         SettingsCategory.ACCOUNT -> {
                                             AccountEntry(
                                                 accountState = account.state,
+                                                onSigningInChange = account::setSigningIn,
                                                 onRestoreRecoveryKey = account::restoreRecoveryKey,
                                                 onAcknowledgeRecoveryKey = account::acknowledgeRecoveryKey,
                                                 onToggleWakeSync = account::toggleWakeSync,
@@ -189,6 +206,7 @@ internal fun CurfewRoot(
                             CurfewDestination.Account -> {
                                 AccountEntry(
                                     accountState = account.state,
+                                    onSigningInChange = account::setSigningIn,
                                     onRestoreRecoveryKey = account::restoreRecoveryKey,
                                     onAcknowledgeRecoveryKey = account::acknowledgeRecoveryKey,
                                     onToggleWakeSync = account::toggleWakeSync,
@@ -235,19 +253,26 @@ private fun AccountRecoveryNavigation(
 }
 
 /**
- * Opens Account when Android system Settings launches Curfew via Add account or Account settings.
+ * Opens Account when Android system Settings launches Curfew via Add account or Account settings,
+ * starting browser OAuth immediately when invoked from Add account while signed out.
  */
 @Composable
 private fun AccountEntryNavigation(
     accountEntries: StateFlow<AccountLaunchMode?>,
+    accountState: StateFlow<studio.hypertext.curfew.account.AccountUiState>,
     navigation: CurfewNavigationState,
+    onStartSystemAddAccount: suspend () -> Unit,
     onConsumed: (AccountLaunchMode) -> Unit,
 ) {
     val entry by accountEntries.collectAsStateWithLifecycle()
+    val state by accountState.collectAsStateWithLifecycle()
     LaunchedEffect(entry) {
         val current = entry ?: return@LaunchedEffect
         navigation.navigate(CurfewDestination.Account)
         onConsumed(current)
+        if (current == AccountLaunchMode.SYSTEM_ADD_ACCOUNT && !state.accountSignedIn && !state.isSigningIn) {
+            onStartSystemAddAccount()
+        }
     }
 }
 

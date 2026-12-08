@@ -9,7 +9,7 @@ import studio.hypertext.curfew.config.ProductionServices
 import java.net.URI
 
 class ForegroundWakeSocket(
-    private val client: OkHttpClient = OkHttpClient(),
+    private val client: OkHttpClient = CurfewHttpClient.shared,
 ) {
     private var webSocket: WebSocket? = null
 

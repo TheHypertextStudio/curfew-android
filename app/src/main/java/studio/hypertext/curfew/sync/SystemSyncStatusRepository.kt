@@ -5,11 +5,18 @@ import android.accounts.OnAccountsUpdateListener
 import android.content.ContentResolver
 import android.content.Context
 import android.os.Bundle
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.launch
 import studio.hypertext.curfew.account.system.AndroidSystemAccountRegistry
 import studio.hypertext.curfew.account.system.SystemAccountConfig
 import studio.hypertext.curfew.account.system.SystemSyncState
@@ -41,24 +48,27 @@ internal class AndroidSystemSyncStatusRepository(
     private val config = SystemAccountConfig.from(appContext)
     private val registry = AndroidSystemAccountRegistry(appContext)
     private val accountManager = AccountManager.get(appContext)
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val systemSignals: Flow<SystemSyncState> =
         callbackFlow {
             fun emitSnapshot() {
-                val account = registry.activeAccount()
-                val master = ContentResolver.getMasterSyncAutomatically()
-                val wakeEnabled = account != null && ContentResolver.getSyncAutomatically(account, config.wakeAuthority)
-                val active = account != null && ContentResolver.isSyncActive(account, config.wakeAuthority)
-                val pending = account != null && ContentResolver.isSyncPending(account, config.wakeAuthority)
-                trySend(
-                    SystemSyncState(
-                        accountName = account?.name,
-                        masterAutoSyncEnabled = master,
-                        wakeSyncEnabled = wakeEnabled,
-                        syncActive = active,
-                        syncPending = pending,
-                    ),
-                )
+                ioScope.launch {
+                    val account = registry.activeAccount()
+                    val master = ContentResolver.getMasterSyncAutomatically()
+                    val wakeEnabled = account != null && ContentResolver.getSyncAutomatically(account, config.wakeAuthority)
+                    val active = account != null && ContentResolver.isSyncActive(account, config.wakeAuthority)
+                    val pending = account != null && ContentResolver.isSyncPending(account, config.wakeAuthority)
+                    trySend(
+                        SystemSyncState(
+                            accountName = account?.name,
+                            masterAutoSyncEnabled = master,
+                            wakeSyncEnabled = wakeEnabled,
+                            syncActive = active,
+                            syncPending = pending,
+                        ),
+                    )
+                }
             }
 
             val syncMask =
@@ -78,7 +88,7 @@ internal class AndroidSystemSyncStatusRepository(
                 ContentResolver.removeStatusChangeListener(syncHandle)
                 runCatching { accountManager.removeOnAccountsUpdatedListener(accountsListener) }
             }
-        }
+        }.flowOn(Dispatchers.IO).shareIn(ioScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
     override val state: Flow<SystemSyncState> =
         combine(systemSignals, preferences.state) { system, prefs ->
@@ -89,24 +99,28 @@ internal class AndroidSystemSyncStatusRepository(
         }.distinctUntilChanged()
 
     override fun setWakeSyncEnabled(enabled: Boolean) {
-        val account = registry.activeAccount() ?: return
-        ContentResolver.setIsSyncable(account, config.wakeAuthority, 1)
-        ContentResolver.setSyncAutomatically(account, config.wakeAuthority, enabled)
-        if (enabled) {
-            WakeSyncScheduler.install(appContext)
-        } else {
-            WakeSyncScheduler.cancelAll(appContext)
+        ioScope.launch {
+            val account = registry.activeAccount() ?: return@launch
+            ContentResolver.setIsSyncable(account, config.wakeAuthority, 1)
+            ContentResolver.setSyncAutomatically(account, config.wakeAuthority, enabled)
+            if (enabled) {
+                WakeSyncScheduler.install(appContext)
+            } else {
+                WakeSyncScheduler.cancelAll(appContext)
+            }
         }
     }
 
     override fun requestManualWakeSync(): Boolean {
         val account = registry.activeAccount() ?: return false
-        val extras =
-            Bundle().apply {
-                putBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, true)
-                putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true)
-            }
-        ContentResolver.requestSync(account, config.wakeAuthority, extras)
+        ioScope.launch {
+            val extras =
+                Bundle().apply {
+                    putBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, true)
+                    putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true)
+                }
+            ContentResolver.requestSync(account, config.wakeAuthority, extras)
+        }
         return true
     }
 }

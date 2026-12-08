@@ -3,6 +3,7 @@ package studio.hypertext.curfew
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import studio.hypertext.curfew.account.AccountOAuthRedirect
 
 /**
  * Covers launch precedence and validation without an Android runtime, including redaction of
@@ -11,7 +12,7 @@ import org.junit.Test
 class LaunchRequestTest {
     @Test
     fun oauthCallbackWinsAndItsCodeIsNotLoggedByToString() {
-        val url = "studio.hypertext.curfew://oauth/callback?code=fixture-code&state=fixture-state"
+        val url = "${AccountOAuthRedirect.URL}?code=fixture-code&state=fixture-state"
         val request = parseLaunchRequest(url, showAlarm = true, campaignId = "alarm-1") as LaunchRequest.OAuthCallback
         assertEquals(url, request.url)
         assertFalse(request.toString().contains("fixture-code"))
@@ -22,9 +23,9 @@ class LaunchRequestTest {
     fun unrelatedAndMalformedUrisAreIgnored() {
         for (url in listOf(
             "https://oauth/callback",
-            "studio.hypertext.curfew://elsewhere/callback",
-            "studio.hypertext.curfew://oauth/callback/extra",
-            "studio.hypertext.curfew://oauth/callback?code=%zz",
+            "${AccountOAuthRedirect.URL.substringBefore("://")}://elsewhere/callback",
+            "${AccountOAuthRedirect.URL}/extra",
+            "${AccountOAuthRedirect.URL}?code=%zz",
         )) {
             assertEquals(LaunchRequest.None, parseLaunchRequest(url))
         }

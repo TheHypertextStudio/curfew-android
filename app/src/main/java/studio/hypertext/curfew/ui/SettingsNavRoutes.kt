@@ -1,5 +1,6 @@
 package studio.hypertext.curfew.ui
 
+import android.content.Context
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -102,6 +103,7 @@ internal fun SettingsRoute(
 @Composable
 internal fun AccountEntry(
     accountState: StateFlow<AccountUiState>,
+    onSigningInChange: (Boolean) -> Unit,
     onRestoreRecoveryKey: (String) -> Unit,
     onAcknowledgeRecoveryKey: () -> Unit,
     onToggleWakeSync: (Boolean) -> Unit,
@@ -118,14 +120,9 @@ internal fun AccountEntry(
             AccountActions(
                 onOpenAccount = systemSettings::openAccountPortal,
                 onEnrollAccount = {
+                    if (state.isSigningIn) return@AccountActions
                     scope.launch {
-                        try {
-                            systemSettings.enrollAccount()
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            Toast.makeText(context, R.string.account_enrollment_failed, Toast.LENGTH_LONG).show()
-                        }
+                        launchAccountSignIn(context, systemSettings, onSigningInChange)
                     }
                 },
                 onRestoreRecoveryKey = onRestoreRecoveryKey,
@@ -136,6 +133,24 @@ internal fun AccountEntry(
                 onSignOut = onSignOut,
             ),
     )
+}
+
+/** Runs browser OAuth sign-in while toggling [onSigningInChange] and surfacing launch failures. */
+internal suspend fun launchAccountSignIn(
+    context: Context,
+    systemSettings: SystemSettingsLauncher,
+    onSigningInChange: (Boolean) -> Unit,
+) {
+    onSigningInChange(true)
+    try {
+        systemSettings.enrollAccount()
+    } catch (cancelled: CancellationException) {
+        onSigningInChange(false)
+        throw cancelled
+    } catch (_: Exception) {
+        onSigningInChange(false)
+        Toast.makeText(context, R.string.account_enrollment_failed, Toast.LENGTH_LONG).show()
+    }
 }
 
 /**

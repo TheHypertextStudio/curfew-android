@@ -6,14 +6,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import studio.hypertext.curfew.account.AndroidAccountRecovery
+import studio.hypertext.curfew.account.DeviceProofAuthException
 import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
+import studio.hypertext.curfew.account.OAuthTokenRefresher
+import studio.hypertext.curfew.account.TokenRefreshResult
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.persistence.SyncOutboxEntity
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
-import java.net.HttpURLConnection
 import java.net.URI
 
 /**
@@ -63,9 +67,11 @@ internal class CurfewSyncCoordinator(
     private val readAccessToken: () -> String?,
     private val deliverOperation: suspend (SyncOutboxEntity, String) -> SyncRecordDelivery,
     private val recordLastSyncedAt: suspend (Long) -> Unit,
+    private val refreshAccessToken: suspend (String) -> TokenRefreshResult = { TokenRefreshResult.MissingCredentials },
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) {
     private val syncMutex = Mutex()
+    private var lastPeerKeySyncAtMs: Long? = null
 
     /**
      * Runs one serialized wake outbox sync pass. Automatic calls respect [SyncPolicy.isAutoSyncAllowed];
@@ -78,21 +84,45 @@ internal class CurfewSyncCoordinator(
                 if (!manual && !syncPolicy.isAutoSyncAllowed()) {
                     return@withContext SyncExecutionResult.SkippedDisabled
                 }
-                runCatching { distributePeerKeys() }
+                val now = nowMillis()
+                val shouldDistributePeerKeys =
+                    manual ||
+                        lastPeerKeySyncAtMs == null ||
+                        now - requireNotNull(lastPeerKeySyncAtMs) >= PEER_KEY_DISTRIBUTION_INTERVAL_MS
+                if (shouldDistributePeerKeys) {
+                    if (runCatching { distributePeerKeys() }.isSuccess) {
+                        lastPeerKeySyncAtMs = now
+                    }
+                }
                 val operations = loadOldestOutbox(OUTBOX_BATCH_LIMIT)
                 if (operations.isEmpty()) {
-                    recordLastSyncedAt(nowMillis())
+                    recordLastSyncedAt(now)
                     return@withContext SyncExecutionResult.Success(syncedOperations = 0)
                 }
-                val accessToken = readAccessToken()?.takeIf(String::isNotBlank)
+                var accessToken = readAccessToken()?.takeIf(String::isNotBlank)
                     ?: return@withContext SyncExecutionResult.AuthError
+                var refreshedOnce = false
                 var synced = 0
                 var sawAuthError = false
                 var sawParseError = false
                 var sawIoError = false
                 var exceededAttempts = false
                 for (operation in operations) {
-                    when (deliverOperation(operation, accessToken)) {
+                    var outcome = deliverOperation(operation, accessToken)
+                    if (outcome == SyncRecordDelivery.AUTH_ERROR && !refreshedOnce) {
+                        refreshedOnce = true
+                        when (val refresh = refreshAccessToken(accessToken)) {
+                            is TokenRefreshResult.Refreshed -> {
+                                accessToken = refresh.accessToken
+                                outcome = deliverOperation(operation, accessToken)
+                            }
+                            TokenRefreshResult.TransientFailure -> outcome = SyncRecordDelivery.IO_ERROR
+                            is TokenRefreshResult.Rejected,
+                            TokenRefreshResult.MissingCredentials,
+                            -> Unit
+                        }
+                    }
+                    when (outcome) {
                         SyncRecordDelivery.DELIVERED -> {
                             acknowledgeOutbox(operation.operationId)
                             synced++
@@ -130,8 +160,7 @@ internal class CurfewSyncCoordinator(
     companion object {
         private const val OUTBOX_BATCH_LIMIT = 20
         private const val MAX_ATTEMPTS = 10
-        private const val CONNECT_TIMEOUT_MS = 5_000
-        private const val READ_TIMEOUT_MS = 5_000
+        internal const val PEER_KEY_DISTRIBUTION_INTERVAL_MS = 1_800_000L
 
         @Volatile
         private var sharedInstance: CurfewSyncCoordinator? = null
@@ -147,6 +176,8 @@ internal class CurfewSyncCoordinator(
         private fun createAndroid(appContext: Context): CurfewSyncCoordinator {
             val preferences = CurfewPreferences(appContext)
             val dao = CurfewDatabase.open(appContext).syncOutboxDao()
+            val proofAuthenticator = NativeDeviceProofAuthenticator(appContext)
+            val deviceId = proofAuthenticator.deviceId()
             return CurfewSyncCoordinator(
                 isEnrolled = { preferences.state.first().accountEnrolled },
                 syncPolicy = AndroidSyncPolicy(appContext),
@@ -160,9 +191,10 @@ internal class CurfewSyncCoordinator(
                         ?.toString(Charsets.UTF_8)
                 },
                 deliverOperation = { operation, accessToken ->
-                    postEncryptedRecord(appContext, operation, accessToken)
+                    postEncryptedRecord(proofAuthenticator, deviceId, operation, accessToken)
                 },
                 recordLastSyncedAt = preferences::recordWakeSync,
+                refreshAccessToken = OAuthTokenRefresher.shared(appContext)::refresh,
             )
         }
 
@@ -175,39 +207,37 @@ internal class CurfewSyncCoordinator(
             }
 
         private fun postEncryptedRecord(
-            appContext: Context,
+            proofAuthenticator: NativeDeviceProofAuthenticator,
+            deviceId: String,
             operation: SyncOutboxEntity,
             accessToken: String,
         ): SyncRecordDelivery =
-            runCatching {
-                val proofAuthenticator = NativeDeviceProofAuthenticator(appContext)
+            try {
                 val endpoint = URI("${ProductionServices.SYNC_ORIGIN}/sync/records")
                 val jsonBody = operation.encryptedPayload.toString(Charsets.UTF_8)
-                val connection = endpoint.toURL().openConnection() as HttpURLConnection
-                try {
-                    connection.instanceFollowRedirects = false
-                    connection.requestMethod = "POST"
-                    connection.connectTimeout = CONNECT_TIMEOUT_MS
-                    connection.readTimeout = READ_TIMEOUT_MS
-                    connection.doOutput = true
-                    connection.setRequestProperty("Content-Type", "application/json")
-                    connection.setRequestProperty("Authorization", "Bearer $accessToken")
-                    connection.setRequestProperty("X-Curfew-Device-ID", proofAuthenticator.deviceId())
-                    connection.setRequestProperty(
-                        "DPoP",
-                        proofAuthenticator.proof(
-                            accessToken = accessToken,
-                            method = "POST",
-                            canonicalUrl = endpoint.toASCIIString(),
-                            jsonBody = jsonBody,
-                        ),
+                val proof =
+                    proofAuthenticator.proof(
+                        accessToken = accessToken,
+                        method = "POST",
+                        canonicalUrl = endpoint.toASCIIString(),
+                        jsonBody = jsonBody,
                     )
-                    connection.outputStream.use { it.write(jsonBody.toByteArray()) }
-                    val status = connection.responseCode
-                    if (status in 300..399) SyncRecordDelivery.IO_ERROR else classifyHttpStatus(status)
-                } finally {
-                    connection.disconnect()
-                }
-            }.getOrDefault(SyncRecordDelivery.IO_ERROR)
+                val request =
+                    Request
+                        .Builder()
+                        .url(endpoint.toASCIIString())
+                        .post(jsonBody.toRequestBody(CurfewHttpClient.JSON_MEDIA_TYPE))
+                        .header("Accept", "application/json")
+                        .header("Authorization", "Bearer $accessToken")
+                        .header("X-Curfew-Device-ID", deviceId)
+                        .header("DPoP", proof)
+                        .build()
+                val status = CurfewHttpClient.execute(request, maxBytes = 8 * 1024).statusCode
+                if (status in 300..399) SyncRecordDelivery.IO_ERROR else classifyHttpStatus(status)
+            } catch (_: DeviceProofAuthException) {
+                SyncRecordDelivery.AUTH_ERROR
+            } catch (_: Exception) {
+                SyncRecordDelivery.IO_ERROR
+            }
     }
 }

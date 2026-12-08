@@ -27,6 +27,7 @@ data class CurfewPreferenceState(
     val systemAccountRegistered: Boolean = false,
     val accountLabel: String? = null,
     val lastWakeSyncAtEpochMs: Long? = null,
+    val reauthRequired: Boolean = false,
 ) {
     fun isCallbackReady(callbackId: String): Boolean =
         selectedCallbackId == callbackId && verifiedCallbackId == callbackId
@@ -58,6 +59,7 @@ class CurfewPreferences(
                 systemAccountRegistered = AccountSessionPreferences.decode(preferences).systemAccountRegistered,
                 accountLabel = AccountSessionPreferences.decode(preferences).accountLabel,
                 lastWakeSyncAtEpochMs = AccountSessionPreferences.decode(preferences).lastWakeSyncAtEpochMs,
+                reauthRequired = AccountSessionPreferences.decode(preferences).reauthRequired,
             )
         }
 
@@ -92,6 +94,8 @@ class CurfewPreferences(
         registered: Boolean,
         label: String? = null,
     ) = accountSession.setSystemAccountRegistered(registered, label)
+
+    suspend fun setReauthRequired(required: Boolean) = accountSession.setReauthRequired(required)
 
     suspend fun recordWakeSync(epochMs: Long) = accountSession.recordWakeSync(epochMs)
 

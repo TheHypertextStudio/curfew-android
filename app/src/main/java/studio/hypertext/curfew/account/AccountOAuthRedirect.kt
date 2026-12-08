@@ -1,5 +1,6 @@
 package studio.hypertext.curfew.account
 
+import studio.hypertext.curfew.BuildConfig
 import java.net.URI
 
 /**
@@ -8,10 +9,10 @@ import java.net.URI
  * encoded path cannot be mistaken for this callback.
  */
 internal object AccountOAuthRedirect {
-    private const val SCHEME = "studio.hypertext.curfew"
+    private val SCHEME = BuildConfig.OAUTH_REDIRECT_SCHEME
     private const val HOST = "oauth"
     private const val PATH = "/callback"
-    const val URL = "$SCHEME://$HOST$PATH"
+    val URL = "$SCHEME://$HOST$PATH"
 
     fun matches(uri: URI): Boolean = uri.scheme == SCHEME && uri.rawAuthority == HOST && uri.rawPath == PATH
 }

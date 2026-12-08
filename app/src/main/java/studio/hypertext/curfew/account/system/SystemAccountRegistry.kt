@@ -161,6 +161,6 @@ internal class AndroidSystemAccountRegistry(
     }
 
     private companion object {
-        const val PERIODIC_FALLBACK_SECONDS = 3_600L
+        const val PERIODIC_FALLBACK_SECONDS = 21_600L
     }
 }
