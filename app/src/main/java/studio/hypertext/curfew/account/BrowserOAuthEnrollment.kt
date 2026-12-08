@@ -3,9 +3,9 @@ package studio.hypertext.curfew.account
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.net.toUri
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -41,7 +41,7 @@ class BrowserOAuthEnrollment(
                 redirectUri = URI(AccountOAuthRedirect.URL),
             )
         secrets.put("oauth:${request.state}:verifier", request.codeVerifier.toByteArray())
-        val authUri = Uri.parse(request.authorizationUri.toASCIIString())
+        val authUri = request.authorizationUri.toASCIIString().toUri()
         val customTabsPackage = CustomTabsClient.getPackageName(hostContext, null)
         withContext(mainDispatcher) {
             try {

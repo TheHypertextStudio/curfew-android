@@ -50,8 +50,8 @@ internal fun SettingsSectionLabel(
 @Composable
 internal fun SettingsCardHeading(
     text: String,
-    color: Color = MaterialTheme.colorScheme.onSurface,
     modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Text(
         text = text,
@@ -88,10 +88,10 @@ internal fun SettingsCalloutHeading(
 @Composable
 internal fun SettingsRowTitle(
     text: String,
+    modifier: Modifier = Modifier,
     selected: Boolean = false,
     color: Color = MaterialTheme.colorScheme.onSurface,
     maxLines: Int = 2,
-    modifier: Modifier = Modifier,
 ) {
     Text(
         text = text,
@@ -110,9 +110,9 @@ internal fun SettingsRowTitle(
 @Composable
 internal fun SettingsRowDetail(
     text: String,
+    modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     maxLines: Int = 2,
-    modifier: Modifier = Modifier,
 ) {
     Text(
         text = text,

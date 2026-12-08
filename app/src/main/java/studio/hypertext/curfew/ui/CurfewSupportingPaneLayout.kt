@@ -32,6 +32,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -149,18 +150,18 @@ internal fun CurfewSupportingPaneLayout(
     compactContent: @Composable () -> Unit,
     primaryPane: @Composable () -> Unit,
     supportingPane: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     supportingTitle: String? = null,
     mediumSupportingStrip: (@Composable () -> Unit)? = null,
     forceTwoPaneAtMediumWidth: Boolean = false,
-    modifier: Modifier = Modifier,
 ) {
     val currentCompact by rememberUpdatedState(compactContent)
     val currentPrimary by rememberUpdatedState(primaryPane)
     val currentSupporting by rememberUpdatedState(supportingPane)
     val currentTitle by rememberUpdatedState(supportingTitle)
     val currentMediumStrip by rememberUpdatedState(mediumSupportingStrip)
-    var containerTopPx by remember { mutableStateOf(0f) }
-    var containerLeftPx by remember { mutableStateOf(0f) }
+    var containerTopPx by remember { mutableFloatStateOf(0f) }
+    var containerLeftPx by remember { mutableFloatStateOf(0f) }
 
     val effectsFloat = curfewEffectsSpec<Float>()
     val boundsTransform = curfewBoundsTransform()

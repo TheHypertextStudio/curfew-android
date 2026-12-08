@@ -111,9 +111,7 @@ data class CheckpointDraft(
         val errors = mutableListOf<DraftError>()
         if (weekdays.isEmpty()) errors += DraftError.NoWeekdays
         when (kind) {
-            ScheduleKind.FIXED -> {
-                Unit
-            }
+            ScheduleKind.FIXED -> {}
 
             ScheduleKind.WINDOW -> {
                 if (Duration.between(windowStart, windowEnd) < CheckpointSchedule.Window.MINIMUM_SPAN) {

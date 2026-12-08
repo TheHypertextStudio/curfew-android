@@ -1,6 +1,5 @@
 package studio.hypertext.curfew.ui.theme
 
-import android.os.Build
 import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -16,10 +15,10 @@ import studio.hypertext.curfew.ui.LocalMotionEnabled
 import studio.hypertext.curfew.ui.LocalUse24HourFormat
 
 /**
- * Returns whether Android dynamic wallpaper theming is supported by this OS release.
- * Keeps `android.os.Build` checks confined to the theme boundary so Settings composables stay pure.
+ * Returns whether Android dynamic wallpaper theming is supported (always `true` at minSdk 33+).
+ * Keeps capability queries at the theme boundary so Settings composables stay pure.
  */
-internal fun supportsDynamicWallpaperColor(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+internal fun supportsDynamicWallpaperColor(): Boolean = true
 
 /**
  * Applies Curfew's Material 3 expressive theme using [appearance] (defaulting to Curfew's own
@@ -38,7 +37,7 @@ fun CurfewTheme(
     val useDynamic = dynamicColor || (appearance.palette == ThemePalette.DYNAMIC && supportsDynamicWallpaperColor())
     val colorScheme =
         when {
-            useDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            useDynamic -> {
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             }
 

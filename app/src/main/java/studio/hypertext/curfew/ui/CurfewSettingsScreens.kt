@@ -187,13 +187,11 @@ internal fun AlarmReadinessScreen(
         introduction = {
             if (next == ReadinessAction.PLAY_TEST_SOUND || soundState != AlarmSoundCheckState.CLOSED) {
                 Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.sectionHeading())
-                if (purpose != null) {
-                    Text(
-                        purpose,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    purpose,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             } else {
                 SetupIntroduction(R.drawable.ic_alarm_rounded, title, purpose)
             }
@@ -318,9 +316,7 @@ internal fun AlarmSoundTestContent(
                 label = "alarm_sound_actions",
             ) { actionState ->
                 when {
-                    actionState == AlarmSoundCheckState.SAVING -> {
-                        Unit
-                    }
+                    actionState == AlarmSoundCheckState.SAVING -> {}
 
                     actionState == AlarmSoundCheckState.PLAYING -> {
                         OutlinedButton(onClick = onStop, modifier = Modifier.fullWidthPrimaryAction()) { Text("Stop preview") }

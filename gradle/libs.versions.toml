@@ -22,6 +22,10 @@ oidc = '0.18.4'
 kotlinxSerialization = '1.10.0'
 hilt = '2.60.1'
 androidxHilt = '1.4.0'
+screenshotValidation = '0.0.1-alpha17'
+zxing = '3.5.4'
+camerax = '1.7.0'
+curfewProtocols = '0.0.16'
 
 [libraries]
 hilt-android = { group = 'com.google.dagger', name = 'hilt-android', version.ref = 'hilt' }
@@ -71,3 +75,9 @@ androidx-navigation3-ui = { group = 'androidx.navigation3', name = 'navigation3-
 androidx-core-splashscreen = { group = 'androidx.core', name = 'core-splashscreen', version.ref = 'splashscreen' }
 
 androidx-compose-material3-adaptive-layout = { group = 'androidx.compose.material3.adaptive', name = 'adaptive-layout', version.ref = 'material3Adaptive' }
+screenshot-validation-api = { group = 'com.android.tools.screenshot', name = 'screenshot-validation-api', version.ref = 'screenshotValidation' }
+zxing-core = { group = 'com.google.zxing', name = 'core', version.ref = 'zxing' }
+androidx-camera-camera2 = { group = 'androidx.camera', name = 'camera-camera2', version.ref = 'camerax' }
+androidx-camera-lifecycle = { group = 'androidx.camera', name = 'camera-lifecycle', version.ref = 'camerax' }
+androidx-camera-view = { group = 'androidx.camera', name = 'camera-view', version.ref = 'camerax' }
+curfew-protocols = { group = 'studio.hypertext.curfew', name = 'curfew-protocols', version.ref = 'curfewProtocols' }

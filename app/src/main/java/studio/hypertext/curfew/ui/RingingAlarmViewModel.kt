@@ -66,9 +66,7 @@ internal class RingingAlarmViewModel
                                         requestedCampaign.compareAndSet(id, null)
                                     }
 
-                                    else -> {
-                                        Unit
-                                    }
+                                    else -> {}
                                 }
                             }.ringingPresentation { campaign ->
                                 runtime.callbackId(campaign)?.let { checkIns.find(it) }

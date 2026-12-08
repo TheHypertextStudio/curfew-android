@@ -31,6 +31,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -122,7 +123,7 @@ internal fun CurfewSettingsListDetailScreen(
     var selectedCategory by rememberSaveable {
         mutableStateOf(if (detailContent != null) SettingsCategory.CHECK_IN else SettingsCategory.APPEARANCE)
     }
-    var containerLeftPx by remember { mutableStateOf(0f) }
+    var containerLeftPx by remember { mutableFloatStateOf(0f) }
 
     val (primaryItems, accountItem) = rememberSettingsPreferenceItems(state, actions)
     val currentState by rememberUpdatedState(state)
@@ -241,7 +242,8 @@ private fun LookaheadScope.ExpandedSettingsListDetail(
     ) {
         SettingsListPane(
             modifier =
-                settingsListPaneWidth(metrics)
+                Modifier
+                    .settingsListPaneWidth(this, metrics)
                     .fillMaxHeight()
                     .animateBounds(this@ExpandedSettingsListDetail, boundsTransform = boundsTransform),
             primaryItems = primaryItems,
@@ -267,8 +269,13 @@ private fun LookaheadScope.ExpandedSettingsListDetail(
 }
 
 /** Applies either hinge-aligned weight or clamped canonical list width to the Settings master pane. */
-private fun RowScope.settingsListPaneWidth(metrics: SettingsPaneMetrics): Modifier =
-    metrics.hingeLeftFraction?.let { Modifier.weight(it) } ?: Modifier.width(metrics.listWidth)
+private fun Modifier.settingsListPaneWidth(
+    rowScope: RowScope,
+    metrics: SettingsPaneMetrics,
+): Modifier =
+    with(rowScope) {
+        metrics.hingeLeftFraction?.let { weight(it) } ?: width(metrics.listWidth)
+    }
 
 /** Scrollable left preference list inside [ExpandedSettingsListDetail]. */
 @Composable

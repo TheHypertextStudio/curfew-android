@@ -207,17 +207,17 @@ android {
 }
 
 dependencies {
-    "screenshotTestImplementation"("com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha17")
+    "screenshotTestImplementation"(libs.screenshot.validation.api)
     "screenshotTestImplementation"(libs.androidx.compose.ui.tooling)
     constraints {
         add("gmsImplementation", libs.androidx.fragment.get()) {
             because("Firebase's legacy Fragment dependency cannot dispatch activity-result callbacks safely")
         }
     }
-    implementation("com.google.zxing:core:3.5.4")
-    implementation("androidx.camera:camera-camera2:1.7.0")
-    implementation("androidx.camera:camera-lifecycle:1.7.0")
-    implementation("androidx.camera:camera-view:1.7.0")
+    implementation(libs.zxing.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.navigation3.runtime)
@@ -251,7 +251,7 @@ dependencies {
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.ktor.client.websockets)
     implementation(libs.oidc.core)
-    implementation("studio.hypertext.curfew:curfew-protocols:0.0.16")
+    implementation(libs.curfew.protocols)
     ksp(libs.androidx.room.compiler)
     "gmsImplementation"(libs.firebase.messaging)
     testImplementation(libs.junit)
@@ -437,7 +437,7 @@ if (providers.gradleProperty("curfewScreenshotCatalog").orNull == "true") {
     }
 }
 
-val generateScreenshotCatalogPreviews by tasks.registering(Exec::class) {
+val generateScreenshotCatalogPreviews = tasks.register<Exec>("generateScreenshotCatalogPreviews") {
     group = "verification"
     description = "Generate official Compose preview tests from the screenshot catalog matrix."
     workingDir(rootProject.projectDir)
@@ -459,7 +459,7 @@ tasks.matching { it.name.matches(Regex("(compile|ksp).*ScreenshotTestKotlin")) }
     dependsOn(generateScreenshotCatalogPreviews)
 }
 
-val checkSourceFileLimits by tasks.registering {
+val checkSourceFileLimits = tasks.register("checkSourceFileLimits") {
     group = "verification"
     description = "Fails when any authored Kotlin source or test file exceeds 500 lines."
     val sourceRoot = layout.projectDirectory.dir("src")

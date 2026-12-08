@@ -208,9 +208,7 @@ internal fun QuestionEditorSheet(
                             )
                         }
 
-                        QuestionKind.YES_NO, QuestionKind.TEXT -> {
-                            Unit
-                        }
+                        QuestionKind.YES_NO, QuestionKind.TEXT -> {}
                     }
                 }
             }
