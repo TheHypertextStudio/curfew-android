@@ -139,7 +139,7 @@
 
         <receiver
             android:name=".account.system.SystemAccountRemovedReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.accounts.action.ACCOUNT_REMOVED" />
             </intent-filter>
