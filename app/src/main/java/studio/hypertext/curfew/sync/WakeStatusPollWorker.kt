@@ -36,6 +36,9 @@ class WakeStatusPollWorker(
         val failureCount = inputData.getInt(KEY_FAILURE_COUNT, 0)
         val runtime = AlarmRuntimeRepository(applicationContext)
         val local = runtime.load(campaignId) ?: return Result.success()
+        if (!AndroidSyncPolicy(applicationContext).isAutoSyncAllowed()) {
+            return Result.success()
+        }
         if (local !is AlarmCampaignState.Scheduled &&
             local !is AlarmCampaignState.Ringing &&
             local !is AlarmCampaignState.Quiet
@@ -230,14 +233,19 @@ class WakeStatusPollWorker(
 }
 
 object WakeStatusPollScheduler {
+    private const val WORK_TAG = "curfew-wake-status-poll"
+
     fun schedule(
         context: Context,
         campaignId: String,
         delay: Duration = Duration.ZERO,
         failureCount: Int = 0,
     ) {
+        val appContext = context.applicationContext
+        if (!AndroidSyncPolicy(appContext).isAutoSyncAllowed()) return
         val request =
             OneTimeWorkRequestBuilder<WakeStatusPollWorker>()
+                .addTag(WORK_TAG)
                 .setInputData(
                     Data
                         .Builder()
@@ -246,10 +254,15 @@ object WakeStatusPollScheduler {
                         .build(),
                 ).setInitialDelay(delay.toMillis(), TimeUnit.MILLISECONDS)
                 .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(
+        WorkManager.getInstance(appContext).enqueueUniqueWork(
             "curfew-wake-status-$campaignId",
             ExistingWorkPolicy.REPLACE,
             request,
         )
+    }
+
+    /** Cancels any pending wake-status polling workers after sign-out or sync pause. */
+    fun cancelAll(context: Context) {
+        WorkManager.getInstance(context.applicationContext).cancelAllWorkByTag(WORK_TAG)
     }
 }

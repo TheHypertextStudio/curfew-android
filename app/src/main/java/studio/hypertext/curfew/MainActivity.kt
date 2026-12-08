@@ -1,41 +1,58 @@
 package studio.hypertext.curfew
 
+import android.accounts.AccountAuthenticatorResponse
+import android.accounts.AccountManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.core.content.IntentCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import studio.hypertext.curfew.account.AccountViewModel
+import studio.hypertext.curfew.account.system.PendingAuthenticatorResponseHolder
 import studio.hypertext.curfew.platform.SystemSettingsLauncher
 import studio.hypertext.curfew.ui.CurfewRoot
 import studio.hypertext.curfew.ui.RingingAlarmViewModel
-import javax.inject.Inject
 
 /**
  * Owns Android activity entry and intent delivery. It translates each Intent at the boundary,
- * sends account and alarm commands to their owners, and exposes protection navigation to the
- * composition. OAuth callback data is cleared once consumed so its code is not retained in the
- * Activity.
+ * sends account and alarm commands to their owners, retains any pending Settings `Add account`
+ * response across browser OAuth, and exposes deep-link requests to the composition.
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject internal lateinit var systemSettings: SystemSettingsLauncher
 
+    @Inject internal lateinit var authenticatorResponseHolder: PendingAuthenticatorResponseHolder
+
     private val account by viewModels<AccountViewModel>()
     private val ringing by viewModels<RingingAlarmViewModel>()
     private val protectionEntry = MutableStateFlow<LaunchRequest.Enforcement?>(null)
+    private val accountEntry = MutableStateFlow<AccountLaunchMode?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        observeSystemAddCompletion()
         dispatchIntent(intent, allowOAuth = savedInstanceState == null)
         setContent {
-            CurfewRoot(systemSettings, protectionEntry) { entry -> protectionEntry.compareAndSet(entry, null) }
+            CurfewRoot(
+                systemSettings = systemSettings,
+                protectionEntry = protectionEntry,
+                onProtectionEntryConsumed = { entry -> protectionEntry.compareAndSet(entry, null) },
+                accountEntry = accountEntry,
+                onAccountEntryConsumed = { mode -> accountEntry.compareAndSet(mode, null) },
+            )
         }
     }
 
@@ -44,31 +61,55 @@ class MainActivity : ComponentActivity() {
         dispatchIntent(intent)
     }
 
-    private fun dispatchIntent(
-        intent: Intent,
-        allowOAuth: Boolean = true,
-    ) {
-        val request = intent.toLaunchRequest()
-        // Consumed callbacks and route requests should not be replayed on recreation.
-        setIntent(
-            if (request is LaunchRequest.OAuthCallback || request is LaunchRequest.Enforcement) Intent() else intent,
-        )
+    override fun onDestroy() {
+        if (isFinishing) {
+            authenticatorResponseHolder.cancelIfPending()
+        }
+        super.onDestroy()
+    }
+
+    private fun observeSystemAddCompletion() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                account.systemAddFinished.collect {
+                    finish()
+                }
+            }
+        }
+    }
+
+    private fun dispatchIntent(intent: Intent, allowOAuth: Boolean = true) {
+        val request = intent.toLaunchRequest(this)
+        val authResponse =
+            IntentCompat.getParcelableExtra(
+                intent,
+                AccountManager.KEY_ACCOUNT_AUTHENTICATOR_RESPONSE,
+                AccountAuthenticatorResponse::class.java,
+            )
+        authenticatorResponseHolder.capture(authResponse)
+        // Consumed callbacks and one-shot route requests should not replay on recreation.
+        val clearIntent =
+            request is LaunchRequest.OAuthCallback ||
+                request is LaunchRequest.Enforcement ||
+                request is LaunchRequest.AccountAction
+        setIntent(if (clearIntent) Intent() else intent)
         when (request) {
             is LaunchRequest.OAuthCallback -> {
                 if (allowOAuth) account.completeSignIn(request.url)
             }
 
-            is LaunchRequest.ShowAlarm -> {
-                ringing.present(request.campaignId)
-            }
+            is LaunchRequest.ShowAlarm -> ringing.present(request.campaignId)
+            is LaunchRequest.Enforcement -> protectionEntry.value = request
+            is LaunchRequest.AccountAction -> handleAccountAction(request.mode)
+            LaunchRequest.None -> Unit
+        }
+    }
 
-            is LaunchRequest.Enforcement -> {
-                protectionEntry.value = request
-            }
-
-            LaunchRequest.None -> {
-                Unit
-            }
+    private fun handleAccountAction(mode: AccountLaunchMode) {
+        if (mode == AccountLaunchMode.OPEN_PORTAL) {
+            systemSettings.openAccountPortal()
+        } else {
+            accountEntry.value = mode
         }
     }
 

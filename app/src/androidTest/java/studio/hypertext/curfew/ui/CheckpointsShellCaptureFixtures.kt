@@ -164,13 +164,8 @@ internal fun CaptureSettingsDetailContent(category: SettingsCategory) {
 
         SettingsCategory.ACCOUNT -> {
             CurfewAccountScreen(
-                enrolled = false,
-                signedIn = false,
-                recoveryState = null,
-                onOpenAccount = {},
-                onEnrollAccount = {},
-                onRestoreRecoveryKey = {},
-                onAcknowledgeRecoveryKey = {},
+                state = studio.hypertext.curfew.account.AccountUiState(),
+                actions = AccountActions(),
             )
         }
 

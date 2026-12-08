@@ -72,6 +72,10 @@
 -keep class studio.hypertext.curfew.platform.CheckpointReceiver { *; }
 -keep class studio.hypertext.curfew.MainActivity { *; }
 -keep class studio.hypertext.curfew.ui.CheckpointActivity { *; }
+-keep class studio.hypertext.curfew.account.system.CurfewAuthenticatorService { *; }
+-keep class studio.hypertext.curfew.account.system.SystemAccountRemovedReceiver { *; }
+-keep class studio.hypertext.curfew.sync.CurfewWakeStubProvider { *; }
+-keep class studio.hypertext.curfew.sync.CurfewWakeSyncService { *; }
 
 # WorkManager instantiates workers reflectively by class name.
 -keep class * extends androidx.work.ListenableWorker {

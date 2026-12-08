@@ -75,11 +75,7 @@ internal fun rememberSettingsPreferenceItems(
         } ?: stringResource(R.string.daily_check_in_not_connected)
     val readinessDetail =
         stringResource(
-            if (state.readinessComplete) {
-                R.string.protection_status_ready
-            } else {
-                R.string.protection_status_needs_attention
-            },
+            if (state.readinessComplete) R.string.protection_status_ready else R.string.protection_status_needs_attention,
         )
     val primaryItems =
         listOf(
@@ -119,17 +115,20 @@ internal fun rememberSettingsPreferenceItems(
                 onNavigate = actions.onAppearance,
             ),
         )
+    val accountDetail =
+        when {
+            !state.signedIn -> stringResource(R.string.settings_account_not_signed_in)
+            state.accountSyncPaused -> {
+                val baseLabel = state.accountLabel ?: stringResource(R.string.settings_account_signed_in)
+                stringResource(R.string.settings_account_sync_paused, baseLabel)
+            }
+            !state.accountLabel.isNullOrBlank() -> state.accountLabel
+            else -> stringResource(R.string.settings_account_signed_in)
+        }
     val accountItem =
         SettingsPreferenceItem(
             title = stringResource(R.string.pane_account),
-            detail =
-                stringResource(
-                    if (state.signedIn) {
-                        R.string.settings_account_signed_in
-                    } else {
-                        R.string.settings_account_not_signed_in
-                    },
-                ),
+            detail = accountDetail,
             icon = R.drawable.ic_person_rounded,
             category = SettingsCategory.ACCOUNT,
             onNavigate = actions.onAccount,
@@ -181,10 +180,7 @@ internal fun SettingsListDetailRow(
         color = bg,
     ) {
         Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = CurfewSpacing.ScreenMargin, vertical = CurfewSpacing.Compact),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = CurfewSpacing.ScreenMargin, vertical = CurfewSpacing.Compact),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.ScreenMargin),
         ) {
@@ -194,10 +190,7 @@ internal fun SettingsListDetailRow(
                 tint = if (selected) scheme.onPrimaryContainer else scheme.primary,
                 modifier = Modifier.size(CurfewControls.NavIconSize),
             )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(CurfewSpacing.BaselineGap),
-            ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CurfewSpacing.BaselineGap)) {
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleMedium,

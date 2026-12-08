@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+    <PreferenceCategory android:title="@string/account_settings_category_title">
+        <PreferenceScreen
+            android:summary="@string/account_settings_manage_summary"
+            android:title="@string/account_settings_manage_title">
+            <intent
+                android:action="@string/curfew_action_open_account_settings"
+                android:targetClass="studio.hypertext.curfew.MainActivity"
+                android:targetPackage="@string/curfew_application_id" />
+        </PreferenceScreen>
+        <PreferenceScreen
+            android:summary="@string/account_settings_recovery_summary"
+            android:title="@string/account_settings_recovery_title">
+            <intent
+                android:action="@string/curfew_action_open_recovery_key"
+                android:targetClass="studio.hypertext.curfew.MainActivity"
+                android:targetPackage="@string/curfew_application_id" />
+        </PreferenceScreen>
+        <PreferenceScreen
+            android:summary="@string/account_settings_portal_summary"
+            android:title="@string/account_settings_portal_title">
+            <intent
+                android:action="@string/curfew_action_open_account_portal"
+                android:targetClass="studio.hypertext.curfew.MainActivity"
+                android:targetPackage="@string/curfew_application_id" />
+        </PreferenceScreen>
+    </PreferenceCategory>
+</PreferenceScreen>

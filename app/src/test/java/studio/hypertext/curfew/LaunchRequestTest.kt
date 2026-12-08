@@ -47,4 +47,16 @@ class LaunchRequestTest {
         )
         assertEquals(LaunchRequest.None, parseLaunchRequest(interceptedPackage = "example.entertainment"))
     }
+
+    @Test
+    fun accountActionRoutesWhenHigherPriorityCommandsAreAbsent() {
+        assertEquals(
+            LaunchRequest.AccountAction(AccountLaunchMode.SYSTEM_ADD_ACCOUNT),
+            parseLaunchRequest(accountAction = AccountLaunchMode.SYSTEM_ADD_ACCOUNT),
+        )
+        assertEquals(
+            LaunchRequest.Enforcement(null),
+            parseLaunchRequest(action = ACTION_SHOW_ENFORCEMENT, accountAction = AccountLaunchMode.OPEN_ACCOUNT),
+        )
+    }
 }

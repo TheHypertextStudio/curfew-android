@@ -79,6 +79,9 @@ interface SyncOutboxDao {
 
     @Query("DELETE FROM sync_outbox WHERE operationId = :operationId")
     suspend fun acknowledge(operationId: String)
+
+    @Query("DELETE FROM sync_outbox")
+    suspend fun clearAll()
 }
 
 @Dao

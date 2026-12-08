@@ -23,6 +23,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import studio.hypertext.curfew.AccountLaunchMode
 import studio.hypertext.curfew.LaunchRequest
 import studio.hypertext.curfew.account.AccountViewModel
 import studio.hypertext.curfew.alarm.AlarmSetupUiState
@@ -50,6 +51,8 @@ internal fun CurfewRoot(
     systemSettings: SystemSettingsLauncher,
     protectionEntry: StateFlow<LaunchRequest.Enforcement?>,
     onProtectionEntryConsumed: (LaunchRequest.Enforcement) -> Unit,
+    accountEntry: StateFlow<AccountLaunchMode?>,
+    onAccountEntryConsumed: (AccountLaunchMode) -> Unit,
 ) {
     // These lifetimes cross navigation entries: alarm presentation, browser
     // sign-in, and the setup journey that spans several alarm destinations.
@@ -113,6 +116,7 @@ internal fun CurfewRoot(
                             ),
                         navigationEffects = { navigation ->
                             AccountRecoveryNavigation(account.needsRecovery, navigation)
+                            AccountEntryNavigation(accountEntry, navigation, onAccountEntryConsumed)
                             ProtectionNavigation(protectionEntry, navigation)
                         },
                     ) { destination, journey, inlineHeader ->
@@ -159,10 +163,13 @@ internal fun CurfewRoot(
 
                                         SettingsCategory.ACCOUNT -> {
                                             AccountEntry(
-                                                account.state,
-                                                account::restoreRecoveryKey,
-                                                account::acknowledgeRecoveryKey,
-                                                systemSettings,
+                                                accountState = account.state,
+                                                onRestoreRecoveryKey = account::restoreRecoveryKey,
+                                                onAcknowledgeRecoveryKey = account::acknowledgeRecoveryKey,
+                                                onToggleWakeSync = account::toggleWakeSync,
+                                                onSyncNow = account::syncNow,
+                                                onSignOut = account::signOut,
+                                                systemSettings = systemSettings,
                                             )
                                         }
 
@@ -181,10 +188,13 @@ internal fun CurfewRoot(
 
                             CurfewDestination.Account -> {
                                 AccountEntry(
-                                    account.state,
-                                    account::restoreRecoveryKey,
-                                    account::acknowledgeRecoveryKey,
-                                    systemSettings,
+                                    accountState = account.state,
+                                    onRestoreRecoveryKey = account::restoreRecoveryKey,
+                                    onAcknowledgeRecoveryKey = account::acknowledgeRecoveryKey,
+                                    onToggleWakeSync = account::toggleWakeSync,
+                                    onSyncNow = account::syncNow,
+                                    onSignOut = account::signOut,
+                                    systemSettings = systemSettings,
                                 )
                             }
 
@@ -221,6 +231,23 @@ private fun AccountRecoveryNavigation(
     val recovery by needsRecovery.collectAsStateWithLifecycle(initialValue = false)
     LaunchedEffect(recovery) {
         if (recovery) navigation.navigate(CurfewDestination.Account)
+    }
+}
+
+/**
+ * Opens Account when Android system Settings launches Curfew via Add account or Account settings.
+ */
+@Composable
+private fun AccountEntryNavigation(
+    accountEntries: StateFlow<AccountLaunchMode?>,
+    navigation: CurfewNavigationState,
+    onConsumed: (AccountLaunchMode) -> Unit,
+) {
+    val entry by accountEntries.collectAsStateWithLifecycle()
+    LaunchedEffect(entry) {
+        val current = entry ?: return@LaunchedEffect
+        navigation.navigate(CurfewDestination.Account)
+        onConsumed(current)
     }
 }
 

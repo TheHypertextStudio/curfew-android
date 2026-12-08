@@ -270,6 +270,7 @@ class PerpetualAlarmService : Service() {
                 }
             }.also(mainHandler::post)
 
+        if (!studio.hypertext.curfew.sync.AndroidSyncPolicy(this).isAutoSyncAllowed()) return
         val token =
             AndroidKeystoreSecretStore(this)
                 .get(ProductionServices.ACCESS_TOKEN_KEY)

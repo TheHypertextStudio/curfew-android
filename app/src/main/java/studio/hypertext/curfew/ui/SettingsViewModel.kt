@@ -15,6 +15,7 @@ import studio.hypertext.curfew.enforcement.AccessibilityChecker
 import studio.hypertext.curfew.enforcement.EnforcementPreferences
 import studio.hypertext.curfew.enforcement.EnforcementSessionState
 import studio.hypertext.curfew.persistence.CurfewPreferences
+import studio.hypertext.curfew.sync.SyncStatusRepository
 import studio.hypertext.curfew.ui.theme.AppearanceSettings
 import studio.hypertext.curfew.ui.theme.ThemePalette
 import javax.inject.Inject
@@ -27,13 +28,15 @@ internal enum class ProtectionStatus { ACTIVE, READY, NEEDS_ATTENTION }
 
 /**
  * Complete Settings summary state derived from persisted preferences, check-in configuration,
- * alarm readiness, accessibility state, and appearance selection.
+ * alarm readiness, accessibility state, system sync status, and appearance selection.
  */
 internal data class SettingsUiState(
     val conditionLabel: String? = null,
     val conditionVerified: Boolean = false,
     val readinessComplete: Boolean = false,
     val accountSignedIn: Boolean = false,
+    val accountLabel: String? = null,
+    val accountSyncPaused: Boolean = false,
     val protection: ProtectionStatus = ProtectionStatus.NEEDS_ATTENTION,
     val appearance: AppearanceSettings = AppearanceSettings(),
 )
@@ -51,11 +54,17 @@ internal class SettingsViewModel
         readiness: AlarmReadinessReader,
         enforcement: EnforcementPreferences,
         accessibility: AccessibilityChecker,
+        syncStatus: SyncStatusRepository,
     ) : ViewModel() {
         private val capabilityRevision = MutableStateFlow(0)
 
         val state =
-            combine(preferences.state, enforcement.sessionFlow, capabilityRevision) { prefs, session, _ ->
+            combine(
+                preferences.state,
+                enforcement.sessionFlow,
+                syncStatus.state,
+                capabilityRevision,
+            ) { prefs, session, sync, _ ->
                 val selected = prefs.selectedCallbackId?.let { checkIns.find(it) }
                 SettingsUiState(
                     conditionLabel = selected?.displayLabel,
@@ -65,6 +74,10 @@ internal class SettingsViewModel
                             (!selected.placeCode || checkIns.placeCameraReady()),
                     readinessComplete = readiness.evaluate(prefs).canArm,
                     accountSignedIn = prefs.accountSignedIn,
+                    accountLabel = (sync.accountName ?: prefs.accountLabel).takeIf { prefs.accountSignedIn },
+                    accountSyncPaused =
+                        prefs.accountSignedIn &&
+                            (!sync.masterAutoSyncEnabled || !sync.wakeSyncEnabled),
                     protection =
                         when {
                             session?.state == EnforcementSessionState.ACTIVE -> ProtectionStatus.ACTIVE
