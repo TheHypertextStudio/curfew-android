@@ -1,12 +1,17 @@
 package studio.hypertext.curfew.account
 
 import android.content.Context
+import io.ktor.client.HttpClient
+import io.ktor.client.request.accept
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.protocols.DeviceEnrollmentRequest
 import studio.hypertext.curfew.protocols.DeviceProof
@@ -14,17 +19,18 @@ import studio.hypertext.curfew.security.AndroidDeviceEncryptionKey
 import studio.hypertext.curfew.security.AndroidDeviceSigner
 import studio.hypertext.curfew.security.NativeDeviceProofFactory
 import studio.hypertext.curfew.sync.CurfewHttpClient
-import java.net.URI
 import java.time.Instant
 
+/** Enrolls this device's hardware-backed signing and encryption public keys after OAuth exchange. */
 class NativeDeviceEnrollmentClient(
     context: Context,
+    private val httpClient: HttpClient = CurfewHttpClient.shared,
 ) {
     private val signingKey = AndroidDeviceSigner()
     private val encryptionKey = AndroidDeviceEncryptionKey()
-    private val proofAuthenticator = NativeDeviceProofAuthenticator(context)
+    private val proofAuthenticator = NativeDeviceProofAuthenticator(context, httpClient)
 
-    fun enroll(
+    suspend fun enroll(
         accessToken: String,
         pkceChallenge: String,
         state: String,
@@ -47,13 +53,13 @@ class NativeDeviceEnrollmentClient(
                 put("signingPublicKeyJwk", Json.parseToJsonElement(Json.encodeToString(signingJwk)))
                 put("state", state)
             }.toString()
-        val endpoint = URI("${ProductionServices.SYNC_ORIGIN}/sync/devices/enroll")
+        val endpoint = "${ProductionServices.SYNC_ORIGIN}/sync/devices/enroll"
         val proof =
             NativeDeviceProofFactory(signingKey).create(
                 accessToken = accessToken,
                 nonce = challenge,
                 method = "POST",
-                canonicalUrl = endpoint.toASCIIString(),
+                canonicalUrl = endpoint,
                 jsonBody = unsignedBody,
             )
         val request =
@@ -71,16 +77,14 @@ class NativeDeviceEnrollmentClient(
                 signingPublicKeyJwk = signingJwk,
                 state = state,
             )
-        val httpRequest =
-            Request
-                .Builder()
-                .url(endpoint.toASCIIString())
-                .post(Json.encodeToString(request).toRequestBody(CurfewHttpClient.JSON_MEDIA_TYPE))
-                .header("Authorization", "Bearer $accessToken")
-                .header("Accept", "application/json")
-                .build()
-        val response = CurfewHttpClient.execute(httpRequest)
-        val status = response.statusCode
+        val response =
+            httpClient.post(endpoint) {
+                bearerAuth(accessToken)
+                contentType(ContentType.Application.Json)
+                accept(ContentType.Application.Json)
+                setBody(Json.encodeToString(request))
+            }
+        val status = response.status.value
         check(status !in 300..399) { "device enrollment redirects are rejected" }
         check(status in 200..299) { "device enrollment returned HTTP $status" }
     }

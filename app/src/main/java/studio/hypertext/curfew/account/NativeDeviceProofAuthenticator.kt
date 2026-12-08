@@ -1,26 +1,41 @@
 package studio.hypertext.curfew.account
 
 import android.content.Context
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
+import io.ktor.client.HttpClient
+import io.ktor.client.request.accept
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import kotlinx.serialization.Serializable
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.security.AndroidDeviceSigner
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.security.NativeDeviceProofFactory
 import studio.hypertext.curfew.sync.CurfewHttpClient
-import java.net.URI
+import studio.hypertext.curfew.sync.readBoundedBody
 import java.util.UUID
+
+/** Typed `/sync/device-proof/challenge` request body identifying this enrolled device. */
+@Serializable
+private data class DeviceProofChallengeRequest(
+    val deviceId: String,
+)
+
+/** Typed `/sync/device-proof/challenge` response carrying the single-use DPoP nonce. */
+@Serializable
+private data class DeviceProofChallengeResponse(
+    val nonce: String,
+)
 
 /** Signals that `/sync/device-proof/challenge` rejected the bearer token with HTTP 401 or 403. */
 internal class DeviceProofAuthException(val statusCode: Int) : IllegalStateException("device proof challenge returned HTTP $statusCode")
 
+/** Issues single-use DPoP-compatible device proof headers backed by Android Keystore keys. */
 class NativeDeviceProofAuthenticator(
     context: Context,
+    private val httpClient: HttpClient = CurfewHttpClient.shared,
 ) {
     private val secrets = AndroidKeystoreSecretStore(context)
     private val signer = AndroidDeviceSigner()
@@ -31,7 +46,7 @@ class NativeDeviceProofAuthenticator(
                 UUID.randomUUID().toString().toByteArray(Charsets.UTF_8)
             }.toString(Charsets.UTF_8)
 
-    fun proof(
+    suspend fun proof(
         accessToken: String,
         method: String,
         canonicalUrl: String,
@@ -45,30 +60,25 @@ class NativeDeviceProofAuthenticator(
             jsonBody = jsonBody,
         )
 
-    fun challenge(accessToken: String): String {
-        val endpoint = URI("${ProductionServices.SYNC_ORIGIN}/sync/device-proof/challenge")
-        val payload = buildJsonObject { put("deviceId", deviceId()) }.toString()
-        val request =
-            Request
-                .Builder()
-                .url(endpoint.toASCIIString())
-                .post(payload.toRequestBody(CurfewHttpClient.JSON_MEDIA_TYPE))
-                .header("Authorization", "Bearer $accessToken")
-                .header("Accept", "application/json")
-                .build()
-        val response = CurfewHttpClient.execute(request, maxBytes = 8 * 1024)
-        val status = response.statusCode
+    suspend fun challenge(accessToken: String): String {
+        val endpoint = "${ProductionServices.SYNC_ORIGIN}/sync/device-proof/challenge"
+        val response =
+            httpClient.post(endpoint) {
+                bearerAuth(accessToken)
+                contentType(ContentType.Application.Json)
+                accept(ContentType.Application.Json)
+                setBody(DeviceProofChallengeRequest(deviceId()))
+            }
+        val status = response.status.value
         check(status !in 300..399) { "device proof challenge redirects are rejected" }
         if (status == 401 || status == 403) throw DeviceProofAuthException(status)
         check(status in 200..299) { "device proof challenge returned HTTP $status" }
-        return Json
-            .parseToJsonElement(response.body)
-            .jsonObject
-            .getValue("nonce")
-            .jsonPrimitive.content
+        val body = response.readBoundedBody(MAX_CHALLENGE_BYTES)
+        return CurfewHttpClient.json.decodeFromString<DeviceProofChallengeResponse>(body).nonce
     }
 
     private companion object {
         const val DEVICE_ID_KEY = "account:device-id"
+        const val MAX_CHALLENGE_BYTES = 8 * 1024
     }
 }

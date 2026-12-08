@@ -17,6 +17,9 @@ browser = '1.10.0'
 firebaseMessaging = '26.0.2'
 fragment = '1.9.1'
 okhttp = '5.5.1'
+ktor = '3.6.2'
+oidc = '0.18.4'
+kotlinxSerialization = '1.10.0'
 hilt = '2.60.1'
 androidxHilt = '1.4.0'
 
@@ -52,6 +55,14 @@ androidx-work-testing = { group = 'androidx.work', name = 'work-testing', versio
 androidx-browser = { group = 'androidx.browser', name = 'browser', version.ref = 'browser' }
 firebase-messaging = { group = 'com.google.firebase', name = 'firebase-messaging', version.ref = 'firebaseMessaging' }
 okhttp = { group = 'com.squareup.okhttp3', name = 'okhttp', version.ref = 'okhttp' }
+kotlinx-serialization-json = { group = 'org.jetbrains.kotlinx', name = 'kotlinx-serialization-json', version.ref = 'kotlinxSerialization' }
+ktor-client-core = { group = 'io.ktor', name = 'ktor-client-core', version.ref = 'ktor' }
+ktor-client-okhttp = { group = 'io.ktor', name = 'ktor-client-okhttp', version.ref = 'ktor' }
+ktor-client-content-negotiation = { group = 'io.ktor', name = 'ktor-client-content-negotiation', version.ref = 'ktor' }
+ktor-serialization-kotlinx-json = { group = 'io.ktor', name = 'ktor-serialization-kotlinx-json', version.ref = 'ktor' }
+ktor-client-websockets = { group = 'io.ktor', name = 'ktor-client-websockets', version.ref = 'ktor' }
+ktor-client-mock = { group = 'io.ktor', name = 'ktor-client-mock', version.ref = 'ktor' }
+oidc-core = { group = 'io.github.kalinjul.kotlin.multiplatform', name = 'oidc-core', version.ref = 'oidc' }
 
 androidx-navigation3-runtime = { group = 'androidx.navigation3', name = 'navigation3-runtime', version.ref = 'navigation3' }
 androidx-navigation3-ui = { group = 'androidx.navigation3', name = 'navigation3-ui', version.ref = 'navigation3' }

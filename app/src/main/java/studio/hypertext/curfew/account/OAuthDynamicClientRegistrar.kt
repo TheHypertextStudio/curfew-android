@@ -1,21 +1,38 @@
 package studio.hypertext.curfew.account
 
 import android.content.Context
+import io.ktor.client.HttpClient
+import io.ktor.client.request.accept
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.add
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.sync.CurfewHttpClient
-import java.net.URI
+import studio.hypertext.curfew.sync.readBoundedBody
+
+/** RFC 7591 dynamic OAuth 2.1 client registration request body sent to Better Auth. */
+@Serializable
+private data class OAuthClientRegistrationRequest(
+    @SerialName("client_name") val clientName: String,
+    @SerialName("token_endpoint_auth_method") val tokenEndpointAuthMethod: String,
+    @SerialName("application_type") val applicationType: String,
+    @SerialName("redirect_uris") val redirectUris: List<String>,
+    @SerialName("grant_types") val grantTypes: List<String>,
+    @SerialName("response_types") val responseTypes: List<String>,
+    val scope: String,
+)
+
+/** Minimal RFC 7591 dynamic client registration response carrying the issued `client_id`. */
+@Serializable
+private data class OAuthClientRegistrationResponse(
+    @SerialName("client_id") val clientId: String,
+)
 
 /**
  * Registers this installation's public OAuth client with the Curfew account service and caches
@@ -24,46 +41,39 @@ import java.net.URI
  */
 class OAuthDynamicClientRegistrar(
     context: Context,
+    private val httpClient: HttpClient = CurfewHttpClient.shared,
 ) {
     private val secrets = AndroidKeystoreSecretStore(context)
 
     suspend fun registeredClientId(): String =
         withContext(Dispatchers.IO) {
             secrets.get(ProductionServices.OAUTH_CLIENT_CACHE_KEY)?.toString(Charsets.UTF_8)?.let { return@withContext it }
-            val endpoint = URI("${ProductionServices.ACCOUNT_ORIGIN}/api/auth/oauth2/register")
-            val body =
-                buildJsonObject {
-                    put("client_name", "Curfew for Android")
-                    put("token_endpoint_auth_method", "none")
-                    put("application_type", "native")
-                    put("redirect_uris", buildJsonArray { add(AccountOAuthRedirect.URL) })
-                    put(
-                        "grant_types",
-                        buildJsonArray {
-                            add("authorization_code")
-                            add("refresh_token")
-                        },
-                    )
-                    put("response_types", buildJsonArray { add("code") })
-                    put("scope", CURFEW_ANDROID_SCOPES)
-                }.toString()
-            val request =
-                Request
-                    .Builder()
-                    .url(endpoint.toASCIIString())
-                    .post(body.toRequestBody(CurfewHttpClient.JSON_MEDIA_TYPE))
-                    .header("Accept", "application/json")
-                    .build()
-            val response = CurfewHttpClient.execute(request)
-            check(response.statusCode !in 300..399) { "OAuth client registration redirects are rejected" }
-            check(response.statusCode in 200..299) { "OAuth client registration returned HTTP ${response.statusCode}" }
+            val endpoint = "${ProductionServices.ACCOUNT_ORIGIN}/api/auth/oauth2/register"
+            val payload =
+                OAuthClientRegistrationRequest(
+                    clientName = "Curfew for Android",
+                    tokenEndpointAuthMethod = "none",
+                    applicationType = "native",
+                    redirectUris = listOf(AccountOAuthRedirect.URL),
+                    grantTypes = listOf("authorization_code", "refresh_token"),
+                    responseTypes = listOf("code"),
+                    scope = CURFEW_ANDROID_SCOPES,
+                )
+            val response =
+                httpClient.post(endpoint) {
+                    contentType(ContentType.Application.Json)
+                    accept(ContentType.Application.Json)
+                    setBody(payload)
+                }
+            val status = response.status.value
+            check(status !in 300..399) { "OAuth client registration redirects are rejected" }
+            check(status in 200..299) { "OAuth client registration returned HTTP $status" }
+            val body = response.readBoundedBody()
             val clientId =
-                Json
-                    .parseToJsonElement(response.body)
-                    .jsonObject["client_id"]
-                    ?.jsonPrimitive
-                    ?.content
-                    ?.takeIf(String::isNotBlank)
+                CurfewHttpClient.json
+                    .decodeFromString<OAuthClientRegistrationResponse>(body)
+                    .clientId
+                    .takeIf(String::isNotBlank)
                     ?: error("OAuth client registration omitted client_id")
             secrets.put(ProductionServices.OAUTH_CLIENT_CACHE_KEY, clientId.toByteArray())
             clientId
