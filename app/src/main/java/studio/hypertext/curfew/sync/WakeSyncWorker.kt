@@ -11,80 +11,36 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
-import studio.hypertext.curfew.account.AndroidAccountRecovery
-import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
-import studio.hypertext.curfew.config.ProductionServices
-import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.persistence.CurfewPreferences
-import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
-import java.net.HttpURLConnection
-import java.net.URI
 import java.time.Duration
 import java.util.concurrent.TimeUnit
 
+/**
+ * WorkManager background worker delivering encrypted outbox wake records via [CurfewSyncCoordinator].
+ */
 class WakeSyncWorker(
     appContext: Context,
     workerParameters: WorkerParameters,
 ) : CoroutineWorker(appContext, workerParameters) {
     override suspend fun doWork(): Result =
-        withContext(Dispatchers.IO) {
-            if (!CurfewPreferences(applicationContext).state.first().accountEnrolled) {
-                return@withContext Result.success()
-            }
-            val dao = CurfewDatabase.open(applicationContext).syncOutboxDao()
-            runCatching {
-                AndroidAccountRecovery(applicationContext).distributeRootKeyToPeers()
-            }
-            val operations = dao.oldest(20)
-            if (operations.isEmpty()) return@withContext Result.success()
-            val accessToken =
-                AndroidKeystoreSecretStore(applicationContext)
-                    .get(ProductionServices.ACCESS_TOKEN_KEY)
-                    ?.toString(Charsets.UTF_8)
-                    ?: return@withContext Result.retry()
-            val proofAuthenticator = NativeDeviceProofAuthenticator(applicationContext)
-            for (operation in operations) {
-                val delivered =
-                    runCatching {
-                        val endpoint =
-                            URI(
-                                "${ProductionServices.SYNC_ORIGIN}/sync/records",
-                            )
-                        val jsonBody = operation.encryptedPayload.toString(Charsets.UTF_8)
-                        val connection = endpoint.toURL().openConnection() as HttpURLConnection
-                        try {
-                            connection.instanceFollowRedirects = false
-                            connection.requestMethod = "POST"
-                            connection.connectTimeout = 5_000
-                            connection.readTimeout = 5_000
-                            connection.doOutput = true
-                            connection.setRequestProperty("Content-Type", "application/json")
-                            connection.setRequestProperty("Authorization", "Bearer $accessToken")
-                            connection.setRequestProperty("X-Curfew-Device-ID", proofAuthenticator.deviceId())
-                            connection.setRequestProperty(
-                                "DPoP",
-                                proofAuthenticator.proof(
-                                    accessToken = accessToken,
-                                    method = "POST",
-                                    canonicalUrl = endpoint.toASCIIString(),
-                                    jsonBody = jsonBody,
-                                ),
-                            )
-                            connection.outputStream.use { it.write(jsonBody.toByteArray()) }
-                            connection.responseCode in 200..299
-                        } finally {
-                            connection.disconnect()
-                        }
-                    }.getOrDefault(false)
-                if (delivered) dao.acknowledge(operation.operationId) else dao.recordFailure(operation.operationId)
-            }
-            if (operations.any { it.attemptCount >= 10 }) Result.failure() else Result.retry()
+        when (CurfewSyncCoordinator.shared(applicationContext).syncWake(manual = false)) {
+            is SyncExecutionResult.Success,
+            SyncExecutionResult.SkippedDisabled,
+            SyncExecutionResult.SkippedNotEnrolled,
+            -> Result.success()
+
+            SyncExecutionResult.ParseError -> Result.failure()
+            SyncExecutionResult.AuthError,
+            SyncExecutionResult.IoError,
+            -> Result.retry()
         }
 }
 
+/**
+ * Schedules and cancels WorkManager periodic and expedited wake-sync jobs in coordination with
+ * [AndroidSyncPolicy].
+ */
 object WakeSyncScheduler {
     private const val PERIODIC_SYNC = "curfew-periodic-sync"
     private const val ACCELERATED_SYNC = "curfew-accelerated-sync"
@@ -94,6 +50,7 @@ object WakeSyncScheduler {
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
 
+    /** Installs the 15-minute periodic WorkManager fallback if not already scheduled. */
     fun install(context: Context) {
         val request =
             PeriodicWorkRequestBuilder<WakeSyncWorker>(15, TimeUnit.MINUTES)
@@ -107,16 +64,37 @@ object WakeSyncScheduler {
         )
     }
 
+    /** Enqueues an immediate sync pass when an enrolled account allows auto-sync. */
     fun accelerate(context: Context) {
+        val appContext = context.applicationContext
+        if (!AndroidSyncPolicy(appContext).isAutoSyncAllowed()) return
         val request =
             OneTimeWorkRequestBuilder<WakeSyncWorker>()
                 .setConstraints(networkConstraint)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, Duration.ofSeconds(15))
                 .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(
+        WorkManager.getInstance(appContext).enqueueUniqueWork(
             ACCELERATED_SYNC,
             ExistingWorkPolicy.REPLACE,
             request,
         )
+    }
+
+    /** Aligns WorkManager periodic wake sync with current account enrollment and Android sync switches. */
+    suspend fun syncScheduleWithPreferences(context: Context) {
+        val appContext = context.applicationContext
+        val enrolled = CurfewPreferences(appContext).state.first().accountEnrolled
+        if (enrolled && AndroidSyncPolicy(appContext).isAutoSyncAllowed()) {
+            install(appContext)
+        } else {
+            cancelAll(appContext)
+        }
+    }
+
+    /** Cancels all periodic and accelerated wake-sync jobs. */
+    fun cancelAll(context: Context) {
+        val manager = WorkManager.getInstance(context.applicationContext)
+        manager.cancelUniqueWork(PERIODIC_SYNC)
+        manager.cancelUniqueWork(ACCELERATED_SYNC)
     }
 }

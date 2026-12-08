@@ -216,11 +216,19 @@ internal fun CurfewAppFixture(
 
                         SettingsCategory.ACCOUNT -> {
                             AccountRoute(
-                                AccountUiState(accountEnrolled, accountSignedIn, accountRecoveryState),
-                                onOpenAccount,
-                                onEnrollAccount,
-                                onRestoreRecoveryKey,
-                                onAcknowledgeRecoveryKey,
+                                state =
+                                    AccountUiState(
+                                        accountEnrolled = accountEnrolled,
+                                        accountSignedIn = accountSignedIn,
+                                        recoveryState = accountRecoveryState,
+                                    ),
+                                actions =
+                                    AccountActions(
+                                        onOpenAccount = onOpenAccount,
+                                        onEnrollAccount = onEnrollAccount,
+                                        onRestoreRecoveryKey = onRestoreRecoveryKey,
+                                        onAcknowledgeRecoveryKey = onAcknowledgeRecoveryKey,
+                                    ),
                             )
                         }
 
@@ -239,11 +247,19 @@ internal fun CurfewAppFixture(
 
             CurfewDestination.Account -> {
                 AccountRoute(
-                    AccountUiState(accountEnrolled, accountSignedIn, accountRecoveryState),
-                    onOpenAccount,
-                    onEnrollAccount,
-                    onRestoreRecoveryKey,
-                    onAcknowledgeRecoveryKey,
+                    state =
+                        AccountUiState(
+                            accountEnrolled = accountEnrolled,
+                            accountSignedIn = accountSignedIn,
+                            recoveryState = accountRecoveryState,
+                        ),
+                    actions =
+                        AccountActions(
+                            onOpenAccount = onOpenAccount,
+                            onEnrollAccount = onEnrollAccount,
+                            onRestoreRecoveryKey = onRestoreRecoveryKey,
+                            onAcknowledgeRecoveryKey = onAcknowledgeRecoveryKey,
+                        ),
                 )
             }
 

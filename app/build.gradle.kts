@@ -24,6 +24,18 @@ android {
     defaultConfig {
         applicationId = "studio.hypertext.curfew"
         manifestPlaceholders["oauthRedirectScheme"] = "studio.hypertext.curfew"
+        manifestPlaceholders["syncAuthorityWake"] = "studio.hypertext.curfew.sync.wake"
+        manifestPlaceholders["actionSystemAddAccount"] = "studio.hypertext.curfew.action.SYSTEM_ADD_ACCOUNT"
+        manifestPlaceholders["actionOpenAccountSettings"] = "studio.hypertext.curfew.action.OPEN_ACCOUNT_SETTINGS"
+        manifestPlaceholders["actionOpenRecoveryKey"] = "studio.hypertext.curfew.action.OPEN_RECOVERY_KEY"
+        manifestPlaceholders["actionOpenAccountPortal"] = "studio.hypertext.curfew.action.OPEN_ACCOUNT_PORTAL"
+        resValue("string", "curfew_application_id", "studio.hypertext.curfew")
+        resValue("string", "curfew_account_type", "studio.hypertext.curfew.account")
+        resValue("string", "curfew_sync_authority_wake", "studio.hypertext.curfew.sync.wake")
+        resValue("string", "curfew_action_system_add_account", "studio.hypertext.curfew.action.SYSTEM_ADD_ACCOUNT")
+        resValue("string", "curfew_action_open_account_settings", "studio.hypertext.curfew.action.OPEN_ACCOUNT_SETTINGS")
+        resValue("string", "curfew_action_open_recovery_key", "studio.hypertext.curfew.action.OPEN_RECOVERY_KEY")
+        resValue("string", "curfew_action_open_account_portal", "studio.hypertext.curfew.action.OPEN_ACCOUNT_PORTAL")
         minSdk = 33
         targetSdk = 36
         versionCode = 1
@@ -69,7 +81,19 @@ android {
             if (providers.gradleProperty("curfew.acceptance").orNull == "true") {
                 applicationIdSuffix = ".acceptance"
                 manifestPlaceholders["oauthRedirectScheme"] = "studio.hypertext.curfew.acceptance"
+                manifestPlaceholders["syncAuthorityWake"] = "studio.hypertext.curfew.acceptance.sync.wake"
+                manifestPlaceholders["actionSystemAddAccount"] = "studio.hypertext.curfew.acceptance.action.SYSTEM_ADD_ACCOUNT"
+                manifestPlaceholders["actionOpenAccountSettings"] = "studio.hypertext.curfew.acceptance.action.OPEN_ACCOUNT_SETTINGS"
+                manifestPlaceholders["actionOpenRecoveryKey"] = "studio.hypertext.curfew.acceptance.action.OPEN_RECOVERY_KEY"
+                manifestPlaceholders["actionOpenAccountPortal"] = "studio.hypertext.curfew.acceptance.action.OPEN_ACCOUNT_PORTAL"
                 resValue("string", "app_name", "Curfew Test")
+                resValue("string", "curfew_application_id", "studio.hypertext.curfew.acceptance")
+                resValue("string", "curfew_account_type", "studio.hypertext.curfew.acceptance.account")
+                resValue("string", "curfew_sync_authority_wake", "studio.hypertext.curfew.acceptance.sync.wake")
+                resValue("string", "curfew_action_system_add_account", "studio.hypertext.curfew.acceptance.action.SYSTEM_ADD_ACCOUNT")
+                resValue("string", "curfew_action_open_account_settings", "studio.hypertext.curfew.acceptance.action.OPEN_ACCOUNT_SETTINGS")
+                resValue("string", "curfew_action_open_recovery_key", "studio.hypertext.curfew.acceptance.action.OPEN_RECOVERY_KEY")
+                resValue("string", "curfew_action_open_account_portal", "studio.hypertext.curfew.acceptance.action.OPEN_ACCOUNT_PORTAL")
             }
         }
         release {

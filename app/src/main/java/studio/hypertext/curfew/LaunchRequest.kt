@@ -1,8 +1,8 @@
 package studio.hypertext.curfew
 
-import studio.hypertext.curfew.account.AccountOAuthRedirect
 import java.net.URI
 import java.net.URISyntaxException
+import studio.hypertext.curfew.account.AccountOAuthRedirect
 
 /**
  * Intent action used by the protection service and notification to open the protection
@@ -17,26 +17,33 @@ internal const val ACTION_SHOW_ENFORCEMENT = "studio.hypertext.curfew.action.SHO
 private const val REDACTED_CALLBACK_LABEL = "OAuthCallback"
 
 /**
+ * Account-related destinations initiated by Android Settings (`Add account` or `Account settings`).
+ */
+internal enum class AccountLaunchMode {
+    SYSTEM_ADD_ACCOUNT,
+    OPEN_ACCOUNT,
+    OPEN_RECOVERY_KEY,
+    OPEN_PORTAL,
+}
+
+/**
  * The small set of launch commands Curfew can receive from Android. These values carry only
  * what the destination or feature needs; they do not contain Intent or Context objects.
  */
 internal sealed interface LaunchRequest {
     /** Carries the sensitive browser return. Only account exchange should read [url]. */
-    class OAuthCallback(
-        val url: String,
-    ) : LaunchRequest {
+    class OAuthCallback(val url: String) : LaunchRequest {
         override fun toString() = REDACTED_CALLBACK_LABEL
     }
 
     /** Presents a single persisted occurrence, independent of which schedule the UI is editing. */
-    data class ShowAlarm(
-        val campaignId: String,
-    ) : LaunchRequest
+    data class ShowAlarm(val campaignId: String) : LaunchRequest
 
     /** Opens protection; a notification entry has no intercepted package to display. */
-    data class Enforcement(
-        val interceptedPackage: String?,
-    ) : LaunchRequest
+    data class Enforcement(val interceptedPackage: String?) : LaunchRequest
+
+    /** Opens Account, Recovery Key, or web portal from Android system Settings. */
+    data class AccountAction(val mode: AccountLaunchMode) : LaunchRequest
 
     /** Ordinary launches or inputs that do not identify a supported command. */
     data object None : LaunchRequest
@@ -44,8 +51,8 @@ internal sealed interface LaunchRequest {
 
 /**
  * Validates launch inputs without Android dependencies. An exact OAuth redirect takes
- * priority, followed by an explicitly requested alarm, then a protection entry. Unknown or
- * incomplete inputs produce [LaunchRequest.None].
+ * priority, followed by an explicitly requested alarm, a protection entry, then an account action.
+ * Unknown or incomplete inputs produce [LaunchRequest.None].
  */
 internal fun parseLaunchRequest(
     data: String? = null,
@@ -53,6 +60,7 @@ internal fun parseLaunchRequest(
     showAlarm: Boolean = false,
     campaignId: String? = null,
     interceptedPackage: String? = null,
+    accountAction: AccountLaunchMode? = null,
 ): LaunchRequest {
     val uri =
         try {
@@ -61,20 +69,12 @@ internal fun parseLaunchRequest(
             null
         }
     return when {
-        uri != null && AccountOAuthRedirect.matches(uri) -> {
+        uri != null && AccountOAuthRedirect.matches(uri) ->
             LaunchRequest.OAuthCallback(requireNotNull(data))
-        }
-
-        showAlarm && !campaignId.isNullOrBlank() -> {
-            LaunchRequest.ShowAlarm(campaignId)
-        }
-
-        action == ACTION_SHOW_ENFORCEMENT -> {
+        showAlarm && !campaignId.isNullOrBlank() -> LaunchRequest.ShowAlarm(campaignId)
+        action == ACTION_SHOW_ENFORCEMENT ->
             LaunchRequest.Enforcement(interceptedPackage?.takeUnless(String::isBlank))
-        }
-
-        else -> {
-            LaunchRequest.None
-        }
+        accountAction != null -> LaunchRequest.AccountAction(accountAction)
+        else -> LaunchRequest.None
     }
 }

@@ -24,15 +24,23 @@ data class CurfewPreferenceState(
     val accountSignedIn: Boolean,
     val verifiedCallbackId: String? = null,
     val appearance: AppearanceSettings = AppearanceSettings(),
+    val systemAccountRegistered: Boolean = false,
+    val accountLabel: String? = null,
+    val lastWakeSyncAtEpochMs: Long? = null,
 ) {
     fun isCallbackReady(callbackId: String): Boolean =
         selectedCallbackId == callbackId && verifiedCallbackId == callbackId
 }
 
 class CurfewPreferences(
-    context: Context,
-    private val store: DataStore<Preferences> = context.curfewPreferences,
+    private val store: DataStore<Preferences>,
 ) {
+    constructor(context: Context) : this(context.curfewPreferences)
+
+    internal constructor(
+        @Suppress("UNUSED_PARAMETER") context: Context,
+        store: DataStore<Preferences>,
+    ) : this(store)
     private val callbackSelection = CallbackSelectionPreferences(store)
     private val accountSession = AccountSessionPreferences(store)
 
@@ -47,6 +55,9 @@ class CurfewPreferences(
                 verifiedCallbackId = CallbackSelectionPreferences.decode(preferences).verifiedCallbackId,
                 accountSignedIn = AccountSessionPreferences.decode(preferences).signedIn,
                 appearance = AppearanceSettings(palette = ThemePalette.fromKey(preferences[APPEARANCE_PALETTE])),
+                systemAccountRegistered = AccountSessionPreferences.decode(preferences).systemAccountRegistered,
+                accountLabel = AccountSessionPreferences.decode(preferences).accountLabel,
+                lastWakeSyncAtEpochMs = AccountSessionPreferences.decode(preferences).lastWakeSyncAtEpochMs,
             )
         }
 
@@ -76,6 +87,15 @@ class CurfewPreferences(
     }
 
     suspend fun <T> completeAccountSignIn(recover: suspend () -> T): T = accountSession.completeSignIn(recover)
+
+    suspend fun setSystemAccountRegistered(
+        registered: Boolean,
+        label: String? = null,
+    ) = accountSession.setSystemAccountRegistered(registered, label)
+
+    suspend fun recordWakeSync(epochMs: Long) = accountSession.recordWakeSync(epochMs)
+
+    suspend fun clearAccountSession() = accountSession.clear()
 
     suspend fun selectCallback(callbackId: String) = callbackSelection.select(callbackId)
 

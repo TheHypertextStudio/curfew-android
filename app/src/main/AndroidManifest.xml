@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
+    <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
+    <uses-permission android:name="android.permission.READ_SYNC_STATS" />
 
     <queries>
         <intent>
@@ -51,6 +54,13 @@
                     android:host="oauth"
                     android:path="/callback"
                     android:scheme="${oauthRedirectScheme}" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="${actionSystemAddAccount}" />
+                <action android:name="${actionOpenAccountSettings}" />
+                <action android:name="${actionOpenRecoveryKey}" />
+                <action android:name="${actionOpenAccountPortal}" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 
@@ -112,6 +122,43 @@
                 <action android:name="studio.hypertext.curfew.action.EMERGENCY_STOP" />
             </intent-filter>
         </receiver>
+
+        <service
+            android:name=".account.system.CurfewAuthenticatorService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.accounts.AccountAuthenticator" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accounts.AccountAuthenticator"
+                android:resource="@xml/authenticator" />
+        </service>
+
+        <receiver
+            android:name=".account.system.SystemAccountRemovedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accounts.action.ACCOUNT_REMOVED" />
+            </intent-filter>
+        </receiver>
+
+        <provider
+            android:name=".sync.CurfewWakeStubProvider"
+            android:authorities="${syncAuthorityWake}"
+            android:exported="false"
+            android:label="@string/sync_authority_wake_label"
+            android:syncable="true" />
+
+        <service
+            android:name=".sync.CurfewWakeSyncService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.content.SyncAdapter" />
+            </intent-filter>
+            <meta-data
+                android:name="android.content.SyncAdapter"
+                android:resource="@xml/syncadapter_wake" />
+        </service>
     </application>
 
 </manifest>

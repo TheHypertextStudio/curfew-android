@@ -72,6 +72,8 @@ internal fun SettingsRoute(
         conditionVerified = settings.conditionVerified,
         readinessComplete = settings.readinessComplete,
         signedIn = settings.accountSignedIn,
+        accountLabel = settings.accountLabel,
+        accountSyncPaused = settings.accountSyncPaused,
         enforcementSummary =
             stringResource(
                 when (settings.protection) {
@@ -94,14 +96,17 @@ internal fun SettingsRoute(
 }
 
 /**
- * Collects [accountState] once at the Account NavEntry boundary and wires browser enrollment and
- * recovery actions without holding a ViewModel reference inside UI children.
+ * Collects [accountState] once at the Account NavEntry boundary and wires browser enrollment,
+ * recovery, Android sync controls, and sign-out actions cleanly.
  */
 @Composable
 internal fun AccountEntry(
     accountState: StateFlow<AccountUiState>,
     onRestoreRecoveryKey: (String) -> Unit,
     onAcknowledgeRecoveryKey: () -> Unit,
+    onToggleWakeSync: (Boolean) -> Unit,
+    onSyncNow: () -> Unit,
+    onSignOut: () -> Unit,
     systemSettings: SystemSettingsLauncher,
 ) {
     val state by accountState.collectAsStateWithLifecycle()
@@ -109,42 +114,38 @@ internal fun AccountEntry(
     val scope = rememberCoroutineScope()
     AccountRoute(
         state = state,
-        onOpenAccount = systemSettings::openAccountPortal,
-        onEnroll = {
-            scope.launch {
-                try {
-                    systemSettings.enrollAccount()
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    Toast.makeText(context, R.string.account_enrollment_failed, Toast.LENGTH_LONG).show()
-                }
-            }
-        },
-        onRestoreRecoveryKey = onRestoreRecoveryKey,
-        onAcknowledgeRecoveryKey = onAcknowledgeRecoveryKey,
+        actions =
+            AccountActions(
+                onOpenAccount = systemSettings::openAccountPortal,
+                onEnrollAccount = {
+                    scope.launch {
+                        try {
+                            systemSettings.enrollAccount()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            Toast.makeText(context, R.string.account_enrollment_failed, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                },
+                onRestoreRecoveryKey = onRestoreRecoveryKey,
+                onAcknowledgeRecoveryKey = onAcknowledgeRecoveryKey,
+                onToggleWakeSync = onToggleWakeSync,
+                onSyncNow = onSyncNow,
+                onOpenSystemSyncSettings = systemSettings::openAndroidSyncSettings,
+                onSignOut = onSignOut,
+            ),
     )
 }
 
 /**
- * Renders account state with supplied actions. It can be used with fixture state without
- * starting account services.
+ * Renders account and Android system sync state with supplied [actions]. Used by tests and preview
+ * fixtures without binding to Hilt or system services.
  */
 @Composable
 internal fun AccountRoute(
     state: AccountUiState,
-    onOpenAccount: () -> Unit,
-    onEnroll: () -> Unit,
-    onRestoreRecoveryKey: (String) -> Unit,
-    onAcknowledgeRecoveryKey: () -> Unit,
+    actions: AccountActions,
 ) {
-    CurfewAccountScreen(
-        state.accountEnrolled,
-        state.accountSignedIn,
-        state.recoveryState,
-        onOpenAccount,
-        onEnroll,
-        onRestoreRecoveryKey,
-        onAcknowledgeRecoveryKey,
-    )
+    CurfewAccountScreen(state = state, actions = actions)
 }

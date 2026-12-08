@@ -11,16 +11,14 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,13 +30,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import studio.hypertext.curfew.R
-import studio.hypertext.curfew.account.AccountRecoveryState
-import studio.hypertext.curfew.persistence.AccountSessionState
 import studio.hypertext.curfew.readiness.AlarmReadiness
 import studio.hypertext.curfew.readiness.AlarmSoundCheckState
 import studio.hypertext.curfew.readiness.ReadinessAction
@@ -55,6 +50,8 @@ internal fun CurfewSettingsScreen(
     conditionVerified: Boolean,
     readinessComplete: Boolean,
     signedIn: Boolean,
+    accountLabel: String? = null,
+    accountSyncPaused: Boolean = false,
     enforcementSummary: String? = null,
     onCheckIn: () -> Unit,
     onReadiness: () -> Unit,
@@ -74,6 +71,8 @@ internal fun CurfewSettingsScreen(
                 conditionVerified = conditionVerified,
                 readinessComplete = readinessComplete,
                 signedIn = signedIn,
+                accountLabel = accountLabel,
+                accountSyncPaused = accountSyncPaused,
                 enforcementSummary = enforcementSummary,
                 appearance = appearance,
                 supportsWallpaperColors = supportsWallpaperColors,
@@ -196,9 +195,7 @@ internal fun AlarmReadinessScreen(
     ) {
         if (next == ReadinessAction.ACKNOWLEDGE_LIMITATIONS) {
             Text("Keep your phone powered on", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "An alarm cannot ring while your phone is off. After restarting, unlock it once so Curfew can resume your alarms.",
-            )
+            Text("An alarm cannot ring while your phone is off. After restarting, unlock it once so Curfew can resume your alarms.")
             Text("Check settings that can silence alarms", style = MaterialTheme.typography.titleMedium)
             Text(
                 "Allow alarms through Do Not Disturb and your phone’s battery restrictions. " +
@@ -235,110 +232,6 @@ internal fun AlarmReadinessScreen(
                 )
             }
         }
-    }
-}
-
-/**
- * Shows the signed-out, enrolled, and recovery-key states. It delegates browser enrollment and
- * durable recovery actions to its caller.
- */
-@Composable
-internal fun CurfewAccountScreen(
-    enrolled: Boolean,
-    signedIn: Boolean,
-    recoveryState: AccountRecoveryState?,
-    onOpenAccount: () -> Unit,
-    onEnrollAccount: () -> Unit,
-    onRestoreRecoveryKey: (String) -> Unit,
-    onAcknowledgeRecoveryKey: () -> Unit,
-    initialRecoveryKey: String = "",
-) {
-    var recoveryKey by rememberSaveable { mutableStateOf(initialRecoveryKey) }
-    val effectsFloat = curfewEffectsSpec<Float>()
-    TaskContent {
-        Text(
-            when {
-                enrolled -> "This device is connected to your account."
-                signedIn -> "This device is not connected yet."
-                else -> "Connect your devices with a Curfew account. Alarms work without an account."
-            },
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        AnimatedContent(
-            targetState = recoveryState,
-            contentKey = { it?.let { state -> state::class } },
-            transitionSpec = { fadeIn(effectsFloat) togetherWith fadeOut(effectsFloat) },
-            modifier = Modifier.fillMaxWidth().animateContentSize(curfewSpatialSpec()),
-            label = "account_recovery_state",
-        ) { activeRecovery ->
-            Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Comfortable)) {
-                when (activeRecovery) {
-                    AccountRecoveryState.EnterRecoveryKey -> {
-                        OutlinedTextField(
-                            value = recoveryKey,
-                            onValueChange = { recoveryKey = it.trim() },
-                            label = { Text("Recovery Key") },
-                            supportingText = { Text("Use the key you saved when you connected your first device.") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                        )
-                        Button(onClick = {
-                            onRestoreRecoveryKey(recoveryKey)
-                        }, enabled = recoveryKey.isNotBlank(), modifier = Modifier.fullWidthHeroAction()) {
-                            Text("Restore settings")
-                        }
-                    }
-
-                    is AccountRecoveryState.SaveRecoveryKey -> {
-                        Text("Save your Recovery Key", style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            "Keep this key outside Curfew. You need it to restore your encrypted settings. " +
-                                "Account recovery codes cannot replace it.",
-                        )
-                        Surface(
-                            shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        ) {
-                            SelectionContainer {
-                                Text(
-                                    activeRecovery.encodedRecoveryKey,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                                    modifier = Modifier.padding(CurfewSpacing.SheetPadding),
-                                )
-                            }
-                        }
-                        Button(
-                            onClick = onAcknowledgeRecoveryKey,
-                            modifier = Modifier.fullWidthHeroAction(),
-                        ) { Text("I saved my Recovery Key") }
-                    }
-
-                    AccountRecoveryState.Ready, null -> {
-                        Button(
-                            onClick =
-                                if (AccountSessionState(signedIn, enrolled).needsEnrollment) {
-                                    onEnrollAccount
-                                } else {
-                                    onOpenAccount
-                                },
-                            modifier = Modifier.fullWidthHeroAction(),
-                        ) {
-                            Text(
-                                if (!signedIn) {
-                                    "Sign in"
-                                } else if (!enrolled) {
-                                    "Continue setup"
-                                } else {
-                                    "Manage account"
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        if (!signedIn) TextButton(onClick = onOpenAccount) { Text("Open account website") }
     }
 }
 
@@ -419,22 +312,15 @@ internal fun AlarmSoundTestContent(
                     }
 
                     actionState == AlarmSoundCheckState.PLAYING -> {
-                        OutlinedButton(onClick = onStop, modifier = Modifier.fullWidthPrimaryAction()) {
-                            Text("Stop preview")
-                        }
+                        OutlinedButton(onClick = onStop, modifier = Modifier.fullWidthPrimaryAction()) { Text("Stop preview") }
                     }
 
-                    actionState == AlarmSoundCheckState.AWAITING_CONFIRMATION ||
-                        actionState == AlarmSoundCheckState.SAVE_FAILED -> {
-                        OutlinedButton(onClick = onPlay, modifier = Modifier.fullWidthPrimaryAction()) {
-                            Text("Play again")
-                        }
+                    actionState == AlarmSoundCheckState.AWAITING_CONFIRMATION || actionState == AlarmSoundCheckState.SAVE_FAILED -> {
+                        OutlinedButton(onClick = onPlay, modifier = Modifier.fullWidthPrimaryAction()) { Text("Play again") }
                     }
 
                     else -> {
-                        Button(onClick = onPlay, modifier = Modifier.fullWidthHeroAction()) {
-                            Text("Play alarm preview")
-                        }
+                        Button(onClick = onPlay, modifier = Modifier.fullWidthHeroAction()) { Text("Play alarm preview") }
                     }
                 }
             }

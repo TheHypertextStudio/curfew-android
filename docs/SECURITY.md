@@ -7,7 +7,9 @@ Curfew treats wake controls and callback credentials as security-sensitive.
 - Callback secrets, account tokens, the account root key, and Recovery Key material are encrypted with AES-256-GCM under a non-exportable Android Keystore key. Device signing and agreement private keys remain in Android Keystore.
 - Encrypted secret blobs live under `noBackupFilesDir`. Application backup and device-transfer extraction are disabled for all app data.
 - Room stores runtime state, encrypted outbox payloads, and non-secret callback configuration. No secret values are logged.
-- Exported flags are explicit. Only the launcher/OAuth callback activity is exported; alarm receivers and services are not.
+- Exported flags are explicit. Only the launcher/OAuth callback activity and Android's explicit `ACTION_ACCOUNT_REMOVED` broadcast receiver (filtered by action and package-scoped account type) are exported; alarm receivers, `CurfewAuthenticatorService`, `CurfewWakeSyncService`, and `CurfewWakeStubProvider` stay non-exported.
+- Android's `AccountManager` holds only display identity and non-secret routing metadata (`account_issuer`, `account_subject`, `device_id`, `enrollment_state`) with a `null` password and `VISIBILITY_NOT_VISIBLE` restriction for other apps; external `getAuthToken` calls are rejected. `SystemAccountRemovedReceiver` verifies that no active Curfew account remains in `AccountManager` before triggering `LocalAccountWiper`—preventing both forged external broadcasts and `AccountManagerService` `setAccountVisibility` notifications from clearing an active session—and when removed, `LocalAccountWiper` deletes all OAuth tokens, root keys, pending recovery keys, device private keys, `sync_outbox` rows, and session flags while keeping local alarms intact.
+- Both `CurfewAuthenticatorService` and `CurfewWakeSyncService` omit `android:process` so they stay inside Curfew's single Android process alongside `AndroidKeystoreSecretStore` and `CurfewPreferences`.
 - Pending intents are immutable, and normal alarm notifications contain no stop, dismiss, or snooze action.
 
 The app runs its secret users in one Android process. All secret-store instances

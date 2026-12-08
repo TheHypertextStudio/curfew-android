@@ -71,6 +71,8 @@ internal data class SettingsScreenState(
     val conditionVerified: Boolean,
     val readinessComplete: Boolean,
     val signedIn: Boolean,
+    val accountLabel: String? = null,
+    val accountSyncPaused: Boolean = false,
     val enforcementSummary: String?,
     val appearance: AppearanceSettings,
     val supportsWallpaperColors: Boolean,
