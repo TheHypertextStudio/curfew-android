@@ -94,7 +94,7 @@
     "bedtime_interrupted"
   ],
   "reviewedSources": {
-    "app/src/main/AndroidManifest.xml": "988b0ccc62d2fc4b85e77b1b007a1388e5bf1c5fdbc7f819ace97021265624ff",
+    "app/src/main/AndroidManifest.xml": "0ba16b0e4751c99fc931d200cebd0328b47fa6fea9efe84a0f8ff852114f2146",
     "app/src/main/java/studio/hypertext/curfew/MainActivity.kt": "364efd95e68f5df36b21c9a4eac2a7c8cdf8d9c1fa3705bfcfca90e910f4692a",
     "app/src/main/java/studio/hypertext/curfew/account/AccountRecoveryCoordinator.kt": "b0b4c05ce269502d0bfe3e46fbe174b052500141e0d72dad875abb91e19ab65a",
     "app/src/main/java/studio/hypertext/curfew/platform/CheckpointHistoryShare.kt": "33bde80969943500a3990e4c2c329b2c7d83957700fc4dd371ac51702c0bbe5f",
