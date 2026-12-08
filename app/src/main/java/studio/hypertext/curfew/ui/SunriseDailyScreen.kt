@@ -131,9 +131,15 @@ private const val FULL_WEEK_DAY_COUNT = 7
  * caller when it differs from the default.
  */
 @Composable
-internal fun CurfewHorizonMark(modifier: Modifier = Modifier.size(HorizonMarkDefaultWidth, HorizonMarkDefaultHeight)) {
+internal fun CurfewHorizonMark(modifier: Modifier = Modifier) {
     val ink = MaterialTheme.colorScheme.onSurface
-    Canvas(modifier) {
+    val sizedModifier =
+        if (modifier == Modifier) {
+            Modifier.size(HorizonMarkDefaultWidth, HorizonMarkDefaultHeight)
+        } else {
+            modifier
+        }
+    Canvas(sizedModifier) {
         val scale = minOf(size.width / HORIZON_VIEWPORT_WIDTH, size.height / HORIZON_VIEWPORT_HEIGHT)
         val left = (size.width - HORIZON_VIEWPORT_WIDTH * scale) / 2f
         val top = (size.height - HORIZON_VIEWPORT_HEIGHT * scale) / 2f

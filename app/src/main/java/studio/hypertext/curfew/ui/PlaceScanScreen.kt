@@ -3,7 +3,6 @@ package studio.hypertext.curfew.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -13,39 +12,11 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -54,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.launch
 import studio.hypertext.curfew.checkin.PlaceQr
@@ -69,9 +41,7 @@ internal fun PlaceScanScreen(
 ) {
     val context = LocalContext.current
     var granted by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED,
-        )
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     var attempt by remember { mutableIntStateOf(0) }
@@ -86,29 +56,21 @@ internal fun PlaceScanScreen(
                     androidx.lifecycle.Lifecycle.Event.ON_RESUME
                 ) {
                     granted =
-                        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                        PackageManager.PERMISSION_GRANTED
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
                 }
             }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
     BackHandler { if (!busy) onCancel() }
-    Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
-        modifier =
-            Modifier.semantics {
-                paneTitle = "Scan code"
-            },
-        topBar = {
-            TopAppBar(
-                windowInsets =
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                title = { Text("Scan code") },
-                navigationIcon = { TextButton(onClick = onCancel, enabled = !busy) { Text("Back") } },
-            )
-        },
-    ) { padding ->
+    Scaffold(contentWindowInsets = WindowInsets.safeDrawing, modifier = Modifier.semantics { paneTitle = "Scan code" }, topBar = {
+        TopAppBar(
+            windowInsets =
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+            title = { Text("Scan code") },
+            navigationIcon = { TextButton(onClick = onCancel, enabled = !busy) { Text("Back") } },
+        )
+    }) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
@@ -129,13 +91,7 @@ internal fun PlaceScanScreen(
                     request.launch(Manifest.permission.CAMERA)
                 }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Allow camera") }
                 TextButton(onClick = {
-                    context
-                        .startActivity(
-                            Intent(
-                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.parse("package:${context.packageName}"),
-                            ),
-                        )
+                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
                 }) { Text("Camera settings") }
             } else {
                 CameraCodePreview(attempt, label, onError = {
@@ -187,8 +143,7 @@ private fun CameraCodePreview(
 ) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
-    val view =
-        remember { PreviewView(context).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
+    val view = remember { PreviewView(context).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
     val decoded by rememberUpdatedState(onDecoded)
     val failed by rememberUpdatedState(onError)
     DisposableEffect(owner, attempt) {
@@ -208,16 +163,12 @@ private fun CameraCodePreview(
                     val pixels = ByteArray(image.width * image.height)
                     for (y in 0 until image.height) {
                         for (x in 0 until image.width) {
-                            pixels[y * image.width + x] =
-                                buffer.get(offset + y * plane.rowStride + x * plane.pixelStride)
+                            pixels[y * image.width + x] = buffer.get(offset + y * plane.rowStride + x * plane.pixelStride)
                         }
                     }
-                    PlaceQr
-                        .decode(pixels, image.width, image.height)
-                        ?.takeIf { delivered.compareAndSet(false, true) }
-                        ?.let {
-                            main.execute { if (alive) decoded(it) }
-                        }
+                    PlaceQr.decode(pixels, image.width, image.height)?.takeIf { delivered.compareAndSet(false, true) }?.let {
+                        main.execute { if (alive) decoded(it) }
+                    }
                 }
             } catch (_: Exception) {
                 if (delivered.compareAndSet(false, true)) main.execute { if (alive) failed() }
@@ -229,10 +180,7 @@ private fun CameraCodePreview(
         future.addListener({
             if (alive) {
                 try {
-                    check(
-                        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                            PackageManager.PERMISSION_GRANTED,
-                    )
+                    check(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
                     provider = future.get()
                     provider!!.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
                 } catch (_: Exception) {

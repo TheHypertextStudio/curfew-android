@@ -8,6 +8,7 @@ import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.core.net.toUri
 import dagger.hilt.android.scopes.ActivityScoped
 import javax.inject.Inject
 import studio.hypertext.curfew.R
@@ -63,9 +64,9 @@ internal class SystemSettingsLauncher @Inject constructor(private val activity: 
         }
     }
 
-    fun openAccountPortal() = open(Intent(Intent.ACTION_VIEW, Uri.parse(ProductionServices.ACCOUNT_PORTAL)))
+    fun openAccountPortal() = open(Intent(Intent.ACTION_VIEW, ProductionServices.ACCOUNT_PORTAL.toUri()))
 
-    fun openCheckIn(url: String) = open(Intent(Intent.ACTION_VIEW, Uri.parse(url)), R.string.check_in_link_failed)
+    fun openCheckIn(url: String) = open(Intent(Intent.ACTION_VIEW, url.toUri()), R.string.check_in_link_failed)
 
     suspend fun enrollAccount() {
         BrowserOAuthEnrollment(activity).begin()

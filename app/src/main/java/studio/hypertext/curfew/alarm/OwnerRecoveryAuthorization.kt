@@ -6,6 +6,7 @@ const val OWNER_RECOVERY_REASON_MINIMUM = 50
 const val OWNER_RECOVERY_HOLD_MILLIS = 3_000L
 private const val CONFIRMATION_VALIDITY_MILLIS = 300_000L
 
+@ConsistentCopyVisibility
 data class OwnerRecoveryRequest internal constructor(
     val requestId: String,
     val campaignId: String,

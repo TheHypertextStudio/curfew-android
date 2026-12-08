@@ -58,9 +58,9 @@ fun CurfewTopBar(
     currentDestination: CurfewDestination,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
     showSettingsAction: Boolean = true,
     onOpenCheckpoints: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     if (currentDestination == CurfewDestination.Welcome) return
 
