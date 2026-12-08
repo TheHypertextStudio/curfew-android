@@ -20,15 +20,12 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,25 +37,32 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.R
-import studio.hypertext.curfew.account.AccountUiState
-import studio.hypertext.curfew.platform.formatLocalizedTime
-import java.time.Instant
-import java.time.ZoneId
 
-/** Diameter for circular identity badges on Account and Sync cards. */
+/** Diameter for circular identity badges on Account profile and recovery cards. */
 private val AccountBadgeSize = 44.dp
 
-/** Shared circular icon badge used on Account identity and recovery cards. */
+/** Diameter for the hero emblem inside the signed-out Account card. */
+private val AccountHeroBadgeSize = 56.dp
+
+/** Diameter for small tonal icon circles on benefit rows. */
+private val AccountBenefitBadgeSize = 36.dp
+
+/** Shared circular icon badge used on Account identity, hero, and recovery cards. */
 @Composable
-internal fun AccountCircleBadge(iconRes: Int) {
+internal fun AccountCircleBadge(
+    iconRes: Int,
+    size: Dp = AccountBadgeSize,
+) {
     val scheme = MaterialTheme.colorScheme
     Box(
         modifier =
             Modifier
-                .size(AccountBadgeSize)
+                .size(size)
                 .clip(CircleShape)
                 .background(scheme.primaryContainer),
         contentAlignment = Alignment.Center,
@@ -71,47 +75,159 @@ internal fun AccountCircleBadge(iconRes: Int) {
     }
 }
 
-/** Card explaining Curfew's local-first account boundary and offering sign-in or web access. */
+/** Compact pill shown on Account surfaces only in staging builds. */
+@Composable
+internal fun AccountEnvironmentBadge() {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = scheme.tertiaryContainer,
+    ) {
+        Text(
+            text = stringResource(R.string.account_staging_environment_badge),
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onTertiaryContainer,
+            modifier = Modifier.padding(horizontal = CurfewSpacing.Compact, vertical = CurfewSpacing.Tiny),
+        )
+    }
+}
+
+/** Opinionated signed-out Account empty state focused on multi-device alarm sync and privacy. */
 @Composable
 internal fun SignedOutAccountCard(
+    isSigningIn: Boolean,
+    isStagingEnvironment: Boolean,
     onSignIn: () -> Unit,
     onOpenWebsite: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Surface(
+    val spatialIntSize = curfewSpatialSpec<IntSize>()
+    val effectsFloat = curfewEffectsSpec<Float>()
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = scheme.surfaceContainerLow,
+        verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Comfortable),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(CurfewSpacing.SheetPadding),
-            verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Comfortable),
+        Surface(
+            modifier = Modifier.fillMaxWidth().animateContentSize(curfewSpatialSpec()),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = scheme.surfaceContainerLow,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.ScreenMargin),
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(CurfewSpacing.SheetPadding),
+                verticalArrangement = Arrangement.spacedBy(CurfewSpacing.ScreenMargin),
             ) {
-                AccountCircleBadge(R.drawable.ic_person_rounded)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.ScreenMargin),
+                ) {
+                    AccountCircleBadge(R.drawable.ic_sync_rounded, size = AccountHeroBadgeSize)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tiny),
+                    ) {
+                        if (isStagingEnvironment) AccountEnvironmentBadge()
+                        Text(
+                            text = stringResource(R.string.account_local_headline),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = scheme.onSurface,
+                        )
+                    }
+                }
                 Text(
-                    text = stringResource(R.string.account_local_headline),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onSurface,
+                    text = stringResource(R.string.account_local_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
                 )
+                HorizontalDivider(color = scheme.outlineVariant)
+                AccountBenefitRow(
+                    iconRes = R.drawable.ic_alarm_rounded,
+                    title = stringResource(R.string.account_benefit_sync_title),
+                    body = stringResource(R.string.account_benefit_sync_body),
+                )
+                AccountBenefitRow(
+                    iconRes = R.drawable.ic_lock_rounded,
+                    title = stringResource(R.string.account_benefit_private_title),
+                    body = stringResource(R.string.account_benefit_private_body),
+                )
+                AnimatedVisibility(
+                    visible = isSigningIn,
+                    enter = expandVertically(spatialIntSize) + fadeIn(effectsFloat),
+                    exit = shrinkVertically(spatialIntSize) + fadeOut(effectsFloat),
+                ) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tiny),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Button(
+                        onClick = onSignIn,
+                        enabled = !isSigningIn,
+                        modifier = Modifier.fullWidthHeroAction(),
+                    ) {
+                        Text(stringResource(if (isSigningIn) R.string.account_signing_in else R.string.account_sign_in_cta))
+                    }
+                    TextButton(onClick = onOpenWebsite, enabled = !isSigningIn) {
+                        Text(stringResource(R.string.account_open_website_cta))
+                    }
+                }
             }
+        }
+        Text(
+            text = stringResource(R.string.account_local_footnote),
+            style = MaterialTheme.typography.bodySmall,
+            color = scheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = CurfewSpacing.SheetPadding),
+        )
+    }
+}
+
+/** Concise benefit row pairing a circular icon with a short title and explanation. */
+@Composable
+private fun AccountBenefitRow(
+    iconRes: Int,
+    title: String,
+    body: String,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.ScreenMargin),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(AccountBenefitBadgeSize)
+                    .clip(CircleShape)
+                    .background(scheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = scheme.primary,
+                modifier = Modifier.size(CurfewControls.NavIconSize),
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(CurfewSpacing.BaselineGap),
+        ) {
             Text(
-                text = stringResource(R.string.account_local_body),
-                style = MaterialTheme.typography.bodyLarge,
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Medium,
+                color = scheme.onSurface,
+            )
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight)) {
-                Button(onClick = onSignIn, modifier = Modifier.fullWidthHeroAction()) {
-                    Text(stringResource(R.string.account_sign_in_cta))
-                }
-                OutlinedButton(onClick = onOpenWebsite, modifier = Modifier.fullWidthPrimaryAction()) {
-                    Text(stringResource(R.string.account_open_website_cta))
-                }
-            }
         }
     }
 }
@@ -210,172 +326,42 @@ internal fun SaveRecoveryKeyCard(
     }
 }
 
-/** Live Android `ContentResolver` sync toggle card, master auto-sync banner, and manual sync controls. */
+/** Warning callout displayed inside the unified Account profile card when refresh fails and re-auth is needed. */
 @Composable
-internal fun AndroidSyncCard(
-    state: AccountUiState,
-    actions: AccountActions,
+internal fun ReauthRequiredBanner(
+    isSigningIn: Boolean,
+    onReauth: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val spatialIntSize = curfewSpatialSpec<IntSize>()
-    val effectsFloat = curfewEffectsSpec<Float>()
-    val locale = rememberAppLocale()
-    val use24Hour = rememberUse24HourFormat()
-
-    val syncSubtitle =
-        when {
-            state.syncActive -> stringResource(R.string.account_sync_wake_active)
-            state.syncPending -> stringResource(R.string.account_sync_wake_pending)
-            !state.masterAutoSyncEnabled || !state.wakeSyncEnabled -> {
-                stringResource(R.string.account_sync_wake_paused)
-            }
-            state.lastSyncedAtEpochMs != null -> {
-                val localTime = Instant.ofEpochMilli(state.lastSyncedAtEpochMs).atZone(ZoneId.systemDefault()).toLocalTime()
-                stringResource(R.string.account_sync_wake_last_synced, formatLocalizedTime(localTime, use24Hour, locale))
-            }
-            else -> stringResource(R.string.account_sync_wake_never)
-        }
-
     Surface(
-        modifier = Modifier.fillMaxWidth().animateContentSize(curfewSpatialSpec()),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = scheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = scheme.errorContainer,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = CurfewSpacing.Compact),
+            modifier = Modifier.padding(CurfewSpacing.ScreenMargin),
             verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
         ) {
             Text(
-                text = stringResource(R.string.account_sync_section_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = CurfewSpacing.SheetPadding, vertical = CurfewSpacing.Tiny),
+                text = stringResource(R.string.account_reauth_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = scheme.onErrorContainer,
             )
-            MasterAutoSyncPausedBanner(
-                visible = !state.masterAutoSyncEnabled,
-                onOpenSystemSyncSettings = actions.onOpenSystemSyncSettings,
+            Text(
+                text = stringResource(R.string.account_reauth_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onErrorContainer,
             )
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = CurfewSpacing.SheetPadding, vertical = CurfewSpacing.Compact),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.ScreenMargin),
+            Button(
+                onClick = onReauth,
+                enabled = !isSigningIn,
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = scheme.error,
+                        contentColor = scheme.onError,
+                    ),
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_sync_rounded),
-                    contentDescription = null,
-                    tint = scheme.primary,
-                    modifier = Modifier.size(CurfewControls.NavIconSize),
-                )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(CurfewSpacing.BaselineGap),
-                ) {
-                    Text(
-                        text = stringResource(R.string.sync_authority_wake_label),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = scheme.onSurface,
-                    )
-                    Text(
-                        text = syncSubtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurfaceVariant,
-                    )
-                }
-                Switch(
-                    checked = state.wakeSyncEnabled,
-                    onCheckedChange = actions.onToggleWakeSync,
-                    enabled = state.masterAutoSyncEnabled,
-                )
-            }
-            AnimatedVisibility(
-                visible = state.syncActive || state.syncPending,
-                enter = expandVertically(spatialIntSize) + fadeIn(effectsFloat),
-                exit = shrinkVertically(spatialIntSize) + fadeOut(effectsFloat),
-            ) {
-                LinearProgressIndicator(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = CurfewSpacing.SheetPadding),
-                )
-            }
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = CurfewSpacing.SheetPadding, vertical = CurfewSpacing.Tiny),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                FilledTonalButton(onClick = actions.onSyncNow, enabled = !state.syncActive) {
-                    Text(stringResource(R.string.account_sync_now_cta))
-                }
-            }
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = CurfewSpacing.SheetPadding),
-                color = scheme.outlineVariant,
-            )
-            SettingRow(
-                title = stringResource(R.string.account_sync_system_row_title),
-                detail = stringResource(R.string.account_sync_system_row_summary),
-                icon = R.drawable.ic_settings_rounded,
-                onClick = actions.onOpenSystemSyncSettings,
-            )
-        }
-    }
-}
-
-/** Warning callout displayed inside [AndroidSyncCard] when Android's global Auto-sync is off. */
-@Composable
-private fun MasterAutoSyncPausedBanner(
-    visible: Boolean,
-    onOpenSystemSyncSettings: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val spatialIntSize = curfewSpatialSpec<IntSize>()
-    val effectsFloat = curfewEffectsSpec<Float>()
-    AnimatedVisibility(
-        visible = visible,
-        enter = expandVertically(spatialIntSize) + fadeIn(effectsFloat),
-        exit = shrinkVertically(spatialIntSize) + fadeOut(effectsFloat),
-    ) {
-        Surface(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = CurfewSpacing.ScreenMargin),
-            shape = MaterialTheme.shapes.large,
-            color = scheme.secondaryContainer,
-        ) {
-            Column(
-                modifier = Modifier.padding(CurfewSpacing.ScreenMargin),
-                verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_warning_24),
-                        contentDescription = null,
-                        tint = scheme.onSecondaryContainer,
-                    )
-                    Text(
-                        text = stringResource(R.string.account_sync_master_off_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = scheme.onSecondaryContainer,
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.account_sync_master_off_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSecondaryContainer,
-                )
-                TextButton(onClick = onOpenSystemSyncSettings) {
-                    Text(stringResource(R.string.account_sync_open_system_settings))
-                }
+                Text(stringResource(if (isSigningIn) R.string.account_signing_in else R.string.account_reauth_cta))
             }
         }
     }

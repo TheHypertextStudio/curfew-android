@@ -1,21 +1,28 @@
 package studio.hypertext.curfew.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.account.AccountRecoveryState
 import studio.hypertext.curfew.account.AccountUiState
@@ -69,6 +77,8 @@ internal fun CurfewAccountScreen(
             when {
                 !signedIn -> {
                     SignedOutAccountCard(
+                        isSigningIn = state.isSigningIn,
+                        isStagingEnvironment = state.isStagingEnvironment,
                         onSignIn = actions.onEnrollAccount,
                         onOpenWebsite = actions.onOpenAccount,
                     )
@@ -113,7 +123,8 @@ internal fun CurfewAccountScreen(
     }
 }
 
-/** Signed-in identity card, Android system sync controls card, and account management actions. */
+/** Unified top account profile card with inline account actions followed by sync controls. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ConnectedAccountContent(
     state: AccountUiState,
@@ -122,10 +133,12 @@ private fun ConnectedAccountContent(
     onSignOutRequest: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val spatialIntSize = curfewSpatialSpec<IntSize>()
+    val effectsFloat = curfewEffectsSpec<Float>()
     val needsFinish = AccountSessionState(state.accountSignedIn, enrolled).needsEnrollment
     Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Comfortable)) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().animateContentSize(curfewSpatialSpec()),
             shape = MaterialTheme.shapes.extraLarge,
             color = scheme.surfaceContainerLow,
         ) {
@@ -158,51 +171,51 @@ private fun ConnectedAccountContent(
                         )
                     }
                 }
+                if (state.isStagingEnvironment) {
+                    AccountEnvironmentBadge()
+                }
+                AnimatedVisibility(
+                    visible = state.reauthRequired,
+                    enter = expandVertically(spatialIntSize) + fadeIn(effectsFloat),
+                    exit = shrinkVertically(spatialIntSize) + fadeOut(effectsFloat),
+                ) {
+                    ReauthRequiredBanner(
+                        isSigningIn = state.isSigningIn,
+                        onReauth = actions.onEnrollAccount,
+                    )
+                }
                 if (needsFinish) {
                     Button(
                         onClick = actions.onEnrollAccount,
+                        enabled = !state.isSigningIn,
                         modifier = Modifier.fullWidthHeroAction(),
                     ) {
-                        Text(stringResource(R.string.account_continue_setup_cta))
+                        Text(
+                            stringResource(
+                                if (state.isSigningIn) R.string.account_signing_in else R.string.account_continue_setup_cta,
+                            ),
+                        )
+                    }
+                }
+                HorizontalDivider(color = scheme.outlineVariant)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
+                    verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tiny),
+                ) {
+                    OutlinedButton(onClick = actions.onOpenAccount) {
+                        Text(stringResource(R.string.account_manage_web_cta))
+                    }
+                    TextButton(
+                        onClick = onSignOutRequest,
+                        colors = ButtonDefaults.textButtonColors(contentColor = scheme.error),
+                    ) {
+                        Text(stringResource(R.string.account_sign_out_cta))
                     }
                 }
             }
         }
 
         AndroidSyncCard(state = state, actions = actions)
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = scheme.surfaceContainerLow,
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                SettingRow(
-                    title = stringResource(R.string.account_manage_web_cta),
-                    detail = stringResource(R.string.account_settings_portal_summary),
-                    icon = R.drawable.ic_lock_rounded,
-                    onClick = actions.onOpenAccount,
-                )
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = CurfewSpacing.SheetPadding),
-                    color = scheme.outlineVariant,
-                )
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onSignOutRequest)
-                            .padding(horizontal = CurfewSpacing.SheetPadding, vertical = CurfewSpacing.ScreenMargin),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.ScreenMargin),
-                ) {
-                    Text(
-                        text = stringResource(R.string.account_sign_out_cta),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = scheme.error,
-                    )
-                }
-            }
-        }
     }
 }

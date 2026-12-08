@@ -25,13 +25,14 @@ class ProductionServicesTest {
 
     @Test
     fun `websocket transport rejects credentials ports fragments and lookalikes`() {
+        val syncHost = URI(ProductionServices.SYNC_ORIGIN).host
         listOf(
             "wss://curfew-sync.hypertext.studio/sync/socket",
-            "wss://user@sync.thecurfew.app/sync/socket",
-            "wss://sync.thecurfew.app:444/sync/socket",
-            "wss://sync.thecurfew.app.attacker.example/sync/socket",
-            "wss://sync.thecurfew.app/sync/socket#unexpected",
-            "ws://sync.thecurfew.app/sync/socket",
+            "wss://user@$syncHost/sync/socket",
+            "wss://$syncHost:444/sync/socket",
+            "wss://$syncHost.attacker.example/sync/socket",
+            "wss://$syncHost/sync/socket#unexpected",
+            "ws://$syncHost/sync/socket",
         ).forEach { endpoint -> assertFalse(endpoint, ProductionServices.isSyncSocket(URI(endpoint))) }
     }
 }

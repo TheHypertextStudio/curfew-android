@@ -7,6 +7,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import studio.hypertext.curfew.config.ProductionServices
+import java.net.URI
 import java.nio.charset.StandardCharsets
 import java.time.Instant
 import java.util.Base64
@@ -31,7 +33,7 @@ class NativeDeviceProofFactoryTest {
                 accessToken = "access-token",
                 nonce = "N".repeat(43),
                 method = "POST",
-                canonicalUrl = "https://sync.thecurfew.app/sync/wake/status",
+                canonicalUrl = "${ProductionServices.SYNC_ORIGIN}/sync/wake/status",
                 jsonBody = body,
             )
 
@@ -70,12 +72,13 @@ class NativeDeviceProofFactoryTest {
     @Test
     fun `proof refuses retired or lookalike sync authorities`() {
         val factory = NativeDeviceProofFactory(signer = RecordSigner { ByteArray(64) })
+        val syncHost = URI(ProductionServices.SYNC_ORIGIN).host
         listOf(
             "https://curfew-sync.hypertext.studio/sync/wake/status",
-            "https://sync.thecurfew.app.attacker.example/sync/wake/status",
-            "https://sync.thecurfew.app:444/sync/wake/status",
-            "https://user@sync.thecurfew.app/sync/wake/status",
-            "http://sync.thecurfew.app/sync/wake/status",
+            "https://$syncHost.attacker.example/sync/wake/status",
+            "https://$syncHost:444/sync/wake/status",
+            "https://user@$syncHost/sync/wake/status",
+            "http://$syncHost/sync/wake/status",
         ).forEach { endpoint ->
             assertThrows(endpoint, IllegalArgumentException::class.java) {
                 factory.create("access-token", "N".repeat(43), "POST", endpoint)

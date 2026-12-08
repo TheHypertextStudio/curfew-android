@@ -30,7 +30,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import studio.hypertext.curfew.MainActivity
 import studio.hypertext.curfew.R
+import studio.hypertext.curfew.account.DeviceProofAuthException
 import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
+import studio.hypertext.curfew.account.OAuthTokenRefresher
+import studio.hypertext.curfew.account.TokenRefreshResult
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.AlarmPlaybackPlanner
 import studio.hypertext.curfew.callback.CallbackConfigurationRepository
@@ -271,12 +274,13 @@ class PerpetualAlarmService : Service() {
             }.also(mainHandler::post)
 
         if (!studio.hypertext.curfew.sync.AndroidSyncPolicy(this).isAutoSyncAllowed()) return
-        val token =
-            AndroidKeystoreSecretStore(this)
-                .get(ProductionServices.ACCESS_TOKEN_KEY)
-                ?.toString(Charsets.UTF_8)
-                ?: return
         serviceScope.launch {
+            var token =
+                withContext(Dispatchers.IO) {
+                    AndroidKeystoreSecretStore(this@PerpetualAlarmService)
+                        .get(ProductionServices.ACCESS_TOKEN_KEY)
+                        ?.toString(Charsets.UTF_8)
+                } ?: return@launch
             val campaign =
                 java.net.URLEncoder.encode(
                     campaignId,
@@ -285,6 +289,32 @@ class PerpetualAlarmService : Service() {
             val canonicalUrl =
                 "${ProductionServices.SYNC_ORIGIN}/sync/socket?campaignId=$campaign"
             val proofAuthenticator = NativeDeviceProofAuthenticator(this@PerpetualAlarmService)
+            val deviceId = withContext(Dispatchers.IO) { proofAuthenticator.deviceId() }
+            val deviceProof =
+                try {
+                    withContext(Dispatchers.IO) {
+                        proofAuthenticator.proof(
+                            accessToken = token,
+                            method = "GET",
+                            canonicalUrl = canonicalUrl,
+                        )
+                    }
+                } catch (_: DeviceProofAuthException) {
+                    val refreshed =
+                        OAuthTokenRefresher.shared(this@PerpetualAlarmService).refresh(token)
+                            as? TokenRefreshResult.Refreshed
+                            ?: return@launch
+                    token = refreshed.accessToken
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            proofAuthenticator.proof(
+                                accessToken = token,
+                                method = "GET",
+                                canonicalUrl = canonicalUrl,
+                            )
+                        }.getOrNull()
+                    } ?: return@launch
+                }
             val socket = ForegroundWakeSocket()
             wakeSocket = socket
             runCatching {
@@ -294,13 +324,8 @@ class PerpetualAlarmService : Service() {
                             "${ProductionServices.SYNC_SOCKET_ORIGIN}/sync/socket?campaignId=$campaign",
                         ),
                     bearerToken = token,
-                    deviceId = proofAuthenticator.deviceId(),
-                    deviceProof =
-                        proofAuthenticator.proof(
-                            accessToken = token,
-                            method = "GET",
-                            canonicalUrl = canonicalUrl,
-                        ),
+                    deviceId = deviceId,
+                    deviceProof = deviceProof,
                     onCiphertextRecordAvailable = {
                         WakeStatusPollScheduler.schedule(this@PerpetualAlarmService, campaignId)
                     },

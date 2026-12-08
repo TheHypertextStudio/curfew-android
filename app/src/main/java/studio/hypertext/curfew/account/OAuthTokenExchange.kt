@@ -8,13 +8,13 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Request
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.account.system.AndroidSystemAccountRegistry
-import studio.hypertext.curfew.account.system.SystemAccountConfig
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
-import java.net.HttpURLConnection
+import studio.hypertext.curfew.sync.CurfewHttpClient
 import java.net.URI
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -54,78 +54,96 @@ class OAuthTokenExchange(
                 ).entries.joinToString("&") { (key, value) ->
                     "${encode(key)}=${encode(value)}"
                 }
-            val connection = endpoint.toURL().openConnection() as HttpURLConnection
-            try {
-                connection.instanceFollowRedirects = false
-                connection.requestMethod = "POST"
-                connection.connectTimeout = 5_000
-                connection.readTimeout = 5_000
-                connection.doOutput = true
-                connection.setRequestProperty(
-                    "Content-Type",
-                    "application/x-www-form-urlencoded; charset=UTF-8",
+            val tokenResponse = CurfewHttpClient.postForm(endpoint, form)
+            val status = tokenResponse.statusCode
+            check(status !in 300..399) { "OAuth token redirects are rejected" }
+            check(status in 200..299) { "OAuth token exchange returned HTTP $status" }
+            val objectValue = Json.parseToJsonElement(tokenResponse.body).jsonObject
+            val tokenType = objectValue["token_type"]?.jsonPrimitive?.contentOrNull
+            require(tokenType.equals("Bearer", ignoreCase = true))
+            val accessToken =
+                objectValue["access_token"]
+                    ?.jsonPrimitive
+                    ?.contentOrNull
+                    ?.takeIf(String::isNotBlank)
+                    ?: error("OAuth token response omitted access_token")
+            val refreshToken =
+                objectValue["refresh_token"]
+                    ?.jsonPrimitive
+                    ?.contentOrNull
+                    ?.takeIf(String::isNotBlank)
+                    ?: error("OAuth token response omitted refresh_token")
+            val idToken = objectValue["id_token"]?.jsonPrimitive?.contentOrNull
+            val defaultLabel = context.getString(R.string.account_default_label)
+            val parsedIdentity =
+                AccountIdentityParser.resolve(
+                    idToken = idToken,
+                    accessToken = accessToken,
+                    defaultLabel = defaultLabel,
+                    subjectLabel = { preview -> context.getString(R.string.account_subject_label, preview) },
                 )
-                connection.setRequestProperty("Accept", "application/json")
-                connection.outputStream.use { it.write(form.toByteArray(StandardCharsets.UTF_8)) }
-                val status = connection.responseCode
-                check(status !in 300..399) { "OAuth token redirects are rejected" }
-                check(status in 200..299) { "OAuth token exchange returned HTTP $status" }
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
-                require(response.length <= 32 * 1024)
-                val objectValue = Json.parseToJsonElement(response).jsonObject
-                val tokenType = objectValue["token_type"]?.jsonPrimitive?.content
-                require(tokenType.equals("Bearer", ignoreCase = true))
-                val accessToken =
-                    objectValue["access_token"]
-                        ?.jsonPrimitive
-                        ?.content
-                        ?.takeIf(String::isNotBlank)
-                        ?: error("OAuth token response omitted access_token")
-                val refreshToken =
-                    objectValue["refresh_token"]
-                        ?.jsonPrimitive
-                        ?.content
-                        ?.takeIf(String::isNotBlank)
-                        ?: error("OAuth token response omitted refresh_token")
-                val idToken = objectValue["id_token"]?.jsonPrimitive?.contentOrNull
-                val identity =
-                    AccountIdentityParser.resolve(
-                        idToken = idToken,
-                        accessToken = accessToken,
-                        defaultLabel = context.getString(R.string.account_default_label),
-                        subjectLabel = { preview -> context.getString(R.string.account_subject_label, preview) },
-                    )
-                val preferences = CurfewPreferences(context)
-                preferences.setAccountSignedIn(false)
-                AndroidKeystoreSecretStore(context).apply {
-                    put(ProductionServices.ACCESS_TOKEN_KEY, accessToken.toByteArray())
-                    put(ProductionServices.REFRESH_TOKEN_KEY, refreshToken.toByteArray())
-                }
-                val proofAuthenticator = NativeDeviceProofAuthenticator(context)
-                val deviceId = proofAuthenticator.deviceId()
-                val pkceChallenge =
-                    Base64.getUrlEncoder().withoutPadding().encodeToString(
-                        MessageDigest
-                            .getInstance("SHA-256")
-                            .digest(verifier.toByteArray(StandardCharsets.US_ASCII)),
-                    )
-                NativeDeviceEnrollmentClient(context).enroll(accessToken, pkceChallenge, state)
-                val recoveryState =
-                    preferences.completeAccountSignIn {
-                        AndroidAccountRecovery(context).resumeAfterEnrollment()
-                    }
-                val enrolled = recoveryState == AccountRecoveryState.Ready
-                if (enrolled) preferences.setAccountEnrolled(true)
-                runCatching {
-                    val registry = AndroidSystemAccountRegistry(context)
-                    val snapshot = registry.registerSignedInAccount(identity, deviceId, enrolled)
-                    preferences.setSystemAccountRegistered(true, snapshot.accountName)
-                }
-                recoveryState
-            } finally {
-                connection.disconnect()
+            val identity = resolveWithUserInfoFallback(parsedIdentity, accessToken, defaultLabel)
+            val preferences = CurfewPreferences(context)
+            preferences.setAccountSignedIn(false)
+            AndroidKeystoreSecretStore(context).apply {
+                put(ProductionServices.REFRESH_TOKEN_KEY, refreshToken.toByteArray())
+                put(ProductionServices.ACCESS_TOKEN_KEY, accessToken.toByteArray())
             }
+            val proofAuthenticator = NativeDeviceProofAuthenticator(context)
+            val deviceId = proofAuthenticator.deviceId()
+            val pkceChallenge =
+                Base64.getUrlEncoder().withoutPadding().encodeToString(
+                    MessageDigest
+                        .getInstance("SHA-256")
+                        .digest(verifier.toByteArray(StandardCharsets.US_ASCII)),
+                )
+            NativeDeviceEnrollmentClient(context).enroll(accessToken, pkceChallenge, state)
+            val recoveryState =
+                preferences.completeAccountSignIn {
+                    AndroidAccountRecovery(context).resumeAfterEnrollment()
+                }
+            val enrolled = recoveryState == AccountRecoveryState.Ready
+            if (enrolled) preferences.setAccountEnrolled(true)
+            runCatching {
+                val registry = AndroidSystemAccountRegistry(context)
+                val snapshot = registry.registerSignedInAccount(identity, deviceId, enrolled)
+                preferences.setSystemAccountRegistered(true, snapshot.accountName)
+            }
+            recoveryState
         }
+
+    private fun resolveWithUserInfoFallback(
+        parsed: AccountIdentity,
+        accessToken: String,
+        defaultLabel: String,
+    ): AccountIdentity {
+        val alreadyReadable =
+            parsed.displayName != defaultLabel && !parsed.displayName.startsWith("$defaultLabel (")
+        if (alreadyReadable) return parsed
+        return runCatching {
+            val userInfoUri = URI("${ProductionServices.ACCOUNT_ORIGIN}/api/auth/oauth2/userinfo")
+            val request =
+                Request
+                    .Builder()
+                    .url(userInfoUri.toASCIIString())
+                    .get()
+                    .header("Authorization", "Bearer $accessToken")
+                    .header("Accept", "application/json")
+                    .build()
+            val response = CurfewHttpClient.execute(request)
+            if (response.statusCode !in 200..299) return parsed
+            val claims = Json.parseToJsonElement(response.body).jsonObject
+            val label =
+                listOf("email", "preferred_username", "name")
+                    .firstNotNullOfOrNull { key ->
+                        claims[key]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf(String::isNotBlank)
+                    } ?: return parsed
+            val subject =
+                claims["sub"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf(String::isNotBlank)
+                    ?: parsed.subject
+            AccountIdentity(subject = subject, displayName = label)
+        }.getOrDefault(parsed)
+    }
 
     private fun encode(value: String): String =
         URLEncoder

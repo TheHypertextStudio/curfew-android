@@ -8,9 +8,15 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
+import okhttp3.Request
+import studio.hypertext.curfew.account.DeviceProofAuthException
 import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
+import studio.hypertext.curfew.account.OAuthTokenRefresher
+import studio.hypertext.curfew.account.TokenRefreshResult
 import studio.hypertext.curfew.alarm.AlarmCampaignEngine
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.config.ProductionServices
@@ -20,7 +26,7 @@ import studio.hypertext.curfew.protocols.RemoteOverride
 import studio.hypertext.curfew.protocols.WakeCampaignState
 import studio.hypertext.curfew.protocols.WakeStatus
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
-import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.time.Duration
@@ -45,19 +51,37 @@ class WakeStatusPollWorker(
         ) {
             return completeCampaign(campaignId)
         }
-        val accessToken =
+        var accessToken =
             AndroidKeystoreSecretStore(applicationContext)
                 .get(ProductionServices.ACCESS_TOKEN_KEY)
                 ?.toString(Charsets.UTF_8)
                 ?: return Result.success()
         val proofAuthenticator = NativeDeviceProofAuthenticator(applicationContext)
+        val deviceId = proofAuthenticator.deviceId()
 
-        val overrideResult = applyActiveOverride(runtime, local, campaignId, accessToken, proofAuthenticator)
-        if (overrideResult != null) return overrideResult
+        val activeOverride =
+            runCatching {
+                fetchWithRefresh<RemoteOverride>("remote-overrides/active", campaignId, accessToken, proofAuthenticator, deviceId) {
+                    accessToken = it
+                }
+            }.getOrNull()
+        if (activeOverride != null && deviceId in activeOverride.targetDeviceIds) {
+            val terminal =
+                runCatching {
+                    WakeConvergenceReducer().overrideState(local, activeOverride)
+                }.getOrNull()
+            if (terminal != null) {
+                val nextVersion = runtime.statusVersion(campaignId) + 1
+                runtime.save(terminal, writerCounter = nextVersion)
+                return completeCampaign(campaignId)
+            }
+        }
 
         val status =
             runCatching {
-                fetch<WakeStatus>("wake-status", campaignId, accessToken)
+                fetchWithRefresh<WakeStatus>("wake-status", campaignId, accessToken, proofAuthenticator, deviceId) {
+                    accessToken = it
+                }
             }.getOrElse {
                 WakeStatusPollScheduler.schedule(
                     applicationContext,
@@ -68,7 +92,50 @@ class WakeStatusPollWorker(
                 return Result.success()
             }
 
-        val terminal = terminalFromStatus(runtime, local, status, campaignId, accessToken, proofAuthenticator)
+        val terminal =
+            runCatching {
+                when (status.state) {
+                    WakeCampaignState.Satisfied -> {
+                        WakeConvergenceReducer()
+                            .apply(
+                                local,
+                                status,
+                                runtime.statusVersion(campaignId),
+                            ).let {
+                                AlarmCampaignEngine().satisfy(
+                                    local,
+                                    Instant.parse(status.updatedAt),
+                                    "Selected device condition",
+                                )
+                            }
+                    }
+
+                    WakeCampaignState.Overridden -> {
+                        val override =
+                            fetchWithRefresh<RemoteOverride>(
+                                "remote-overrides/active",
+                                campaignId,
+                                accessToken,
+                                proofAuthenticator,
+                                deviceId,
+                            ) { accessToken = it }
+                        if (deviceId !in override.targetDeviceIds) return@runCatching null
+                        WakeConvergenceReducer().applyOverride(
+                            local,
+                            override,
+                            status.statusVersion,
+                        )
+                        WakeConvergenceReducer().overrideState(local, override)
+                    }
+
+                    WakeCampaignState.QuietInterval,
+                    WakeCampaignState.RingingAttempt,
+                    WakeCampaignState.Scheduled,
+                    -> {
+                        null
+                    }
+                }
+            }.getOrNull()
 
         if (terminal != null) {
             runtime.save(terminal, writerCounter = status.statusVersion)
@@ -84,82 +151,6 @@ class WakeStatusPollWorker(
         return Result.success()
     }
 
-    private suspend fun applyActiveOverride(
-        runtime: AlarmRuntimeRepository,
-        local: AlarmCampaignState,
-        campaignId: String,
-        accessToken: String,
-        proofAuthenticator: NativeDeviceProofAuthenticator,
-    ): Result? {
-        val activeOverride =
-            runCatching {
-                fetch<RemoteOverride>("remote-overrides/active", campaignId, accessToken)
-            }.getOrNull()
-        if (activeOverride != null && proofAuthenticator.deviceId() in activeOverride.targetDeviceIds) {
-            val terminal =
-                runCatching {
-                    WakeConvergenceReducer().overrideState(local, activeOverride)
-                }.getOrNull()
-            if (terminal != null) {
-                val nextVersion = runtime.statusVersion(campaignId) + 1
-                runtime.save(terminal, writerCounter = nextVersion)
-                return completeCampaign(campaignId)
-            }
-        }
-        return null
-    }
-
-    private suspend fun terminalFromStatus(
-        runtime: AlarmRuntimeRepository,
-        local: AlarmCampaignState,
-        status: WakeStatus,
-        campaignId: String,
-        accessToken: String,
-        proofAuthenticator: NativeDeviceProofAuthenticator,
-    ): AlarmCampaignState? =
-        runCatching {
-            when (status.state) {
-                WakeCampaignState.Satisfied -> {
-                    WakeConvergenceReducer()
-                        .apply(
-                            local,
-                            status,
-                            runtime.statusVersion(campaignId),
-                        ).let {
-                            AlarmCampaignEngine().satisfy(
-                                local,
-                                Instant.parse(status.updatedAt),
-                                "Selected device condition",
-                            )
-                        }
-                }
-
-                WakeCampaignState.Overridden -> {
-                    val override =
-                        fetch<RemoteOverride>(
-                            "remote-overrides/active",
-                            campaignId,
-                            accessToken,
-                        )
-                    val localDeviceId = proofAuthenticator.deviceId()
-                    if (localDeviceId !in override.targetDeviceIds) return@runCatching null
-                    WakeConvergenceReducer().applyOverride(
-                        local,
-                        override,
-                        status.statusVersion,
-                    )
-                    WakeConvergenceReducer().overrideState(local, override)
-                }
-
-                WakeCampaignState.QuietInterval,
-                WakeCampaignState.RingingAttempt,
-                WakeCampaignState.Scheduled,
-                -> {
-                    null
-                }
-            }
-        }.getOrNull()
-
     internal suspend fun completeCampaign(campaignId: String): Result =
         try {
             SunriseScheduler(applicationContext).completeOccurrence(campaignId)
@@ -171,11 +162,43 @@ class WakeStatusPollWorker(
             Result.retry()
         }
 
-    private inline fun <reified T> fetch(
+    private suspend inline fun <reified T> fetchWithRefresh(
         resource: String,
         campaignId: String,
         accessToken: String,
-    ): T {
+        proofAuthenticator: NativeDeviceProofAuthenticator,
+        deviceId: String,
+        crossinline onRefreshed: (String) -> Unit,
+    ): T =
+        withContext(Dispatchers.IO) {
+            val firstResponse = executeFetch(resource, campaignId, accessToken, proofAuthenticator, deviceId)
+            val response =
+                if (firstResponse.statusCode == 401 || firstResponse.statusCode == 403) {
+                    val refreshed =
+                        OAuthTokenRefresher.shared(applicationContext).refresh(accessToken)
+                            as? TokenRefreshResult.Refreshed
+                    if (refreshed != null) {
+                        onRefreshed(refreshed.accessToken)
+                        executeFetch(resource, campaignId, refreshed.accessToken, proofAuthenticator, deviceId)
+                    } else {
+                        firstResponse
+                    }
+                } else {
+                    firstResponse
+                }
+            val status = response.statusCode
+            if (status in 300..399) error("sync redirects are rejected")
+            if (status !in 200..299) error("sync returned HTTP $status")
+            Json.decodeFromString(response.body)
+        }
+
+    private fun executeFetch(
+        resource: String,
+        campaignId: String,
+        accessToken: String,
+        proofAuthenticator: NativeDeviceProofAuthenticator,
+        deviceId: String,
+    ): BoundedHttpResponse {
         val encodedCampaign = URLEncoder.encode(campaignId, StandardCharsets.UTF_8)
         val path =
             when (resource) {
@@ -183,41 +206,27 @@ class WakeStatusPollWorker(
                 "remote-overrides/active" -> "sync/remote-overrides/active"
                 else -> error("unsupported sync resource")
             }
-        val endpoint =
-            java.net.URI(
-                "${ProductionServices.SYNC_ORIGIN}/$path?campaignId=$encodedCampaign",
-            )
-        val url = endpoint.toURL()
-        val connection = url.openConnection() as HttpURLConnection
+        val endpoint = URI("${ProductionServices.SYNC_ORIGIN}/$path?campaignId=$encodedCampaign")
         return try {
-            connection.instanceFollowRedirects = false
-            connection.requestMethod = "GET"
-            connection.connectTimeout = 5_000
-            connection.readTimeout = 5_000
-            connection.setRequestProperty("Accept", "application/json")
-            connection.setRequestProperty("Authorization", "Bearer $accessToken")
-            val proofAuthenticator = NativeDeviceProofAuthenticator(applicationContext)
-            connection.setRequestProperty("X-Curfew-Device-ID", proofAuthenticator.deviceId())
-            connection.setRequestProperty(
-                "DPoP",
+            val proof =
                 proofAuthenticator.proof(
                     accessToken = accessToken,
                     method = "GET",
                     canonicalUrl = endpoint.toASCIIString(),
-                ),
-            )
-            val status = connection.responseCode
-            if (status in 300..399) error("sync redirects are rejected")
-            if (status !in 200..299) error("sync returned HTTP $status")
-            val body =
-                connection.inputStream.bufferedReader().use { reader ->
-                    val text = reader.readText()
-                    require(text.length <= 32 * 1024) { "sync response is too large" }
-                    text
-                }
-            Json.decodeFromString(body)
-        } finally {
-            connection.disconnect()
+                )
+            val request =
+                Request
+                    .Builder()
+                    .url(endpoint.toASCIIString())
+                    .get()
+                    .header("Accept", "application/json")
+                    .header("Authorization", "Bearer $accessToken")
+                    .header("X-Curfew-Device-ID", deviceId)
+                    .header("DPoP", proof)
+                    .build()
+            CurfewHttpClient.execute(request)
+        } catch (authFailure: DeviceProofAuthException) {
+            BoundedHttpResponse(authFailure.statusCode, "")
         }
     }
 

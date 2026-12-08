@@ -20,6 +20,7 @@ import studio.hypertext.curfew.R
 import studio.hypertext.curfew.account.system.AccountWiper
 import studio.hypertext.curfew.account.system.PendingAuthenticatorResponseHolder
 import studio.hypertext.curfew.account.system.SystemAccountStore
+import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.di.IoDispatcher
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.sync.SyncStatusRepository
@@ -46,6 +47,9 @@ internal data class AccountUiState(
     val syncActive: Boolean = false,
     val syncPending: Boolean = false,
     val lastSyncedAtEpochMs: Long? = null,
+    val isSigningIn: Boolean = false,
+    val reauthRequired: Boolean = false,
+    val isStagingEnvironment: Boolean = ProductionServices.IS_STAGING,
 )
 
 /**
@@ -64,6 +68,7 @@ internal class AccountViewModel @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     private val recovery = MutableStateFlow<AccountRecoveryState?>(null)
+    private val signingIn = MutableStateFlow(false)
     private val messageChannel =
         Channel<Int>(Channel.BUFFERED).also { channel ->
             addCloseable { channel.close() }
@@ -92,7 +97,7 @@ internal class AccountViewModel @Inject constructor(
     }
 
     val state =
-        combine(preferences.state, recovery, syncStatus.state) { prefs, recoveryState, sync ->
+        combine(preferences.state, recovery, syncStatus.state, signingIn) { prefs, recoveryState, sync, signInBusy ->
             AccountUiState(
                 accountEnrolled = prefs.accountEnrolled,
                 accountSignedIn = prefs.accountSignedIn,
@@ -103,6 +108,9 @@ internal class AccountViewModel @Inject constructor(
                 syncActive = sync.syncActive,
                 syncPending = sync.syncPending,
                 lastSyncedAtEpochMs = sync.lastSyncedAtEpochMs ?: prefs.lastWakeSyncAtEpochMs,
+                isSigningIn = signInBusy,
+                reauthRequired = prefs.reauthRequired,
+                isStagingEnvironment = ProductionServices.IS_STAGING,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccountUiState())
 
@@ -111,9 +119,26 @@ internal class AccountViewModel @Inject constructor(
             .map { it.recoveryState != null && it.recoveryState != AccountRecoveryState.Ready }
             .distinctUntilChanged()
 
+    /** Records whether a browser OAuth registration/exchange flow is currently running. */
+    fun setSigningIn(active: Boolean) {
+        signingIn.value = active
+    }
+
+    /** Clears in-progress sign-in spinner state if the user returned without an OAuth callback. */
+    fun onResume() {
+        // completeSignIn runs synchronously on viewModelScope from onNewIntent before onResume;
+        // reset busy state only when no exchange is active in the Activity ViewModel.
+        if (!exchangingCallback) signingIn.value = false
+    }
+
+    @Volatile
+    private var exchangingCallback = false
+
     /** Completes OAuth token exchange, updates enrollment, and finishes any Settings add-account flow. */
     fun completeSignIn(callbackUrl: String) {
         viewModelScope.launch {
+            exchangingCallback = true
+            signingIn.value = true
             val message =
                 try {
                     val result = signIn.exchange(callbackUrl)
@@ -132,6 +157,9 @@ internal class AccountViewModel @Inject constructor(
                 } catch (_: Exception) {
                     authenticatorResponseHolder.cancelIfPending()
                     R.string.account_sign_in_failed
+                } finally {
+                    exchangingCallback = false
+                    signingIn.value = false
                 }
             messageChannel.send(message)
         }

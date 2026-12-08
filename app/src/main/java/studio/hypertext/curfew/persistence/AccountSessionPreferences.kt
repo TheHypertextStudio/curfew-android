@@ -15,6 +15,7 @@ data class AccountSessionState(
     val systemAccountRegistered: Boolean = false,
     val accountLabel: String? = null,
     val lastWakeSyncAtEpochMs: Long? = null,
+    val reauthRequired: Boolean = false,
 ) {
     val needsEnrollment: Boolean get() = !signedIn || !enrolled
 }
@@ -29,6 +30,7 @@ class AccountSessionPreferences(
         store.edit {
             it[SIGNED_IN] = signedIn
             it[ENROLLED] = false
+            it[REAUTH_REQUIRED] = false
             if (!signedIn) {
                 it[SYSTEM_REGISTERED] = false
                 it.remove(ACCOUNT_LABEL)
@@ -63,6 +65,12 @@ class AccountSessionPreferences(
         }
     }
 
+    suspend fun setReauthRequired(required: Boolean) {
+        store.edit {
+            it[REAUTH_REQUIRED] = required && it[SIGNED_IN] == true
+        }
+    }
+
     suspend fun recordWakeSync(epochMs: Long) {
         store.edit {
             if (it[SIGNED_IN] == true) it[LAST_WAKE_SYNC_AT] = epochMs
@@ -74,6 +82,7 @@ class AccountSessionPreferences(
             it[SIGNED_IN] = false
             it[ENROLLED] = false
             it[SYSTEM_REGISTERED] = false
+            it[REAUTH_REQUIRED] = false
             it.remove(ACCOUNT_LABEL)
             it.remove(LAST_WAKE_SYNC_AT)
         }
@@ -85,6 +94,7 @@ class AccountSessionPreferences(
         private val SYSTEM_REGISTERED = booleanPreferencesKey("account_system_registered:${ProductionServices.ACCOUNT_ORIGIN}")
         private val ACCOUNT_LABEL = stringPreferencesKey("account_label:${ProductionServices.ACCOUNT_ORIGIN}")
         private val LAST_WAKE_SYNC_AT = longPreferencesKey("account_last_wake_sync:${ProductionServices.ACCOUNT_ORIGIN}")
+        private val REAUTH_REQUIRED = booleanPreferencesKey("account_reauth_required:${ProductionServices.ACCOUNT_ORIGIN}")
 
         fun decode(preferences: Preferences): AccountSessionState {
             val signedIn = preferences[SIGNED_IN] == true
@@ -94,6 +104,7 @@ class AccountSessionPreferences(
                 systemAccountRegistered = signedIn && preferences[SYSTEM_REGISTERED] == true,
                 accountLabel = preferences[ACCOUNT_LABEL]?.takeIf { signedIn && it.isNotBlank() },
                 lastWakeSyncAtEpochMs = preferences[LAST_WAKE_SYNC_AT]?.takeIf { signedIn },
+                reauthRequired = signedIn && preferences[REAUTH_REQUIRED] == true,
             )
         }
     }
