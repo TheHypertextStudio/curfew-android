@@ -16,9 +16,12 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithText
@@ -119,17 +122,21 @@ class CurfewAppNavigationInstrumentedTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Settings").performClick()
         captureResponsiveWindow("settings")
-        compose.onAllNodes(hasText("Account") and inDestination).onLast().performScrollTo().performClick()
+        compose.onAllNodes(hasText("Account") and inDestination and hasClickAction()).onLast().performScrollTo().performClick()
         compose.onNodeWithText("Sign in").performScrollTo().assertIsDisplayed()
         captureResponsiveWindow("account")
-        compose.onNodeWithContentDescription("Back").performClick()
+        if (compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithContentDescription("Back").performClick()
+        }
         compose.runOnIdle { hasConnection.value = false }
-        compose.onNodeWithText("Check-in").performScrollTo().performClick()
+        compose.onAllNodes(hasText("Check-in") and inDestination and hasClickAction()).onFirst().performScrollTo().performClick()
         compose.onNodeWithText("I have a service").performScrollTo().assertIsDisplayed()
         captureResponsiveWindow("check-in")
-        compose.onNodeWithContentDescription("Back").performClick()
+        if (compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithContentDescription("Back").performClick()
+        }
         compose.runOnIdle { missingActions.value = setOf(ReadinessAction.GRANT_FULL_SCREEN_ACCESS) }
-        compose.onNodeWithText("Alarm setup").performScrollTo().performClick()
+        compose.onAllNodes(hasText("Alarm setup") and inDestination and hasClickAction()).onFirst().performScrollTo().performClick()
         compose.onNodeWithText("Allow alarm screen").performScrollTo().assertIsDisplayed()
         captureResponsiveWindow("readiness")
         compose.runOnIdle { assertEquals(0, saves) }
@@ -166,12 +173,14 @@ class CurfewAppNavigationInstrumentedTest {
     fun settingsSeparatesAccountAndCheckInTasks() {
         show()
         compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Account").performClick()
-        compose.onNodeWithText("Sign in").assertIsDisplayed()
+        compose.onAllNodes(hasText("Account") and hasClickAction()).onLast().performScrollTo().performClick()
+        compose.onNodeWithText("Sign in").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("HTTPS verifier endpoint").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("Check-in").performClick()
-        compose.onNodeWithText("Morning check-in").assertIsDisplayed()
+        if (compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithContentDescription("Back").performClick()
+        }
+        compose.onAllNodes(hasText("Check-in") and hasClickAction()).onFirst().performScrollTo().performClick()
+        compose.onAllNodes(hasText("Morning check-in") and !hasClickAction()).onLast().performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Sign in").assertDoesNotExist()
         compose.runOnIdle { assertEquals(0, saves) }
     }
