@@ -1,12 +1,14 @@
 package studio.hypertext.curfew.account
 
 import android.content.Context
-import android.net.Uri
 import io.ktor.client.HttpClient
 import io.ktor.client.request.accept
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.get
+import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.Parameters
 import io.ktor.http.Url
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -23,7 +25,6 @@ import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.sync.CurfewHttpClient
 import studio.hypertext.curfew.sync.readBoundedBody
-import java.net.URI
 
 /** Typed subset of OIDC `/oauth2/userinfo` claims used to name the local Android account. */
 @Serializable
@@ -44,14 +45,9 @@ class OAuthTokenExchange(
 ) {
     internal suspend fun exchange(callbackUrl: String): AccountRecoveryState =
         withContext(Dispatchers.IO) {
-            require(AccountOAuthRedirect.matches(URI(callbackUrl)))
-            val callback = Uri.parse(callbackUrl)
-            val state =
-                callback.getQueryParameter("state")?.takeIf(String::isNotBlank)
-                    ?: error("OAuth callback omitted state")
-            val code =
-                callback.getQueryParameter("code")?.takeIf(String::isNotBlank)
-                    ?: error("OAuth callback omitted authorization code")
+            val callback = OAuthCallbackValidator.parse(callbackUrl)
+            val state = callback.state
+            val code = callback.code
             val browserEnrollment = BrowserOAuthEnrollment(context)
             val verifier =
                 browserEnrollment.consumeVerifier(state)
@@ -71,7 +67,17 @@ class OAuthTokenExchange(
                 )
             val tokenResponse =
                 try {
-                    oidcClient.exchangeToken(authRequest, code)
+                    oidcClient.exchangeToken(authRequest, code) {
+                        val existing = (body as? FormDataContent)?.formData
+                        setBody(
+                            FormDataContent(
+                                Parameters.build {
+                                    existing?.let(::appendAll)
+                                    append("resource", ProductionServices.SYNC_ORIGIN)
+                                },
+                            ),
+                        )
+                    }
                 } catch (unsuccessful: OpenIdConnectException.UnsuccessfulTokenRequest) {
                     val status = unsuccessful.statusCode.value
                     check(status !in 300..399) { "OAuth token redirects are rejected" }
@@ -105,7 +111,7 @@ class OAuthTokenExchange(
             NativeDeviceEnrollmentClient(context, httpClient).enroll(accessToken, pkce.codeChallenge, state)
             val recoveryState =
                 preferences.completeAccountSignIn {
-                    AndroidAccountRecovery(context).resumeAfterEnrollment()
+                    AndroidAccountRecovery(context, httpClient).resumeAfterEnrollment()
                 }
             val enrolled = recoveryState == AccountRecoveryState.Ready
             if (enrolled) preferences.setAccountEnrolled(true)

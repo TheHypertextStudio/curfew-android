@@ -17,12 +17,13 @@ import java.net.URI
 
 /**
  * Ktor WebSocket client providing best-effort wake change signals while an alarm is active.
- * Ciphertext state is still fetched and authenticated through the versioned sync polling worker.
+ * Uses [CurfewHttpClient.webSocket] for shared connection-pool reuse, protocol pings, and
+ * `TrafficStats`-tagged sockets while keeping [scope] bound to the caller lifecycle.
  */
 class ForegroundWakeSocket(
-    private val client: HttpClient = CurfewHttpClient.shared,
+    private val client: HttpClient = CurfewHttpClient.webSocket,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var socketJob: Job? = null
 
     fun connect(

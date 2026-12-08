@@ -1,38 +1,40 @@
 package studio.hypertext.curfew.account
 
 import android.content.Context
+import io.ktor.client.HttpClient
+import java.util.Base64
 import studio.hypertext.curfew.security.AccountKeyMaterialStore
 import studio.hypertext.curfew.security.AndroidDeviceEncryptionKey
-import java.util.Base64
+import studio.hypertext.curfew.sync.CurfewHttpClient
 
+/** Coordinates Android account key-recovery state transitions and peer root-key distribution. */
 class AndroidAccountRecovery(
     context: Context,
+    httpClient: HttpClient = CurfewHttpClient.shared,
 ) {
     private val keyStore = AccountKeyMaterialStore(context)
-    private val transport = NativeAccountRecoveryTransport(context)
-    private val coordinator =
-        AccountRecoveryCoordinator(
-            transport = transport,
-            keySink = keyStore,
-            rootEnvelopeOpener = AndroidDeviceEncryptionKey()::open,
-        )
-    private val distributor =
-        PeerRootKeyDistributor(
-            transport = transport,
-            rootKeyProvider = keyStore::accountRootKey,
-        )
+    private val transport = NativeAccountRecoveryTransport(context, httpClient)
+    private val coordinator = AccountRecoveryCoordinator(
+        transport = transport,
+        keySink = keyStore,
+        rootEnvelopeOpener = AndroidDeviceEncryptionKey()::open,
+    )
+    private val distributor = PeerRootKeyDistributor(
+        transport = transport,
+        rootKeyProvider = keyStore::accountRootKey,
+    )
 
-    fun resumeAfterEnrollment(): AccountRecoveryState =
+    suspend fun resumeAfterEnrollment(): AccountRecoveryState =
         coordinator.resumeAfterEnrollment().also {
             if (it == AccountRecoveryState.Ready) distributor.distribute()
         }
 
-    fun restore(encodedRecoveryKey: String): AccountRecoveryState =
+    suspend fun restore(encodedRecoveryKey: String): AccountRecoveryState =
         coordinator.restore(encodedRecoveryKey.trim()).also {
             if (it == AccountRecoveryState.Ready) distributor.distribute()
         }
 
-    fun distributeRootKeyToPeers(): Int = distributor.distribute()
+    suspend fun distributeRootKeyToPeers(): Int = distributor.distribute()
 
     fun acknowledgeSavedRecoveryKey() = coordinator.acknowledgeSavedRecoveryKey()
 
