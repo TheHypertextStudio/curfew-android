@@ -27,19 +27,12 @@ import studio.hypertext.curfew.BuildConfig
 import java.io.IOException
 import java.net.InetAddress
 import java.net.Socket
-import java.security.KeyStore
-import java.security.cert.X509Certificate
 import java.time.Duration
 import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 import javax.net.SocketFactory
-import javax.net.ssl.SSLEngine
-import javax.net.ssl.SSLSocketFactory
-import javax.net.ssl.TrustManagerFactory
-import javax.net.ssl.X509ExtendedTrustManager
-import javax.net.ssl.X509TrustManager
 
 /**
  * Shared non-redirecting Kotlin-native Ktor [HttpClient] factory and response helpers for Curfew
@@ -86,18 +79,6 @@ internal object CurfewHttpClient {
             explicitNulls = false
         }
 
-    @Volatile
-    private var debugTlsDelegate: Pair<SSLSocketFactory, X509TrustManager>? = null
-
-    /**
-     * Installs or clears a temporary TLS socket/trust delegate for debug instrumentation fixtures
-     * such as loopback callback verifiers. Refuses execution in non-debug builds.
-     */
-    internal fun setDebugTlsDelegate(delegate: Pair<SSLSocketFactory, X509TrustManager>?) {
-        check(BuildConfig.DEBUG) { "Test TLS delegates are forbidden in release builds" }
-        debugTlsDelegate = delegate
-    }
-
     private val baseOkHttp: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .followRedirects(false)
@@ -106,14 +87,8 @@ internal object CurfewHttpClient {
             .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .socketFactory(CurfewTaggedSocketFactory())
-            .apply {
-                if (BuildConfig.DEBUG) {
-                    sslSocketFactory(
-                        CurfewDebugSslSocketFactory { debugTlsDelegate?.first },
-                        CurfewDebugTrustManager { debugTlsDelegate?.second },
-                    )
-                }
-            }.build()
+            .configureDebugTlsDelegate()
+            .build()
     }
 
     /** Process-wide Ktor client backed by [baseOkHttp] for short JSON and form HTTP calls. */
@@ -337,142 +312,6 @@ private class CurfewTaggedSocketFactory(
     private fun tagCurrentThread() {
         TrafficStats.setThreadStatsTag(CurfewHttpClient.TRAFFIC_TAG)
     }
-}
-
-/**
- * Debug-only [SSLSocketFactory] that delegates to a temporary loopback verifier factory when set
- * during instrumentation tests, falling back to the platform default factory.
- */
-private class CurfewDebugSslSocketFactory(
-    private val overrideProvider: () -> SSLSocketFactory?,
-) : SSLSocketFactory() {
-    private val platformFactory: SSLSocketFactory by lazy {
-        getDefault() as SSLSocketFactory
-    }
-
-    override fun getDefaultCipherSuites(): Array<String> =
-        (overrideProvider() ?: platformFactory).defaultCipherSuites
-
-    override fun getSupportedCipherSuites(): Array<String> =
-        (overrideProvider() ?: platformFactory).supportedCipherSuites
-
-    override fun createSocket(): Socket = (overrideProvider() ?: platformFactory).createSocket()
-
-    override fun createSocket(
-        s: Socket?,
-        host: String?,
-        port: Int,
-        autoClose: Boolean,
-    ): Socket = (overrideProvider() ?: platformFactory).createSocket(s, host, port, autoClose)
-
-    override fun createSocket(
-        host: String?,
-        port: Int,
-    ): Socket = (overrideProvider() ?: platformFactory).createSocket(host, port)
-
-    override fun createSocket(
-        host: String?,
-        port: Int,
-        localHost: InetAddress?,
-        localPort: Int,
-    ): Socket = (overrideProvider() ?: platformFactory).createSocket(host, port, localHost, localPort)
-
-    override fun createSocket(
-        host: InetAddress?,
-        port: Int,
-    ): Socket = (overrideProvider() ?: platformFactory).createSocket(host, port)
-
-    override fun createSocket(
-        address: InetAddress?,
-        port: Int,
-        localAddress: InetAddress?,
-        localPort: Int,
-    ): Socket = (overrideProvider() ?: platformFactory).createSocket(address, port, localAddress, localPort)
-}
-
-/**
- * Debug-only [X509ExtendedTrustManager] that delegates to a temporary loopback verifier trust
- * manager during instrumentation tests and otherwise enforces the platform system trust store.
- */
-private class CurfewDebugTrustManager(
-    private val overrideProvider: () -> X509TrustManager?,
-) : X509ExtendedTrustManager() {
-    private val systemTrustManager: X509TrustManager by lazy {
-        val factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
-        factory.init(null as KeyStore?)
-        factory.trustManagers.filterIsInstance<X509TrustManager>().first()
-    }
-
-    override fun checkClientTrusted(
-        chain: Array<X509Certificate>,
-        authType: String,
-    ) {
-        (overrideProvider() ?: systemTrustManager).checkClientTrusted(chain, authType)
-    }
-
-    override fun checkClientTrusted(
-        chain: Array<X509Certificate>,
-        authType: String,
-        socket: Socket,
-    ) {
-        when (val active = overrideProvider() ?: systemTrustManager) {
-            is X509ExtendedTrustManager -> active.checkClientTrusted(chain, authType, socket)
-            else -> active.checkClientTrusted(chain, authType)
-        }
-    }
-
-    override fun checkClientTrusted(
-        chain: Array<X509Certificate>,
-        authType: String,
-        engine: SSLEngine,
-    ) {
-        when (val active = overrideProvider() ?: systemTrustManager) {
-            is X509ExtendedTrustManager -> active.checkClientTrusted(chain, authType, engine)
-            else -> active.checkClientTrusted(chain, authType)
-        }
-    }
-
-    override fun checkServerTrusted(
-        chain: Array<X509Certificate>,
-        authType: String,
-    ) {
-        (overrideProvider() ?: systemTrustManager).checkServerTrusted(chain, authType)
-    }
-
-    override fun checkServerTrusted(
-        chain: Array<X509Certificate>,
-        authType: String,
-        socket: Socket,
-    ) {
-        when (val active = overrideProvider() ?: systemTrustManager) {
-            is X509ExtendedTrustManager -> active.checkServerTrusted(chain, authType, socket)
-            else -> active.checkServerTrusted(chain, authType)
-        }
-    }
-
-    override fun checkServerTrusted(
-        chain: Array<X509Certificate>,
-        authType: String,
-        engine: SSLEngine,
-    ) {
-        when (val active = overrideProvider() ?: systemTrustManager) {
-            is X509ExtendedTrustManager -> active.checkServerTrusted(chain, authType, engine)
-            else -> active.checkServerTrusted(chain, authType)
-        }
-    }
-
-    @Suppress("unused")
-    fun checkServerTrusted(
-        chain: Array<X509Certificate>,
-        authType: String,
-        host: String,
-    ): List<X509Certificate> {
-        checkServerTrusted(chain, authType)
-        return chain.toList()
-    }
-
-    override fun getAcceptedIssuers(): Array<X509Certificate> =
-        (overrideProvider() ?: systemTrustManager).acceptedIssuers
 }
 
 /**
