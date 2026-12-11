@@ -327,4 +327,6 @@ val checkSourceFileLimits by tasks.registering {
     }
 }
 
-tasks.named("check") { dependsOn(checkSourceFileLimits) }
+// The shared pipeline runs only `check`, so every verification this app relies on
+// hangs off it. The isolation task opts out of the configuration cache itself.
+tasks.named("check") { dependsOn(checkSourceFileLimits, "verifyPlainRuntimeIsolation", "checkLicense") }

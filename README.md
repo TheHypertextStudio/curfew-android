@@ -26,7 +26,7 @@ Correctness never depends on FCM. Both distributions use visible exact alarms, a
 
 Set `CURFEW_PROTOCOLS_CHECKOUT` to a `curfew-protocols` checkout while developing locally. Its generated `:generated:kotlin` build substitutes the published `studio.hypertext.curfew:curfew-protocols:0.0.13` artifact. Standalone builds read that artifact from GitHub Packages and require `GITHUB_ACTOR` plus a `GITHUB_TOKEN` with `read:packages`, or matching `gpr.user` and `gpr.key` Gradle properties.
 
-CI checks out `curfew-protocols` tag `v0.0.13` at `764ec480a5e5424856150be767a33a8ab022ae08`. Use the same immutable source for local acceptance. A substituted local build does not prove GitHub Packages access or a standalone artifact download.
+Use `curfew-protocols` tag `v0.0.13` at `764ec480a5e5424856150be767a33a8ab022ae08` for local acceptance. A substituted local build does not prove GitHub Packages access or a standalone artifact download.
 
 ```sh
 export CURFEW_PROTOCOLS_CHECKOUT=/path/to/curfew-protocols
@@ -64,19 +64,7 @@ MIT. See [`LICENSE`](LICENSE).
 
 ## Worktree setup
 
-Run `./bootstrap worktree prepare` after creating a checkout. Codex runs this
-command through the checked-in local environment. The pinned Studio engine
-reuses native dependency caches and keeps installed dependencies and mutable
-build outputs inside this checkout. Setup does not build applications or start
-services. The first engine download requires GitHub CLI authentication with
-access to the private `TheHypertextStudio/bootstrap` repository.
-
-Run `./bootstrap worktree plan --json` to inspect proposed actions or
-`./bootstrap worktree check` to inspect readiness. Use `--no-install` to configure
-cache reuse without resolving dependencies. Use `--offline` only when the engine
-and dependency artifacts already exist locally; missing artifacts are reported.
-Preserve shared caches when cleaning a checkout. Continue using the repository's
-existing build and test commands.
+Run `./run setup` after creating a checkout. It installs the pinned Studio toolchain (Temurin JDK 21 and ktlint). `./run check` runs ktlint and `./gradlew check`, which includes Android lint, unit tests, the 500-line source limit, plain runtime isolation and the dependency license check. `./run connected` runs the instrumented tests on a connected emulator. CI runs the same commands through the shared Studio pipeline in `TheHypertextStudio/release-engineering`.
 
 ## Screenshot catalog
 

@@ -84,11 +84,9 @@ python3 -m unittest discover -s scripts/tests
 node scripts/tests/catalog_interactions.cjs
 ```
 
-`.github/workflows/screenshot-catalog.yml` generates and uploads the Compose matrix on relevant
-PR/main changes or a manual run, retaining successful artifacts for 30 days. This configuration
-becomes active after integration. Native capture remains an explicit emulator workflow; the
-existing Android CI also runs its native capture suite. Download and extract the entire
-artifact directory, then open `index.html` offline. Generated artifacts are ignored by Git.
+The shared Studio pipeline does not generate the screenshot catalog yet, so run
+`python3 scripts/screenshot_catalog.py` locally and open the generated `index.html` offline.
+Native capture remains an explicit emulator workflow. Generated artifacts are ignored by Git.
 
 The official preview testing plugin/API are pinned to `0.0.1-alpha16`. Catalog recording is
 redirected under `app/build`; ordinary regression references are never approved or replaced.
