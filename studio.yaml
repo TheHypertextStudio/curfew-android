@@ -1,0 +1,35 @@
+schema: 1
+product: curfew-android
+repository: TheHypertextStudio/curfew-android
+owner_repository: TheHypertextStudio/curfew-android
+commit_scopes:
+  alarm: Wake alarms, bedtime and work sessions, checkpoints and the apps Curfew interrupts
+  account: Signing in, the Curfew account on the phone and its connection to Curfew services
+  sync: Keeping schedules and history in step with Curfew Sync
+  callback: Offline check-ins and the recovery that follows a missed alarm
+  ui: How Curfew's screens look and respond
+  release:
+    description: Building, signing and publishing the app to Play
+    technical: true
+  ci:
+    description: The pipeline that checks and builds every change
+    technical: true
+  dx:
+    description: The tools and setup people use to work on Curfew for Android
+    technical: true
+  docs: The guides, runbooks and handoff notes
+  deps:
+    description: Library and toolchain updates
+    technical: true
+commit_identity:
+  profile: personal
+  allowed_emails: [willie@williecubed.me]
+components:
+  - id: app
+    kind: gradle
+    path: .
+    application_id: studio.hypertext.curfew
+    emulator:
+      api_levels: [33, 34, 35, 36]
+release:
+  required_checks: [app]

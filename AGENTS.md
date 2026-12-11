@@ -32,11 +32,7 @@ them would break persisted state or an Android contract.
 
 ## Worktree preparation
 
-Run `./bootstrap worktree prepare` for a fresh worktree. Keep native shared
-caches intact and keep `node_modules`, `.build`, DerivedData, and application
-state local to the checkout. Use existing build and test commands after setup.
-Do not replace the shared engine with another dependency installer or setup
-framework.
+Run `./run setup` for a fresh worktree. It installs the pinned Studio toolchain. `./run check` runs ktlint and `./gradlew check`, which is what CI runs. CI comes from the shared Studio pipeline in `TheHypertextStudio/release-engineering`; this repository has no workflow of its own.
 
 
 ## Visual review

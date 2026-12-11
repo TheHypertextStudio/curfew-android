@@ -11,12 +11,12 @@ Use [curfew-android](https://github.com/TheHypertextStudio/curfew-android), bran
 ```sh
 git clone --branch codex/sunrise-p1 git@github.com:TheHypertextStudio/curfew-android.git
 cd curfew-android
-./bootstrap worktree prepare
+./run setup
 git clone --branch v0.0.13 --depth 1 git@github.com:TheHypertextStudio/curfew-protocols.git ../curfew-protocols
 git -C ../curfew-protocols rev-parse HEAD
 ```
 
-The protocol revision must be `764ec480a5e5424856150be767a33a8ab022ae08`. Use Java 21 and the Android SDK versions declared by this checkout. Bootstrap requires authenticated GitHub access to the private Studio bootstrap repository. Keep local mutable build outputs and device state separate. Do not use the dirty macOS checkout as an Android workspace.
+The protocol revision must be `764ec480a5e5424856150be767a33a8ab022ae08`. Use Java 21 and the Android SDK versions declared by this checkout. Keep local mutable build outputs and device state separate. Do not use the dirty macOS checkout as an Android workspace.
 
 Run the normal checks with bounded workers when code changes:
 
