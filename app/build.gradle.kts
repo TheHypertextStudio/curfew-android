@@ -340,15 +340,19 @@ val checkSourceFileLimits by tasks.registering {
     group = "verification"
     description = "Fails when any authored Kotlin source or test file exceeds 500 lines."
     val sourceRoot = layout.projectDirectory.dir("src")
-    inputs.dir(sourceRoot)
+    // The screenshot catalog generates its preview source into src; the limit
+    // applies only to authored files, so that output stays out of the check.
+    val generated = "screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogPreviews.kt"
+    inputs.files(fileTree(sourceRoot) { exclude(generated) })
     doLast {
         val limit = 500
         val root = sourceRoot.asFile
         val oversized =
             root
                 .walkTopDown()
-                .filter { it.isFile && it.extension == "kt" }
-                .map { it to it.useLines { lines -> lines.count() } }
+                .filter {
+                    it.isFile && it.extension == "kt" && it.relativeTo(root).invariantSeparatorsPath != generated
+                }.map { it to it.useLines { lines -> lines.count() } }
                 .filter { (_, count) -> count > limit }
                 .map { (file, count) -> "${file.relativeTo(root)}: $count lines" }
                 .toList()
@@ -358,6 +362,14 @@ val checkSourceFileLimits by tasks.registering {
         }
     }
 }
+
+// The license report plugin keeps the Project in its tasks, which the
+// configuration cache cannot store, so those tasks run outside it.
+tasks
+    .matching { it.name in setOf("checkLicensePreparation", "checkLicense", "generateLicenseReport") }
+    .configureEach {
+        notCompatibleWithConfigurationCache("The license report plugin holds the Project at execution.")
+    }
 
 // The shared pipeline runs only `check`, so every verification this app relies on
 // hangs off it. The isolation task opts out of the configuration cache itself.
