@@ -29,6 +29,9 @@ components:
     kind: gradle
     path: .
     application_id: studio.hypertext.curfew
+    distribution: play
+    release_variant: gmsRelease
+    hold: true
     emulator:
       api_levels: [33, 34, 35, 36]
 release:

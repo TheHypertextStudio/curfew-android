@@ -46,6 +46,8 @@ Production signing uses these protected environment variables for both release v
 
 Without them, release builds remain unsigned and are not production artifacts. CI release evidence contains unsigned verification artifacts; it does not establish production signing.
 
+The shared Studio pipeline ships the `gms` bundle to Play. [Play publishing](docs/PLAY_PUBLISHING.md) describes the release path and the setup the owner still has to do before the hold comes off.
+
 ## Project boundaries
 
 - Shared wire types come only from the pinned `curfew-protocols` 0.0.13 contract. Android does not maintain parallel callback or wake DTOs.
