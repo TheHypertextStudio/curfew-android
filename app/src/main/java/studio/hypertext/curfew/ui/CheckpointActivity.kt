@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +48,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import javax.inject.Inject
 
 /**
  * Shows one open prompt. It is a separate activity from MainActivity so that it can sit over the
@@ -57,9 +57,11 @@ import java.time.format.FormatStyle
  */
 @AndroidEntryPoint
 class CheckpointActivity : ComponentActivity() {
-    @Inject @ApplicationScope lateinit var applicationScope: CoroutineScope
+    @Inject @ApplicationScope
+    lateinit var applicationScope: CoroutineScope
 
-    @Inject @IoDispatcher lateinit var ioDispatcher: CoroutineDispatcher
+    @Inject @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
 
     @Inject lateinit var curfewPreferences: CurfewPreferences
 

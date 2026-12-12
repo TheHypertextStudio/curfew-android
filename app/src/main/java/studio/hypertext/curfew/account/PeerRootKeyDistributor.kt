@@ -1,9 +1,9 @@
 package studio.hypertext.curfew.account
 
-import java.time.Instant
 import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
 import studio.hypertext.curfew.protocols.RootKeyEnvelope
 import studio.hypertext.curfew.security.AccountRootKeyRecovery
+import java.time.Instant
 
 interface PeerRootEnvelopeTransport {
     fun currentDeviceId(): String

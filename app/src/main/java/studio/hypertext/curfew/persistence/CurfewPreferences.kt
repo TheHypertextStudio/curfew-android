@@ -42,6 +42,7 @@ class CurfewPreferences(
         @Suppress("UNUSED_PARAMETER") context: Context,
         store: DataStore<Preferences>,
     ) : this(store)
+
     private val callbackSelection = CallbackSelectionPreferences(store)
     private val accountSession = AccountSessionPreferences(store)
 

@@ -5,8 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import dagger.hilt.android.AndroidEntryPoint
-import java.time.Instant
-import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import studio.hypertext.curfew.alarm.AlarmCampaignState
@@ -14,6 +12,8 @@ import studio.hypertext.curfew.di.ApplicationScope
 import studio.hypertext.curfew.di.IoDispatcher
 import studio.hypertext.curfew.di.goAsyncBounded
 import studio.hypertext.curfew.di.suspendRunCatching
+import java.time.Instant
+import javax.inject.Inject
 
 /**
  * Reconciles saved alarms after foreground recovery and relevant Android broadcasts under bounded
@@ -22,11 +22,16 @@ import studio.hypertext.curfew.di.suspendRunCatching
  */
 @AndroidEntryPoint
 class AlarmRecoveryReceiver : BroadcastReceiver() {
-    @Inject @ApplicationScope lateinit var applicationScope: CoroutineScope
+    @Inject @ApplicationScope
+    lateinit var applicationScope: CoroutineScope
 
-    @Inject @IoDispatcher lateinit var ioDispatcher: CoroutineDispatcher
+    @Inject @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
 
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         val supported = intent.action in SUPPORTED_ACTIONS
         if (!supported) return
         val appContext = context.applicationContext
@@ -34,7 +39,8 @@ class AlarmRecoveryReceiver : BroadcastReceiver() {
         goAsyncBounded(applicationScope, ioDispatcher) {
             if (isBootCompleted) {
                 suspendRunCatching {
-                    studio.hypertext.curfew.enforcement.EnforcementPreferences(appContext)
+                    studio.hypertext.curfew.enforcement
+                        .EnforcementPreferences(appContext)
                         .disarmOnReboot()
                 }
             }
@@ -55,16 +61,20 @@ class AlarmRecoveryReceiver : BroadcastReceiver() {
             val repository = AlarmRuntimeRepository(context)
             repository.pendingSnapshots().forEach { snapshot ->
                 val state = repository.recover(snapshot.state.campaignId) ?: return@forEach
-                val next = when (state) {
-                    is AlarmCampaignState.Scheduled -> state.startsAt
-                    // BOOT_COMPLETED cannot directly launch a media-playback FGS on Android 15+.
-                    // A user-visible alarm-clock transition immediately re-enters the normal path.
-                    is AlarmCampaignState.Ringing -> Instant.now().plusSeconds(5)
-                    is AlarmCampaignState.Quiet -> repository.nextTransitionAt(state.campaignId)
-                    is AlarmCampaignState.Overridden,
-                    is AlarmCampaignState.Satisfied,
-                    -> null
-                }
+                val next =
+                    when (state) {
+                        is AlarmCampaignState.Scheduled -> state.startsAt
+
+                        // BOOT_COMPLETED cannot directly launch a media-playback FGS on Android 15+.
+                        // A user-visible alarm-clock transition immediately re-enters the normal path.
+                        is AlarmCampaignState.Ringing -> Instant.now().plusSeconds(5)
+
+                        is AlarmCampaignState.Quiet -> repository.nextTransitionAt(state.campaignId)
+
+                        is AlarmCampaignState.Overridden,
+                        is AlarmCampaignState.Satisfied,
+                        -> null
+                    }
                 if (next != null) gateway.setAlarmClock(state.campaignId, next)
             }
         }
@@ -81,13 +91,14 @@ class AlarmRecoveryReceiver : BroadcastReceiver() {
             )
         }
 
-        private val SUPPORTED_ACTIONS = setOf(
-            ACTION_RETRY_PLAYBACK,
-            Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED,
-            Intent.ACTION_TIME_CHANGED,
-            Intent.ACTION_TIMEZONE_CHANGED,
-            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
-        )
+        private val SUPPORTED_ACTIONS =
+            setOf(
+                ACTION_RETRY_PLAYBACK,
+                Intent.ACTION_BOOT_COMPLETED,
+                Intent.ACTION_MY_PACKAGE_REPLACED,
+                Intent.ACTION_TIME_CHANGED,
+                Intent.ACTION_TIMEZONE_CHANGED,
+                AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
+            )
     }
 }

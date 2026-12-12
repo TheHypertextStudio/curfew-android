@@ -48,7 +48,8 @@ class AccountIdentityParserTest {
 
     @Test
     fun rejectsMalformedOrOversizedPayloadsWithoutThrowing() {
-        val hugePayload = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(20_000) { 'a'.code.toByte() })
+        val hugePayload =
+            Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(20_000) { 'a'.code.toByte() })
         val oversizedJwt = "eyJhbGciOiJFUzI1NiJ9.$hugePayload.sig"
 
         val parsed =

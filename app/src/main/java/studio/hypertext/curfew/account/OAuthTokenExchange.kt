@@ -58,8 +58,9 @@ class OAuthTokenExchange(
             val clientId = OAuthDynamicClientRegistrar(context, httpClient).registeredClientId()
             val oidcClient = CurfewOidcClient.create(clientId = clientId, httpClient = httpClient)
             val pkce = Pkce(CodeChallengeMethod.S256, verifier)
-            val authEndpoint = oidcClient.config.endpoints?.authorizationEndpoint
-                ?: error("OAuth authorization endpoint is missing")
+            val authEndpoint =
+                oidcClient.config.endpoints?.authorizationEndpoint
+                    ?: error("OAuth authorization endpoint is missing")
             val authRequest =
                 AuthCodeRequest(
                     url = Url(authEndpoint),

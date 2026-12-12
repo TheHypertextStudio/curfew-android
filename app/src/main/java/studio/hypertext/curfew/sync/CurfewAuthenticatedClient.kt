@@ -28,8 +28,7 @@ internal data class AuthenticatedHttpResponse(
 )
 
 /** Raised when an authenticated sync or recovery call starts without a stored access token. */
-internal class MissingAccessTokenException :
-    IllegalStateException("account access token is missing")
+internal class MissingAccessTokenException : IllegalStateException("account access token is missing")
 
 /**
  * Coordinates DPoP challenge signing, `Authorization: Bearer` headers, bounded body reads, and
@@ -62,8 +61,9 @@ internal class CurfewAuthenticatedClient(
         readBodyOnStatuses: Set<Int> = emptySet(),
         ifNoneMatch: String? = null,
     ): AuthenticatedHttpResponse {
-        val firstToken = readAccessToken()?.takeIf(String::isNotBlank)
-            ?: throw MissingAccessTokenException()
+        val firstToken =
+            readAccessToken()?.takeIf(String::isNotBlank)
+                ?: throw MissingAccessTokenException()
         val firstAttempt =
             attempt(
                 method = method,
@@ -78,8 +78,9 @@ internal class CurfewAuthenticatedClient(
         if (firstAttempt.statusCode != 401 && firstAttempt.statusCode != 403) {
             return firstAttempt
         }
-        val refreshed = refreshToken(firstToken) as? TokenRefreshResult.Refreshed
-            ?: return firstAttempt
+        val refreshed =
+            refreshToken(firstToken) as? TokenRefreshResult.Refreshed
+                ?: return firstAttempt
         return attempt(
             method = method,
             endpoint = endpoint,

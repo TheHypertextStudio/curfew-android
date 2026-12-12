@@ -1,11 +1,11 @@
 package studio.hypertext.curfew.alarm
 
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import studio.hypertext.curfew.di.suspendRunCatching
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Persisted Sunrise schedule and its currently assigned occurrence. [completedThrough]
@@ -23,6 +23,7 @@ data class SavedSunriseAlarm(
  */
 interface SunriseScheduleStore {
     suspend fun read(): SavedSunriseAlarm?
+
     suspend fun write(alarm: SavedSunriseAlarm)
 }
 
@@ -32,8 +33,14 @@ interface SunriseScheduleStore {
  */
 interface SunriseScheduleRuntime {
     suspend fun canArm(callbackId: String): Boolean
+
     suspend fun phase(campaignId: String): SunriseOccurrencePhase?
-    suspend fun arm(occurrence: SunriseOccurrence, callbackId: String)
+
+    suspend fun arm(
+        occurrence: SunriseOccurrence,
+        callbackId: String,
+    )
+
     suspend fun cancel(campaignId: String)
 }
 
@@ -52,8 +59,11 @@ class SunriseScheduleController(
     private val runtime: SunriseScheduleRuntime,
     private val mutex: Mutex = Mutex(),
 ) {
-    suspend fun save(schedule: SunriseSchedule, now: Instant, zone: ZoneId): SavedSunriseAlarm =
-        mutex.withLock { apply(schedule, store.read(), now, zone, requireOccurrence = true) }
+    suspend fun save(
+        schedule: SunriseSchedule,
+        now: Instant,
+        zone: ZoneId,
+    ): SavedSunriseAlarm = mutex.withLock { apply(schedule, store.read(), now, zone, requireOccurrence = true) }
 
     suspend fun revokeCondition(
         callbackId: String,
@@ -68,26 +78,34 @@ class SunriseScheduleController(
         revoke()
     }
 
-    suspend fun restore(now: Instant, zone: ZoneId): SavedSunriseAlarm? = mutex.withLock {
-        val previous = store.read() ?: return@withLock null
-        apply(previous.schedule, previous, now, zone, requireOccurrence = false)
-    }
+    suspend fun restore(
+        now: Instant,
+        zone: ZoneId,
+    ): SavedSunriseAlarm? =
+        mutex.withLock {
+            val previous = store.read() ?: return@withLock null
+            apply(previous.schedule, previous, now, zone, requireOccurrence = false)
+        }
 
-    suspend fun consume(campaignId: String): SavedSunriseAlarm? = mutex.withLock {
-        val previous = store.read() ?: return@withLock null
-        val occurrence = previous.occurrence ?: return@withLock previous
-        if (occurrence.campaignId != campaignId ||
-            runtime.phase(campaignId) != SunriseOccurrencePhase.FINISHED
-        ) return@withLock previous
+    suspend fun consume(campaignId: String): SavedSunriseAlarm? =
+        mutex.withLock {
+            val previous = store.read() ?: return@withLock null
+            val occurrence = previous.occurrence ?: return@withLock previous
+            if (occurrence.campaignId != campaignId ||
+                runtime.phase(campaignId) != SunriseOccurrencePhase.FINISHED
+            ) {
+                return@withLock previous
+            }
 
-        // Commit release independently of readiness for the next morning.
-        val completed = previous.copy(
-            occurrence = null,
-            completedThrough = maxOf(previous.completedThrough ?: occurrence.localDate, occurrence.localDate),
-        )
-        store.write(completed)
-        completed
-    }
+            // Commit release independently of readiness for the next morning.
+            val completed =
+                previous.copy(
+                    occurrence = null,
+                    completedThrough = maxOf(previous.completedThrough ?: occurrence.localDate, occurrence.localDate),
+                )
+            store.write(completed)
+            completed
+        }
 
     private suspend fun apply(
         schedule: SunriseSchedule,
@@ -96,18 +114,25 @@ class SunriseScheduleController(
         zone: ZoneId,
         requireOccurrence: Boolean,
     ): SavedSunriseAlarm {
-        val phase = previous?.occurrence?.let {
-            // A committed occurrence with missing runtime must be reconstructed, not skipped.
-            runtime.phase(it.campaignId) ?: SunriseOccurrencePhase.SCHEDULED
-        }
+        val phase =
+            previous?.occurrence?.let {
+                // A committed occurrence with missing runtime must be reconstructed, not skipped.
+                runtime.phase(it.campaignId) ?: SunriseOccurrencePhase.SCHEDULED
+            }
         val sameAlarm = previous?.schedule?.id == schedule.id
-        val previousOccurrence = previous?.occurrence?.takeUnless {
-            !sameAlarm && phase == SunriseOccurrencePhase.FINISHED
-        }
-        val plan = SunriseSchedulePlanner().plan(
-            schedule, now, zone, previousOccurrence, phase,
-            previous?.completedThrough?.takeIf { sameAlarm },
-        )
+        val previousOccurrence =
+            previous?.occurrence?.takeUnless {
+                !sameAlarm && phase == SunriseOccurrencePhase.FINISHED
+            }
+        val plan =
+            SunriseSchedulePlanner().plan(
+                schedule,
+                now,
+                zone,
+                previousOccurrence,
+                phase,
+                previous?.completedThrough?.takeIf { sameAlarm },
+            )
         val next = SavedSunriseAlarm(schedule, plan.occurrence, plan.completedThrough)
         if (requireOccurrence && schedule.enabled && plan.occurrence == null) throw FutureAlarmTimeRequired()
         val shouldArm = plan.occurrence != null && phase != SunriseOccurrencePhase.ACTIVE

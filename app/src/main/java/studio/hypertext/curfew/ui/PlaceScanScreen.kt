@@ -41,7 +41,9 @@ internal fun PlaceScanScreen(
 ) {
     val context = LocalContext.current
     var granted by remember {
-        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED,
+        )
     }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     var attempt by remember { mutableIntStateOf(0) }
@@ -56,21 +58,29 @@ internal fun PlaceScanScreen(
                     androidx.lifecycle.Lifecycle.Event.ON_RESUME
                 ) {
                     granted =
-                        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                        PackageManager.PERMISSION_GRANTED
                 }
             }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
     BackHandler { if (!busy) onCancel() }
-    Scaffold(contentWindowInsets = WindowInsets.safeDrawing, modifier = Modifier.semantics { paneTitle = "Scan code" }, topBar = {
-        TopAppBar(
-            windowInsets =
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-            title = { Text("Scan code") },
-            navigationIcon = { TextButton(onClick = onCancel, enabled = !busy) { Text("Back") } },
-        )
-    }) { padding ->
+    Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
+        modifier =
+            Modifier.semantics {
+                paneTitle = "Scan code"
+            },
+        topBar = {
+            TopAppBar(
+                windowInsets =
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                title = { Text("Scan code") },
+                navigationIcon = { TextButton(onClick = onCancel, enabled = !busy) { Text("Back") } },
+            )
+        },
+    ) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
@@ -91,7 +101,13 @@ internal fun PlaceScanScreen(
                     request.launch(Manifest.permission.CAMERA)
                 }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Allow camera") }
                 TextButton(onClick = {
-                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
+                    context
+                        .startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                "package:${context.packageName}".toUri(),
+                            ),
+                        )
                 }) { Text("Camera settings") }
             } else {
                 CameraCodePreview(attempt, label, onError = {
@@ -143,7 +159,8 @@ private fun CameraCodePreview(
 ) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
-    val view = remember { PreviewView(context).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
+    val view =
+        remember { PreviewView(context).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
     val decoded by rememberUpdatedState(onDecoded)
     val failed by rememberUpdatedState(onError)
     DisposableEffect(owner, attempt) {
@@ -163,12 +180,16 @@ private fun CameraCodePreview(
                     val pixels = ByteArray(image.width * image.height)
                     for (y in 0 until image.height) {
                         for (x in 0 until image.width) {
-                            pixels[y * image.width + x] = buffer.get(offset + y * plane.rowStride + x * plane.pixelStride)
+                            pixels[y * image.width + x] =
+                                buffer.get(offset + y * plane.rowStride + x * plane.pixelStride)
                         }
                     }
-                    PlaceQr.decode(pixels, image.width, image.height)?.takeIf { delivered.compareAndSet(false, true) }?.let {
-                        main.execute { if (alive) decoded(it) }
-                    }
+                    PlaceQr
+                        .decode(pixels, image.width, image.height)
+                        ?.takeIf { delivered.compareAndSet(false, true) }
+                        ?.let {
+                            main.execute { if (alive) decoded(it) }
+                        }
                 }
             } catch (_: Exception) {
                 if (delivered.compareAndSet(false, true)) main.execute { if (alive) failed() }
@@ -180,7 +201,10 @@ private fun CameraCodePreview(
         future.addListener({
             if (alive) {
                 try {
-                    check(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+                    check(
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                            PackageManager.PERMISSION_GRANTED,
+                    )
                     provider = future.get()
                     provider!!.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
                 } catch (_: Exception) {

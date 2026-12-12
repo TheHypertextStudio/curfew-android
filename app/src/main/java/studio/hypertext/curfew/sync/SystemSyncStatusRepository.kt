@@ -59,7 +59,8 @@ internal class AndroidSystemSyncStatusRepository(
                 launch(ioDispatcher) {
                     val account = registry.activeAccount()
                     val master = ContentResolver.getMasterSyncAutomatically()
-                    val wakeEnabled = account != null && ContentResolver.getSyncAutomatically(account, config.wakeAuthority)
+                    val wakeEnabled =
+                        account != null && ContentResolver.getSyncAutomatically(account, config.wakeAuthority)
                     val active = account != null && ContentResolver.isSyncActive(account, config.wakeAuthority)
                     val pending = account != null && ContentResolver.isSyncPending(account, config.wakeAuthority)
                     trySend(

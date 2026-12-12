@@ -13,7 +13,9 @@ class ServiceOriginTest(unittest.TestCase):
             "curfew-sync" + ".hypertext.studio",
         )
         violations = []
-        for source in list((REPOSITORY / "app/src/main").rglob("*.kt")) + [REPOSITORY / "app/build.gradle.kts"]:
+        for source in list((REPOSITORY / "app/src/main").rglob("*.kt")) + [
+            REPOSITORY / "app/build.gradle.kts"
+        ]:
             if any(host in source.read_text() for host in retired):
                 violations.append(str(source.relative_to(REPOSITORY)))
         self.assertEqual(

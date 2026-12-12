@@ -35,7 +35,9 @@ import studio.hypertext.curfew.security.SecretStore
  */
 sealed interface SyncExecutionResult {
     /** All pending operations succeeded and the last-synced timestamp was updated. */
-    data class Success(val syncedOperations: Int) : SyncExecutionResult
+    data class Success(
+        val syncedOperations: Int,
+    ) : SyncExecutionResult
 
     /** Automatic background sync was skipped because system or wake auto-sync is disabled. */
     data object SkippedDisabled : SyncExecutionResult
@@ -109,8 +111,9 @@ internal class CurfewSyncCoordinator(
                     recordLastSyncedAt(now)
                     return@withContext SyncExecutionResult.Success(syncedOperations = 0)
                 }
-                var accessToken = readAccessToken()?.takeIf(String::isNotBlank)
-                    ?: return@withContext SyncExecutionResult.AuthError
+                var accessToken =
+                    readAccessToken()?.takeIf(String::isNotBlank)
+                        ?: return@withContext SyncExecutionResult.AuthError
                 var refreshedOnce = false
                 var synced = 0
                 var sawAuthError = false
@@ -126,10 +129,16 @@ internal class CurfewSyncCoordinator(
                                 accessToken = refresh.accessToken
                                 outcome = deliverOperation(operation, accessToken)
                             }
-                            TokenRefreshResult.TransientFailure -> outcome = SyncRecordDelivery.IO_ERROR
+
+                            TokenRefreshResult.TransientFailure -> {
+                                outcome = SyncRecordDelivery.IO_ERROR
+                            }
+
                             is TokenRefreshResult.Rejected,
                             TokenRefreshResult.MissingCredentials,
-                            -> Unit
+                            -> {
+                                Unit
+                            }
                         }
                     }
                     when (outcome) {
@@ -156,9 +165,18 @@ internal class CurfewSyncCoordinator(
                     if (operation.attemptCount + 1 >= MAX_ATTEMPTS) exceededAttempts = true
                 }
                 when {
-                    sawAuthError -> SyncExecutionResult.AuthError
-                    sawParseError || exceededAttempts -> SyncExecutionResult.ParseError
-                    sawIoError -> SyncExecutionResult.IoError
+                    sawAuthError -> {
+                        SyncExecutionResult.AuthError
+                    }
+
+                    sawParseError || exceededAttempts -> {
+                        SyncExecutionResult.ParseError
+                    }
+
+                    sawIoError -> {
+                        SyncExecutionResult.IoError
+                    }
+
                     else -> {
                         recordLastSyncedAt(nowMillis())
                         SyncExecutionResult.Success(syncedOperations = synced)

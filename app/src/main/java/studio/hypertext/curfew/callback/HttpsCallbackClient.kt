@@ -21,8 +21,10 @@ import java.time.Instant
 import java.util.Base64
 
 /** Transport failure raised when an HTTPS wake callback request fails or violates bounds. */
-class CallbackTransportException(message: String, cause: Throwable? = null) :
-    IOException(message, cause)
+class CallbackTransportException(
+    message: String,
+    cause: Throwable? = null,
+) : IOException(message, cause)
 
 /** Ktor-backed HTTPS wake callback polling client enforcing signed requests and response bounds. */
 class HttpsCallbackClient(
@@ -36,17 +38,19 @@ class HttpsCallbackClient(
         campaignStartedAt: Instant,
         now: Instant = Instant.now(),
     ): CallbackReceiptAcceptance {
-        val nonce = ByteArray(16).also(SecureRandom()::nextBytes).let {
-            Base64.getUrlEncoder().withoutPadding().encodeToString(it)
-        }
+        val nonce =
+            ByteArray(16).also(SecureRandom()::nextBytes).let {
+                Base64.getUrlEncoder().withoutPadding().encodeToString(it)
+            }
         val authenticator = CallbackAuthenticator(nonceLedger, json)
-        val challenge = authenticator.createChallenge(
-            definition,
-            campaignId,
-            campaignStartedAt,
-            now,
-            nonce,
-        )
+        val challenge =
+            authenticator.createChallenge(
+                definition,
+                campaignId,
+                campaignStartedAt,
+                now,
+                nonce,
+            )
         val endpoint = URI(definition.endpoint)
         require(endpoint.scheme == "https")
         val timeoutMillis = definition.pollPolicy.requestTimeoutSeconds * 1_000L

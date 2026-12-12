@@ -90,7 +90,8 @@ class SystemAccountReconcilerTest {
     private suspend fun withPreferences(block: suspend (CurfewPreferences) -> Unit) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
-            val store = PreferenceDataStoreFactory.create(scope = scope) { File(directory.root, "reconciler.preferences_pb") }
+            val store =
+                PreferenceDataStoreFactory.create(scope = scope) { File(directory.root, "reconciler.preferences_pb") }
             block(CurfewPreferences(store))
         } finally {
             scope.coroutineContext[Job]!!.cancelAndJoin()

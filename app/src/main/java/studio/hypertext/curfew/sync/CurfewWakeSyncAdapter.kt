@@ -61,7 +61,9 @@ class CurfewWakeSyncAdapter(
                 -> Unit
 
                 SyncExecutionResult.AuthError -> syncResult.stats.numAuthExceptions++
+
                 SyncExecutionResult.IoError -> syncResult.stats.numIoExceptions++
+
                 SyncExecutionResult.ParseError -> syncResult.stats.numParseExceptions++
             }
         }

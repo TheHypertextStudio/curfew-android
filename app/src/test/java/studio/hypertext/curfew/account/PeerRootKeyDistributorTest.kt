@@ -5,9 +5,9 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
+import studio.hypertext.curfew.protocols.AccountPublicKeyJWK
 import studio.hypertext.curfew.protocols.CipherSuite
 import studio.hypertext.curfew.protocols.Crv
-import studio.hypertext.curfew.protocols.AccountPublicKeyJWK
 import studio.hypertext.curfew.protocols.Kdf
 import studio.hypertext.curfew.protocols.Kem
 import studio.hypertext.curfew.protocols.Kty
@@ -21,15 +21,16 @@ class PeerRootKeyDistributorTest {
             val rootKey = ByteArray(32) { it.toByte() }
             val transport = FakeTransport(listOf(enrollment(OWN_DEVICE), enrollment(PEER_DEVICE)))
             var sealedRoot: ByteArray? = null
-            val distributor = PeerRootKeyDistributor(
-                transport = transport,
-                rootKeyProvider = { rootKey.copyOf() },
-                envelopeSealer = { root, peer, createdAt ->
-                    sealedRoot = root.copyOf()
-                    envelope(peer.deviceId, peer.keyEpoch, createdAt)
-                },
-                now = { CREATED_AT },
-            )
+            val distributor =
+                PeerRootKeyDistributor(
+                    transport = transport,
+                    rootKeyProvider = { rootKey.copyOf() },
+                    envelopeSealer = { root, peer, createdAt ->
+                        sealedRoot = root.copyOf()
+                        envelope(peer.deviceId, peer.keyEpoch, createdAt)
+                    },
+                    now = { CREATED_AT },
+                )
 
             assertEquals(1, distributor.distribute())
             assertArrayEquals(rootKey, sealedRoot)
@@ -40,10 +41,11 @@ class PeerRootKeyDistributorTest {
     fun doesNothingBeforeTheAccountRootExists() =
         runBlocking {
             val transport = FakeTransport(listOf(enrollment(PEER_DEVICE)))
-            val distributor = PeerRootKeyDistributor(
-                transport = transport,
-                rootKeyProvider = { null },
-            )
+            val distributor =
+                PeerRootKeyDistributor(
+                    transport = transport,
+                    rootKeyProvider = { null },
+                )
 
             assertEquals(0, distributor.distribute())
             assertEquals(emptyList<RootKeyEnvelope>(), transport.uploaded)
@@ -63,23 +65,29 @@ class PeerRootKeyDistributorTest {
         }
     }
 
-    private fun enrollment(deviceId: String) = AccountDeviceEnrollment(
-        deviceId = deviceId,
-        encryptionPublicKeyJwk = publicKey(),
-        signingPublicKeyJwk = publicKey(),
-        keyEpoch = 1,
-        enrolledAt = CREATED_AT,
-        protocolVersion = "0.3",
-    )
+    private fun enrollment(deviceId: String) =
+        AccountDeviceEnrollment(
+            deviceId = deviceId,
+            encryptionPublicKeyJwk = publicKey(),
+            signingPublicKeyJwk = publicKey(),
+            keyEpoch = 1,
+            enrolledAt = CREATED_AT,
+            protocolVersion = "0.3",
+        )
 
-    private fun publicKey() = AccountPublicKeyJWK(
-        crv = Crv.P256,
-        kty = Kty.Ec,
-        x = "A".repeat(43),
-        y = "B".repeat(43),
-    )
+    private fun publicKey() =
+        AccountPublicKeyJWK(
+            crv = Crv.P256,
+            kty = Kty.Ec,
+            x = "A".repeat(43),
+            y = "B".repeat(43),
+        )
 
-    private fun envelope(deviceId: String, keyEpoch: Long, createdAt: String) = RootKeyEnvelope(
+    private fun envelope(
+        deviceId: String,
+        keyEpoch: Long,
+        createdAt: String,
+    ) = RootKeyEnvelope(
         aead = CipherSuite.AES256Gcm,
         ciphertext = "C".repeat(64),
         createdAt = createdAt,

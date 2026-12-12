@@ -114,13 +114,22 @@ internal fun rememberSettingsPreferenceItems(
         )
     val accountDetail =
         when {
-            !state.signedIn -> stringResource(R.string.settings_account_not_signed_in)
+            !state.signedIn -> {
+                stringResource(R.string.settings_account_not_signed_in)
+            }
+
             state.accountSyncPaused -> {
                 val baseLabel = state.accountLabel ?: stringResource(R.string.settings_account_signed_in)
                 stringResource(R.string.settings_account_sync_paused, baseLabel)
             }
-            !state.accountLabel.isNullOrBlank() -> state.accountLabel
-            else -> stringResource(R.string.settings_account_signed_in)
+
+            !state.accountLabel.isNullOrBlank() -> {
+                state.accountLabel
+            }
+
+            else -> {
+                stringResource(R.string.settings_account_signed_in)
+            }
         }
     val accountItem =
         SettingsPreferenceItem(
@@ -177,7 +186,10 @@ internal fun SettingsListDetailRow(
         color = bg,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = CurfewSpacing.ScreenMargin, vertical = CurfewSpacing.Compact),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = CurfewSpacing.ScreenMargin, vertical = CurfewSpacing.Compact),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.ScreenMargin),
         ) {
@@ -187,7 +199,10 @@ internal fun SettingsListDetailRow(
                 tint = if (selected) scheme.onPrimaryContainer else scheme.primary,
                 modifier = Modifier.size(CurfewControls.NavIconSize),
             )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CurfewSpacing.BaselineGap)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(CurfewSpacing.BaselineGap),
+            ) {
                 SettingsRowTitle(
                     text = item.title,
                     selected = selected,

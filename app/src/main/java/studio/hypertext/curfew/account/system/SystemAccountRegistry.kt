@@ -44,8 +44,7 @@ internal class AndroidSystemAccountRegistry(
     /** Returns the raw framework [Account] managed by Curfew, or `null` when signed out. */
     fun activeAccount(): Account? = accountManager.getAccountsByType(config.accountType).firstOrNull()
 
-    override fun activeSnapshot(): SystemAccountSnapshot? =
-        activeAccount()?.let(::toSnapshot)
+    override fun activeSnapshot(): SystemAccountSnapshot? = activeAccount()?.let(::toSnapshot)
 
     override fun registerSignedInAccount(
         identity: AccountIdentity,
@@ -141,13 +140,19 @@ internal class AndroidSystemAccountRegistry(
         existing: Account,
         newSubject: String?,
     ): Boolean {
-        val storedSubject = accountManager.getUserData(existing, SystemAccountConfig.KEY_SUBJECT)?.takeIf(String::isNotBlank)
+        val storedSubject =
+            accountManager
+                .getUserData(existing, SystemAccountConfig.KEY_SUBJECT)
+                ?.takeIf(String::isNotBlank)
         return storedSubject == null || newSubject == null || storedSubject == newSubject
     }
 
     private fun toSnapshot(account: Account): SystemAccountSnapshot {
         val subject = accountManager.getUserData(account, SystemAccountConfig.KEY_SUBJECT)?.takeIf(String::isNotBlank)
-        val deviceId = accountManager.getUserData(account, SystemAccountConfig.KEY_DEVICE_ID)?.takeIf(String::isNotBlank)
+        val deviceId =
+            accountManager
+                .getUserData(account, SystemAccountConfig.KEY_DEVICE_ID)
+                ?.takeIf(String::isNotBlank)
         val enrolled =
             accountManager.getUserData(account, SystemAccountConfig.KEY_ENROLLMENT_STATE) ==
                 SystemAccountConfig.STATE_READY
