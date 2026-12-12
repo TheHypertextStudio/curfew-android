@@ -163,7 +163,11 @@ internal fun SignedOutAccountCard(
                         enabled = !isSigningIn,
                         modifier = Modifier.fullWidthHeroAction(),
                     ) {
-                        Text(stringResource(if (isSigningIn) R.string.account_signing_in else R.string.account_sign_in_cta))
+                        Text(
+                            stringResource(
+                                if (isSigningIn) R.string.account_signing_in else R.string.account_sign_in_cta,
+                            ),
+                        )
                     }
                     TextButton(onClick = onOpenWebsite, enabled = !isSigningIn) {
                         Text(stringResource(R.string.account_open_website_cta))

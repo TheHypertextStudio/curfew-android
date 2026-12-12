@@ -30,7 +30,9 @@ private data class DeviceProofChallengeResponse(
 )
 
 /** Signals that `/sync/device-proof/challenge` rejected the bearer token with HTTP 401 or 403. */
-internal class DeviceProofAuthException(val statusCode: Int) : IllegalStateException("device proof challenge returned HTTP $statusCode")
+internal class DeviceProofAuthException(
+    val statusCode: Int,
+) : IllegalStateException("device proof challenge returned HTTP $statusCode")
 
 /** Issues single-use DPoP-compatible device proof headers backed by Android Keystore keys. */
 class NativeDeviceProofAuthenticator(

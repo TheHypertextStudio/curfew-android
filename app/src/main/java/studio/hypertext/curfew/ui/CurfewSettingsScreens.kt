@@ -319,15 +319,22 @@ internal fun AlarmSoundTestContent(
                     actionState == AlarmSoundCheckState.SAVING -> {}
 
                     actionState == AlarmSoundCheckState.PLAYING -> {
-                        OutlinedButton(onClick = onStop, modifier = Modifier.fullWidthPrimaryAction()) { Text("Stop preview") }
+                        OutlinedButton(onClick = onStop, modifier = Modifier.fullWidthPrimaryAction()) {
+                            Text("Stop preview")
+                        }
                     }
 
-                    actionState == AlarmSoundCheckState.AWAITING_CONFIRMATION || actionState == AlarmSoundCheckState.SAVE_FAILED -> {
-                        OutlinedButton(onClick = onPlay, modifier = Modifier.fullWidthPrimaryAction()) { Text("Play again") }
+                    actionState == AlarmSoundCheckState.AWAITING_CONFIRMATION ||
+                        actionState == AlarmSoundCheckState.SAVE_FAILED -> {
+                        OutlinedButton(onClick = onPlay, modifier = Modifier.fullWidthPrimaryAction()) {
+                            Text("Play again")
+                        }
                     }
 
                     else -> {
-                        Button(onClick = onPlay, modifier = Modifier.fullWidthHeroAction()) { Text("Play alarm preview") }
+                        Button(onClick = onPlay, modifier = Modifier.fullWidthHeroAction()) {
+                            Text("Play alarm preview")
+                        }
                     }
                 }
             }

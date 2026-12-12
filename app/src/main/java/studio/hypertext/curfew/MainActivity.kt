@@ -14,7 +14,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import studio.hypertext.curfew.account.AccountViewModel
@@ -22,6 +21,7 @@ import studio.hypertext.curfew.account.system.PendingAuthenticatorResponseHolder
 import studio.hypertext.curfew.platform.SystemSettingsLauncher
 import studio.hypertext.curfew.ui.CurfewRoot
 import studio.hypertext.curfew.ui.RingingAlarmViewModel
+import javax.inject.Inject
 
 /**
  * Owns Android activity entry and intent delivery. It translates each Intent at the boundary,
@@ -78,7 +78,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun dispatchIntent(intent: Intent, allowOAuth: Boolean = true) {
+    private fun dispatchIntent(
+        intent: Intent,
+        allowOAuth: Boolean = true,
+    ) {
         val request = intent.toLaunchRequest(this)
         val authResponse =
             IntentCompat.getParcelableExtra(
@@ -98,10 +101,21 @@ class MainActivity : ComponentActivity() {
                 if (allowOAuth) account.completeSignIn(request.url)
             }
 
-            is LaunchRequest.ShowAlarm -> ringing.present(request.campaignId)
-            is LaunchRequest.Enforcement -> protectionEntry.value = request
-            is LaunchRequest.AccountAction -> handleAccountAction(request.mode)
-            LaunchRequest.None -> Unit
+            is LaunchRequest.ShowAlarm -> {
+                ringing.present(request.campaignId)
+            }
+
+            is LaunchRequest.Enforcement -> {
+                protectionEntry.value = request
+            }
+
+            is LaunchRequest.AccountAction -> {
+                handleAccountAction(request.mode)
+            }
+
+            LaunchRequest.None -> {
+                Unit
+            }
         }
     }
 

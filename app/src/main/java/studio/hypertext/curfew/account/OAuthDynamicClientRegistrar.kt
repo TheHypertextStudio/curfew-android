@@ -50,7 +50,9 @@ class OAuthDynamicClientRegistrar(
     /** Returns the cached OAuth `client_id` or registers this native client dynamically. */
     suspend fun registeredClientId(): String =
         withContext(ioDispatcher) {
-            secrets.get(ProductionServices.OAUTH_CLIENT_CACHE_KEY)?.toString(Charsets.UTF_8)?.let { return@withContext it }
+            secrets.get(ProductionServices.OAUTH_CLIENT_CACHE_KEY)?.toString(Charsets.UTF_8)?.let {
+                return@withContext it
+            }
             val endpoint = "${ProductionServices.ACCOUNT_ORIGIN}/api/auth/oauth2/register"
             val payload =
                 OAuthClientRegistrationRequest(

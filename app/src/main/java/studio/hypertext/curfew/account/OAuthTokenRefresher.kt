@@ -21,10 +21,14 @@ import studio.hypertext.curfew.sync.CurfewHttpClient
 /** Outcome of refreshing an expired OAuth access token via `/api/auth/oauth2/token`. */
 internal sealed interface TokenRefreshResult {
     /** Fresh access token persisted in Keystore after rotating the refresh token first. */
-    data class Refreshed(val accessToken: String) : TokenRefreshResult
+    data class Refreshed(
+        val accessToken: String,
+    ) : TokenRefreshResult
 
     /** Account backend rejected the refresh token (`HTTP 400`, `401`, or `403`); user must re-authenticate. */
-    data class Rejected(val statusCode: Int) : TokenRefreshResult
+    data class Rejected(
+        val statusCode: Int,
+    ) : TokenRefreshResult
 
     /** Required client ID or refresh token is absent from local Keystore storage. */
     data object MissingCredentials : TokenRefreshResult
@@ -65,10 +69,12 @@ internal class OAuthTokenRefresher(
                     setReauthRequired(false)
                     return@withContext TokenRefreshResult.Refreshed(currentAccess)
                 }
-                val clientId = readSecret(clientIdKey)
-                    ?: return@withContext TokenRefreshResult.MissingCredentials
-                val refreshToken = readSecret(refreshTokenKey)
-                    ?: return@withContext TokenRefreshResult.MissingCredentials
+                val clientId =
+                    readSecret(clientIdKey)
+                        ?: return@withContext TokenRefreshResult.MissingCredentials
+                val refreshToken =
+                    readSecret(refreshTokenKey)
+                        ?: return@withContext TokenRefreshResult.MissingCredentials
                 val oidcClient =
                     CurfewOidcClient.create(
                         clientId = clientId,

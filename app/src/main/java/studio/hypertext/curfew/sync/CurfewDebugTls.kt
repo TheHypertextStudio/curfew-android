@@ -57,8 +57,7 @@ private class CurfewDebugSslSocketFactory(
         getDefault() as SSLSocketFactory
     }
 
-    override fun getDefaultCipherSuites(): Array<String> =
-        (overrideProvider() ?: platformFactory).defaultCipherSuites
+    override fun getDefaultCipherSuites(): Array<String> = (overrideProvider() ?: platformFactory).defaultCipherSuites
 
     override fun getSupportedCipherSuites(): Array<String> =
         (overrideProvider() ?: platformFactory).supportedCipherSuites

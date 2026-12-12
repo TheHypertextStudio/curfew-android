@@ -5,12 +5,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import studio.hypertext.curfew.di.ApplicationScope
 import studio.hypertext.curfew.di.IoDispatcher
 import studio.hypertext.curfew.di.goAsyncBounded
+import javax.inject.Inject
 
 /**
  * Listens for Android's explicit [AccountManager.ACTION_ACCOUNT_REMOVED] broadcast when the user
@@ -19,9 +19,11 @@ import studio.hypertext.curfew.di.goAsyncBounded
  */
 @AndroidEntryPoint
 class SystemAccountRemovedReceiver : BroadcastReceiver() {
-    @Inject @ApplicationScope lateinit var applicationScope: CoroutineScope
+    @Inject @ApplicationScope
+    lateinit var applicationScope: CoroutineScope
 
-    @Inject @IoDispatcher lateinit var ioDispatcher: CoroutineDispatcher
+    @Inject @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
 
     @Inject internal lateinit var systemAccounts: SystemAccountStore
 

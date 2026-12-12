@@ -47,14 +47,30 @@ internal fun AndroidSyncCard(
 
     val syncSubtitle =
         when {
-            state.syncActive -> stringResource(R.string.account_sync_wake_active)
-            state.syncPending -> stringResource(R.string.account_sync_wake_pending)
-            !state.masterAutoSyncEnabled || !state.wakeSyncEnabled -> stringResource(R.string.account_sync_wake_paused)
-            state.lastSyncedAtEpochMs != null -> {
-                val localTime = Instant.ofEpochMilli(state.lastSyncedAtEpochMs).atZone(ZoneId.systemDefault()).toLocalTime()
-                stringResource(R.string.account_sync_wake_last_synced, formatLocalizedTime(localTime, use24Hour, locale))
+            state.syncActive -> {
+                stringResource(R.string.account_sync_wake_active)
             }
-            else -> stringResource(R.string.account_sync_wake_never)
+
+            state.syncPending -> {
+                stringResource(R.string.account_sync_wake_pending)
+            }
+
+            !state.masterAutoSyncEnabled || !state.wakeSyncEnabled -> {
+                stringResource(R.string.account_sync_wake_paused)
+            }
+
+            state.lastSyncedAtEpochMs != null -> {
+                val localTime =
+                    Instant.ofEpochMilli(state.lastSyncedAtEpochMs).atZone(ZoneId.systemDefault()).toLocalTime()
+                stringResource(
+                    R.string.account_sync_wake_last_synced,
+                    formatLocalizedTime(localTime, use24Hour, locale),
+                )
+            }
+
+            else -> {
+                stringResource(R.string.account_sync_wake_never)
+            }
         }
 
     Surface(

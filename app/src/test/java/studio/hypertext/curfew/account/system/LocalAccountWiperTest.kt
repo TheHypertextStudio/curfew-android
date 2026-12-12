@@ -38,7 +38,8 @@ class LocalAccountWiperTest {
         runBlocking {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             try {
-                val store = PreferenceDataStoreFactory.create(scope = scope) { File(directory.root, "wiper.preferences_pb") }
+                val store =
+                    PreferenceDataStoreFactory.create(scope = scope) { File(directory.root, "wiper.preferences_pb") }
                 val preferences = CurfewPreferences(store)
                 preferences.setPrimaryAlarmDevice("device-1")
                 preferences.selectCallback("home-checkin")
@@ -47,14 +48,15 @@ class LocalAccountWiperTest {
                 preferences.setSystemAccountRegistered(true, "owner@thecurfew.app")
                 preferences.recordWakeSync(1_234L)
 
-                val secrets = InMemorySecretStore().apply {
-                    put(ProductionServices.ACCESS_TOKEN_KEY, "a".toByteArray())
-                    put(ProductionServices.REFRESH_TOKEN_KEY, "r".toByteArray())
-                    put(ProductionServices.ROOT_KEY, "k".toByteArray())
-                    put(ProductionServices.PENDING_RECOVERY_KEY, "p".toByteArray())
-                    put(SystemAccountConfig.KEY_DEVICE_PRIVATE, "d".toByteArray())
-                    put("callback:home-checkin:secret", "keep-me".toByteArray())
-                }
+                val secrets =
+                    InMemorySecretStore().apply {
+                        put(ProductionServices.ACCESS_TOKEN_KEY, "a".toByteArray())
+                        put(ProductionServices.REFRESH_TOKEN_KEY, "r".toByteArray())
+                        put(ProductionServices.ROOT_KEY, "k".toByteArray())
+                        put(ProductionServices.PENDING_RECOVERY_KEY, "p".toByteArray())
+                        put(SystemAccountConfig.KEY_DEVICE_PRIVATE, "d".toByteArray())
+                        put("callback:home-checkin:secret", "keep-me".toByteArray())
+                    }
                 var clearedOutbox = false
                 var canceledWork = false
 
@@ -91,12 +93,14 @@ class LocalAccountWiperTest {
         runBlocking {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             try {
-                val store = PreferenceDataStoreFactory.create(scope = scope) { File(directory.root, "revoke.preferences_pb") }
+                val store =
+                    PreferenceDataStoreFactory.create(scope = scope) { File(directory.root, "revoke.preferences_pb") }
                 val preferences = CurfewPreferences(store)
-                val secrets = InMemorySecretStore().apply {
-                    put(ProductionServices.OAUTH_CLIENT_CACHE_KEY, "client-1".toByteArray())
-                    put(ProductionServices.REFRESH_TOKEN_KEY, "refresh-token-1".toByteArray())
-                }
+                val secrets =
+                    InMemorySecretStore().apply {
+                        put(ProductionServices.OAUTH_CLIENT_CACHE_KEY, "client-1".toByteArray())
+                        put(ProductionServices.REFRESH_TOKEN_KEY, "refresh-token-1".toByteArray())
+                    }
                 var revokedPath: String? = null
                 var revokedToken: String? = null
                 var revokedHint: String? = null
@@ -125,10 +129,11 @@ class LocalAccountWiperTest {
                 assertEquals("refresh_token", revokedHint)
                 assertNull(secrets.get(ProductionServices.REFRESH_TOKEN_KEY))
 
-                val offlineSecrets = InMemorySecretStore().apply {
-                    put(ProductionServices.OAUTH_CLIENT_CACHE_KEY, "client-1".toByteArray())
-                    put(ProductionServices.REFRESH_TOKEN_KEY, "refresh-token-2".toByteArray())
-                }
+                val offlineSecrets =
+                    InMemorySecretStore().apply {
+                        put(ProductionServices.OAUTH_CLIENT_CACHE_KEY, "client-1".toByteArray())
+                        put(ProductionServices.REFRESH_TOKEN_KEY, "refresh-token-2".toByteArray())
+                    }
                 val offlineClient =
                     CurfewHttpClient.create(MockEngine { throw IOException("offline") }, retryBaseDelayMs = 1L)
                 LocalAccountWiper(

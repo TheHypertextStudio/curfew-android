@@ -5,8 +5,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.AndroidEntryPoint
-import java.time.Instant
-import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -19,6 +17,8 @@ import studio.hypertext.curfew.di.ApplicationScope
 import studio.hypertext.curfew.di.IoDispatcher
 import studio.hypertext.curfew.di.suspendRunCatching
 import studio.hypertext.curfew.sync.WakeStatusPublisher
+import java.time.Instant
+import javax.inject.Inject
 
 /**
  * Handles scheduled Android alarm transitions. It applies local campaign state and playback
@@ -29,9 +29,11 @@ import studio.hypertext.curfew.sync.WakeStatusPublisher
 class AlarmTransitionReceiver : BroadcastReceiver() {
     @Inject internal lateinit var callbackPolling: CallbackPollScheduler
 
-    @Inject @ApplicationScope lateinit var applicationScope: CoroutineScope
+    @Inject @ApplicationScope
+    lateinit var applicationScope: CoroutineScope
 
-    @Inject @IoDispatcher lateinit var ioDispatcher: CoroutineDispatcher
+    @Inject @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
 
     @Inject lateinit var statusPublisher: WakeStatusPublisher
 
@@ -39,7 +41,10 @@ class AlarmTransitionReceiver : BroadcastReceiver() {
 
     @Inject lateinit var callbackConfigurationRepository: CallbackConfigurationRepository
 
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         if (intent.action != AndroidAlarmClockGateway.ACTION_ALARM_TRANSITION) return
         val campaignId = intent.getStringExtra(AndroidAlarmClockGateway.EXTRA_CAMPAIGN_ID) ?: return
         val pendingResult = goAsync()
@@ -60,15 +65,22 @@ class AlarmTransitionReceiver : BroadcastReceiver() {
         }
     }
 
-    private suspend fun transition(context: Context, campaignId: String): AlarmCampaignState? {
+    private suspend fun transition(
+        context: Context,
+        campaignId: String,
+    ): AlarmCampaignState? {
         val current = runtimeRepository.recover(campaignId) ?: return null
         val gateway = AndroidAlarmClockGateway(context)
         when (current) {
-            is AlarmCampaignState.Scheduled -> runtimeRepository.nextTransitionAt(campaignId)?.let { gateway.setAlarmClock(campaignId, it) }
+            is AlarmCampaignState.Scheduled -> {
+                runtimeRepository.nextTransitionAt(campaignId)?.let { gateway.setAlarmClock(campaignId, it) }
+            }
+
             is AlarmCampaignState.Ringing -> {
-                val definition = runtimeRepository.callbackId(campaignId)?.let {
-                    callbackConfigurationRepository.find(it)
-                }
+                val definition =
+                    runtimeRepository.callbackId(campaignId)?.let {
+                        callbackConfigurationRepository.find(it)
+                    }
                 ContextCompat.startForegroundService(
                     context,
                     PerpetualAlarmService.startIntent(
@@ -82,9 +94,11 @@ class AlarmTransitionReceiver : BroadcastReceiver() {
                 if (definition != null) callbackPolling.schedule(campaignId)
                 runtimeRepository.nextTransitionAt(campaignId)?.let { gateway.setAlarmClock(campaignId, it) }
             }
+
             is AlarmCampaignState.Quiet -> {
                 runtimeRepository.nextTransitionAt(campaignId)?.let { gateway.setAlarmClock(campaignId, it) }
             }
+
             is AlarmCampaignState.Overridden,
             is AlarmCampaignState.Satisfied,
             -> {
@@ -95,11 +109,12 @@ class AlarmTransitionReceiver : BroadcastReceiver() {
         return current
     }
 
-    private fun transitionInstant(state: AlarmCampaignState): Instant = when (state) {
-        is AlarmCampaignState.Scheduled -> Instant.now()
-        is AlarmCampaignState.Ringing -> state.ringStartedAt
-        is AlarmCampaignState.Quiet -> state.nextAttemptAt.minus(state.policy.quietDuration)
-        is AlarmCampaignState.Satisfied -> state.satisfiedAt
-        is AlarmCampaignState.Overridden -> state.overriddenAt
-    }
+    private fun transitionInstant(state: AlarmCampaignState): Instant =
+        when (state) {
+            is AlarmCampaignState.Scheduled -> Instant.now()
+            is AlarmCampaignState.Ringing -> state.ringStartedAt
+            is AlarmCampaignState.Quiet -> state.nextAttemptAt.minus(state.policy.quietDuration)
+            is AlarmCampaignState.Satisfied -> state.satisfiedAt
+            is AlarmCampaignState.Overridden -> state.overriddenAt
+        }
 }

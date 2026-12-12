@@ -2,10 +2,10 @@ package studio.hypertext.curfew.account
 
 import android.content.Context
 import io.ktor.client.HttpClient
-import java.util.Base64
 import studio.hypertext.curfew.security.AccountKeyMaterialStore
 import studio.hypertext.curfew.security.AndroidDeviceEncryptionKey
 import studio.hypertext.curfew.sync.CurfewHttpClient
+import java.util.Base64
 
 /** Coordinates Android account key-recovery state transitions and peer root-key distribution. */
 class AndroidAccountRecovery(
@@ -14,15 +14,17 @@ class AndroidAccountRecovery(
 ) {
     private val keyStore = AccountKeyMaterialStore(context)
     private val transport = NativeAccountRecoveryTransport(context, httpClient)
-    private val coordinator = AccountRecoveryCoordinator(
-        transport = transport,
-        keySink = keyStore,
-        rootEnvelopeOpener = AndroidDeviceEncryptionKey()::open,
-    )
-    private val distributor = PeerRootKeyDistributor(
-        transport = transport,
-        rootKeyProvider = keyStore::accountRootKey,
-    )
+    private val coordinator =
+        AccountRecoveryCoordinator(
+            transport = transport,
+            keySink = keyStore,
+            rootEnvelopeOpener = AndroidDeviceEncryptionKey()::open,
+        )
+    private val distributor =
+        PeerRootKeyDistributor(
+            transport = transport,
+            rootKeyProvider = keyStore::accountRootKey,
+        )
 
     suspend fun resumeAfterEnrollment(): AccountRecoveryState =
         coordinator.resumeAfterEnrollment().also {

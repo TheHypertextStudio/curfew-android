@@ -97,7 +97,14 @@ internal fun PlaceCheckInDestination(
         onDone = onDone,
         onUseForAlarm = onUseForAlarm,
         cameraReady = repository.cameraReady(),
-        onRemoveUnavailable = if (error != null && selectedId != null && enrollment == null) ({ confirmation = "remove" }) else null,
+        onRemoveUnavailable =
+            if (error != null && selectedId != null &&
+                enrollment == null
+            ) {
+                ({ confirmation = "remove" })
+            } else {
+                null
+            },
     )
     confirmation?.let { operation ->
         AlertDialog(
@@ -197,7 +204,9 @@ internal fun PlaceCheckInSetup(
                     }
                 }
                 if (draft.exported) Text("Code saved.", style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = onScan, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Scan code") }
+                Button(onClick = onScan, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Text("Scan code")
+                }
                 TextButton(onClick = onCancel, enabled = !busy) { Text("Cancel code setup") }
             }
 
@@ -224,13 +233,22 @@ internal fun PlaceCheckInSetup(
             }
 
             else -> {
-                OutlinedTextField(name, {
-                    if (it.length <=
-                        60
-                    ) {
-                        name = it
-                    }
-                }, label = { Text("Place name") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    name,
+                    {
+                        if (it.length <=
+                            60
+                        ) {
+                            name = it
+                        }
+                    },
+                    label = { Text("Place name") },
+                    singleLine = true,
+                    enabled = !busy,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth(),
+                )
                 Column(Modifier.fillMaxWidth().bringIntoViewRequester(retryRegion)) {
                     error?.let { TaskMessage(it, error = true) }
                     Button(onClick = {

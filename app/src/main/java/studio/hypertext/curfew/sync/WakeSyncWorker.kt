@@ -24,33 +24,36 @@ import java.util.concurrent.TimeUnit
  * [CurfewSyncCoordinator].
  */
 @HiltWorker
-class WakeSyncWorker @AssistedInject internal constructor(
-    @Assisted appContext: Context,
-    @Assisted workerParameters: WorkerParameters,
-    private val syncCoordinator: CurfewSyncCoordinator,
-) : CoroutineWorker(appContext, workerParameters) {
-    constructor(
-        appContext: Context,
-        workerParameters: WorkerParameters,
-    ) : this(
-        appContext = appContext,
-        workerParameters = workerParameters,
-        syncCoordinator = CurfewSyncCoordinator.shared(appContext),
-    )
+class WakeSyncWorker
+    @AssistedInject
+    internal constructor(
+        @Assisted appContext: Context,
+        @Assisted workerParameters: WorkerParameters,
+        private val syncCoordinator: CurfewSyncCoordinator,
+    ) : CoroutineWorker(appContext, workerParameters) {
+        constructor(
+            appContext: Context,
+            workerParameters: WorkerParameters,
+        ) : this(
+            appContext = appContext,
+            workerParameters = workerParameters,
+            syncCoordinator = CurfewSyncCoordinator.shared(appContext),
+        )
 
-    override suspend fun doWork(): Result =
-        when (syncCoordinator.syncWake(manual = false)) {
-            is SyncExecutionResult.Success,
-            SyncExecutionResult.SkippedDisabled,
-            SyncExecutionResult.SkippedNotEnrolled,
-            -> Result.success()
+        override suspend fun doWork(): Result =
+            when (syncCoordinator.syncWake(manual = false)) {
+                is SyncExecutionResult.Success,
+                SyncExecutionResult.SkippedDisabled,
+                SyncExecutionResult.SkippedNotEnrolled,
+                -> Result.success()
 
-            SyncExecutionResult.ParseError -> Result.failure()
-            SyncExecutionResult.AuthError,
-            SyncExecutionResult.IoError,
-            -> Result.retry()
-        }
-}
+                SyncExecutionResult.ParseError -> Result.failure()
+
+                SyncExecutionResult.AuthError,
+                SyncExecutionResult.IoError,
+                -> Result.retry()
+            }
+    }
 
 /**
  * Schedules and cancels WorkManager periodic and expedited wake-sync jobs in coordination with

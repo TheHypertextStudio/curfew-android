@@ -7,7 +7,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.ktor.client.HttpClient
-import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import studio.hypertext.curfew.R
@@ -29,6 +28,7 @@ import studio.hypertext.curfew.sync.CurfewSyncCoordinator
 import studio.hypertext.curfew.sync.SyncStatusRepository
 import studio.hypertext.curfew.sync.WakeOutboxPublisher
 import studio.hypertext.curfew.sync.WakeStatusPublisher
+import javax.inject.Singleton
 
 /**
  * Binds the shared Ktor [HttpClient], OAuth token and device-proof infrastructure, authenticated

@@ -42,81 +42,143 @@ import java.util.concurrent.TimeUnit
  * occurrence playback once the campaign reaches a terminal state.
  */
 @HiltWorker
-class WakeStatusPollWorker @AssistedInject internal constructor(
-    @Assisted appContext: Context,
-    @Assisted workerParameters: WorkerParameters,
-    private val authenticatedClient: CurfewAuthenticatedClient,
-    private val proofAuthenticator: NativeDeviceProofAuthenticator,
-    private val secretStore: SecretStore,
-    private val runtime: AlarmRuntimeRepository,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-) : CoroutineWorker(appContext, workerParameters) {
-    constructor(
-        appContext: Context,
-        workerParameters: WorkerParameters,
-    ) : this(
-        appContext = appContext,
-        workerParameters = workerParameters,
-        authenticatedClient =
-            CurfewAuthenticatedClient.forContext(
-                context = appContext,
-                httpClient = CurfewHttpClient.shared,
-            ),
-        proofAuthenticator = NativeDeviceProofAuthenticator(appContext, CurfewHttpClient.shared),
-        secretStore = AndroidKeystoreSecretStore(appContext),
-        runtime = AlarmRuntimeRepository(appContext),
-        ioDispatcher = Dispatchers.IO,
-    )
+class WakeStatusPollWorker
+    @AssistedInject
+    internal constructor(
+        @Assisted appContext: Context,
+        @Assisted workerParameters: WorkerParameters,
+        private val authenticatedClient: CurfewAuthenticatedClient,
+        private val proofAuthenticator: NativeDeviceProofAuthenticator,
+        private val secretStore: SecretStore,
+        private val runtime: AlarmRuntimeRepository,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    ) : CoroutineWorker(appContext, workerParameters) {
+        constructor(
+            appContext: Context,
+            workerParameters: WorkerParameters,
+        ) : this(
+            appContext = appContext,
+            workerParameters = workerParameters,
+            authenticatedClient =
+                CurfewAuthenticatedClient.forContext(
+                    context = appContext,
+                    httpClient = CurfewHttpClient.shared,
+                ),
+            proofAuthenticator = NativeDeviceProofAuthenticator(appContext, CurfewHttpClient.shared),
+            secretStore = AndroidKeystoreSecretStore(appContext),
+            runtime = AlarmRuntimeRepository(appContext),
+            ioDispatcher = Dispatchers.IO,
+        )
 
-    override suspend fun doWork(): Result {
-        val campaignId = inputData.getString(KEY_CAMPAIGN_ID) ?: return Result.failure()
-        val failureCount = inputData.getInt(KEY_FAILURE_COUNT, 0)
-        val local = runtime.load(campaignId) ?: return Result.success()
-        if (!AndroidSyncPolicy(applicationContext).isAutoSyncAllowed()) {
-            return Result.success()
-        }
-        if (local !is AlarmCampaignState.Scheduled &&
-            local !is AlarmCampaignState.Ringing &&
-            local !is AlarmCampaignState.Quiet
-        ) {
-            statusEtags.remove(campaignId)
-            return completeCampaign(campaignId)
-        }
-        withContext(ioDispatcher) {
-            secretStore.get(ProductionServices.ACCESS_TOKEN_KEY)?.toString(Charsets.UTF_8)
-        } ?: return Result.success()
-        val deviceId = withContext(ioDispatcher) { proofAuthenticator.deviceId() }
-
-        val activeOverride =
-            suspendRunCatching {
-                fetchWithRefresh<RemoteOverride>("remote-overrides/active", campaignId)
-            }.getOrNull()
-        if (activeOverride != null && deviceId in activeOverride.targetDeviceIds) {
-            val terminal =
-                runCatching {
-                    WakeConvergenceReducer().overrideState(local, activeOverride)
-                }.getOrNull()
-            if (terminal != null) {
+        override suspend fun doWork(): Result {
+            val campaignId = inputData.getString(KEY_CAMPAIGN_ID) ?: return Result.failure()
+            val failureCount = inputData.getInt(KEY_FAILURE_COUNT, 0)
+            val local = runtime.load(campaignId) ?: return Result.success()
+            if (!AndroidSyncPolicy(applicationContext).isAutoSyncAllowed()) {
+                return Result.success()
+            }
+            if (local !is AlarmCampaignState.Scheduled &&
+                local !is AlarmCampaignState.Ringing &&
+                local !is AlarmCampaignState.Quiet
+            ) {
                 statusEtags.remove(campaignId)
-                val nextVersion = runtime.statusVersion(campaignId) + 1
-                runtime.save(terminal, writerCounter = nextVersion)
                 return completeCampaign(campaignId)
             }
-        }
+            withContext(ioDispatcher) {
+                secretStore.get(ProductionServices.ACCESS_TOKEN_KEY)?.toString(Charsets.UTF_8)
+            } ?: return Result.success()
+            val deviceId = withContext(ioDispatcher) { proofAuthenticator.deviceId() }
 
-        val status =
-            suspendRunCatching {
-                fetchWakeStatus(campaignId)
-            }.getOrElse {
+            val activeOverride =
+                suspendRunCatching {
+                    fetchWithRefresh<RemoteOverride>("remote-overrides/active", campaignId)
+                }.getOrNull()
+            if (activeOverride != null && deviceId in activeOverride.targetDeviceIds) {
+                val terminal =
+                    runCatching {
+                        WakeConvergenceReducer().overrideState(local, activeOverride)
+                    }.getOrNull()
+                if (terminal != null) {
+                    statusEtags.remove(campaignId)
+                    val nextVersion = runtime.statusVersion(campaignId) + 1
+                    runtime.save(terminal, writerCounter = nextVersion)
+                    return completeCampaign(campaignId)
+                }
+            }
+
+            val status =
+                suspendRunCatching {
+                    fetchWakeStatus(campaignId)
+                }.getOrElse {
+                    WakeStatusPollScheduler.schedule(
+                        applicationContext,
+                        campaignId,
+                        retryDelay(failureCount),
+                        (failureCount + 1).coerceAtMost(30),
+                    )
+                    return Result.success()
+                }
+            if (status == null) {
                 WakeStatusPollScheduler.schedule(
                     applicationContext,
                     campaignId,
-                    retryDelay(failureCount),
-                    (failureCount + 1).coerceAtMost(30),
+                    Duration.ofSeconds(60),
+                    failureCount = 0,
                 )
                 return Result.success()
             }
-        if (status == null) {
+
+            val terminal =
+                suspendRunCatching {
+                    when (status.state) {
+                        WakeCampaignState.Satisfied -> {
+                            WakeConvergenceReducer()
+                                .apply(
+                                    local,
+                                    status,
+                                    runtime.statusVersion(campaignId),
+                                ).let {
+                                    AlarmCampaignEngine().satisfy(
+                                        local,
+                                        Instant.parse(status.updatedAt),
+                                        "Selected device condition",
+                                    )
+                                }
+                        }
+
+                        WakeCampaignState.Overridden -> {
+                            val override =
+                                fetchWithRefresh<RemoteOverride>(
+                                    "remote-overrides/active",
+                                    campaignId,
+                                )
+                            if (deviceId !in override.targetDeviceIds) {
+                                null
+                            } else {
+                                WakeConvergenceReducer().applyOverride(
+                                    local,
+                                    override,
+                                    status.statusVersion,
+                                )
+                                WakeConvergenceReducer().overrideState(local, override)
+                            }
+                        }
+
+                        WakeCampaignState.QuietInterval,
+                        WakeCampaignState.RingingAttempt,
+                        WakeCampaignState.Scheduled,
+                        -> {
+                            null
+                        }
+                    }
+                }.getOrNull()
+
+            if (terminal != null) {
+                statusEtags.remove(campaignId)
+                runtime.save(terminal, writerCounter = status.statusVersion)
+                return completeCampaign(campaignId)
+            }
+
             WakeStatusPollScheduler.schedule(
                 applicationContext,
                 campaignId,
@@ -126,136 +188,76 @@ class WakeStatusPollWorker @AssistedInject internal constructor(
             return Result.success()
         }
 
-        val terminal =
-            suspendRunCatching {
-                when (status.state) {
-                    WakeCampaignState.Satisfied -> {
-                        WakeConvergenceReducer()
-                            .apply(
-                                local,
-                                status,
-                                runtime.statusVersion(campaignId),
-                            ).let {
-                                AlarmCampaignEngine().satisfy(
-                                    local,
-                                    Instant.parse(status.updatedAt),
-                                    "Selected device condition",
-                                )
-                            }
-                    }
-
-                    WakeCampaignState.Overridden -> {
-                        val override =
-                            fetchWithRefresh<RemoteOverride>(
-                                "remote-overrides/active",
-                                campaignId,
-                            )
-                        if (deviceId !in override.targetDeviceIds) {
-                            null
-                        } else {
-                            WakeConvergenceReducer().applyOverride(
-                                local,
-                                override,
-                                status.statusVersion,
-                            )
-                            WakeConvergenceReducer().overrideState(local, override)
-                        }
-                    }
-
-                    WakeCampaignState.QuietInterval,
-                    WakeCampaignState.RingingAttempt,
-                    WakeCampaignState.Scheduled,
-                    -> {
-                        null
-                    }
-                }
-            }.getOrNull()
-
-        if (terminal != null) {
+        internal suspend fun completeCampaign(campaignId: String): Result {
             statusEtags.remove(campaignId)
-            runtime.save(terminal, writerCounter = status.statusVersion)
-            return completeCampaign(campaignId)
+            return try {
+                SunriseScheduler(applicationContext, ioDispatcher = ioDispatcher).completeOccurrence(campaignId)
+                Result.success()
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (_: Exception) {
+                android.util.Log.w("SunriseRelease", "Next alarm needs attention")
+                Result.retry()
+            }
         }
 
-        WakeStatusPollScheduler.schedule(
-            applicationContext,
-            campaignId,
-            Duration.ofSeconds(60),
-            failureCount = 0,
-        )
-        return Result.success()
-    }
+        private suspend fun fetchWakeStatus(campaignId: String): WakeStatus? =
+            withContext(ioDispatcher) {
+                val endpoint =
+                    URLBuilder("${ProductionServices.SYNC_ORIGIN}/sync/wake/status")
+                        .apply { parameters.append("campaignId", campaignId) }
+                        .buildString()
+                val response =
+                    authenticatedClient.execute(
+                        method = HttpMethod.Get,
+                        endpoint = endpoint,
+                        ifNoneMatch = statusEtags[campaignId],
+                    )
+                val status = response.statusCode
+                if (status == 304) return@withContext null
+                if (status in 300..399) error("sync redirects are rejected")
+                if (status !in 200..299) error("sync returned HTTP $status")
+                response.etag?.let { statusEtags[campaignId] = it }
+                Json.decodeFromString<WakeStatus>(response.body)
+            }
 
-    internal suspend fun completeCampaign(campaignId: String): Result {
-        statusEtags.remove(campaignId)
-        return try {
-            SunriseScheduler(applicationContext, ioDispatcher = ioDispatcher).completeOccurrence(campaignId)
-            Result.success()
-        } catch (failure: CancellationException) {
-            throw failure
-        } catch (_: Exception) {
-            android.util.Log.w("SunriseRelease", "Next alarm needs attention")
-            Result.retry()
-        }
-    }
+        private suspend inline fun <reified T> fetchWithRefresh(
+            resource: String,
+            campaignId: String,
+        ): T =
+            withContext(ioDispatcher) {
+                val path =
+                    when (resource) {
+                        "wake-status" -> "sync/wake/status"
+                        "remote-overrides/active" -> "sync/remote-overrides/active"
+                        else -> error("unsupported sync resource")
+                    }
+                val endpoint =
+                    URLBuilder("${ProductionServices.SYNC_ORIGIN}/$path")
+                        .apply { parameters.append("campaignId", campaignId) }
+                        .buildString()
+                val response =
+                    authenticatedClient.execute(
+                        method = HttpMethod.Get,
+                        endpoint = endpoint,
+                    )
+                val status = response.statusCode
+                if (status in 300..399) error("sync redirects are rejected")
+                if (status !in 200..299) error("sync returned HTTP $status")
+                Json.decodeFromString(response.body)
+            }
 
-    private suspend fun fetchWakeStatus(campaignId: String): WakeStatus? =
-        withContext(ioDispatcher) {
-            val endpoint =
-                URLBuilder("${ProductionServices.SYNC_ORIGIN}/sync/wake/status")
-                    .apply { parameters.append("campaignId", campaignId) }
-                    .buildString()
-            val response =
-                authenticatedClient.execute(
-                    method = HttpMethod.Get,
-                    endpoint = endpoint,
-                    ifNoneMatch = statusEtags[campaignId],
-                )
-            val status = response.statusCode
-            if (status == 304) return@withContext null
-            if (status in 300..399) error("sync redirects are rejected")
-            if (status !in 200..299) error("sync returned HTTP $status")
-            response.etag?.let { statusEtags[campaignId] = it }
-            Json.decodeFromString<WakeStatus>(response.body)
-        }
-
-    private suspend inline fun <reified T> fetchWithRefresh(
-        resource: String,
-        campaignId: String,
-    ): T =
-        withContext(ioDispatcher) {
-            val path =
-                when (resource) {
-                    "wake-status" -> "sync/wake/status"
-                    "remote-overrides/active" -> "sync/remote-overrides/active"
-                    else -> error("unsupported sync resource")
-                }
-            val endpoint =
-                URLBuilder("${ProductionServices.SYNC_ORIGIN}/$path")
-                    .apply { parameters.append("campaignId", campaignId) }
-                    .buildString()
-            val response =
-                authenticatedClient.execute(
-                    method = HttpMethod.Get,
-                    endpoint = endpoint,
-                )
-            val status = response.statusCode
-            if (status in 300..399) error("sync redirects are rejected")
-            if (status !in 200..299) error("sync returned HTTP $status")
-            Json.decodeFromString(response.body)
+        private fun retryDelay(failureCount: Int): Duration {
+            val seconds = (15L shl failureCount.coerceIn(0, 2)).coerceAtMost(60L)
+            return Duration.ofSeconds(seconds)
         }
 
-    private fun retryDelay(failureCount: Int): Duration {
-        val seconds = (15L shl failureCount.coerceIn(0, 2)).coerceAtMost(60L)
-        return Duration.ofSeconds(seconds)
+        companion object {
+            const val KEY_CAMPAIGN_ID = "campaign_id"
+            const val KEY_FAILURE_COUNT = "failure_count"
+            private val statusEtags = ConcurrentHashMap<String, String>()
+        }
     }
-
-    companion object {
-        const val KEY_CAMPAIGN_ID = "campaign_id"
-        const val KEY_FAILURE_COUNT = "failure_count"
-        private val statusEtags = ConcurrentHashMap<String, String>()
-    }
-}
 
 /** Schedules and cancels unique WorkManager wake-status polling work for active campaigns. */
 object WakeStatusPollScheduler {

@@ -437,54 +437,56 @@ if (providers.gradleProperty("curfewScreenshotCatalog").orNull == "true") {
     }
 }
 
-val generateScreenshotCatalogPreviews = tasks.register<Exec>("generateScreenshotCatalogPreviews") {
-    group = "verification"
-    description = "Generate official Compose preview tests from the screenshot catalog matrix."
-    workingDir(rootProject.projectDir)
-    // `check` validates one phone screen of every state; the catalog script
-    // renders all devices in batches and sets the batch property to get them.
-    val catalogBatch = providers.gradleProperty("curfewScreenshotCatalogBatch").orNull
-    val gate = if (catalogBatch == null) listOf("--device", "phone_portrait") else emptyList()
-    commandLine(listOf("python3", "scripts/screenshot_catalog.py", "--generate-only") + gate)
-    inputs.property("catalogGate", gate)
-    inputs.files(
-        rootProject.file("config/screenshots/matrix.json"),
-        rootProject.file("config/screenshots/coverage.json"),
-        rootProject.file("scripts/screenshot_catalog.py"),
-    )
-    outputs.file("src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogPreviews.kt")
-}
+val generateScreenshotCatalogPreviews =
+    tasks.register<Exec>("generateScreenshotCatalogPreviews") {
+        group = "verification"
+        description = "Generate official Compose preview tests from the screenshot catalog matrix."
+        workingDir(rootProject.projectDir)
+        // `check` validates one phone screen of every state; the catalog script
+        // renders all devices in batches and sets the batch property to get them.
+        val catalogBatch = providers.gradleProperty("curfewScreenshotCatalogBatch").orNull
+        val gate = if (catalogBatch == null) listOf("--device", "phone_portrait") else emptyList()
+        commandLine(listOf("python3", "scripts/screenshot_catalog.py", "--generate-only") + gate)
+        inputs.property("catalogGate", gate)
+        inputs.files(
+            rootProject.file("config/screenshots/matrix.json"),
+            rootProject.file("config/screenshots/coverage.json"),
+            rootProject.file("scripts/screenshot_catalog.py"),
+        )
+        outputs.file("src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogPreviews.kt")
+    }
 
 tasks.matching { it.name.matches(Regex("(compile|ksp).*ScreenshotTestKotlin")) }.configureEach {
     dependsOn(generateScreenshotCatalogPreviews)
 }
 
-val checkSourceFileLimits = tasks.register("checkSourceFileLimits") {
-    group = "verification"
-    description = "Fails when any authored Kotlin source or test file exceeds 500 lines."
-    val sourceRoot = layout.projectDirectory.dir("src")
-    // The screenshot catalog generates its preview source into src; the limit
-    // applies only to authored files, so that output stays out of the check.
-    val generated = "screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogPreviews.kt"
-    inputs.files(fileTree(sourceRoot) { exclude(generated) })
-    doLast {
-        val limit = 500
-        val root = sourceRoot.asFile
-        val oversized =
-            root
-                .walkTopDown()
-                .filter {
-                    it.isFile && it.extension == "kt" && it.relativeTo(root).invariantSeparatorsPath != generated
-                }.map { it to it.useLines { lines -> lines.count() } }
-                .filter { (_, count) -> count > limit }
-                .map { (file, count) -> "${file.relativeTo(root)}: $count lines" }
-                .toList()
-        check(oversized.isEmpty()) {
-            "Source files over $limit lines. Split by responsibility and compose screen-scoped state:\n" +
-                oversized.joinToString("\n")
+val checkSourceFileLimits =
+    tasks.register("checkSourceFileLimits") {
+        group = "verification"
+        description = "Fails when any authored Kotlin source or test file exceeds 500 lines."
+        val sourceRoot = layout.projectDirectory.dir("src")
+        // The screenshot catalog generates its preview source into src; the limit
+        // applies only to authored files, so that output stays out of the check.
+        val generated = "screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogPreviews.kt"
+        inputs.files(fileTree(sourceRoot) { exclude(generated) })
+        doLast {
+            val limit = 500
+            val root = sourceRoot.asFile
+            val oversized =
+                root
+                    .walkTopDown()
+                    .filter {
+                        it.isFile && it.extension == "kt" && it.relativeTo(root).invariantSeparatorsPath != generated
+                    }.map { it to it.useLines { lines -> lines.count() } }
+                    .filter { (_, count) -> count > limit }
+                    .map { (file, count) -> "${file.relativeTo(root)}: $count lines" }
+                    .toList()
+            check(oversized.isEmpty()) {
+                "Source files over $limit lines. Split by responsibility and compose screen-scoped state:\n" +
+                    oversized.joinToString("\n")
+            }
         }
     }
-}
 
 // The license report plugin keeps the Project in its tasks, which the
 // configuration cache cannot store, so those tasks run outside it.

@@ -80,7 +80,8 @@ internal object CurfewHttpClient {
         }
 
     private val baseOkHttp: OkHttpClient by lazy {
-        OkHttpClient.Builder()
+        OkHttpClient
+            .Builder()
             .followRedirects(false)
             .followSslRedirects(false)
             .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
@@ -115,7 +116,8 @@ internal object CurfewHttpClient {
         HttpClient(OkHttp) {
             engine {
                 preconfigured =
-                    baseOkHttp.newBuilder()
+                    baseOkHttp
+                        .newBuilder()
                         .readTimeout(0L, TimeUnit.MILLISECONDS)
                         .pingInterval(WEBSOCKET_PING_SECONDS, TimeUnit.SECONDS)
                         .build()
@@ -318,9 +320,7 @@ private class CurfewTaggedSocketFactory(
  * Reads an HTTP response body up to [maxBytes] UTF-8 bytes, failing fast when an endpoint exceeds
  * the bounded response budget.
  */
-internal suspend fun HttpResponse.readBoundedBody(
-    maxBytes: Int = CurfewHttpClient.DEFAULT_MAX_BYTES,
-): String {
+internal suspend fun HttpResponse.readBoundedBody(maxBytes: Int = CurfewHttpClient.DEFAULT_MAX_BYTES): String {
     val packet = bodyAsChannel().readBuffer(maxBytes.toLong() + 1L)
     val bytes = packet.readByteArray()
     require(bytes.size <= maxBytes) { "HTTP response exceeded $maxBytes bytes" }

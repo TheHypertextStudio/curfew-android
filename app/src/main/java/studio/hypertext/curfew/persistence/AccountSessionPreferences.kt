@@ -91,10 +91,13 @@ class AccountSessionPreferences(
     companion object {
         private val SIGNED_IN = booleanPreferencesKey("account_signed_in:${ProductionServices.ACCOUNT_ORIGIN}")
         private val ENROLLED = booleanPreferencesKey("account_enrolled:${ProductionServices.ACCOUNT_ORIGIN}")
-        private val SYSTEM_REGISTERED = booleanPreferencesKey("account_system_registered:${ProductionServices.ACCOUNT_ORIGIN}")
+        private val SYSTEM_REGISTERED =
+            booleanPreferencesKey("account_system_registered:${ProductionServices.ACCOUNT_ORIGIN}")
         private val ACCOUNT_LABEL = stringPreferencesKey("account_label:${ProductionServices.ACCOUNT_ORIGIN}")
-        private val LAST_WAKE_SYNC_AT = longPreferencesKey("account_last_wake_sync:${ProductionServices.ACCOUNT_ORIGIN}")
-        private val REAUTH_REQUIRED = booleanPreferencesKey("account_reauth_required:${ProductionServices.ACCOUNT_ORIGIN}")
+        private val LAST_WAKE_SYNC_AT =
+            longPreferencesKey("account_last_wake_sync:${ProductionServices.ACCOUNT_ORIGIN}")
+        private val REAUTH_REQUIRED =
+            booleanPreferencesKey("account_reauth_required:${ProductionServices.ACCOUNT_ORIGIN}")
 
         fun decode(preferences: Preferences): AccountSessionState {
             val signedIn = preferences[SIGNED_IN] == true

@@ -61,9 +61,18 @@ internal class SystemAccountReconciler(
         val prefs = preferences.state.first()
         val snapshot = systemAccounts.activeSnapshot()
         when {
-            !prefs.accountSignedIn -> Unit
-            snapshot == null && prefs.systemAccountRegistered -> wiper.wipe()
-            snapshot == null -> migrateExistingSession(prefs.accountEnrolled)
+            !prefs.accountSignedIn -> {
+                Unit
+            }
+
+            snapshot == null && prefs.systemAccountRegistered -> {
+                wiper.wipe()
+            }
+
+            snapshot == null -> {
+                migrateExistingSession(prefs.accountEnrolled)
+            }
+
             !prefs.systemAccountRegistered || prefs.accountLabel != snapshot.accountName -> {
                 preferences.setSystemAccountRegistered(true, snapshot.accountName)
             }

@@ -83,12 +83,14 @@ internal class LocalAccountWiper(
             httpClient: HttpClient,
         ) {
             val clientId =
-                secretStore.get(ProductionServices.OAUTH_CLIENT_CACHE_KEY)
+                secretStore
+                    .get(ProductionServices.OAUTH_CLIENT_CACHE_KEY)
                     ?.toString(Charsets.UTF_8)
                     ?.takeIf(String::isNotBlank)
                     ?: return
             val refreshToken =
-                secretStore.get(ProductionServices.REFRESH_TOKEN_KEY)
+                secretStore
+                    .get(ProductionServices.REFRESH_TOKEN_KEY)
                     ?.toString(Charsets.UTF_8)
                     ?.takeIf(String::isNotBlank)
                     ?: return
