@@ -74,10 +74,31 @@ internal fun rememberDailyLayoutMetrics(
 ): DailyLayoutMetrics {
     val isTablet = maxWidth >= CurfewBreakpoints.DailyTwoColumn
     val spatialDp = curfewSpatialSpec<Dp>()
-    val compactGutter = if (maxWidth < CurfewBreakpoints.NarrowContent) CurfewSpacing.ScreenMargin else CurfewSpacing.Comfortable
-    val timeSizeLimit = if (isTablet) 140f else (maxHeight.value * 0.30f / LocalDensity.current.fontScale).coerceIn(48f, 100f)
-    val startPad by animateDpAsState(if (isTablet) CurfewSpacing.ListBottomBreath else compactGutter, spatialDp, label = "daily_start")
-    val endPad by animateDpAsState(if (isTablet) CurfewSpacing.ListBottomBreath else compactGutter, spatialDp, label = "daily_end")
+    val compactGutter =
+        if (maxWidth <
+            CurfewBreakpoints.NarrowContent
+        ) {
+            CurfewSpacing.ScreenMargin
+        } else {
+            CurfewSpacing.Comfortable
+        }
+    val timeSizeLimit =
+        if (isTablet) {
+            140f
+        } else {
+            (maxHeight.value * 0.30f / LocalDensity.current.fontScale)
+                .coerceIn(48f, 100f)
+        }
+    val startPad by animateDpAsState(
+        if (isTablet) CurfewSpacing.ListBottomBreath else compactGutter,
+        spatialDp,
+        label = "daily_start",
+    )
+    val endPad by animateDpAsState(
+        if (isTablet) CurfewSpacing.ListBottomBreath else compactGutter,
+        spatialDp,
+        label = "daily_end",
+    )
     val verticalPad by animateDpAsState(
         if (isTablet) CurfewSpacing.Comfortable else CurfewSpacing.Compact,
         spatialDp,
@@ -93,7 +114,11 @@ internal fun rememberDailyLayoutMetrics(
         spatialDp,
         label = "daily_card_x",
     )
-    val cardPadY by animateDpAsState(if (isTablet) CurfewSpacing.Comfortable else CurfewSpacing.Compact, spatialDp, label = "daily_card_y")
+    val cardPadY by animateDpAsState(
+        if (isTablet) CurfewSpacing.Comfortable else CurfewSpacing.Compact,
+        spatialDp,
+        label = "daily_card_y",
+    )
     val cardGap by animateDpAsState(
         if (isTablet) CurfewSpacing.SheetPadding else CurfewSpacing.Compact,
         spatialDp,
@@ -109,7 +134,11 @@ internal fun rememberDailyLayoutMetrics(
         spatialDp,
         label = "daily_day_h",
     )
-    val secondaryGap by animateDpAsState(if (isTablet) CurfewSpacing.PaneGap else CurfewSpacing.Compact, spatialDp, label = "daily_sec_gap")
+    val secondaryGap by animateDpAsState(
+        if (isTablet) CurfewSpacing.PaneGap else CurfewSpacing.Compact,
+        spatialDp,
+        label = "daily_sec_gap",
+    )
     return DailyLayoutMetrics(
         isTablet,
         timeSizeLimit,
@@ -162,8 +191,9 @@ internal fun DailyAlarmCard(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .heightIn(min = if (metrics.isTablet) CurfewControls.HeroActionHeight else CurfewControls.PrimaryActionHeight)
-                            .semantics { contentDescription = editAlarmLabel },
+                            .heightIn(
+                                min = if (metrics.isTablet) CurfewControls.HeroActionHeight else CurfewControls.PrimaryActionHeight,
+                            ).semantics { contentDescription = editAlarmLabel },
                 ) {
                     Text(stringResource(R.string.daily_choose_wake_time))
                 }
@@ -210,7 +240,9 @@ internal fun DailyAlarmTimeRow(
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (metrics.isTablet) CurfewSpacing.PaneGap else CurfewSpacing.Compact),
+        horizontalArrangement =
+            Arrangement
+                .spacedBy(if (metrics.isTablet) CurfewSpacing.PaneGap else CurfewSpacing.Compact),
     ) {
         Box(
             Modifier
@@ -246,7 +278,9 @@ internal fun DailyWeekdayRow(
     val effectsColor = curfewEffectsSpec<Color>()
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(if (metrics.isTablet) CurfewSpacing.Tight else CurfewSpacing.RailAdjacentStart),
+        horizontalArrangement =
+            Arrangement
+                .spacedBy(if (metrics.isTablet) CurfewSpacing.Tight else CurfewSpacing.RailAdjacentStart),
     ) {
         DayOfWeek.entries.forEach { day ->
             val selected = day in weekdays

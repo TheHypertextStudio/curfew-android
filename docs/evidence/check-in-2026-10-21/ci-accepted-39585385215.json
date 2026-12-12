@@ -84,10 +84,7 @@
       "protocolRevision": "764ec480a5e5424856150be767a33a8ab022ae08",
       "compileSdk": 37,
       "targetSdk": 36,
-      "variants": [
-        "plainRelease",
-        "gmsRelease"
-      ]
+      "variants": ["plainRelease", "gmsRelease"]
     },
     "applicationTree": "37e53ffe597d0b5556d42d59aa1ceaae16963d92",
     "mergeApplicationTreeMatchesHead": true,

@@ -93,7 +93,6 @@ redirected under `app/build`; ordinary regression references are never approved 
 
 [Official Compose screenshot testing documentation](https://developer.android.com/studio/preview/compose-screenshot-testing).
 
-
 ## Review in Codex
 
 The inline catalog keeps the screen, state, form-factor, appearance, viewport,

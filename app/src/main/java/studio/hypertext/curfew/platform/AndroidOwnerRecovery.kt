@@ -33,18 +33,24 @@ class AndroidOwnerRecovery(
     private var pendingId: String? = null
     private var signal: CancellationSignal? = null
     private var saving: Job? = null
-    private val completion = OwnerRecoveryCompletion(
-        save = { AlarmOwnerRecoveryRepository(activity).recover(it) },
-        finishOccurrence = { SunriseScheduler(activity).completeOccurrence(it) },
-    )
+    private val completion =
+        OwnerRecoveryCompletion(
+            save = { AlarmOwnerRecoveryRepository(activity).recover(it) },
+            finishOccurrence = { SunriseScheduler(activity).completeOccurrence(it) },
+        )
 
-    fun beginHold(campaignId: String, reason: String) {
+    fun beginHold(
+        campaignId: String,
+        reason: String,
+    ) {
         if (busy) return
         error = null
         authorization.beginHold(campaignId, reason)
     }
 
-    fun cancelHold() { authorization.cancelHold() }
+    fun cancelHold() {
+        authorization.cancelHold()
+    }
 
     fun requestConfirmation() {
         if (busy) return
@@ -62,45 +68,56 @@ class AndroidOwnerRecovery(
         pendingId = request.requestId
         val cancellation = CancellationSignal().also { signal = it }
         try {
-            BiometricPrompt.Builder(activity)
+            BiometricPrompt
+                .Builder(activity)
                 .setTitle("Confirm alarm recovery")
                 .setAllowedAuthenticators(BiometricManager.Authenticators.DEVICE_CREDENTIAL)
                 .build()
-                .authenticate(cancellation, activity.mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        if (pendingId != request.requestId) return
-                        authorization.finishConfirmation(request.requestId, false)
-                        pendingId = null
-                        signal = null
-                        busy = false
-                        error = "Confirmation canceled."
-                    }
+                .authenticate(
+                    cancellation,
+                    activity.mainExecutor,
+                    object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationError(
+                            errorCode: Int,
+                            errString: CharSequence,
+                        ) {
+                            if (pendingId != request.requestId) return
+                            authorization.finishConfirmation(request.requestId, false)
+                            pendingId = null
+                            signal = null
+                            busy = false
+                            error = "Confirmation canceled."
+                        }
 
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        if (pendingId != request.requestId) return
-                        signal = null
-                        val approved = authorization.finishConfirmation(
-                            request.requestId,
-                            result.authenticationType == BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL,
-                        )
-                        if (approved == null) {
-                            pendingId = null
-                            busy = false
-                            error = "Confirmation expired. Hold again to retry."
-                            return
-                        }
-                        saving = activity.lifecycleScope.launch {
-                            val outcome = completion.complete(approved)
-                            if (pendingId != request.requestId) return@launch
-                            pendingId = null
-                            busy = false
-                            when (outcome) {
-                                OwnerRecoveryResult.NotSaved -> error = "Couldn’t stop the alarm. Try again."
-                                else -> onRecovered(outcome)
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                            if (pendingId != request.requestId) return
+                            signal = null
+                            val approved =
+                                authorization.finishConfirmation(
+                                    request.requestId,
+                                    result.authenticationType ==
+                                        BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL,
+                                )
+                            if (approved == null) {
+                                pendingId = null
+                                busy = false
+                                error = "Confirmation expired. Hold again to retry."
+                                return
                             }
+                            saving =
+                                activity.lifecycleScope.launch {
+                                    val outcome = completion.complete(approved)
+                                    if (pendingId != request.requestId) return@launch
+                                    pendingId = null
+                                    busy = false
+                                    when (outcome) {
+                                        OwnerRecoveryResult.NotSaved -> error = "Couldn’t stop the alarm. Try again."
+                                        else -> onRecovered(outcome)
+                                    }
+                                }
                         }
-                    }
-                })
+                    },
+                )
         } catch (_: Exception) {
             authorization.finishConfirmation(request.requestId, false)
             pendingId = null

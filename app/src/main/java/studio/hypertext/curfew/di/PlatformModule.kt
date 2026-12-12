@@ -30,7 +30,6 @@ annotation class IoDispatcher
 @Module
 @InstallIn(SingletonComponent::class)
 object PlatformModule {
-
     @Provides
     @Singleton
     fun provideNotificationManager(

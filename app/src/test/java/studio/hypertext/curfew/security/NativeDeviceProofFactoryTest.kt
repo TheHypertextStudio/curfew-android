@@ -83,5 +83,6 @@ class NativeDeviceProofFactoryTest {
         }
     }
 
-    private fun base64UrlForTest(value: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(value)
+    private fun base64UrlForTest(value: ByteArray): String =
+        Base64.getUrlEncoder().withoutPadding().encodeToString(value)
 }

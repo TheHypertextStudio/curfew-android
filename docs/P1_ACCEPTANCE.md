@@ -81,59 +81,59 @@ idle, and allowed-full-screen automatic presentation remain open.
 
 ## P1.1: Scheduling
 
-| Requirement | Authoritative evidence | Boundary |
-| --- | --- | --- |
-| Create, edit, enable, and disable one-night and weekly alarms | `SunriseScheduleControllerTest`, `SunriseSchedulePlannerTest`, installed editor/navigation tests | Automated and installed emulator |
-| Preserve a one-night date and keep it distinct from recurrence | `SunriseScheduleTest`, native picker Done/Cancel/Save cases, explicit-date regression | Automated and installed emulator |
-| Keep one occurrence through edits and restoration | Controller/planner identity and active-edit tests; persisted recovery driver snapshots | Automated; installed lifecycle candidates are recorded separately |
-| Define passed-time and DST gap/overlap behavior | Schedule/controller/resolver tests | Host tests; no physical seasonal-clock experiment |
-| Follow device-local time for future alarms | `SunriseScheduleTest`; actual Los Angeles/Anchorage round trip | Host and API35 emulator |
-| Preserve enabled state through recovery | Relaunch, permission, package-replacement, and reboot snapshots | Installed emulator; before-first-unlock limitation remains |
-| Save offline without coordinator access | Offline cadence fixture checks no active default network before setup, save, and delivery | Installed emulator; loopback verifier provisioning is local |
-| Identify incomplete readiness and release configuration | Controller rejection tests, callback verification preferences, readiness tests and native repair XML | Automated and installed emulator |
-| Expose the actual occurrence date and local time | One-night date rendering; daily time accessibility state uses the stored occurrence instant | Visible repeating days stay compact; new semantics have failing-first installed proof |
+| Requirement                                                    | Authoritative evidence                                                                               | Boundary                                                                              |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Create, edit, enable, and disable one-night and weekly alarms  | `SunriseScheduleControllerTest`, `SunriseSchedulePlannerTest`, installed editor/navigation tests     | Automated and installed emulator                                                      |
+| Preserve a one-night date and keep it distinct from recurrence | `SunriseScheduleTest`, native picker Done/Cancel/Save cases, explicit-date regression                | Automated and installed emulator                                                      |
+| Keep one occurrence through edits and restoration              | Controller/planner identity and active-edit tests; persisted recovery driver snapshots               | Automated; installed lifecycle candidates are recorded separately                     |
+| Define passed-time and DST gap/overlap behavior                | Schedule/controller/resolver tests                                                                   | Host tests; no physical seasonal-clock experiment                                     |
+| Follow device-local time for future alarms                     | `SunriseScheduleTest`; actual Los Angeles/Anchorage round trip                                       | Host and API35 emulator                                                               |
+| Preserve enabled state through recovery                        | Relaunch, permission, package-replacement, and reboot snapshots                                      | Installed emulator; before-first-unlock limitation remains                            |
+| Save offline without coordinator access                        | Offline cadence fixture checks no active default network before setup, save, and delivery            | Installed emulator; loopback verifier provisioning is local                           |
+| Identify incomplete readiness and release configuration        | Controller rejection tests, callback verification preferences, readiness tests and native repair XML | Automated and installed emulator                                                      |
+| Expose the actual occurrence date and local time               | One-night date rendering; daily time accessibility state uses the stored occurrence instant          | Visible repeating days stay compact; new semantics have failing-first installed proof |
 
 ## P1.2: Persistent ringing and readiness
 
-| Requirement | Authoritative evidence | Boundary |
-| --- | --- | --- |
-| Deliver while locked and outside the app | External secure-lock drivers on API33 and API36 | Installed emulators; no retained instrumentation during delivery |
-| Continue 120-second ring / 60-second quiet intervals | Engine tests and the actual API33 offline ring/quiet/ring timeline | Atomic recovery runtime passed in 185.124s with unchanged occurrence and restored network settings |
-| Offer real sound rehearsal and require hearing confirmation | Playback/fallback tests and installed sound-confirmation journey | Automated playback; no automatic hearing assertion |
-| Check permission, channel, and effective volume readiness | Readiness tests, exact-access revocation, installed DND no-interruptions/alarms/off checks | Installed emulators; physical/OEM policy still open |
-| Support denied full-screen access | API36 actual notification tap, Android PIN prompt, and unchanged ringing state | Installed emulator; original access and credential state restored |
-| Keep the named check-in action and omit dismiss/snooze | Native ringing-screen tests and controlled HTTPS journey | Automated/native controls; physical lock-screen usability still open |
-| Keep quiet and unavailable verification active | Engine tests and actual offline cadence with a closed verifier | Automated and installed emulator |
-| Handle audio-focus loss and regain | Installed `AlarmAudioFocusInstrumentedTest` | Emulator audio-track behavior; physical routing remains open |
-| Preserve accessibility and adaptive controls | Native semantics, keyboard/hold tests, actual picker profiles, 320/390dp captures and 200% text | Manual TalkBack and physical lock-screen review remain open |
+| Requirement                                                 | Authoritative evidence                                                                          | Boundary                                                                                           |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Deliver while locked and outside the app                    | External secure-lock drivers on API33 and API36                                                 | Installed emulators; no retained instrumentation during delivery                                   |
+| Continue 120-second ring / 60-second quiet intervals        | Engine tests and the actual API33 offline ring/quiet/ring timeline                              | Atomic recovery runtime passed in 185.124s with unchanged occurrence and restored network settings |
+| Offer real sound rehearsal and require hearing confirmation | Playback/fallback tests and installed sound-confirmation journey                                | Automated playback; no automatic hearing assertion                                                 |
+| Check permission, channel, and effective volume readiness   | Readiness tests, exact-access revocation, installed DND no-interruptions/alarms/off checks      | Installed emulators; physical/OEM policy still open                                                |
+| Support denied full-screen access                           | API36 actual notification tap, Android PIN prompt, and unchanged ringing state                  | Installed emulator; original access and credential state restored                                  |
+| Keep the named check-in action and omit dismiss/snooze      | Native ringing-screen tests and controlled HTTPS journey                                        | Automated/native controls; physical lock-screen usability still open                               |
+| Keep quiet and unavailable verification active              | Engine tests and actual offline cadence with a closed verifier                                  | Automated and installed emulator                                                                   |
+| Handle audio-focus loss and regain                          | Installed `AlarmAudioFocusInstrumentedTest`                                                     | Emulator audio-track behavior; physical routing remains open                                       |
+| Preserve accessibility and adaptive controls                | Native semantics, keyboard/hold tests, actual picker profiles, 320/390dp captures and 200% text | Manual TalkBack and physical lock-screen review remain open                                        |
 
 ## P1.3: Authenticated release
 
-| Requirement | Authoritative evidence | Boundary |
-| --- | --- | --- |
-| Provision and test a controlled verifier | Actual TLS setup and provisioning tests; [operator instructions](VERIFIER_SETUP.md) | Local controlled peer; no hosted keyholder portal claimed |
-| Stop audio and record a valid current approval | Installed TLS journey for Plain and GMS; persisted satisfied outcome and consumed occurrence | Real TLS exchange inside instrumentation; no production trust bypass |
-| Reject pending, forged, malformed, wrong-occurrence, expired, future, replayed, and unavailable replies | Strengthened TLS journey checks ringing, notification, and audio after every case; authenticator golden-vector tests | Invalid approvals claim satisfaction; unavailable uses HTTP503 |
-| Keep retried completion harmless | TLS worker retry plus controller duplicate-consumption tests | Automated and installed emulator |
-| Display the condition and open its supported action | Native condition/action tests; saved verifier definition | Real external provider action availability depends on the chosen operator |
-| Record deliberate recovery separately | Real Android credential success/cancellation, reason and hold tests, Room audit assertions | Latest consumer-pass GMS APK passes both actual API36 credential cases in 14.856s; original credential-free/unlocked state restored; no physical acceptance claimed |
+| Requirement                                                                                             | Authoritative evidence                                                                                               | Boundary                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Provision and test a controlled verifier                                                                | Actual TLS setup and provisioning tests; [operator instructions](VERIFIER_SETUP.md)                                  | Local controlled peer; no hosted keyholder portal claimed                                                                                                           |
+| Stop audio and record a valid current approval                                                          | Installed TLS journey for Plain and GMS; persisted satisfied outcome and consumed occurrence                         | Real TLS exchange inside instrumentation; no production trust bypass                                                                                                |
+| Reject pending, forged, malformed, wrong-occurrence, expired, future, replayed, and unavailable replies | Strengthened TLS journey checks ringing, notification, and audio after every case; authenticator golden-vector tests | Invalid approvals claim satisfaction; unavailable uses HTTP503                                                                                                      |
+| Keep retried completion harmless                                                                        | TLS worker retry plus controller duplicate-consumption tests                                                         | Automated and installed emulator                                                                                                                                    |
+| Display the condition and open its supported action                                                     | Native condition/action tests; saved verifier definition                                                             | Real external provider action availability depends on the chosen operator                                                                                           |
+| Record deliberate recovery separately                                                                   | Real Android credential success/cancellation, reason and hold tests, Room audit assertions                           | Latest consumer-pass GMS APK passes both actual API36 credential cases in 14.856s; original credential-free/unlocked state restored; no physical acceptance claimed |
 
 ## P1.4: Recovery and complete device acceptance
 
-| Requirement | Authoritative evidence | Boundary |
-| --- | --- | --- |
-| Restore after actual process death | External SIGKILL drivers; atomic recovery runtime also passes API33 in 1.643s | Guarded disposable AVDs; no app root permission |
-| Restore after force-stop and reopening | API33 relaunch driver observes actual audio and original bounds | Force-stop prevents unattended alarms until reopening, as disclosed |
-| Preserve an upcoming occurrence across package replacement | Actual PackageManager replacement and audio at the original boundary | API33 emulator |
-| Recover after reboot and distinguish first unlock | Secure reboot driver and setup disclosure | No audio before first unlock; recovery observed after unlock |
-| Preserve active cadence through clock changes | Actual five-minute forward/backward adjustments through the original two-minute boundary | Earlier runtime; clock engine source remains unchanged |
-| Reconcile timezone changes | Actual future timezone round trip | API35 emulator |
-| Retain state through permission revocation and restoration | Native readiness XML plus same-occurrence audio after repair | API33 emulator |
-| Preserve concurrent disable and time edits during recovery | Installed Room concurrency regressions fail with the old split read/save and pass with one transaction; timer restoration holds the schedule mutex | API33 installed proof; independent read-only review confirmed the lock order |
-| Avoid duplicate ringing and unrelated release | Service-isolation tests, completion interruption tests, controller and Room guards | Automated and installed emulator |
-| Deliver after standby on the corrected notification runtime | Completed 65-minute API36 driver: scheduled `2026-10-20T15:13:31.268582Z`, audio observed at `15:13:35.992585Z`, same first-attempt bounds | Notification-runtime candidate before the later atomic-recovery and consumer changes; five-second polling, successful cleanup, no physical hearing claim |
-| Complete the required connected-Pixel checks | Physical records below establish heard sound, secure locked presentation, full-screen Settings return, process recovery, offline audio/reconnection, and authenticated release at their recorded candidate boundaries | Explicit Pixel Doze testing waived by the owner; no Doze pass claimed. Deep-idle delivery and manual TalkBack are not established |
-| Publish task updates with Codex attribution through Docket | Connector update `01M5DFQN5WBS8JWWZ8D4J5V3HC`, verified by `get_updates` | Origin reports `performerKind=agent`, `performerName=Codex`, and no human author; task acceptance remains open |
+| Requirement                                                 | Authoritative evidence                                                                                                                                                                                                | Boundary                                                                                                                                                 |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Restore after actual process death                          | External SIGKILL drivers; atomic recovery runtime also passes API33 in 1.643s                                                                                                                                         | Guarded disposable AVDs; no app root permission                                                                                                          |
+| Restore after force-stop and reopening                      | API33 relaunch driver observes actual audio and original bounds                                                                                                                                                       | Force-stop prevents unattended alarms until reopening, as disclosed                                                                                      |
+| Preserve an upcoming occurrence across package replacement  | Actual PackageManager replacement and audio at the original boundary                                                                                                                                                  | API33 emulator                                                                                                                                           |
+| Recover after reboot and distinguish first unlock           | Secure reboot driver and setup disclosure                                                                                                                                                                             | No audio before first unlock; recovery observed after unlock                                                                                             |
+| Preserve active cadence through clock changes               | Actual five-minute forward/backward adjustments through the original two-minute boundary                                                                                                                              | Earlier runtime; clock engine source remains unchanged                                                                                                   |
+| Reconcile timezone changes                                  | Actual future timezone round trip                                                                                                                                                                                     | API35 emulator                                                                                                                                           |
+| Retain state through permission revocation and restoration  | Native readiness XML plus same-occurrence audio after repair                                                                                                                                                          | API33 emulator                                                                                                                                           |
+| Preserve concurrent disable and time edits during recovery  | Installed Room concurrency regressions fail with the old split read/save and pass with one transaction; timer restoration holds the schedule mutex                                                                    | API33 installed proof; independent read-only review confirmed the lock order                                                                             |
+| Avoid duplicate ringing and unrelated release               | Service-isolation tests, completion interruption tests, controller and Room guards                                                                                                                                    | Automated and installed emulator                                                                                                                         |
+| Deliver after standby on the corrected notification runtime | Completed 65-minute API36 driver: scheduled `2026-10-20T15:13:31.268582Z`, audio observed at `15:13:35.992585Z`, same first-attempt bounds                                                                            | Notification-runtime candidate before the later atomic-recovery and consumer changes; five-second polling, successful cleanup, no physical hearing claim |
+| Complete the required connected-Pixel checks                | Physical records below establish heard sound, secure locked presentation, full-screen Settings return, process recovery, offline audio/reconnection, and authenticated release at their recorded candidate boundaries | Explicit Pixel Doze testing waived by the owner; no Doze pass claimed. Deep-idle delivery and manual TalkBack are not established                        |
+| Publish task updates with Codex attribution through Docket  | Connector update `01M5DFQN5WBS8JWWZ8D4J5V3HC`, verified by `get_updates`                                                                                                                                              | Origin reports `performerKind=agent`, `performerName=Codex`, and no human author; task acceptance remains open                                           |
 
 ## Remaining acceptance work
 
@@ -199,7 +199,6 @@ The complete recovery task remains open. Acceptance criteria now use one
 Markdown checkbox per independently recorded criterion. The owner requested
 an app-state reset. It succeeded after the Pixel reconnected.
 
-
 ## Current full-screen setup observation
 
 The installed `03db94e` GMS candidate passed the real Android Settings return
@@ -214,7 +213,6 @@ XML/PNG captures are under
 Installed APK SHA-256:
 `319b2fd7bea78c777043e87864376683025a6d277cb5c740a19634d9b9aa5dfa`.
 This is installed emulator evidence, not physical onboarding acceptance.
-
 
 ## CI and published artifact verification
 
@@ -234,7 +232,6 @@ establish production signing or store readiness. Local verification is in
 USB inventory, adb, and wireless discovery show no connected Pixel. The owner
 has a pending reconnection request. This remains a physical acceptance blocker;
 the passing CI matrix does not replace the phone's remaining checks.
-
 
 ## Welcome design follow-up
 
@@ -330,7 +327,6 @@ profiles with both first-viewport actions, restored device settings, and a
 matching installed APK hash. The application source is unchanged from f867f51.
 The preceding capture failure remains recorded in TESTING.md.
 
-
 ## Interrupted long Pixel sleep check
 
 The 70-minute alarm was scheduled for 05:58:16Z on October 21. The phone
@@ -354,7 +350,6 @@ It must show screen-off idle followed by unattended, UID-scoped alarm audio.
 Deep-idle delivery and natural overnight standby would remain unverified.
 [Android distinguishes the two Doze modes](https://source.android.com/docs/core/power/platform_mgmt).
 
-
 The consumer navigation runtime at 79705cc and its test-only follow-up 530a4cf
 pass all seven jobs in CI 39549812707. API35 passed on a fresh-emulator retry
 after window-focus failures. Its native suite reports 153 cases, including
@@ -365,13 +360,11 @@ and the full independent visual review. Its API34 emulator boundary and
 restored settings are recorded beside the gallery. The current normal GMS app installation is recorded in
 consumer-normal-install.json; it preserved settings and did not take focus.
 
-
 Project update 01M5EHVM4K326XG9A8PMSYR9D5 records the app-bar navigation,
 reviewed native task matrix, current CI boundary, Pixel installation, and
 remaining Doze criterion. Read-back confirms Codex agent origin and null human
 author fields. The normal Pixel installation now matches runtime 961ae1f and
 preserved settings without taking the foreground. No test alarm was started.
-
 
 ## Interrupted short Pixel Doze check
 
@@ -389,7 +382,6 @@ record is `docs/evidence/pixel-2026-10-20/light-doze-interruption.json`.
 Current-head CI and capture verification are recorded in
 `docs/evidence/native-2026-10-20/ci-current.json`. No application code changes
 in this evidence update.
-
 
 Docket update 01M5EK34C797WD1RZBKETBP9KJ records both green CI runs, the
 rejected short Doze check, successful cleanup, and the disconnected Pixel.
@@ -424,7 +416,6 @@ The complete physical Doze acceptance criterion remains unchecked. No current
 Pixel install, production release, hosted check-in service, P1b networking, or
 bedtime implementation is implied by the setup repair.
 
-
 ## Complete-suite CI boundary — October 21, 2026
 
 CI run `39565347115` passes both host verification jobs and release evidence.
@@ -443,7 +434,6 @@ API33–36 CI still requires acceptance. This changes test isolation and
 selectors, not the application or alarm contract. The disconnected Pixel's
 physical Doze criterion remains open.
 
-
 ## Notification fixture acceptance — October 21, 2026
 
 Run `39582873446` passes five jobs but remains failed. API35 exposes a
@@ -458,21 +448,20 @@ Android lint variants and test APK builds pass. The
 separates those runs. Replacement CI still requires acceptance. Consumer
 check-in availability and uninterrupted physical Pixel Doze remain open.
 
-
 ## Handoff continuation verification
 
 - [x] The Android 13 retry of CI `39587495741` is terminal green. Its
-  instrumentation console reports `OK (193 tests)`; guarded opt-in skips do not
-  establish physical acceptance. All seven jobs pass. The run remains bound to
-  `10f6a03`, not a new executable revision.
+      instrumentation console reports `OK (193 tests)`; guarded opt-in skips do not
+      establish physical acceptance. All seven jobs pass. The run remains bound to
+      `10f6a03`, not a new executable revision.
 - [x] The committed handoff at `7b7142f` retains the application and test source
-  from `172d951`; the source diff was checked before accepting the retry.
+      from `172d951`; the source diff was checked before accepting the retry.
 - [x] Native Docket access is restored and a Codex-attributed continuation
-  comment was published and read back. Recovery remains in progress, with its
-  physical criterion unchecked.
+      comment was published and read back. Recovery remains in progress, with its
+      physical criterion unchecked.
 - [ ] Uninterrupted physical Pixel Doze delivery and scoped cleanup remain
-  unaccepted. Fresh ADB and mDNS discovery on both available Macs found no
-  physical device. Existing emulators do not satisfy this criterion.
+      unaccepted. Fresh ADB and mDNS discovery on both available Macs found no
+      physical device. Existing emulators do not satisfy this criterion.
 
 The [retry record](evidence/check-in-2026-10-22/ci-retry-39587495741.json)
 retains the job boundaries. The handoff ZIP and original planning documents
@@ -481,7 +470,6 @@ reported the same SHA-256. The reference Pixel driver remains unexecuted.
 No alarm was armed, package installed, device setting changed, or application
 source modified by this continuation. PR18 remains a draft. Consumer check-in,
 P1b, bedtime, signing, and physical UX remain distinct outstanding work.
-
 
 ## Owner-directed Doze exclusion — October 23, 2026
 

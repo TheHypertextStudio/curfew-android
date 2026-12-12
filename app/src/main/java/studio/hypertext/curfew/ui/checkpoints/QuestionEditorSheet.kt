@@ -129,8 +129,12 @@ internal fun QuestionEditorSheet(
                 )
                 AnimatedVisibility(
                     visible = canDelete,
-                    enter = scaleIn(effectsFloat, initialScale = CurfewPredictiveBack.TOOLBAR_ACTION_ENTER_SCALE) + fadeIn(effectsFloat),
-                    exit = scaleOut(effectsFloat, targetScale = CurfewPredictiveBack.TOOLBAR_ACTION_ENTER_SCALE) + fadeOut(effectsFloat),
+                    enter =
+                        scaleIn(effectsFloat, initialScale = CurfewPredictiveBack.TOOLBAR_ACTION_ENTER_SCALE) +
+                            fadeIn(effectsFloat),
+                    exit =
+                        scaleOut(effectsFloat, targetScale = CurfewPredictiveBack.TOOLBAR_ACTION_ENTER_SCALE) +
+                            fadeOut(effectsFloat),
                 ) {
                     IconButton(onClick = onDelete, modifier = Modifier.size(CurfewControls.MinTouchTarget)) {
                         Icon(
@@ -163,10 +167,19 @@ internal fun QuestionEditorSheet(
                                         kinds.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                                     },
-                                contentPadding = PaddingValues(horizontal = CurfewSpacing.Tight, vertical = CurfewSpacing.ListRowGap),
+                                contentPadding =
+                                    PaddingValues(
+                                        horizontal = CurfewSpacing.Tight,
+                                        vertical = CurfewSpacing.ListRowGap,
+                                    ),
                                 modifier = Modifier.weight(1f).heightIn(min = CurfewControls.MinTouchTarget),
                             ) {
-                                Text(stringResource(labelRes), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    stringResource(labelRes),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         },
                         menuContent = {},
@@ -224,7 +237,10 @@ private fun RatingQuestionOptions(
 ) {
     Surface(shape = RoundedCornerShape(CurfewRadii.Banner), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = CurfewSpacing.PaneGap, vertical = CurfewSpacing.Compact),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = CurfewSpacing.PaneGap, vertical = CurfewSpacing.Compact),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -234,12 +250,16 @@ private fun RatingQuestionOptions(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight)) {
                 OutlinedButton(
-                    onClick = { onChange(question.copy(scaleMax = (question.scaleMax - 1).coerceAtLeast(RATING_SCALE_MIN))) },
+                    onClick = {
+                        onChange(question.copy(scaleMax = (question.scaleMax - 1).coerceAtLeast(RATING_SCALE_MIN)))
+                    },
                     enabled = question.scaleMax > RATING_SCALE_MIN,
                     modifier = Modifier.heightIn(min = CurfewControls.MinTouchTarget),
                 ) { Text("−") }
                 OutlinedButton(
-                    onClick = { onChange(question.copy(scaleMax = (question.scaleMax + 1).coerceAtMost(RATING_SCALE_MAX))) },
+                    onClick = {
+                        onChange(question.copy(scaleMax = (question.scaleMax + 1).coerceAtMost(RATING_SCALE_MAX)))
+                    },
                     enabled = question.scaleMax < RATING_SCALE_MAX,
                     modifier = Modifier.heightIn(min = CurfewControls.MinTouchTarget),
                 ) { Text("+") }

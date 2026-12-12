@@ -1,9 +1,9 @@
 package studio.hypertext.curfew.account
 
-import java.time.Instant
 import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
 import studio.hypertext.curfew.protocols.RootKeyEnvelope
 import studio.hypertext.curfew.security.AccountRootKeyRecovery
+import java.time.Instant
 
 interface PeerRootEnvelopeTransport {
     fun currentDeviceId(): String
@@ -33,13 +33,13 @@ class PeerRootKeyDistributor(
         require(rootKey.size == 32) { "account root key must contain 256 bits" }
         return try {
             val currentDeviceId = transport.currentDeviceId()
-            transport.listDevices()
+            transport
+                .listDevices()
                 .asSequence()
                 .filter { it.deviceId != currentDeviceId }
                 .onEach { peer ->
                     transport.putRootEnvelope(envelopeSealer(rootKey, peer, now()))
-                }
-                .count()
+                }.count()
         } finally {
             rootKey.fill(0)
         }

@@ -17,10 +17,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.TextStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,37 +27,79 @@ import studio.hypertext.curfew.readiness.AlarmPresentation
 import studio.hypertext.curfew.readiness.AlarmReadiness
 import studio.hypertext.curfew.readiness.ReadinessAction
 import studio.hypertext.curfew.ui.theme.CurfewTheme
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.TextStyle
 
 class TaskLayoutPolishInstrumentedTest {
     @get:Rule val compose = createComposeRule()
-    private val schedule = SunriseSchedule("layout", LocalTime.of(7, 0), LocalDate.of(2026, 10, 20), emptySet(), true, "check-in")
+    private val schedule =
+        SunriseSchedule("layout", LocalTime.of(7, 0), LocalDate.of(2026, 10, 20), emptySet(), true, "check-in")
 
     @Test fun shortDailyViewportShowsTheWholeCheckInRow() {
         compose.setContent {
             CurfewTheme {
                 Box(Modifier.size(390.dp, 235.dp).testTag("viewport")) {
-                    SunriseDailyScreen(SavedSunriseAlarm(schedule, null), "Morning check-in", true, true, false, null, {}, {}, {}, {})
+                    SunriseDailyScreen(
+                        SavedSunriseAlarm(schedule, null),
+                        "Morning check-in",
+                        true,
+                        true,
+                        false,
+                        null,
+                        {},
+                        {},
+                        {},
+                        {},
+                    )
                 }
             }
         }
-        val row = compose.onNodeWithText("Morning check-in").fetchSemanticsNode().layoutInfo.coordinates
+        val row =
+            compose
+                .onNodeWithText("Morning check-in")
+                .fetchSemanticsNode()
+                .layoutInfo.coordinates
         val viewport = compose.onNodeWithTag("viewport").fetchSemanticsNode().boundsInRoot
-        assertTrue("The entire check-in row must fit without scrolling in a short window", row.positionInRoot().y + row.size.height <= viewport.bottom + 1f)
+        assertTrue(
+            "The entire check-in row must fit without scrolling in a short window",
+            row.positionInRoot().y + row.size.height <= viewport.bottom + 1f,
+        )
     }
 
     @Test fun narrowRepeatControlsDoNotLeaveSundayAlone() {
-        val locale = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.locales[0]
+        val locale =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext.resources.configuration.locales[0]
         compose.setContent {
             CurfewTheme {
                 Box(Modifier.size(360.dp, 600.dp)) {
-                    SunriseScheduleEditor(SavedSunriseAlarm(schedule.copy(onceDate = null, weekdays = DayOfWeek.entries.toSet()), null), "check-in", true, false, null, {}, {})
+                    SunriseScheduleEditor(
+                        SavedSunriseAlarm(schedule.copy(onceDate = null, weekdays = DayOfWeek.entries.toSet()), null),
+                        "check-in",
+                        true,
+                        false,
+                        null,
+                        {},
+                        {},
+                    )
                 }
             }
         }
-        val rows = DayOfWeek.entries.map { day ->
-            compose.onNodeWithContentDescription("Repeat on ${day.getDisplayName(TextStyle.FULL, locale)}")
-                .fetchSemanticsNode().layoutInfo.coordinates.positionInRoot().y
-        }.groupingBy { it.toInt() }.eachCount().values
+        val rows =
+            DayOfWeek.entries
+                .map { day ->
+                    compose
+                        .onNodeWithContentDescription("Repeat on ${day.getDisplayName(TextStyle.FULL, locale)}")
+                        .fetchSemanticsNode()
+                        .layoutInfo.coordinates
+                        .positionInRoot()
+                        .y
+                }.groupingBy { it.toInt() }
+                .eachCount()
+                .values
         assertTrue("A week must not end in an isolated day: $rows", rows.all { it > 1 })
     }
 
@@ -72,21 +110,38 @@ class TaskLayoutPolishInstrumentedTest {
                 CurfewTheme {
                     Box(Modifier.size(240.dp, 650.dp)) {
                         AlarmReadinessScreen(
-                            AlarmReadiness(false, setOf(ReadinessAction.GRANT_FULL_SCREEN_ACCESS), emptySet(), AlarmPresentation.FULL_SCREEN),
-                            {}, {}, {}, {}, {}, {}, {}, {},
+                            AlarmReadiness(
+                                false,
+                                setOf(ReadinessAction.GRANT_FULL_SCREEN_ACCESS),
+                                emptySet(),
+                                AlarmPresentation.FULL_SCREEN,
+                            ),
+                            {},
+                            {},
+                            {},
+                            {},
+                            {},
+                            {},
+                            {},
+                            {},
                         )
                     }
                 }
             }
         }
         val results = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText("Allow alarm screen", useUnmergedTree = true)
+        compose
+            .onNodeWithText("Allow alarm screen", useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
         val layout = results.single()
         assertTrue("This fixture must exercise a wrapped label", layout.lineCount > 1)
         for (line in 0 until layout.lineCount) {
-            assertEquals("Every permission-label line must share the button's center", layout.size.width / 2f,
-                (layout.getLineLeft(line) + layout.getLineRight(line)) / 2f, 1f)
+            assertEquals(
+                "Every permission-label line must share the button's center",
+                layout.size.width / 2f,
+                (layout.getLineLeft(line) + layout.getLineRight(line)) / 2f,
+                1f,
+            )
         }
     }
 }

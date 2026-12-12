@@ -15,7 +15,13 @@ data class AlarmSetupDraft(
         require((onceDate != null && weekdays.isEmpty()) || (onceDate == null && weekdays.isNotEmpty()))
     }
 
-    fun toSchedule(callbackId: String): SunriseSchedule = SunriseSchedule(
-        id, wakeTime, onceDate, weekdays, enabled = true, callbackId = callbackId,
-    )
+    fun toSchedule(callbackId: String): SunriseSchedule =
+        SunriseSchedule(
+            id,
+            wakeTime,
+            onceDate,
+            weekdays,
+            enabled = true,
+            callbackId = callbackId,
+        )
 }

@@ -7,8 +7,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import studio.hypertext.curfew.checkin.CameraAvailabilityChecker
-import studio.hypertext.curfew.checkin.PlaceCheckInApprover
 import studio.hypertext.curfew.checkin.PlaceCheckInAlarmLifecycle
+import studio.hypertext.curfew.checkin.PlaceCheckInApprover
 import studio.hypertext.curfew.checkin.PlaceCheckInPublisher
 import studio.hypertext.curfew.checkin.PlaceCheckInRepository
 import studio.hypertext.curfew.checkin.PlaceCheckInSetupAccess
@@ -25,7 +25,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object CheckInModule {
-
     @Provides
     @Singleton
     fun provideCameraAvailabilityChecker(
@@ -42,11 +41,14 @@ object CheckInModule {
     fun providePlaceSetup(places: PlaceCheckInRepository): PlaceCheckInSetupAccess = places
 
     @Provides
-    internal fun providePlaceApprover(places: PlaceCheckInRepository): PlaceCheckInApprover = PlaceCheckInApprover(places::approve)
+    internal fun providePlaceApprover(places: PlaceCheckInRepository): PlaceCheckInApprover =
+        PlaceCheckInApprover(places::approve)
 
     @Provides
     internal fun providePlaceAlarmLifecycle(scheduler: SunriseScheduler): PlaceCheckInAlarmLifecycle = scheduler
 
     @Provides
-    internal fun providePlacePublisher(@ApplicationContext context: Context): PlaceCheckInPublisher = AccountPlaceCheckInPublisher(context)
+    internal fun providePlacePublisher(
+        @ApplicationContext context: Context,
+    ): PlaceCheckInPublisher = AccountPlaceCheckInPublisher(context)
 }

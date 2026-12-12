@@ -63,7 +63,10 @@ internal fun captureHistoryState(
                 "3:00 PM",
                 listOf(
                     HistoryAnswerPreview("How is your day going?", "8 / 10"),
-                    HistoryAnswerPreview("What is taking your attention?", "Wrapping up the release checklist before dinner."),
+                    HistoryAnswerPreview(
+                        "What is taking your attention?",
+                        "Wrapping up the release checklist before dinner.",
+                    ),
                 ),
                 "8 / 10",
                 HistoryBadgeTone.RATING,

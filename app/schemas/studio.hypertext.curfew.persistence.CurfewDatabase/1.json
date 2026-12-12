@@ -64,9 +64,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "campaignId"
-          ]
+          "columnNames": ["campaignId"]
         }
       },
       {
@@ -106,9 +104,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "operationId"
-          ]
+          "columnNames": ["operationId"]
         }
       },
       {
@@ -159,9 +155,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "callbackId"
-          ]
+          "columnNames": ["callbackId"]
         }
       }
     ],

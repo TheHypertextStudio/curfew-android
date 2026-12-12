@@ -8,7 +8,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import java.time.Instant
 import studio.hypertext.curfew.callback.CallbackPollScheduler
 import studio.hypertext.curfew.platform.AndroidAlarmReadiness
 import studio.hypertext.curfew.platform.AndroidAlarmSoundPreview
@@ -16,6 +15,7 @@ import studio.hypertext.curfew.platform.BootIdProvider
 import studio.hypertext.curfew.platform.SunriseScheduler
 import studio.hypertext.curfew.readiness.AlarmSoundOutput
 import studio.hypertext.curfew.ui.NextAlarmTransition
+import java.time.Instant
 import javax.inject.Singleton
 
 /**
@@ -26,19 +26,21 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object AlarmModule {
-
     @Provides
     @Singleton
     fun provideBootIdProvider(
         @ApplicationContext context: Context,
-    ): BootIdProvider = BootIdProvider {
-        "boot-${Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)}"
-    }
+    ): BootIdProvider =
+        BootIdProvider {
+            "boot-${Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)}"
+        }
 
     @Provides
-    internal fun provideNextAlarmTransition(bootId: BootIdProvider): NextAlarmTransition = NextAlarmTransition { snapshot ->
-        AlarmRuntimeClock.nextTransitionAt(snapshot, Instant.now(), SystemClock.elapsedRealtime(), bootId.currentBootId())
-    }
+    internal fun provideNextAlarmTransition(bootId: BootIdProvider): NextAlarmTransition =
+        NextAlarmTransition { snapshot ->
+            AlarmRuntimeClock
+                .nextTransitionAt(snapshot, Instant.now(), SystemClock.elapsedRealtime(), bootId.currentBootId())
+        }
 
     @Provides
     @Singleton
@@ -54,6 +56,7 @@ object AlarmModule {
         val preview = AndroidAlarmSoundPreview(context)
         return object : AlarmSoundOutput {
             override suspend fun play() = preview.play()
+
             override fun stop() = preview.stop()
         }
     }

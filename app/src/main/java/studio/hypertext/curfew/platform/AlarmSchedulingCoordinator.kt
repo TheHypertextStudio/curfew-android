@@ -1,15 +1,23 @@
 package studio.hypertext.curfew.platform
 
-import java.time.Instant
 import studio.hypertext.curfew.readiness.AlarmReadiness
+import java.time.Instant
 
 interface AlarmClockGateway {
     fun canScheduleExactAlarms(): Boolean
-    fun setAlarmClock(campaignId: String, triggerAt: Instant)
+
+    fun setAlarmClock(
+        campaignId: String,
+        triggerAt: Instant,
+    )
+
     fun cancel(campaignId: String)
 }
 
-data class PendingAlarm(val campaignId: String, val triggerAt: Instant)
+data class PendingAlarm(
+    val campaignId: String,
+    val triggerAt: Instant,
+)
 
 enum class RescheduleReason {
     BOOT_COMPLETED,
@@ -19,10 +27,18 @@ enum class RescheduleReason {
     EXACT_ALARM_PERMISSION_GRANTED,
 }
 
-class AlarmNotReadyException(message: String) : IllegalStateException(message)
+class AlarmNotReadyException(
+    message: String,
+) : IllegalStateException(message)
 
-class AlarmSchedulingCoordinator(private val gateway: AlarmClockGateway) {
-    fun arm(campaignId: String, triggerAt: Instant, readiness: AlarmReadiness) {
+class AlarmSchedulingCoordinator(
+    private val gateway: AlarmClockGateway,
+) {
+    fun arm(
+        campaignId: String,
+        triggerAt: Instant,
+        readiness: AlarmReadiness,
+    ) {
         if (!readiness.canArm) throw AlarmNotReadyException("alarm readiness is incomplete")
         if (!gateway.canScheduleExactAlarms()) {
             throw AlarmNotReadyException("exact alarm permission is unavailable")
@@ -30,8 +46,12 @@ class AlarmSchedulingCoordinator(private val gateway: AlarmClockGateway) {
         gateway.setAlarmClock(campaignId, triggerAt)
     }
 
-    fun restore(pending: List<PendingAlarm>, reason: RescheduleReason) {
-        @Suppress("UNUSED_VARIABLE") val recoveryReason = reason
+    fun restore(
+        pending: List<PendingAlarm>,
+        reason: RescheduleReason,
+    ) {
+        @Suppress("UNUSED_VARIABLE")
+        val recoveryReason = reason
         if (!gateway.canScheduleExactAlarms()) return
         pending.forEach { gateway.setAlarmClock(it.campaignId, it.triggerAt) }
     }

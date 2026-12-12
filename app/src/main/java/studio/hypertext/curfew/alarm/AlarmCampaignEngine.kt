@@ -1,9 +1,9 @@
 package studio.hypertext.curfew.alarm
 
+import studio.hypertext.curfew.protocols.AlarmConfiguration
+import studio.hypertext.curfew.protocols.Result
 import java.time.Duration
 import java.time.Instant
-import studio.hypertext.curfew.protocols.Result
-import studio.hypertext.curfew.protocols.AlarmConfiguration
 
 private val MINIMUM_RING_DURATION: Duration = Duration.ofSeconds(30)
 
@@ -19,16 +19,18 @@ data class AlarmRecurrencePolicy(
     }
 
     companion object {
-        fun default(): AlarmRecurrencePolicy = AlarmRecurrencePolicy(
-            ringDuration = Duration.ofMinutes(2),
-            quietDuration = Duration.ofMinutes(1),
-        )
+        fun default(): AlarmRecurrencePolicy =
+            AlarmRecurrencePolicy(
+                ringDuration = Duration.ofMinutes(2),
+                quietDuration = Duration.ofMinutes(1),
+            )
 
         fun fromProtocol(configuration: AlarmConfiguration): AlarmRecurrencePolicy {
-            val policy = AlarmRecurrencePolicy(
-                ringDuration = Duration.ofSeconds(configuration.ringDurationSeconds),
-                quietDuration = Duration.ofSeconds(configuration.quietIntervalSeconds),
-            )
+            val policy =
+                AlarmRecurrencePolicy(
+                    ringDuration = Duration.ofSeconds(configuration.ringDurationSeconds),
+                    quietDuration = Duration.ofSeconds(configuration.quietIntervalSeconds),
+                )
             require(configuration.selectedDeviceIds.isNotEmpty())
             return policy
         }
@@ -93,47 +95,56 @@ sealed interface AlarmCampaignState {
 }
 
 class AlarmCampaignEngine {
-    fun advance(state: AlarmCampaignState, now: Instant): AlarmCampaignState = when (state) {
-        is AlarmCampaignState.Scheduled -> {
-            if (now < state.startsAt) {
+    fun advance(
+        state: AlarmCampaignState,
+        now: Instant,
+    ): AlarmCampaignState =
+        when (state) {
+            is AlarmCampaignState.Scheduled -> {
+                if (now < state.startsAt) {
+                    state
+                } else {
+                    ringing(state, attempt = 1, startsAt = state.startsAt)
+                }
+            }
+
+            is AlarmCampaignState.Ringing -> {
+                if (now < state.ringEndsAt) {
+                    state
+                } else {
+                    AlarmCampaignState.Quiet(
+                        campaignId = state.campaignId,
+                        completedAttempt = state.attempt,
+                        nextAttemptAt = state.ringEndsAt.plus(state.policy.quietDuration),
+                        policy = state.policy,
+                        selectedDeviceIds = state.selectedDeviceIds,
+                    )
+                }
+            }
+
+            is AlarmCampaignState.Quiet -> {
+                if (now < state.nextAttemptAt) {
+                    state
+                } else {
+                    ringing(
+                        state = state,
+                        attempt = state.completedAttempt + 1,
+                        startsAt = state.nextAttemptAt,
+                    )
+                }
+            }
+
+            is AlarmCampaignState.Overridden,
+            is AlarmCampaignState.Satisfied,
+            -> {
                 state
-            } else {
-                ringing(state, attempt = 1, startsAt = state.startsAt)
             }
         }
 
-        is AlarmCampaignState.Ringing -> {
-            if (now < state.ringEndsAt) {
-                state
-            } else {
-                AlarmCampaignState.Quiet(
-                    campaignId = state.campaignId,
-                    completedAttempt = state.attempt,
-                    nextAttemptAt = state.ringEndsAt.plus(state.policy.quietDuration),
-                    policy = state.policy,
-                    selectedDeviceIds = state.selectedDeviceIds,
-                )
-            }
-        }
-
-        is AlarmCampaignState.Quiet -> {
-            if (now < state.nextAttemptAt) {
-                state
-            } else {
-                ringing(
-                    state = state,
-                    attempt = state.completedAttempt + 1,
-                    startsAt = state.nextAttemptAt,
-                )
-            }
-        }
-
-        is AlarmCampaignState.Overridden,
-        is AlarmCampaignState.Satisfied,
-        -> state
-    }
-
-    fun advanceTo(state: AlarmCampaignState, now: Instant): AlarmCampaignState {
+    fun advanceTo(
+        state: AlarmCampaignState,
+        now: Instant,
+    ): AlarmCampaignState {
         var current = state
         while (true) {
             val next = advance(current, now)
@@ -195,7 +206,10 @@ class AlarmCampaignEngine {
         selectedDeviceIds = state.selectedDeviceIds,
     )
 
-    private fun validateObservationTime(state: AlarmCampaignState, at: Instant) {
+    private fun validateObservationTime(
+        state: AlarmCampaignState,
+        at: Instant,
+    ) {
         val campaignStartsAt = state.campaignStartedAt()
         require(at >= campaignStartsAt) { "observation predates campaign" }
     }
@@ -206,17 +220,31 @@ fun AlarmCampaignState.isPending(): Boolean =
         this is AlarmCampaignState.Ringing ||
         this is AlarmCampaignState.Quiet
 
-fun AlarmCampaignState.campaignStartedAt(): Instant = when (this) {
-    is AlarmCampaignState.Scheduled -> startsAt
-    is AlarmCampaignState.Ringing -> ringStartedAt.minus(
-        policy.ringDuration.plus(policy.quietDuration)
-            .multipliedBy((attempt - 1).toLong()),
-    )
-    is AlarmCampaignState.Quiet -> nextAttemptAt.minus(
-        policy.ringDuration.plus(policy.quietDuration)
-            .multipliedBy(completedAttempt.toLong()),
-    )
-    is AlarmCampaignState.Overridden,
-    is AlarmCampaignState.Satisfied,
-    -> error("terminal campaigns do not accept observations")
-}
+fun AlarmCampaignState.campaignStartedAt(): Instant =
+    when (this) {
+        is AlarmCampaignState.Scheduled -> {
+            startsAt
+        }
+
+        is AlarmCampaignState.Ringing -> {
+            ringStartedAt.minus(
+                policy.ringDuration
+                    .plus(policy.quietDuration)
+                    .multipliedBy((attempt - 1).toLong()),
+            )
+        }
+
+        is AlarmCampaignState.Quiet -> {
+            nextAttemptAt.minus(
+                policy.ringDuration
+                    .plus(policy.quietDuration)
+                    .multipliedBy(completedAttempt.toLong()),
+            )
+        }
+
+        is AlarmCampaignState.Overridden,
+        is AlarmCampaignState.Satisfied,
+        -> {
+            error("terminal campaigns do not accept observations")
+        }
+    }

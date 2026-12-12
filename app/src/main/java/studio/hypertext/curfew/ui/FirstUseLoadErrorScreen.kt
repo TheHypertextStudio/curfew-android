@@ -32,7 +32,9 @@ internal fun FirstUseLoadErrorScreen(onRetry: () -> Unit) {
                             style = MaterialTheme.typography.headlineMedium,
                             modifier = Modifier.semantics { heading() },
                         )
-                        Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Try again") }
+                        Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                            Text("Try again")
+                        }
                     }
                 }
             }

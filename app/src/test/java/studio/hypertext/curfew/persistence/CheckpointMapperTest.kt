@@ -1,9 +1,5 @@
 package studio.hypertext.curfew.persistence
 
-import java.time.DayOfWeek
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -14,26 +10,32 @@ import studio.hypertext.curfew.checkpoint.CheckpointQuestion
 import studio.hypertext.curfew.checkpoint.CheckpointResponse
 import studio.hypertext.curfew.checkpoint.CheckpointSchedule
 import studio.hypertext.curfew.checkpoint.ResponseStatus
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalTime
 
 /**
  * Pins the mapping between domain objects and Room entities: schedules, question order, weekday bits, and answer snapshots.
  */
 class CheckpointMapperTest {
-    private val questions = listOf(
-        CheckpointQuestion.Rating("day", "How is your day going?", 7, "Rough", "Great"),
-        CheckpointQuestion.YesNo("walk", "Did you get outside?"),
-        CheckpointQuestion.Choice("mood", "Mood?", listOf("Calm", "Tense, a bit", "Tired")),
-    )
+    private val questions =
+        listOf(
+            CheckpointQuestion.Rating("day", "How is your day going?", 7, "Rough", "Great"),
+            CheckpointQuestion.YesNo("walk", "Did you get outside?"),
+            CheckpointQuestion.Choice("mood", "Mood?", listOf("Calm", "Tense, a bit", "Tired")),
+        )
 
-    private fun definition(schedule: CheckpointSchedule) = CheckpointDefinition(
-        id = "c1",
-        name = "Afternoon checkpoint",
-        questions = questions,
-        schedule = schedule,
-        weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.SUNDAY),
-        cue = CheckpointCue.VIBRATE,
-        enabled = false,
-    )
+    private fun definition(schedule: CheckpointSchedule) =
+        CheckpointDefinition(
+            id = "c1",
+            name = "Afternoon checkpoint",
+            questions = questions,
+            schedule = schedule,
+            weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.SUNDAY),
+            cue = CheckpointCue.VIBRATE,
+            enabled = false,
+        )
 
     private fun roundTrip(definition: CheckpointDefinition): CheckpointDefinition {
         val (entity, rows) = CheckpointMapper.toEntities(definition, createdAt = 5L, updatedAt = 9L, syncVersion = 3L)
@@ -57,9 +59,10 @@ class CheckpointMapperTest {
 
     @Test
     fun intervalScheduleSurvivesARoundTrip() {
-        val original = definition(
-            CheckpointSchedule.Interval(LocalTime.of(9, 0), LocalTime.of(18, 0), Duration.ofMinutes(90)),
-        )
+        val original =
+            definition(
+                CheckpointSchedule.Interval(LocalTime.of(9, 0), LocalTime.of(18, 0), Duration.ofMinutes(90)),
+            )
         assertEquals(original, roundTrip(original))
     }
 
@@ -71,26 +74,28 @@ class CheckpointMapperTest {
 
     @Test
     fun weekdayMaskUsesOneBitPerDay() {
-        val (entity, _) = CheckpointMapper.toEntities(
-            definition(CheckpointSchedule.Fixed(LocalTime.NOON)),
-            createdAt = 0L,
-            updatedAt = 0L,
-            syncVersion = 1L,
-        )
+        val (entity, _) =
+            CheckpointMapper.toEntities(
+                definition(CheckpointSchedule.Fixed(LocalTime.NOON)),
+                createdAt = 0L,
+                updatedAt = 0L,
+                syncVersion = 1L,
+            )
         assertEquals(0b1000101, entity.weekdayMask)
     }
 
     @Test
     fun responseKeepsAnswersPromptNameAndScaleSnapshotsInOrder() {
-        val response = CheckpointResponse(
-            id = "r1",
-            checkpointId = "c1",
-            firedAt = Instant.parse("2026-11-30T23:00:00Z"),
-            status = ResponseStatus.ANSWERED,
-            answers = mapOf("day" to Answer.Rating(6), "walk" to Answer.YesNo(true), "mood" to Answer.Choice(1)),
-            resolvedAt = Instant.parse("2026-11-30T23:01:00Z"),
-            checkpointName = "Afternoon checkpoint",
-        )
+        val response =
+            CheckpointResponse(
+                id = "r1",
+                checkpointId = "c1",
+                firedAt = Instant.parse("2026-11-30T23:00:00Z"),
+                status = ResponseStatus.ANSWERED,
+                answers = mapOf("day" to Answer.Rating(6), "walk" to Answer.YesNo(true), "mood" to Answer.Choice(1)),
+                resolvedAt = Instant.parse("2026-11-30T23:01:00Z"),
+                checkpointName = "Afternoon checkpoint",
+            )
         val rows = CheckpointMapper.toAnswerEntities(response.id, questions, response.answers)
         val stored = CheckpointMapper.toResponseEntity(response, updatedAt = 100L, syncVersion = 2L)
         assertEquals(100L, stored.updatedAt)
@@ -112,12 +117,19 @@ class CheckpointMapperTest {
     fun textAnswersRoundTrip() {
         val text = listOf(CheckpointQuestion.Text("energy", "Energy?"))
         val rows = CheckpointMapper.toAnswerEntities("r2", text, mapOf("energy" to Answer.Text("Meetings")))
-        val response = CheckpointResponse(
-            "r2", "c1", Instant.EPOCH, ResponseStatus.ANSWERED, mapOf("energy" to Answer.Text("Meetings")),
-        )
+        val response =
+            CheckpointResponse(
+                "r2",
+                "c1",
+                Instant.EPOCH,
+                ResponseStatus.ANSWERED,
+                mapOf("energy" to Answer.Text("Meetings")),
+            )
         assertEquals(
             response,
-            CheckpointMapper.toRecord(CheckpointMapper.toResponseEntity(response, updatedAt = 0L, syncVersion = 1L), rows).response,
+            CheckpointMapper
+                .toRecord(CheckpointMapper.toResponseEntity(response, updatedAt = 0L, syncVersion = 1L), rows)
+                .response,
         )
     }
 }

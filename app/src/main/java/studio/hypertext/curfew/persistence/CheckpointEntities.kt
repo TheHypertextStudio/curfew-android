@@ -95,7 +95,10 @@ interface CheckpointDao {
         "UPDATE checkpoint_definitions SET deletedAt = :now, enabled = 0, updatedAt = :now, " +
             "syncVersion = syncVersion + 1 WHERE checkpointId = :checkpointId",
     )
-    suspend fun softDeleteDefinition(checkpointId: String, now: Long)
+    suspend fun softDeleteDefinition(
+        checkpointId: String,
+        now: Long,
+    )
 
     @Query("SELECT * FROM checkpoint_definitions WHERE deletedAt IS NULL ORDER BY createdAt")
     suspend fun definitions(): List<CheckpointDefinitionEntity>
@@ -144,7 +147,10 @@ interface CheckpointDao {
         "SELECT * FROM checkpoint_responses WHERE firedAt >= :startMillis AND firedAt < :endMillis " +
             "ORDER BY firedAt DESC",
     )
-    suspend fun responsesBetween(startMillis: Long, endMillis: Long): List<CheckpointResponseEntity>
+    suspend fun responsesBetween(
+        startMillis: Long,
+        endMillis: Long,
+    ): List<CheckpointResponseEntity>
 
     @Query("SELECT MIN(firedAt) FROM checkpoint_responses")
     suspend fun earliestFiredAt(): Long?
@@ -159,13 +165,19 @@ interface CheckpointDao {
         "UPDATE checkpoint_responses SET status = 'MISSED', resolvedAt = :now, updatedAt = :now, " +
             "syncVersion = syncVersion + 1 WHERE checkpointId = :checkpointId AND status = 'OPEN'",
     )
-    suspend fun closeOpenForCheckpoint(checkpointId: String, now: Long)
+    suspend fun closeOpenForCheckpoint(
+        checkpointId: String,
+        now: Long,
+    )
 
     @Query(
         "UPDATE checkpoint_responses SET status = 'MISSED', resolvedAt = :now, updatedAt = :now, " +
             "syncVersion = syncVersion + 1 WHERE status = 'OPEN' AND firedAt <= :firedBefore",
     )
-    suspend fun closeStale(firedBefore: Long, now: Long): Int
+    suspend fun closeStale(
+        firedBefore: Long,
+        now: Long,
+    ): Int
 
     @Query("DELETE FROM checkpoint_answers")
     suspend fun deleteAllAnswers()

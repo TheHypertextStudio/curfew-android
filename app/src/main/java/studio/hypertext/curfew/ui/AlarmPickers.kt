@@ -45,9 +45,13 @@ internal fun AlarmTimePicker(
     val state = rememberTimePickerState(initial.hour, initial.minute, use24Hour)
     var inputMode by rememberSaveable { mutableStateOf(initialInputMode) }
     var hourText by rememberSaveable(state.hour) {
-        mutableStateOf(initialHourText ?: (if (use24Hour) state.hour else (state.hour % 12).takeIf { it != 0 } ?: 12).toString())
+        mutableStateOf(
+            initialHourText ?: (if (use24Hour) state.hour else (state.hour % 12).takeIf { it != 0 } ?: 12).toString(),
+        )
     }
-    var minuteText by rememberSaveable(state.minute) { mutableStateOf(initialMinuteText ?: state.minute.toString().padStart(2, '0')) }
+    var minuteText by rememberSaveable(state.minute) {
+        mutableStateOf(initialMinuteText ?: state.minute.toString().padStart(2, '0'))
+    }
     var afternoon by rememberSaveable(state.hour) { mutableStateOf(state.hour >= 12) }
     AlarmPickerSurface("Wake time", onCancel) { compact ->
         val showInput = compact || inputMode
@@ -116,8 +120,15 @@ internal fun AlarmTimePicker(
                                 } else {
                                     null
                                 },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                            keyboardActions = KeyboardActions(onNext = { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Next) }),
+                            keyboardOptions =
+                                KeyboardOptions(
+                                    keyboardType = KeyboardType.Number,
+                                    imeAction = ImeAction.Next,
+                                ),
+                            keyboardActions =
+                                KeyboardActions(
+                                    onNext = { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Next) },
+                                ),
                             modifier = Modifier.weight(1f).testTag("alarm-hour"),
                         )
                         OutlinedTextField(
@@ -132,7 +143,11 @@ internal fun AlarmTimePicker(
                                 } else {
                                     null
                                 },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                            keyboardOptions =
+                                KeyboardOptions(
+                                    keyboardType = KeyboardType.Number,
+                                    imeAction = ImeAction.Done,
+                                ),
                             keyboardActions =
                                 KeyboardActions(onDone = {
                                     keyboard?.hide()
@@ -147,8 +162,17 @@ internal fun AlarmTimePicker(
                                 FilterChip(
                                     selected = afternoon == pm,
                                     onClick = { afternoon = pm },
-                                    label = { Text(LocalTime.of(if (pm) 12 else 0, 0).format(DateTimeFormatter.ofPattern("a", locale))) },
-                                    modifier = Modifier.heightIn(min = 48.dp).testTag(if (pm) "alarm-pm" else "alarm-am"),
+                                    label = {
+                                        Text(
+                                            LocalTime
+                                                .of(if (pm) 12 else 0, 0)
+                                                .format(DateTimeFormatter.ofPattern("a", locale)),
+                                        )
+                                    },
+                                    modifier =
+                                        Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag(if (pm) "alarm-pm" else "alarm-am"),
                                 )
                             }
                         }
@@ -157,7 +181,13 @@ internal fun AlarmTimePicker(
             } else {
                 val typography = MaterialTheme.typography
                 MaterialTheme(
-                    typography = typography.copy(displayLarge = typography.displayLarge.copy(fontFamily = typography.bodyLarge.fontFamily)),
+                    typography =
+                        typography
+                            .copy(
+                                displayLarge =
+                                    typography.displayLarge
+                                        .copy(fontFamily = typography.bodyLarge.fontFamily),
+                            ),
                 ) {
                     TimePicker(state)
                 }
@@ -195,7 +225,13 @@ internal fun AlarmDatePicker(
                         TextButton(
                             onClick = {
                                 state.displayMode =
-                                    if (state.displayMode == DisplayMode.Input) DisplayMode.Picker else DisplayMode.Input
+                                    if (state.displayMode ==
+                                        DisplayMode.Input
+                                    ) {
+                                        DisplayMode.Picker
+                                    } else {
+                                        DisplayMode.Input
+                                    }
                             },
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) {
@@ -226,7 +262,10 @@ private fun AlarmPickerSurface(
     content: @Composable ColumnScope.(Boolean) -> Unit,
 ) {
     val dismiss by rememberUpdatedState(onCancel)
-    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(
+        onDismissRequest = onCancel,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()

@@ -89,7 +89,14 @@ private fun rememberSupportingPaneMetrics(
     val backdrop by animateColorAsState(scheme.surfaceContainer, curfewEffectsSpec(), label = "supporting_backdrop")
     val hingeWidthDp = with(density) { (verticalHinge?.bounds?.width ?: 0f).toDp() }
     val paneGap by animateDpAsState(
-        targetValue = if (mode == PaneLayoutMode.EXPANDED && hingeWidthDp > CurfewSpacing.PaneGap) hingeWidthDp else CurfewSpacing.PaneGap,
+        targetValue =
+            if (mode == PaneLayoutMode.EXPANDED &&
+                hingeWidthDp > CurfewSpacing.PaneGap
+            ) {
+                hingeWidthDp
+            } else {
+                CurfewSpacing.PaneGap
+            },
         animationSpec = spatialDp,
         label = "supporting_pane_gap",
     )

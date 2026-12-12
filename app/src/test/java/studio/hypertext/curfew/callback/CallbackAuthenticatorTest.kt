@@ -1,7 +1,5 @@
 package studio.hypertext.curfew.callback
 
-import java.time.Duration
-import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -9,6 +7,8 @@ import studio.hypertext.curfew.protocols.CallbackDefinition
 import studio.hypertext.curfew.protocols.CallbackPollPolicy
 import studio.hypertext.curfew.protocols.CallbackReceipt
 import studio.hypertext.curfew.protocols.ReceiptStatus
+import java.time.Duration
+import java.time.Instant
 
 class CallbackAuthenticatorTest {
     private val secret = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
@@ -16,27 +16,30 @@ class CallbackAuthenticatorTest {
     private val campaignId = "018f4f45-7a98-7f53-89af-a4805f705d20"
     private val nonce = "Fb17b59pB_k3RG7VSz0hEw"
     private val challengedAt = Instant.parse("2026-08-10T14:00:05Z")
-    private val definition = CallbackDefinition(
-        callbackId = callbackId,
-        displayLabel = "Start the day",
-        endpoint = "https://callback.example.test/condition",
-        pollPolicy = CallbackPollPolicy(
-            intervalSeconds = 15,
-            maximumBackoffSeconds = 60,
-            requestTimeoutSeconds = 5,
-        ),
-        secret = secret,
-    )
+    private val definition =
+        CallbackDefinition(
+            callbackId = callbackId,
+            displayLabel = "Start the day",
+            endpoint = "https://callback.example.test/condition",
+            pollPolicy =
+                CallbackPollPolicy(
+                    intervalSeconds = 15,
+                    maximumBackoffSeconds = 60,
+                    requestTimeoutSeconds = 5,
+                ),
+            secret = secret,
+        )
 
     @Test
     fun `challenge matches the shared protocol golden vector`() {
-        val challenge = CallbackAuthenticator(InMemoryNonceLedger()).createChallenge(
-            definition = definition,
-            campaignId = campaignId,
-            campaignStartedAt = Instant.parse("2026-08-10T14:00:00Z"),
-            challengedAt = challengedAt,
-            nonce = nonce,
-        )
+        val challenge =
+            CallbackAuthenticator(InMemoryNonceLedger()).createChallenge(
+                definition = definition,
+                campaignId = campaignId,
+                campaignStartedAt = Instant.parse("2026-08-10T14:00:00Z"),
+                challengedAt = challengedAt,
+                nonce = nonce,
+            )
 
         assertEquals("2026-08-10T14:00:10Z", challenge.expiresAt)
         assertEquals(
@@ -52,12 +55,13 @@ class CallbackAuthenticatorTest {
         val challenge = goldenChallenge(authenticator)
         val receipt = goldenReceipt()
 
-        val accepted = authenticator.verify(
-            definition = definition,
-            challenge = challenge,
-            receipt = receipt,
-            now = Instant.parse("2026-08-10T14:00:07Z"),
-        )
+        val accepted =
+            authenticator.verify(
+                definition = definition,
+                challenge = challenge,
+                receipt = receipt,
+                now = Instant.parse("2026-08-10T14:00:07Z"),
+            )
 
         assertEquals(ReceiptStatus.Satisfied, accepted.receipt.status)
         assertEquals(true, ledger.wasConsumed(nonce))
@@ -81,9 +85,10 @@ class CallbackAuthenticatorTest {
     @Test
     fun `forged challenge MAC fails closed before receipt acceptance`() {
         val authenticator = CallbackAuthenticator(InMemoryNonceLedger())
-        val forgedChallenge = goldenChallenge(authenticator).copy(
-            mac = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        )
+        val forgedChallenge =
+            goldenChallenge(authenticator).copy(
+                mac = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            )
 
         assertThrows(CallbackVerificationException::class.java) {
             authenticator.verify(
@@ -194,12 +199,13 @@ class CallbackAuthenticatorTest {
             nonce = nonce,
         )
 
-    private fun goldenReceipt() = CallbackReceipt(
-        campaignId = campaignId,
-        expiresAt = "2026-08-10T14:00:20Z",
-        mac = "QX7X_95wB6aQjro_mBnT3SybkuyKftBj1CSgvYpWszw",
-        nonce = nonce,
-        observedAt = "2026-08-10T14:00:06Z",
-        status = ReceiptStatus.Satisfied,
-    )
+    private fun goldenReceipt() =
+        CallbackReceipt(
+            campaignId = campaignId,
+            expiresAt = "2026-08-10T14:00:20Z",
+            mac = "QX7X_95wB6aQjro_mBnT3SybkuyKftBj1CSgvYpWszw",
+            nonce = nonce,
+            observedAt = "2026-08-10T14:00:06Z",
+            status = ReceiptStatus.Satisfied,
+        )
 }

@@ -189,7 +189,10 @@ private fun PaletteOptionTile(
         border = BorderStroke(if (selected) 2.dp else 1.dp, border),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = CurfewSpacing.Compact, vertical = CurfewSpacing.Compact),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = CurfewSpacing.Compact, vertical = CurfewSpacing.Compact),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
         ) {

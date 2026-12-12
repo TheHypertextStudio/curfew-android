@@ -2,19 +2,19 @@ package studio.hypertext.curfew.security
 
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
 import java.security.KeyStore
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import org.junit.Assert.assertEquals
-import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
-import androidx.test.core.app.ApplicationProvider
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
-import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class AndroidKeystoreSecretStoreInstrumentedTest {
@@ -22,10 +22,11 @@ class AndroidKeystoreSecretStoreInstrumentedTest {
 
     @Test
     fun callbackAndAccountSecretsAreEncryptedOutsideBackupStorage() {
-        val store = AndroidKeystoreSecretStore(
-            context = context,
-            keyAlias = "curfew-test-${System.nanoTime()}",
-        )
+        val store =
+            AndroidKeystoreSecretStore(
+                context = context,
+                keyAlias = "curfew-test-${System.nanoTime()}",
+            )
         val secret = ByteArray(32) { it.toByte() }
 
         store.put("callback-1", secret)
@@ -45,10 +46,13 @@ class AndroidKeystoreSecretStoreInstrumentedTest {
                 val ids = List(2) { "concurrent-$round-${UUID.randomUUID()}" }
                 val start = CountDownLatch(1)
                 try {
-                    val writes = stores.mapIndexed { index, store -> workers.submit {
-                        check(start.await(10, TimeUnit.SECONDS))
-                        store.put(ids[index], byteArrayOf(index.toByte(), 42))
-                    } }
+                    val writes =
+                        stores.mapIndexed { index, store ->
+                            workers.submit {
+                                check(start.await(10, TimeUnit.SECONDS))
+                                store.put(ids[index], byteArrayOf(index.toByte(), 42))
+                            }
+                        }
                     start.countDown()
                     writes.forEach { it.get(20, TimeUnit.SECONDS) }
                     stores.indices.forEach { index ->
@@ -59,22 +63,28 @@ class AndroidKeystoreSecretStoreInstrumentedTest {
                     KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(alias)
                 }
             }
-        } finally { workers.shutdownNow() }
+        } finally {
+            workers.shutdownNow()
+        }
     }
 
     @Test
     fun simultaneousAuthenticatorsReturnTheSamePersistedDeviceIdentity() {
         val directory = context.noBackupFilesDir.resolve("identity-race-${UUID.randomUUID()}").apply { mkdirs() }
-        val isolated = object : ContextWrapper(context) {
-            override fun getNoBackupFilesDir() = directory
-        }
+        val isolated =
+            object : ContextWrapper(context) {
+                override fun getNoBackupFilesDir() = directory
+            }
         val workers = Executors.newFixedThreadPool(2)
         try {
             val start = CountDownLatch(1)
-            val reads = List(2) { workers.submit<String> {
-                check(start.await(10, TimeUnit.SECONDS))
-                NativeDeviceProofAuthenticator(isolated).deviceId()
-            } }
+            val reads =
+                List(2) {
+                    workers.submit<String> {
+                        check(start.await(10, TimeUnit.SECONDS))
+                        NativeDeviceProofAuthenticator(isolated).deviceId()
+                    }
+                }
             start.countDown()
             val ids = reads.map { it.get(20, TimeUnit.SECONDS) }
             assertEquals("Concurrent startup must agree on the local device identity", ids[0], ids[1])
@@ -84,5 +94,4 @@ class AndroidKeystoreSecretStoreInstrumentedTest {
             directory.deleteRecursively()
         }
     }
-
 }

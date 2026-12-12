@@ -104,7 +104,11 @@ internal fun HistoryEntryRowCard(entry: HistoryEntry) {
             HistoryBadgeTone.WAITING -> scheme.tertiaryContainer to scheme.onTertiaryContainer
             HistoryBadgeTone.MUTED -> scheme.surfaceContainerHighest to scheme.onSurfaceVariant
         }
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(CurfewRadii.RowCard), color = scheme.surfaceContainerLow) {
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(CurfewRadii.RowCard),
+        color = scheme.surfaceContainerLow,
+    ) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = CurfewSpacing.ScreenMargin, vertical = CurfewSpacing.Compact),
             verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
@@ -255,7 +259,10 @@ internal fun TrendCard(trend: QuestionTrend) {
             }
         }
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(CurfewRadii.Card), color = scheme.surfaceContainerLow) {
-        Column(Modifier.padding(CurfewSpacing.CardInset), verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight)) {
+        Column(
+            Modifier.padding(CurfewSpacing.CardInset),
+            verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
+        ) {
             if (trend.checkpointName.isNotBlank()) {
                 Text(
                     trend.checkpointName,
@@ -265,7 +272,12 @@ internal fun TrendCard(trend: QuestionTrend) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(trend.prompt, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                trend.prompt,
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(summary, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             TrendSparkline(item.days, trend.scaleMax, scheme.primary, scheme.onSurfaceVariant)
         }

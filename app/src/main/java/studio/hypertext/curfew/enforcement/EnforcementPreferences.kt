@@ -27,6 +27,7 @@ class EnforcementPreferences(
     private val dataStore: DataStore<Preferences>,
 ) {
     constructor(context: Context) : this(context.applicationContext.enforcementDataStore)
+
     val sessionFlow: Flow<EnforcementSession?> = dataStore.data.map(::decodeSession)
     val chosenAppsFlow: Flow<Set<String>> = dataStore.data.map { it[CONFIG_CHOSEN_APPS] ?: emptySet() }
     val consentRevisionFlow: Flow<Int> = dataStore.data.map { it[CONFIG_CONSENT_REVISION] ?: 0 }
@@ -77,7 +78,10 @@ class EnforcementPreferences(
         dataStore.edit { it[CONFIG_CHOSEN_APPS] = apps }
     }
 
-    suspend fun setChosenAppEnabled(packageName: String, enabled: Boolean) {
+    suspend fun setChosenAppEnabled(
+        packageName: String,
+        enabled: Boolean,
+    ) {
         dataStore.edit { prefs ->
             val apps = prefs[CONFIG_CHOSEN_APPS].orEmpty()
             prefs[CONFIG_CHOSEN_APPS] = if (enabled) apps + packageName else apps - packageName

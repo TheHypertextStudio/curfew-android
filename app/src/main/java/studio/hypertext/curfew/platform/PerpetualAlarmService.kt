@@ -20,7 +20,6 @@ import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -41,6 +40,7 @@ import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.sync.ForegroundWakeSocket
 import studio.hypertext.curfew.sync.WakeStatusPollScheduler
 import java.time.Instant
+import javax.inject.Inject
 
 /**
  * Maintains foreground playback for an active alarm and stops it during quiet or terminal
@@ -124,7 +124,9 @@ class PerpetualAlarmService : Service() {
                     val boundary = state?.let { repository.nextTransitionAt(it.campaignId) }
                     if (state != null && boundary != null) {
                         runCatching { gateway.setAlarmClock(state.campaignId, boundary) }
-                            .onFailure { android.util.Log.w("SunrisePlayback", "Next transition needs exact alarm access") }
+                            .onFailure {
+                                android.util.Log.w("SunrisePlayback", "Next transition needs exact alarm access")
+                            }
                     }
                     if (state !is AlarmCampaignState.Ringing) {
                         withContext(Dispatchers.Main) {
@@ -210,12 +212,18 @@ class PerpetualAlarmService : Service() {
                 .setAcceptsDelayedFocusGain(false)
                 .setOnAudioFocusChangeListener { change ->
                     when (change) {
-                        AudioManager.AUDIOFOCUS_GAIN -> serviceScope.launch(Dispatchers.Main.immediate) { alarmSound.play() }
+                        AudioManager.AUDIOFOCUS_GAIN -> {
+                            serviceScope.launch(Dispatchers.Main.immediate) {
+                                alarmSound.play()
+                            }
+                        }
 
                         AudioManager.AUDIOFOCUS_LOSS,
                         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
                         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
-                        -> alarmSound.stop()
+                        -> {
+                            alarmSound.stop()
+                        }
                     }
                 }.build()
                 .also(audioManager::requestAudioFocus)

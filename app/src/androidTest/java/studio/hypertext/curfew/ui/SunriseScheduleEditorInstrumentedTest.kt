@@ -180,5 +180,4 @@ class SunriseScheduleEditorInstrumentedTest : SunriseEditorTestBase() {
             assertEquals(LocalDate.now(ZoneId.systemDefault()).plusDays(1), saved?.onceDate)
         }
     }
-
 }

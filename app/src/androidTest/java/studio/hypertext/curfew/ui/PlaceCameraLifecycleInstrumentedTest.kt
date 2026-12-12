@@ -19,13 +19,23 @@ class PlaceCameraLifecycleInstrumentedTest {
         val pkg = instrumentation.targetContext.packageName
         instrumentation.uiAutomation.grantRuntimePermission(pkg, Manifest.permission.CAMERA)
         var scanning by mutableStateOf(true)
-        compose.setContent { CurfewTheme {
-            if (scanning) PlaceScanScreen("Fixture bathroom", {}, { scanning = false })
-            else Text("Scanner closed")
-        } }
+        compose.setContent {
+            CurfewTheme {
+                if (scanning) {
+                    PlaceScanScreen("Fixture bathroom", {}, { scanning = false })
+                } else {
+                    Text("Scanner closed")
+                }
+            }
+        }
+
         fun activeClient(): Boolean {
             val descriptor = instrumentation.uiAutomation.executeShellCommand("dumpsys media.camera")
-            val dump = android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).bufferedReader().use { it.readText() }
+            val dump =
+                android.os.ParcelFileDescriptor
+                    .AutoCloseInputStream(descriptor)
+                    .bufferedReader()
+                    .use { it.readText() }
             val clients = dump.substringAfter("Active Camera Clients:", "").substringBefore("Allowed user IDs:")
             return pkg in clients
         }

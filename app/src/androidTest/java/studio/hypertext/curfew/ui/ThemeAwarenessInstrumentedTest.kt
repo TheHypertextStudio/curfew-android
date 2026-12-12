@@ -19,10 +19,16 @@ class ThemeAwarenessInstrumentedTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun deviceAppearanceChangesUpdateTheSharedThemeWithoutResettingContent() {
-        val original = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration
-        val config = mutableStateOf(Configuration(original).apply {
-            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_NO
-        })
+        val original =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext.resources.configuration
+        val config =
+            mutableStateOf(
+                Configuration(original).apply {
+                    uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_NO
+                },
+            )
         var surface = Color.Unspecified
         var accent = Color.Unspecified
         var initializations = 0
@@ -31,16 +37,20 @@ class ThemeAwarenessInstrumentedTest {
                 CurfewTheme {
                     remember { initializations++ }
                     val colors = MaterialTheme.colorScheme
-                    SideEffect { surface = colors.surface; accent = colors.primary }
+                    SideEffect {
+                        surface = colors.surface
+                        accent = colors.primary
+                    }
                 }
             }
         }
         compose.runOnIdle {
             assertEquals(Color(0xFFFBF7EF), surface)
             assertEquals(Color(0xFFA83B1B), accent)
-            config.value = Configuration(original).apply {
-                uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
-            }
+            config.value =
+                Configuration(original).apply {
+                    uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
+                }
         }
         compose.runOnIdle {
             assertEquals(Color(0xFF1C1917), surface)

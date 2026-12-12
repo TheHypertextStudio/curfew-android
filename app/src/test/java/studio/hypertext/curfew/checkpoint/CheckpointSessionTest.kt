@@ -1,12 +1,12 @@
 package studio.hypertext.curfew.checkpoint
 
-import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
 
 /**
  * Pins prompt-session progression, answer validation, the skip delay, and the expiry timeout.
@@ -55,18 +55,24 @@ class CheckpointSessionTest {
     @Test
     fun advanceIfReadyIgnoresDoubleTapsAndUnansweredQuestions() {
         assertEquals(session, session.advanceIfReady())
-        val done = session
-            .answerFor("day", Answer.Rating(4))
-            .advanceIfReady()
-            .answerFor("energy", Answer.Text("Meetings"))
-            .advanceIfReady()
+        val done =
+            session
+                .answerFor("day", Answer.Rating(4))
+                .advanceIfReady()
+                .answerFor("energy", Answer.Text("Meetings"))
+                .advanceIfReady()
         assertTrue(done.isComplete)
         assertEquals(done, done.advanceIfReady())
     }
 
     @Test
     fun completingTheLastQuestionFinishesTheSession() {
-        val done = session.answer(Answer.Rating(4)).advance().answer(Answer.Text("Meetings")).advance()
+        val done =
+            session
+                .answer(Answer.Rating(4))
+                .advance()
+                .answer(Answer.Text("Meetings"))
+                .advance()
         assertTrue(done.isComplete)
         assertNull(done.currentOrNull)
         assertEquals(2, done.answers.size)
@@ -92,7 +98,12 @@ class CheckpointSessionTest {
 
     @Test
     fun textAnswersAreTrimmed() {
-        val done = session.answer(Answer.Rating(3)).advance().answer(Answer.Text("  Meetings  ")).advance()
+        val done =
+            session
+                .answer(Answer.Rating(3))
+                .advance()
+                .answer(Answer.Text("  Meetings  "))
+                .advance()
         assertEquals(Answer.Text("Meetings"), done.answers["energy"])
     }
 

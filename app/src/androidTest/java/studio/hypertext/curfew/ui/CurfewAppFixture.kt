@@ -200,7 +200,11 @@ internal fun CurfewAppFixture(
 
                         SettingsCategory.BEDTIME_PROTECTION -> {
                             BedtimeRoute(
-                                BedtimeProtectionUiState(enforcementSession, enforcementChosenApps, isAccessibilityReady),
+                                BedtimeProtectionUiState(
+                                    enforcementSession,
+                                    enforcementChosenApps,
+                                    isAccessibilityReady,
+                                ),
                                 onToggleChosenApp,
                                 onOpenAccessibilitySettings,
                                 onStartEnforcementSession,

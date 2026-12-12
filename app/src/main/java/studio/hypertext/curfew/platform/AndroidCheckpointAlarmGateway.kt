@@ -4,22 +4,30 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import java.time.Instant
 import studio.hypertext.curfew.checkpoint.CheckpointAlarmGateway
+import java.time.Instant
 
 /**
  * Checkpoints use plain exact alarms rather than `setAlarmClock`. An alarm-clock entry
  * shows an alarm icon in the status bar and in the system clock, and a mood prompt is not an alarm.
  */
-class AndroidCheckpointAlarmGateway(context: Context) : CheckpointAlarmGateway {
+class AndroidCheckpointAlarmGateway(
+    context: Context,
+) : CheckpointAlarmGateway {
     private val applicationContext = context.applicationContext
     private val alarmManager = applicationContext.getSystemService(AlarmManager::class.java)
 
-    override fun schedule(checkpointId: String, at: Instant) {
+    override fun schedule(
+        checkpointId: String,
+        at: Instant,
+    ) {
         arm(at, fireIntent(checkpointId, scheduledAt = at, deferred = false))
     }
 
-    override fun scheduleDeferred(checkpointId: String, at: Instant) {
+    override fun scheduleDeferred(
+        checkpointId: String,
+        at: Instant,
+    ) {
         arm(at, fireIntent(checkpointId, scheduledAt = at, deferred = true))
     }
 
@@ -28,7 +36,10 @@ class AndroidCheckpointAlarmGateway(context: Context) : CheckpointAlarmGateway {
         alarmManager.cancel(fireIntent(checkpointId, scheduledAt = Instant.EPOCH, deferred = true))
     }
 
-    private fun arm(at: Instant, intent: PendingIntent) {
+    private fun arm(
+        at: Instant,
+        intent: PendingIntent,
+    ) {
         // Without exact-alarm access the prompt still fires, only a few minutes late.
         if (alarmManager.canScheduleExactAlarms()) {
             alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), intent)
@@ -37,7 +48,11 @@ class AndroidCheckpointAlarmGateway(context: Context) : CheckpointAlarmGateway {
         }
     }
 
-    private fun fireIntent(checkpointId: String, scheduledAt: Instant, deferred: Boolean): PendingIntent =
+    private fun fireIntent(
+        checkpointId: String,
+        scheduledAt: Instant,
+        deferred: Boolean,
+    ): PendingIntent =
         PendingIntent.getBroadcast(
             applicationContext,
             if (deferred) checkpointId.hashCode() xor DEFER_REQUEST_MASK else checkpointId.hashCode(),

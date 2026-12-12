@@ -1,6 +1,5 @@
 package studio.hypertext.curfew.callback
 
-import studio.hypertext.curfew.platform.createAndroidPlaceCheckInRepository
 import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
@@ -26,6 +25,7 @@ import studio.hypertext.curfew.platform.AndroidAlarmClockGateway
 import studio.hypertext.curfew.platform.AndroidAlarmReadiness
 import studio.hypertext.curfew.platform.PerpetualAlarmService
 import studio.hypertext.curfew.platform.SunriseScheduler
+import studio.hypertext.curfew.platform.createAndroidPlaceCheckInRepository
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
@@ -148,7 +148,8 @@ class SunriseReleaseJourneyInstrumentedTest {
                             .build()
                     worker.doWork()
                     await("authenticated release stops foreground playback") {
-                        runtime.load(id) is AlarmCampaignState.Satisfied && !ringingNotification() && !alarmAudioIsActive()
+                        runtime.load(id) is AlarmCampaignState.Satisfied && !ringingNotification() &&
+                            !alarmAudioIsActive()
                     }
                     assertEquals("Morning check-in", (runtime.load(id) as AlarmCampaignState.Satisfied).conditionLabel)
                     assertEquals(null, scheduler.state.first()?.occurrence)
@@ -176,7 +177,8 @@ class SunriseReleaseJourneyInstrumentedTest {
                         AndroidAlarmClockGateway(context).cancel(id)
                         context.callbackPollScheduler().cancel(id)
                         context.stopService(
-                            android.content.Intent(context, studio.hypertext.curfew.platform.PerpetualAlarmService::class.java),
+                            android.content
+                                .Intent(context, studio.hypertext.curfew.platform.PerpetualAlarmService::class.java),
                         )
                         CurfewDatabase.open(context).alarmCampaignDao().delete(id)
                     }
@@ -192,12 +194,20 @@ class SunriseReleaseJourneyInstrumentedTest {
             val secrets =
                 studio.hypertext.curfew.security
                     .AndroidKeystoreSecretStore(context)
-            org.junit.Assert.assertNull("This fixture must not use a live account", secrets.get(ProductionServices.ACCESS_TOKEN_KEY))
+            org.junit.Assert
+                .assertNull(
+                    "This fixture must not use a live account",
+                    secrets.get(ProductionServices.ACCESS_TOKEN_KEY),
+                )
             PerpetualAlarmService.ensureChannels(context)
             shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
             shell("pm grant ${context.packageName} android.permission.CAMERA")
             shell("appops set ${context.packageName} SCHEDULE_EXACT_ALARM allow")
-            if (android.os.Build.VERSION.SDK_INT >= 34) shell("appops set ${context.packageName} USE_FULL_SCREEN_INTENT allow")
+            if (android.os.Build.VERSION.SDK_INT >=
+                34
+            ) {
+                shell("appops set ${context.packageName} USE_FULL_SCREEN_INTENT allow")
+            }
             val preferences = CurfewPreferences(context)
             val previous = preferences.state.first()
             preferences.acknowledgeLimitations()
@@ -240,14 +250,20 @@ class SunriseReleaseJourneyInstrumentedTest {
                 assertTrue(runtime.load(id) is AlarmCampaignState.Ringing)
                 assertTrue(ringingNotification())
                 assertTrue(alarmAudioIsActive())
-                assertEquals(studio.hypertext.curfew.checkin.PlaceApprovalResult.CHECKED_IN, places.approve(id, draft.payload))
+                assertEquals(
+                    studio.hypertext.curfew.checkin.PlaceApprovalResult.CHECKED_IN,
+                    places.approve(id, draft.payload),
+                )
                 await("place approval stops actual foreground playback") {
                     runtime.load(id) is AlarmCampaignState.Satisfied && !ringingNotification() && !alarmAudioIsActive()
                 }
                 assertEquals("Fixture bathroom", (runtime.load(id) as AlarmCampaignState.Satisfied).conditionLabel)
                 org.junit.Assert.assertNull(scheduler.state.first()?.occurrence)
                 assertNotNull(scheduler.state.first()?.completedThrough)
-                assertEquals(studio.hypertext.curfew.checkin.PlaceApprovalResult.NOT_ACTIVE, places.approve(id, draft.payload))
+                assertEquals(
+                    studio.hypertext.curfew.checkin.PlaceApprovalResult.NOT_ACTIVE,
+                    places.approve(id, draft.payload),
+                )
                 assertFalse(ringingNotification())
             } finally {
                 campaignId?.let { id ->
@@ -265,7 +281,11 @@ class SunriseReleaseJourneyInstrumentedTest {
                     scheduler.consume(id)
                     AndroidAlarmClockGateway(context).cancel(id)
                     context.callbackPollScheduler().cancel(id)
-                    context.stopService(android.content.Intent(context, studio.hypertext.curfew.platform.PerpetualAlarmService::class.java))
+                    context
+                        .stopService(
+                            android.content
+                                .Intent(context, studio.hypertext.curfew.platform.PerpetualAlarmService::class.java),
+                        )
                     CurfewDatabase.open(context).alarmCampaignDao().delete(id)
                 }
                 places.remove(draft.enrollment.id)

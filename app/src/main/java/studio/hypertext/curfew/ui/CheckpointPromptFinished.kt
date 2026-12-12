@@ -88,7 +88,10 @@ internal fun FinishedContent(outcome: PromptOutcome) {
             PromptOutcome.SKIPPED -> null
             PromptOutcome.EXPIRED -> R.string.checkpoint_finished_expired_subtitle
         }
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = CurfewSpacing.Comfortable)) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.padding(horizontal = CurfewSpacing.Comfortable),
+    ) {
         MorphingMark(
             Modifier.size(FinishedEmblemSize),
             MaterialTheme.colorScheme.primaryContainer,
@@ -135,7 +138,11 @@ internal fun MorphingMark(
                 .animateFloat(
                     initialValue = 0f,
                     targetValue = 1f,
-                    animationSpec = infiniteRepeatable(tween(MORPH_CYCLE_DURATION_MS, easing = LinearEasing), RepeatMode.Reverse),
+                    animationSpec =
+                        infiniteRepeatable(
+                            tween(MORPH_CYCLE_DURATION_MS, easing = LinearEasing),
+                            RepeatMode.Reverse,
+                        ),
                     label = "t",
                 ).value
         } else {
@@ -170,7 +177,11 @@ internal fun MorphingMark(
                         lineTo(size.width * CHECK_ELBOW_X_RATIO, size.height * CHECK_ELBOW_Y_RATIO)
                         lineTo(size.width * CHECK_END_X_RATIO, size.height * CHECK_END_Y_RATIO)
                     }
-                drawPath(path, tick, style = Stroke(width = CheckMarkStrokeWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(
+                    path,
+                    tick,
+                    style = Stroke(width = CheckMarkStrokeWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
             }
         } else {
             Icon(

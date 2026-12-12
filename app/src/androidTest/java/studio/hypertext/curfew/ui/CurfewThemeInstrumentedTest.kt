@@ -17,10 +17,10 @@ class CurfewThemeInstrumentedTest {
         lateinit var colors: ColorScheme
         compose.setContent { CurfewTheme(darkTheme = false) { colors = MaterialTheme.colorScheme } }
         compose.waitForIdle()
-            assertEquals(Color(0xFFA83B1B), colors.primary)
-            assertEquals(Color(0xFFFBF7EF), colors.surface)
-            assertEquals(Color(0xFFF4EEE4), colors.surfaceContainerLow)
-            assertEquals(Color(0xFF29221F), colors.onSurface)
+        assertEquals(Color(0xFFA83B1B), colors.primary)
+        assertEquals(Color(0xFFFBF7EF), colors.surface)
+        assertEquals(Color(0xFFF4EEE4), colors.surfaceContainerLow)
+        assertEquals(Color(0xFF29221F), colors.onSurface)
     }
 
     @Test
@@ -28,9 +28,9 @@ class CurfewThemeInstrumentedTest {
         lateinit var colors: ColorScheme
         compose.setContent { CurfewTheme(darkTheme = true) { colors = MaterialTheme.colorScheme } }
         compose.waitForIdle()
-            assertEquals(Color(0xFFFFB58E), colors.primary)
-            assertEquals(Color(0xFF1C1917), colors.surface)
-            assertEquals(Color(0xFF231F1C), colors.surfaceContainerLow)
-            assertEquals(Color(0xFFF6EEE3), colors.onSurface)
+        assertEquals(Color(0xFFFFB58E), colors.primary)
+        assertEquals(Color(0xFF1C1917), colors.surface)
+        assertEquals(Color(0xFF231F1C), colors.surfaceContainerLow)
+        assertEquals(Color(0xFFF6EEE3), colors.onSurface)
     }
 }

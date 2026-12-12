@@ -6,11 +6,16 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.map
 
-data class CallbackSelectionState(val selectedCallbackId: String?, val verifiedCallbackId: String?) {
+data class CallbackSelectionState(
+    val selectedCallbackId: String?,
+    val verifiedCallbackId: String?,
+) {
     val ready: Boolean get() = selectedCallbackId != null && selectedCallbackId == verifiedCallbackId
 }
 
-class CallbackSelectionPreferences(private val dataStore: DataStore<Preferences>) {
+class CallbackSelectionPreferences(
+    private val dataStore: DataStore<Preferences>,
+) {
     val state = dataStore.data.map(::decode)
 
     suspend fun select(callbackId: String) {
@@ -44,8 +49,11 @@ class CallbackSelectionPreferences(private val dataStore: DataStore<Preferences>
     companion object {
         private val SELECTED_CALLBACK = stringPreferencesKey("selected_callback")
         private val VERIFIED_CALLBACK = stringPreferencesKey("verified_callback")
-        fun decode(preferences: Preferences) = CallbackSelectionState(
-            preferences[SELECTED_CALLBACK], preferences[VERIFIED_CALLBACK],
-        )
+
+        fun decode(preferences: Preferences) =
+            CallbackSelectionState(
+                preferences[SELECTED_CALLBACK],
+                preferences[VERIFIED_CALLBACK],
+            )
     }
 }

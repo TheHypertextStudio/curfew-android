@@ -273,12 +273,17 @@ internal fun timeLabel(time: LocalTime): String = formatTime(time)
 @Composable
 internal fun recurrenceLabel(schedule: SunriseSchedule): String {
     val locale = rememberAppLocale()
-    schedule.onceDate?.let { return it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)) }
+    schedule.onceDate?.let {
+        return it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+    }
     if (schedule.weekdays.size == FULL_WEEK_DAY_COUNT) return stringResource(R.string.daily_recurrence_every_day)
     if (schedule.weekdays == DayOfWeek.entries.take(WORKWEEK_DAY_COUNT).toSet()) {
         return stringResource(R.string.daily_recurrence_weekdays)
     }
-    return DayOfWeek.entries.filter { it in schedule.weekdays }.joinToString(", ") { it.getDisplayName(TextStyle.SHORT, locale) }
+    return DayOfWeek.entries
+        .filter {
+            it in schedule.weekdays
+        }.joinToString(", ") { it.getDisplayName(TextStyle.SHORT, locale) }
 }
 
 /**
@@ -322,15 +327,27 @@ internal fun SunriseDailyScreen(
             val secondarySlot =
                 remember {
                     movableContentOf<DailyLayoutMetrics> { liveMetrics ->
-                        DailySecondarySection(currentLabel, currentVerified, currentCanArm, currentError, liveMetrics, onCheckIn, onSetup)
+                        DailySecondarySection(
+                            currentLabel,
+                            currentVerified,
+                            currentCanArm,
+                            currentError,
+                            liveMetrics,
+                            onCheckIn,
+                            onSetup,
+                        )
                     }
                 }
             val scrollModifier =
                 Modifier
                     .verticalScroll(scrollState)
                     .safeBottomInsetPadding()
-                    .padding(start = metrics.startPad, end = metrics.endPad, top = metrics.verticalPad, bottom = metrics.verticalPad)
-                    .imePadding()
+                    .padding(
+                        start = metrics.startPad,
+                        end = metrics.endPad,
+                        top = metrics.verticalPad,
+                        bottom = metrics.verticalPad,
+                    ).imePadding()
 
             if (metrics.isTablet) {
                 Row(
@@ -357,7 +374,11 @@ internal fun SunriseDailyScreen(
                 }
             } else {
                 Column(
-                    modifier = Modifier.widthIn(max = CurfewPaneRatios.MaxTaskColumnWidth).fillMaxSize().then(scrollModifier),
+                    modifier =
+                        Modifier
+                            .widthIn(max = CurfewPaneRatios.MaxTaskColumnWidth)
+                            .fillMaxSize()
+                            .then(scrollModifier),
                     verticalArrangement = Arrangement.spacedBy(metrics.columnGap),
                 ) {
                     Box(Modifier.fillMaxWidth().animateBounds(this@LookaheadScope, boundsTransform = boundsTransform)) {
@@ -400,8 +421,11 @@ internal fun DailyAlarmTime(
         // Keep the time dominant before choosing a shared AM/PM baseline.
         val minimumInlineTime =
             measurer
-                .measure(numeric, numericStyle.copy(fontSize = (periodStyle.fontSize.value * PERIOD_INLINE_MIN_SCALE).sp), maxLines = 1)
-                .size.width + MEASURED_TEXT_PADDING_PX
+                .measure(
+                    numeric,
+                    numericStyle.copy(fontSize = (periodStyle.fontSize.value * PERIOD_INLINE_MIN_SCALE).sp),
+                    maxLines = 1,
+                ).size.width + MEASURED_TEXT_PADDING_PX
         val inlineGapPx = with(density) { CurfewSpacing.Tight.toPx() }
         val inlinePeriod = periodWidth != null && minimumInlineTime + periodWidth + inlineGapPx <= constraints.maxWidth
         val available =
@@ -425,7 +449,8 @@ internal fun DailyAlarmTime(
                 horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
                 verticalAlignment = androidx.compose.ui.Alignment.Bottom,
             ) {
-                val numericWidth = measurer.measure(numeric, fittedStyle, maxLines = 1).size.width + MEASURED_TEXT_PADDING_PX
+                val numericWidth =
+                    measurer.measure(numeric, fittedStyle, maxLines = 1).size.width + MEASURED_TEXT_PADDING_PX
                 Text(
                     numeric,
                     style = fittedStyle,

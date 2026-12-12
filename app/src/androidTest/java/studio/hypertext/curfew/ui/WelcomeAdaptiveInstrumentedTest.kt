@@ -5,7 +5,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Surface
 import androidx.compose.material3.adaptive.HingeInfo
 import androidx.compose.material3.adaptive.Posture
@@ -20,6 +19,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -40,21 +40,47 @@ class WelcomeAdaptiveInstrumentedTest {
         compose.setContent {
             val window = LocalWindowInfo.current.containerSize
             val book = postureKind.value == 1
-            val bounds = if (book) Rect(window.width / 2f - 12, 0f, window.width / 2f + 12, window.height.toFloat())
-                else Rect(0f, window.height / 2f - 12, window.width.toFloat(), window.height / 2f + 12)
+            val bounds =
+                if (book) {
+                    Rect(window.width / 2f - 12, 0f, window.width / 2f + 12, window.height.toFloat())
+                } else {
+                    Rect(0f, window.height / 2f - 12, window.width.toFloat(), window.height / 2f + 12)
+                }
             hinge = bounds
-            val posture = if (postureKind.value == 0) Posture() else Posture(
-                isTabletop = !book,
-                hingeList = listOf(HingeInfo(bounds, isFlat = false, isVertical = book, isSeparating = true, isOccluding = true)),
-            )
-            CurfewTheme(darkTheme = darkMode.value) { Surface(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() }) {
-                    CurfewWelcomeScreen({ continued++ }, motionEnabled = false, posture = posture)
-                    if (postureKind.value != 0) Canvas(Modifier.fillMaxSize()) {
-                        drawRect(Color.Black, Offset(bounds.left - origin.x, bounds.top - origin.y), bounds.size)
+            val posture =
+                if (postureKind.value == 0) {
+                    Posture()
+                } else {
+                    Posture(
+                        isTabletop = !book,
+                        hingeList =
+                            listOf(
+                                HingeInfo(
+                                    bounds,
+                                    isFlat = false,
+                                    isVertical = book,
+                                    isSeparating = true,
+                                    isOccluding = true,
+                                ),
+                            ),
+                    )
+                }
+            CurfewTheme(darkTheme = darkMode.value) {
+                Surface(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() }) {
+                        CurfewWelcomeScreen({ continued++ }, motionEnabled = false, posture = posture)
+                        if (postureKind.value != 0) {
+                            Canvas(Modifier.fillMaxSize()) {
+                                drawRect(
+                                    Color.Black,
+                                    Offset(bounds.left - origin.x, bounds.top - origin.y),
+                                    bounds.size,
+                                )
+                            }
+                        }
                     }
                 }
-            } }
+            }
         }
     }
 
@@ -99,11 +125,19 @@ class WelcomeAdaptiveInstrumentedTest {
     @Test fun largerWindowsEmphasizeTheBrandWithoutCrowdingShortPhones() {
         val dimensions = mutableStateOf(320 to 700)
         compose.setContent {
-            CurfewTheme { Surface(Modifier.requiredSize(dimensions.value.first.dp, dimensions.value.second.dp)) {
-                CurfewWelcomeScreen({}, motionEnabled = false, posture = Posture())
-            } }
+            CurfewTheme {
+                Surface(Modifier.requiredSize(dimensions.value.first.dp, dimensions.value.second.dp)) {
+                    CurfewWelcomeScreen({}, motionEnabled = false, posture = Posture())
+                }
+            }
         }
-        fun brandWidth() = compose.onNodeWithText("Curfew").fetchSemanticsNode().size.width.toFloat()
+
+        fun brandWidth() =
+            compose
+                .onNodeWithText("Curfew")
+                .fetchSemanticsNode()
+                .size.width
+                .toFloat()
         val phone = brandWidth()
         compose.runOnIdle { dimensions.value = 411 to 900 }
         assertTrue("Roomy portrait phones retain compact branding", brandWidth() <= phone * 1.1f)
@@ -116,9 +150,11 @@ class WelcomeAdaptiveInstrumentedTest {
 
     @Test fun portraitTabletKeepsIntroductionAndActionInOneColumn() {
         compose.setContent {
-            CurfewTheme { Surface(Modifier.requiredSize(800.dp, 1280.dp)) {
-                CurfewWelcomeScreen({}, motionEnabled = false, posture = Posture())
-            } }
+            CurfewTheme {
+                Surface(Modifier.requiredSize(800.dp, 1280.dp)) {
+                    CurfewWelcomeScreen({}, motionEnabled = false, posture = Posture())
+                }
+            }
         }
         val intro = compose.onNodeWithTag("welcome-introduction").getUnclippedBoundsInRoot()
         val actions = compose.onNodeWithTag("welcome-actions").getUnclippedBoundsInRoot()
@@ -129,7 +165,17 @@ class WelcomeAdaptiveInstrumentedTest {
     }
 
     private fun capture(name: String) {
-        val out = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir.resolve("welcome-posture-$name.png")
-        out.outputStream().use { compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val out =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext.cacheDir
+                .resolve("welcome-posture-$name.png")
+        out.outputStream().use {
+            compose
+                .onRoot()
+                .captureToImage()
+                .asAndroidBitmap()
+                .compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
     }
 }

@@ -35,7 +35,11 @@ data class HistoryRecord(
 /**
  * One day of a trend. [average] is null when no rating was answered that day, and [skippedOrMissed] counts the gaps.
  */
-data class TrendDay(val date: LocalDate, val average: Double?, val skippedOrMissed: Int)
+data class TrendDay(
+    val date: LocalDate,
+    val average: Double?,
+    val skippedOrMissed: Int,
+)
 
 /**
  * A rating trend over consecutive days, oldest first. [overallAverage] and [highestDay] are null when there are no ratings.
@@ -67,16 +71,25 @@ object CheckpointHistory {
             val date = response.firedAt.atZone(zone).toLocalDate()
             if (date !in ratings) continue
             when (response.status) {
-                ResponseStatus.ANSWERED -> (response.answers[questionId] as? Answer.Rating)
-                    ?.let { ratings.getValue(date) += it.value }
-                ResponseStatus.SKIPPED, ResponseStatus.MISSED -> gaps[date] = gaps.getValue(date) + 1
-                ResponseStatus.OPEN -> Unit
+                ResponseStatus.ANSWERED -> {
+                    (response.answers[questionId] as? Answer.Rating)
+                        ?.let { ratings.getValue(date) += it.value }
+                }
+
+                ResponseStatus.SKIPPED, ResponseStatus.MISSED -> {
+                    gaps[date] = gaps.getValue(date) + 1
+                }
+
+                ResponseStatus.OPEN -> {
+                    Unit
+                }
             }
         }
-        val trendDays = dates.map { date ->
-            val values = ratings.getValue(date)
-            TrendDay(date, values.takeIf { it.isNotEmpty() }?.average(), gaps.getValue(date))
-        }
+        val trendDays =
+            dates.map { date ->
+                val values = ratings.getValue(date)
+                TrendDay(date, values.takeIf { it.isNotEmpty() }?.average(), gaps.getValue(date))
+            }
         val all = ratings.values.flatten()
         return CheckpointTrend(
             days = trendDays,
@@ -85,31 +98,36 @@ object CheckpointHistory {
         )
     }
 
-    fun csv(records: List<HistoryRecord>): String = buildString {
-        append("fired_at,checkpoint,status,question,answer\n")
-        for (record in records.sortedBy { it.response.firedAt }) {
-            val response = record.response
-            val fired = response.firedAt.toString()
-            val checkpoint = field(response.checkpointName)
-            val status = response.status.name.lowercase()
-            if (response.answers.isEmpty()) {
-                append("$fired,$checkpoint,$status,,\n")
-                continue
-            }
-            for ((questionId, answer) in response.answers) {
-                val question = field(record.prompts[questionId] ?: questionId)
-                val rendered = field(render(answer, record.optionLabels[questionId]))
-                append("$fired,$checkpoint,$status,$question,$rendered\n")
+    fun csv(records: List<HistoryRecord>): String =
+        buildString {
+            append("fired_at,checkpoint,status,question,answer\n")
+            for (record in records.sortedBy { it.response.firedAt }) {
+                val response = record.response
+                val fired = response.firedAt.toString()
+                val checkpoint = field(response.checkpointName)
+                val status = response.status.name.lowercase()
+                if (response.answers.isEmpty()) {
+                    append("$fired,$checkpoint,$status,,\n")
+                    continue
+                }
+                for ((questionId, answer) in response.answers) {
+                    val question = field(record.prompts[questionId] ?: questionId)
+                    val rendered = field(render(answer, record.optionLabels[questionId]))
+                    append("$fired,$checkpoint,$status,$question,$rendered\n")
+                }
             }
         }
-    }
 
-    private fun render(answer: Answer, options: List<String>?): String = when (answer) {
-        is Answer.Rating -> answer.value.toString()
-        is Answer.YesNo -> if (answer.value) "yes" else "no"
-        is Answer.Choice -> options?.getOrNull(answer.index) ?: "option ${answer.index + 1}"
-        is Answer.Text -> answer.value
-    }
+    private fun render(
+        answer: Answer,
+        options: List<String>?,
+    ): String =
+        when (answer) {
+            is Answer.Rating -> answer.value.toString()
+            is Answer.YesNo -> if (answer.value) "yes" else "no"
+            is Answer.Choice -> options?.getOrNull(answer.index) ?: "option ${answer.index + 1}"
+            is Answer.Text -> answer.value
+        }
 
     // A spreadsheet runs a cell that starts with one of these as a formula, and answers
     // are free text the user may paste from anywhere.

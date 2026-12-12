@@ -13,10 +13,11 @@ internal enum class AlarmSaveFailure { FUTURE_TIME_REQUIRED, SAVE_FAILED }
  * Classifies known schedule validation by exception type. Unexpected errors map to a generic
  * save failure so internal messages never reach the UI.
  */
-internal fun alarmSaveFailure(failure: Exception): AlarmSaveFailure = when (failure) {
-    is FutureAlarmTimeRequired -> AlarmSaveFailure.FUTURE_TIME_REQUIRED
-    else -> AlarmSaveFailure.SAVE_FAILED
-}
+internal fun alarmSaveFailure(failure: Exception): AlarmSaveFailure =
+    when (failure) {
+        is FutureAlarmTimeRequired -> AlarmSaveFailure.FUTURE_TIME_REQUIRED
+        else -> AlarmSaveFailure.SAVE_FAILED
+    }
 
 /**
  * The startup information needed to choose the first destination: whether setup has loaded,
@@ -37,12 +38,13 @@ internal data class AlarmSetupEntry(
  */
 internal data class AlarmSetupUiState(
     val loaded: Boolean = false,
-    val readiness: AlarmReadiness = AlarmReadiness(
-        canArm = false,
-        requiredActions = emptySet(),
-        disclosures = emptySet(),
-        presentation = AlarmPresentation.FULL_SCREEN,
-    ),
+    val readiness: AlarmReadiness =
+        AlarmReadiness(
+            canArm = false,
+            requiredActions = emptySet(),
+            disclosures = emptySet(),
+            presentation = AlarmPresentation.FULL_SCREEN,
+        ),
     val sunriseAlarm: SavedSunriseAlarm? = null,
     val callbackId: String? = null,
     val conditionLabel: String? = null,

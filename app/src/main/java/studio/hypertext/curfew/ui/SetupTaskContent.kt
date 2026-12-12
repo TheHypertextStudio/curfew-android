@@ -238,7 +238,8 @@ private fun rememberSetupPaneMetrics(
 }
 
 /** Applies outer safe-drawing insets for standalone screens while letting embedded detail sheets own edge margins. */
-private fun Modifier.setupSafeArea(inDetailPane: Boolean): Modifier = if (inDetailPane) imePadding() else safeDrawingPadding().imePadding()
+private fun Modifier.setupSafeArea(inDetailPane: Boolean): Modifier =
+    if (inDetailPane) imePadding() else safeDrawingPadding().imePadding()
 
 /** Constrains standalone columns to readable setup widths while filling embedded Settings detail sheets flush. */
 private fun Modifier.setupColumnWidth(
@@ -309,7 +310,11 @@ private fun LookaheadScope.TabletopSetupLayout(
             purposeSlot()
         }
         Spacer(Modifier.height(metrics.foldGapHeight))
-        SetupScrollablePane(boundsTransform, minHeight = metrics.bottomFoldHeight, fixedHeight = metrics.bottomFoldHeight) {
+        SetupScrollablePane(
+            boundsTransform,
+            minHeight = metrics.bottomFoldHeight,
+            fixedHeight = metrics.bottomFoldHeight,
+        ) {
             workSlot()
         }
     }
@@ -391,5 +396,9 @@ internal fun SetupIntroduction(
         )
     }
     Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.sectionHeading())
-    if (body != null) Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (body !=
+        null
+    ) {
+        Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }

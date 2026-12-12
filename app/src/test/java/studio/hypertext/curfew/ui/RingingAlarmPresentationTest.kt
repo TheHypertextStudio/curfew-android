@@ -1,6 +1,5 @@
 package studio.hypertext.curfew.ui
 
-import java.time.Instant
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
@@ -11,6 +10,7 @@ import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.alarm.AlarmRuntimeSnapshot
 import studio.hypertext.curfew.checkin.CheckInDescription
+import java.time.Instant
 
 /**
  * Checks presentation changes across scheduled, ringing, quiet, and satisfied snapshots,
@@ -24,30 +24,44 @@ class RingingAlarmPresentationTest {
     private val quiet = AlarmCampaignState.Quiet("wake", 1, now.plusSeconds(180), policy, devices)
 
     @Test
-    fun displaysRingingAndQuietUntilTheOccurrenceIsSatisfied() = runBlocking {
-        val scheduled = AlarmCampaignState.Scheduled("wake", now, policy, devices)
-        val satisfied = AlarmCampaignState.Satisfied(
-            "wake", now, "Bathroom", devicesToRelease = devices, policy = policy, selectedDeviceIds = devices,
-        )
-        val condition = CheckInDescription("bathroom", "Bathroom", actionUrl = null, placeCode = true)
-        val presentations = flowOf(scheduled, ringing, quiet, satisfied)
-            .map(::snapshot)
-            .ringingPresentation { id ->
-                assertEquals("wake", id)
-                condition
-            }.toList()
+    fun displaysRingingAndQuietUntilTheOccurrenceIsSatisfied() =
+        runBlocking {
+            val scheduled = AlarmCampaignState.Scheduled("wake", now, policy, devices)
+            val satisfied =
+                AlarmCampaignState.Satisfied(
+                    "wake",
+                    now,
+                    "Bathroom",
+                    devicesToRelease = devices,
+                    policy = policy,
+                    selectedDeviceIds = devices,
+                )
+            val condition = CheckInDescription("bathroom", "Bathroom", actionUrl = null, placeCode = true)
+            val presentations =
+                flowOf(scheduled, ringing, quiet, satisfied)
+                    .map(::snapshot)
+                    .ringingPresentation { id ->
+                        assertEquals("wake", id)
+                        condition
+                    }.toList()
 
-        assertEquals(
-            listOf(null, RingingAlarmPresentation(snapshot(ringing), condition), RingingAlarmPresentation(snapshot(quiet), condition), null),
-            presentations,
-        )
-    }
+            assertEquals(
+                listOf(
+                    null,
+                    RingingAlarmPresentation(snapshot(ringing), condition),
+                    RingingAlarmPresentation(snapshot(quiet), condition),
+                    null,
+                ),
+                presentations,
+            )
+        }
 
     @Test
-    fun keepsOwnerRecoveryReachableWhenTheConditionCannotLoad() = runBlocking {
-        val presentations = flowOf(snapshot(ringing)).ringingPresentation { error("Unavailable") }.toList()
-        assertEquals(listOf(RingingAlarmPresentation(snapshot(ringing), null)), presentations)
-    }
+    fun keepsOwnerRecoveryReachableWhenTheConditionCannotLoad() =
+        runBlocking {
+            val presentations = flowOf(snapshot(ringing)).ringingPresentation { error("Unavailable") }.toList()
+            assertEquals(listOf(RingingAlarmPresentation(snapshot(ringing), null)), presentations)
+        }
 
     private fun snapshot(state: AlarmCampaignState) = AlarmRuntimeSnapshot(state, now, 0L, "boot")
 }

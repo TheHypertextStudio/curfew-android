@@ -19,19 +19,29 @@ import org.junit.Test
 import studio.hypertext.curfew.ui.theme.CurfewTheme
 
 class WelcomeMotionInstrumentedTest {
-    @get:Rule val compose = createComposeRule(effectContext = object : MotionDurationScale {
-        override val scaleFactor = 1f
-    })
+    @get:Rule val compose =
+        createComposeRule(
+            effectContext =
+                object : MotionDurationScale {
+                    override val scaleFactor = 1f
+                },
+        )
 
     @Test fun entranceMovesIntoPlaceWithoutBlockingSetup() {
         compose.mainClock.autoAdvance = false
         var setups = 0
         compose.setContent {
-            CurfewTheme { Surface(Modifier.fillMaxSize()) {
-                CurfewWelcomeScreen({ setups++ }, motionEnabled = true)
-            } }
+            CurfewTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    CurfewWelcomeScreen({ setups++ }, motionEnabled = true)
+                }
+            }
         }
-        val start = compose.onNodeWithText("Your nights.\nYour mornings.").fetchSemanticsNode().boundsInRoot.top
+        val start =
+            compose
+                .onNodeWithText("Your nights.\nYour mornings.")
+                .fetchSemanticsNode()
+                .boundsInRoot.top
         var elapsed = 0L
         for (time in listOf(0L, 80L, 180L, 320L, 600L, 1000L)) {
             compose.mainClock.advanceTimeBy(time - elapsed)
@@ -39,7 +49,11 @@ class WelcomeMotionInstrumentedTest {
             capture("entrance-$time")
             if (time == 180L) compose.onNodeWithText("Get started").performClick()
         }
-        val end = compose.onNodeWithText("Your nights.\nYour mornings.").fetchSemanticsNode().boundsInRoot.top
+        val end =
+            compose
+                .onNodeWithText("Your nights.\nYour mornings.")
+                .fetchSemanticsNode()
+                .boundsInRoot.top
         assertTrue("Headline must settle upward into its final position", start > end)
         compose.runOnIdle { assertEquals(1, setups) }
     }
@@ -47,9 +61,11 @@ class WelcomeMotionInstrumentedTest {
     @Test fun reducedMotionShowsTheFinalCompositionImmediately() {
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            CurfewTheme { Surface(Modifier.fillMaxSize()) {
-                CurfewWelcomeScreen({}, motionEnabled = false)
-            } }
+            CurfewTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    CurfewWelcomeScreen({}, motionEnabled = false)
+                }
+            }
         }
         val start = compose.onNodeWithText("Your nights.\nYour mornings.").fetchSemanticsNode().boundsInRoot
         compose.mainClock.advanceTimeBy(1000)
@@ -59,9 +75,17 @@ class WelcomeMotionInstrumentedTest {
     }
 
     private fun capture(name: String) {
-        val output = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir.resolve("$name.png")
+        val output =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext.cacheDir
+                .resolve("$name.png")
         output.outputStream().use {
-            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+            compose
+                .onRoot()
+                .captureToImage()
+                .asAndroidBitmap()
+                .compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
 }

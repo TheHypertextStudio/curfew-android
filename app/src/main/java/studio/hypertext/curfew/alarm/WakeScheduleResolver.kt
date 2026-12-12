@@ -16,7 +16,10 @@ class WakeScheduleResolver {
         val rules = zoneId.rules
         val offsets = rules.getValidOffsets(local)
         return when {
-            offsets.isNotEmpty() -> ZonedDateTime.ofLocal(local, zoneId, offsets.first())
+            offsets.isNotEmpty() -> {
+                ZonedDateTime.ofLocal(local, zoneId, offsets.first())
+            }
+
             else -> {
                 val transition = requireNotNull(rules.getTransition(local))
                 ZonedDateTime.ofLocal(transition.dateTimeAfter, zoneId, transition.offsetAfter)

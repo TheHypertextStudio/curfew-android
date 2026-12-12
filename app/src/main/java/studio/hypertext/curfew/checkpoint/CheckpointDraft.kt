@@ -154,7 +154,8 @@ data class CheckpointDraft(
                         }
 
                         ScheduleKind.INTERVAL -> {
-                            CheckpointSchedule.Interval(intervalFrom, intervalUntil, Duration.ofMinutes(everyMinutes.toLong()))
+                            CheckpointSchedule
+                                .Interval(intervalFrom, intervalUntil, Duration.ofMinutes(everyMinutes.toLong()))
                         }
                     },
                 weekdays = weekdays,

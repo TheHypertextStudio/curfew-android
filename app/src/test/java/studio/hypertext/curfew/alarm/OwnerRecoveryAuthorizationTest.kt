@@ -88,9 +88,11 @@ class OwnerRecoveryAuthorizationTest {
         authorization.beginHold("another-morning", reason)
         assertNull(authorization.finishConfirmation(requestId, true))
     }
-    private fun request() = requireNotNull(authorization.requestConfirmation()).also {
-        requestId = it.requestId
-    }
+
+    private fun request() =
+        requireNotNull(authorization.requestConfirmation()).also {
+            requestId = it.requestId
+        }
 
     @Test
     fun `an old prompt result cannot authorize a newer request`() {

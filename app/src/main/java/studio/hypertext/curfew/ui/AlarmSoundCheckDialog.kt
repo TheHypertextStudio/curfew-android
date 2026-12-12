@@ -39,9 +39,22 @@ internal fun AlarmSoundCheckDialog(
             } else {
                 {
                     when (state) {
-                        AlarmSoundCheckState.FAILED -> Text("Check your alarm volume and try again.", modifier = Modifier.fillMaxWidth())
-                        AlarmSoundCheckState.AWAITING_CONFIRMATION -> TextButton(onClick = onReplay) { SoundCheckActionText("Play again") }
-                        else -> CircularProgressIndicator(Modifier.size(24.dp))
+                        AlarmSoundCheckState.FAILED -> {
+                            Text(
+                                "Check your alarm volume and try again.",
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+
+                        AlarmSoundCheckState.AWAITING_CONFIRMATION -> {
+                            TextButton(onClick = onReplay) {
+                                SoundCheckActionText("Play again")
+                            }
+                        }
+
+                        else -> {
+                            CircularProgressIndicator(Modifier.size(24.dp))
+                        }
                     }
                 }
             },

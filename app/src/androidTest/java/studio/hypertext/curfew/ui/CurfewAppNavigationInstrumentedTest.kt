@@ -1,40 +1,36 @@
 package studio.hypertext.curfew.ui
 
-import studio.hypertext.curfew.alarm.AlarmSetupDraft
-import studio.hypertext.curfew.alarm.AlarmSaveFailure
-
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.onRoot
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import org.junit.Assert.assertTrue
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import studio.hypertext.curfew.alarm.AlarmSaveFailure
+import studio.hypertext.curfew.alarm.AlarmSetupDraft
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseSchedule
@@ -42,6 +38,9 @@ import studio.hypertext.curfew.readiness.AlarmPresentation
 import studio.hypertext.curfew.readiness.AlarmReadiness
 import studio.hypertext.curfew.readiness.ReadinessAction
 import studio.hypertext.curfew.ui.theme.CurfewTheme
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
 
 /**
  * Exercises real navigation and setup interactions using deterministic feature fixtures,
@@ -49,10 +48,18 @@ import studio.hypertext.curfew.ui.theme.CurfewTheme
  */
 class CurfewAppNavigationInstrumentedTest {
     @get:Rule val compose = createComposeRule()
-    private val saved = SavedSunriseAlarm(
-        SunriseSchedule("sunrise-1", LocalTime.of(7, 0), LocalDate.of(2026, 10, 20), emptySet(), true, "condition-1"),
-        SunriseOccurrence("morning-1", LocalDate.of(2026, 10, 20), Instant.parse("2026-10-20T14:00:00Z")),
-    )
+    private val saved =
+        SavedSunriseAlarm(
+            SunriseSchedule(
+                "sunrise-1",
+                LocalTime.of(7, 0),
+                LocalDate.of(2026, 10, 20),
+                emptySet(),
+                true,
+                "condition-1",
+            ),
+            SunriseOccurrence("morning-1", LocalDate.of(2026, 10, 20), Instant.parse("2026-10-20T14:00:00Z")),
+        )
     private val failure = mutableStateOf<AlarmSaveFailure?>(null)
     private val hasConnection = mutableStateOf(true)
     private var saves = 0
@@ -63,19 +70,35 @@ class CurfewAppNavigationInstrumentedTest {
     private var fullScreenRequests = 0
     private val missingActions = mutableStateOf<Set<ReadinessAction>>(emptySet())
 
-    private fun show(required: Set<ReadinessAction> = emptySet(), failSave: Boolean = false, fresh: Boolean = false, welcome: Boolean = fresh, deferredDraft: AlarmSetupDraft? = null, replacement: Boolean = false) {
+    private fun show(
+        required: Set<ReadinessAction> = emptySet(),
+        failSave: Boolean = false,
+        fresh: Boolean = false,
+        welcome: Boolean = fresh,
+        deferredDraft: AlarmSetupDraft? = null,
+        replacement: Boolean = false,
+    ) {
         missingActions.value = required
         compose.setContent {
             CurfewTheme {
                 val generation = callbackGeneration.value
                 CurfewAppFixture(
-                    readiness = AlarmReadiness(missingActions.value.isEmpty(), missingActions.value, emptySet(), AlarmPresentation.FULL_SCREEN),
+                    readiness =
+                        AlarmReadiness(
+                            missingActions.value.isEmpty(),
+                            missingActions.value,
+                            emptySet(),
+                            AlarmPresentation.FULL_SCREEN,
+                        ),
                     accountEnrolled = false,
                     accountSignedIn = false,
                     accountRecoveryState = null,
                     onGrantExactAlarm = {},
                     onGrantNotifications = {},
-                    onGrantFullScreen = { fullScreenRequests++; missingActions.value = emptySet() },
+                    onGrantFullScreen = {
+                        fullScreenRequests++
+                        missingActions.value = emptySet()
+                    },
                     onRepairAlarmChannel = {},
                     onPlayTestSound = {},
                     onAcknowledgeLimitations = {},
@@ -87,13 +110,33 @@ class CurfewAppNavigationInstrumentedTest {
                     sunriseAlarm = if (fresh) null else saved,
                     showWelcome = welcome,
                     setupDraft = deferredDraft,
-                    callbackId = if (replacement) "replacement" else if (hasConnection.value) "condition-1" else null,
-                    conditionLabel = if (replacement) "Replacement check-in" else if (hasConnection.value) "Morning check-in" else null,
+                    callbackId =
+                        if (replacement) {
+                            "replacement"
+                        } else if (hasConnection.value) {
+                            "condition-1"
+                        } else {
+                            null
+                        },
+                    conditionLabel =
+                        if (replacement) {
+                            "Replacement check-in"
+                        } else if (hasConnection.value) {
+                            "Morning check-in"
+                        } else {
+                            null
+                        },
                     alarmBusy = false,
                     alarmError = failure.value,
-                    onSaveAlarm = { saves++; if (failSave) failure.value = AlarmSaveFailure.SAVE_FAILED },
+                    onSaveAlarm = {
+                        saves++
+                        if (failSave) failure.value = AlarmSaveFailure.SAVE_FAILED
+                    },
                     onToggleAlarm = {},
-                    onRaiseAlarmVolume = { volumeRequests++; missingActions.value = emptySet() },
+                    onRaiseAlarmVolume = {
+                        volumeRequests++
+                        missingActions.value = emptySet()
+                    },
                     conditionVerified = hasConnection.value,
                     onVerifyCondition = { verifiedGeneration = generation },
                     onExportCondition = { exportedGeneration = generation },
@@ -115,47 +158,85 @@ class CurfewAppNavigationInstrumentedTest {
         compose.onNode(hasContentDescription("Edit alarm") and inDestination).assertIsDisplayed()
         captureResponsiveWindow("daily")
         compose.onNode(hasContentDescription("Edit alarm") and inDestination).performClick()
-        compose.onNodeWithText("Repeat").performScrollTo().assertIsDisplayed().performClick()
+        compose
+            .onNodeWithText("Repeat")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         compose.onNodeWithContentDescription("Repeat on Sunday").performScrollTo().assertIsDisplayed()
         captureResponsiveWindow("editor")
         compose.onNodeWithText("Save alarm").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Settings").performClick()
         captureResponsiveWindow("settings")
-        compose.onAllNodes(hasText("Account") and inDestination and hasClickAction()).onLast().performScrollTo().performClick()
+        compose
+            .onAllNodes(hasText("Account") and inDestination and hasClickAction())
+            .onLast()
+            .performScrollTo()
+            .performClick()
         compose.onNodeWithText("Sign in").performScrollTo().assertIsDisplayed()
         captureResponsiveWindow("account")
         if (compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithContentDescription("Back").performClick()
         }
         compose.runOnIdle { hasConnection.value = false }
-        compose.onAllNodes(hasText("Check-in") and inDestination and hasClickAction()).onFirst().performScrollTo().performClick()
+        compose
+            .onAllNodes(hasText("Check-in") and inDestination and hasClickAction())
+            .onFirst()
+            .performScrollTo()
+            .performClick()
         compose.onNodeWithText("I have a service").performScrollTo().assertIsDisplayed()
         captureResponsiveWindow("check-in")
         if (compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithContentDescription("Back").performClick()
         }
         compose.runOnIdle { missingActions.value = setOf(ReadinessAction.GRANT_FULL_SCREEN_ACCESS) }
-        compose.onAllNodes(hasText("Alarm setup") and inDestination and hasClickAction()).onFirst().performScrollTo().performClick()
+        compose
+            .onAllNodes(hasText("Alarm setup") and inDestination and hasClickAction())
+            .onFirst()
+            .performScrollTo()
+            .performClick()
         compose.onNodeWithText("Allow alarm screen").performScrollTo().assertIsDisplayed()
         captureResponsiveWindow("readiness")
         compose.runOnIdle { assertEquals(0, saves) }
     }
 
     private fun captureResponsiveWindow(scene: String) {
-        val output = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir.resolve("responsive-$scene.png")
-        output.outputStream().use { compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val output =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext.cacheDir
+                .resolve("responsive-$scene.png")
+        output.outputStream().use {
+            compose
+                .onRoot()
+                .captureToImage()
+                .asAndroidBitmap()
+                .compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
     }
 
     @Test
     fun setupDisclosesTheFirstUnlockRequirement() {
         show(setOf(ReadinessAction.ACKNOWLEDGE_LIMITATIONS))
         compose.onNodeWithText("Finish setup").performScrollTo().performClick()
-        compose.onNodeWithText("Unlock your phone after restarting so alarms can resume.", substring = true)
-            .performScrollTo().assertIsDisplayed()
+        compose
+            .onNodeWithText("Unlock your phone after restarting so alarms can resume.", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
         compose.onNodeWithText("I understand").performScrollTo().assertIsDisplayed()
-        val output = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir.resolve("first-unlock-readiness.png")
-        output.outputStream().use { compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val output =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext.cacheDir
+                .resolve("first-unlock-readiness.png")
+        output.outputStream().use {
+            compose
+                .onRoot()
+                .captureToImage()
+                .asAndroidBitmap()
+                .compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
     }
 
     @Test
@@ -173,14 +254,26 @@ class CurfewAppNavigationInstrumentedTest {
     fun settingsSeparatesAccountAndCheckInTasks() {
         show()
         compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onAllNodes(hasText("Account") and hasClickAction()).onLast().performScrollTo().performClick()
+        compose
+            .onAllNodes(hasText("Account") and hasClickAction())
+            .onLast()
+            .performScrollTo()
+            .performClick()
         compose.onNodeWithText("Sign in").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("HTTPS verifier endpoint").assertDoesNotExist()
         if (compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithContentDescription("Back").performClick()
         }
-        compose.onAllNodes(hasText("Check-in") and hasClickAction()).onFirst().performScrollTo().performClick()
-        compose.onAllNodes(hasText("Morning check-in") and !hasClickAction()).onLast().performScrollTo().assertIsDisplayed()
+        compose
+            .onAllNodes(hasText("Check-in") and hasClickAction())
+            .onFirst()
+            .performScrollTo()
+            .performClick()
+        compose
+            .onAllNodes(hasText("Morning check-in") and !hasClickAction())
+            .onLast()
+            .performScrollTo()
+            .assertIsDisplayed()
         compose.onNodeWithText("Sign in").assertDoesNotExist()
         compose.runOnIdle { assertEquals(0, saves) }
     }
@@ -213,18 +306,31 @@ class CurfewAppNavigationInstrumentedTest {
         show(required = setOf(ReadinessAction.RAISE_ALARM_VOLUME))
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("Alarm setup").performClick()
-        compose.onNodeWithText("Turn up alarm volume").performScrollTo().assertIsDisplayed().performClick()
+        compose
+            .onNodeWithText("Turn up alarm volume")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         compose.runOnIdle { assertEquals(1, volumeRequests) }
         compose.onNodeWithText("HTTPS verifier endpoint").assertDoesNotExist()
     }
+
     @Test
     fun setupReturnsToTheDraftAndBackStillLeavesTheEditor() {
         show(required = setOf(ReadinessAction.RAISE_ALARM_VOLUME))
         compose.onNodeWithContentDescription("Edit alarm").performClick()
         compose.onNodeWithText("Repeat").performClick()
         compose.onNodeWithText("Continue alarm setup").performScrollTo().performClick()
-        compose.onNodeWithText("Turn up alarm volume").performScrollTo().assertIsDisplayed().performClick()
-        compose.onNodeWithText("Done").performScrollTo().assertIsDisplayed().performClick()
+        compose
+            .onNodeWithText("Turn up alarm volume")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        compose
+            .onNodeWithText("Done")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         compose.onNodeWithText("Repeat").assertIsSelected()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Edit alarm").assertIsDisplayed()
@@ -246,7 +352,12 @@ class CurfewAppNavigationInstrumentedTest {
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Alarm")).assertExists()
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Settings")).assertExists()
-        compose.onNode(androidx.compose.ui.test.hasText("Settings") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).assertExists()
+        compose
+            .onNode(
+                androidx.compose.ui.test
+                    .hasText("Settings") and
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
+            ).assertExists()
     }
 
     @Test
@@ -256,7 +367,11 @@ class CurfewAppNavigationInstrumentedTest {
         compose.onNodeWithText("Alarm setup").performClick()
         compose.onAllNodesWithText("Complete").assertCountEquals(0)
         compose.onNodeWithText("Done").assertDoesNotExist()
-        compose.onNodeWithText("Allow alarm screen").performScrollTo().assertIsDisplayed().performClick()
+        compose
+            .onNodeWithText("Allow alarm screen")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         compose.runOnIdle { assertEquals(1, fullScreenRequests) }
         compose.onNodeWithText("Done").performScrollTo().assertIsDisplayed()
     }
@@ -322,13 +437,20 @@ class CurfewAppNavigationInstrumentedTest {
 
     @Test
     fun deferredDraftDoesNotForceSetupOnTheNextLaunch() {
-        show(fresh = true, welcome = false, deferredDraft = AlarmSetupDraft(
-            "deferred", LocalTime.of(7, 0), LocalDate.of(2026, 10, 21), emptySet(),
-        ))
+        show(
+            fresh = true,
+            welcome = false,
+            deferredDraft =
+                AlarmSetupDraft(
+                    "deferred",
+                    LocalTime.of(7, 0),
+                    LocalDate.of(2026, 10, 21),
+                    emptySet(),
+                ),
+        )
         compose.onNodeWithContentDescription("Settings").assertIsDisplayed()
         compose.onNodeWithText("No alarm set").assertIsDisplayed()
         compose.onNodeWithText("Turn on alarm").assertDoesNotExist()
         compose.runOnIdle { assertEquals(0, saves) }
     }
-
 }

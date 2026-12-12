@@ -1,13 +1,12 @@
 package studio.hypertext.curfew.ui
 
-import studio.hypertext.curfew.alarm.AlarmSetupDraft
-
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.hypertext.curfew.alarm.AlarmSetupDraft
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
 
 class AlarmSetupDraftTest {
     @Test fun `one night draft becomes enabled only on explicit conversion with check in`() {

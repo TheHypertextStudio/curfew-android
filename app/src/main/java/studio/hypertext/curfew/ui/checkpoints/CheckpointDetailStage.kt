@@ -295,7 +295,9 @@ private fun DetailHeroStage(
         val scrolledModifier = if (scrollable) baseColumnModifier.verticalScroll(rememberScrollState()) else baseColumnModifier
         Column(
             modifier = scrolledModifier.padding(horizontal = horizontalPadding, vertical = verticalPadding),
-            verticalArrangement = Arrangement.spacedBy(if (isCompactHero) CurfewSpacing.Compact else CurfewSpacing.PaneGap),
+            verticalArrangement =
+                Arrangement
+                    .spacedBy(if (isCompactHero) CurfewSpacing.Compact else CurfewSpacing.PaneGap),
         ) {
             if (dotHeight > 0.dp) {
                 DayRhythmDotMatrix(definitions = listOf(selected), canvasHeight = dotHeight)
@@ -309,9 +311,17 @@ private fun DetailHeroStage(
                         color = scheme.primary,
                     )
                 }
-                Text(timeLabel, style = timeStyle, color = scheme.onPrimaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    "${selected.name}$separator${describeWeekdays(selected.weekdays)}$separator${describeCue(selected.cue)}",
+                    timeLabel,
+                    style = timeStyle,
+                    color = scheme.onPrimaryContainer,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "${selected.name}$separator${describeWeekdays(selected.weekdays)}$separator${describeCue(
+                        selected.cue,
+                    )}",
                     style = MaterialTheme.typography.titleMedium,
                     color = scheme.onPrimaryContainer.copy(alpha = CurfewAlpha.SUPPORTING_TEXT_STRONG),
                     maxLines = 2,
@@ -345,7 +355,11 @@ private fun DetailHeroActions(
             onClick = { actions.onEdit(selected) },
             modifier = Modifier.heightIn(min = actionHeight),
         ) {
-            Icon(painterResource(R.drawable.ic_edit_24), contentDescription = null, modifier = Modifier.size(CurfewControls.SmallIconSize))
+            Icon(
+                painterResource(R.drawable.ic_edit_24),
+                contentDescription = null,
+                modifier = Modifier.size(CurfewControls.SmallIconSize),
+            )
             Spacer(Modifier.width(CurfewSpacing.Tight))
             Text(editLabel)
         }
@@ -416,7 +430,11 @@ private fun DetailQuestionRow(
                 Modifier.circularBadge(CheckpointMetrics.QuestionIndexBadgeSize, scheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(number.toString(), style = MaterialTheme.typography.titleSmallEmphasized, color = scheme.onPrimaryContainer)
+                Text(
+                    number.toString(),
+                    style = MaterialTheme.typography.titleSmallEmphasized,
+                    color = scheme.onPrimaryContainer,
+                )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CurfewSpacing.BaselineGap)) {
                 Text(
@@ -425,7 +443,11 @@ private fun DetailQuestionRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(describeQuestionMeta(question), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                Text(
+                    describeQuestionMeta(question),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
             }
         }
     }

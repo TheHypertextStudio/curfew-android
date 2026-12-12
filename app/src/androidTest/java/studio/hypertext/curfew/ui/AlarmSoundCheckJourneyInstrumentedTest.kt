@@ -5,9 +5,9 @@ import android.media.AudioManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -30,31 +30,48 @@ class AlarmSoundCheckJourneyInstrumentedTest {
     private val audio = context.getSystemService(AudioManager::class.java)
     private var originalVolume = 0
 
-    @Before fun prepare(): Unit = runBlocking {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        for (command in listOf(
-            "pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS",
-            "appops set ${context.packageName} SCHEDULE_EXACT_ALARM allow",
-        )) automation.executeShellCommand(command).use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() }
-        if (android.os.Build.VERSION.SDK_INT >= 34) automation.executeShellCommand(
-            "appops set ${context.packageName} USE_FULL_SCREEN_INTENT allow",
-        ).use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() }
-        studio.hypertext.curfew.persistence.FirstUsePreferences(context).chooseNotNow()
-        originalVolume = audio.getStreamVolume(AudioManager.STREAM_ALARM)
-        audio.setStreamVolume(AudioManager.STREAM_ALARM, maxOf(originalVolume, 1), 0)
-        preferences.setTestSoundConfirmed(false)
-        preferences.acknowledgeLimitations()
-        compose.activityRule.scenario.recreate()
-        compose.waitUntil(10_000) {
-            compose.onAllNodesWithContentDescription("Settings").fetchSemanticsNodes().isNotEmpty()
+    @Before fun prepare(): Unit =
+        runBlocking {
+            val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            for (command in listOf(
+                "pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS",
+                "appops set ${context.packageName} SCHEDULE_EXACT_ALARM allow",
+            )) {
+                automation.executeShellCommand(command).use {
+                    android.os.ParcelFileDescriptor
+                        .AutoCloseInputStream(it)
+                        .readBytes()
+                }
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 34) {
+                automation
+                    .executeShellCommand(
+                        "appops set ${context.packageName} USE_FULL_SCREEN_INTENT allow",
+                    ).use {
+                        android.os.ParcelFileDescriptor
+                            .AutoCloseInputStream(it)
+                            .readBytes()
+                    }
+            }
+            studio.hypertext.curfew.persistence
+                .FirstUsePreferences(context)
+                .chooseNotNow()
+            originalVolume = audio.getStreamVolume(AudioManager.STREAM_ALARM)
+            audio.setStreamVolume(AudioManager.STREAM_ALARM, maxOf(originalVolume, 1), 0)
+            preferences.setTestSoundConfirmed(false)
+            preferences.acknowledgeLimitations()
+            compose.activityRule.scenario.recreate()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithContentDescription("Settings").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithContentDescription("Settings").assertIsDisplayed()
         }
-        compose.onNodeWithContentDescription("Settings").assertIsDisplayed()
-    }
 
-    @After fun restore() = runBlocking {
-        audio.setStreamVolume(AudioManager.STREAM_ALARM, originalVolume, 0)
-        preferences.setTestSoundConfirmed(false)
-    }
+    @After fun restore() =
+        runBlocking {
+            audio.setStreamVolume(AudioManager.STREAM_ALARM, originalVolume, 0)
+            preferences.setTestSoundConfirmed(false)
+        }
 
     private fun awaitConfirmationPrompt() {
         compose.waitUntil(10_000) {
@@ -67,7 +84,9 @@ class AlarmSoundCheckJourneyInstrumentedTest {
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("Alarm setup").performClick()
         compose.onNodeWithText("Play alarm preview").performScrollTo().performClick()
-        compose.waitUntil(5_000) { audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM } }
+        compose.waitUntil(5_000) {
+            audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
+        }
         awaitConfirmationPrompt()
         assertFalse(runBlocking { preferences.state.first().testSoundCompleted })
         Thread.sleep(500)
@@ -97,7 +116,9 @@ class AlarmSoundCheckJourneyInstrumentedTest {
     @Test fun cancelingDoesNotCompleteSetupAndStopsPreview() {
         openAndPlay()
         compose.onNodeWithText("Close preview").performClick()
-        compose.waitUntil(5_000) { audio.activePlaybackConfigurations.none { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM } }
+        compose.waitUntil(5_000) {
+            audio.activePlaybackConfigurations.none { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
+        }
         assertFalse(runBlocking { preferences.state.first().testSoundCompleted })
         compose.onNodeWithText("Play alarm preview").assertIsDisplayed()
     }
@@ -105,7 +126,9 @@ class AlarmSoundCheckJourneyInstrumentedTest {
     @Test fun leavingTheAppCannotConfirmOrKeepPlaying() {
         openAndPlay()
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
-        compose.waitUntil(5_000) { audio.activePlaybackConfigurations.none { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM } }
+        compose.waitUntil(5_000) {
+            audio.activePlaybackConfigurations.none { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
+        }
         assertFalse(runBlocking { preferences.state.first().testSoundCompleted })
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         compose.onNodeWithText("Did you hear it?").assertDoesNotExist()

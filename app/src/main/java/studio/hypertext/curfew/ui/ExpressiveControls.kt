@@ -60,12 +60,14 @@ private const val MULTI_LINE_OPTION_MAX_LINES = 3
  * Spring for the selected option's weight change; low damping gives a slight overshoot.
  * Skipped via `snap()` when motion is disabled.
  */
-private val SelectionFloatSpring = spring<Float>(dampingRatio = SELECTION_SPRING_DAMPING, stiffness = Spring.StiffnessMediumLow)
+private val SelectionFloatSpring =
+    spring<Float>(dampingRatio = SELECTION_SPRING_DAMPING, stiffness = Spring.StiffnessMediumLow)
 
 /**
  * Spring for the selected option's corner radii, matching [SelectionFloatSpring] so size and shape settle together.
  */
-private val SelectionDpSpring = spring<Dp>(dampingRatio = SELECTION_SPRING_DAMPING, stiffness = Spring.StiffnessMediumLow)
+private val SelectionDpSpring =
+    spring<Dp>(dampingRatio = SELECTION_SPRING_DAMPING, stiffness = Spring.StiffnessMediumLow)
 
 /**
  * A row of options that read as one connected control. The chosen option grows and rounds
@@ -241,7 +243,15 @@ fun ExpressiveButton(
     val pressed by interaction.collectIsPressedAsState()
     val radius by animateDpAsState(
         targetValue = if (pressed) CurfewRadii.Tile else CurfewRadii.Sheet,
-        animationSpec = if (motion) spring(dampingRatio = BUTTON_PRESS_SPRING_DAMPING, stiffness = Spring.StiffnessMedium) else snap(),
+        animationSpec =
+            if (motion) {
+                spring(
+                    dampingRatio = BUTTON_PRESS_SPRING_DAMPING,
+                    stiffness = Spring.StiffnessMedium,
+                )
+            } else {
+                snap()
+            },
         label = "radius",
     )
     val scheme = MaterialTheme.colorScheme

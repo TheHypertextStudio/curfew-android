@@ -44,7 +44,6 @@ behavior cannot regress silently into an ordinary alarm.
 
 Notification permission is requested in context during readiness. The app creates an audible `USAGE_ALARM` channel, requests audio focus, and never changes device volume. The Data safety form should disclose optional account metadata, user-configured callback traffic, purchase metadata, and optional FCM device routing while describing settings content as end-to-end encrypted.
 
-
 ## Optional camera
 
 Camera permission is requested only when the user opens Scan code. It enables

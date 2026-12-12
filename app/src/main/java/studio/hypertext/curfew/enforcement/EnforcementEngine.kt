@@ -32,13 +32,14 @@ class EnforcementEngine(
             return InterceptionDecision.ALLOW
         }
 
-        val policyDecision = EnforcementSafetyPolicy.evaluate(
-            packageName = packageName,
-            session = session,
-            safetyContext = safetyContext,
-            currentEpochMs = currentEpochMs,
-            currentElapsedRealtimeMs = currentElapsedRealtimeMs,
-        )
+        val policyDecision =
+            EnforcementSafetyPolicy.evaluate(
+                packageName = packageName,
+                session = session,
+                safetyContext = safetyContext,
+                currentEpochMs = currentEpochMs,
+                currentElapsedRealtimeMs = currentElapsedRealtimeMs,
+            )
 
         if (policyDecision != InterceptionDecision.INTERCEPT) {
             return InterceptionDecision.ALLOW

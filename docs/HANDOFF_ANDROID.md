@@ -45,7 +45,7 @@ remaining launch limitations.
 - [x] The handoff archive is transferred over SSH and verified by matching hashes.
 - [x] Isolated GMS acceptance app/test APKs assemble against pinned protocols.
 - [x] Explicit physical Pixel Doze testing is excluded from acceptance by owner
-  direction. This checkbox records scope reconciliation, not test execution.
+      direction. This checkbox records scope reconciliation, not test execution.
 
 No new phone test was run or alarm armed. Manual TalkBack, current-build
 physical UX, natural overnight standby, production signing, and distribution
@@ -107,12 +107,12 @@ Accountability calls remain later work. They need explicit enrollment, recipient
 
 The Docket organization is `01KY2ZK3JXKTE6RENXVVJN2Y19`. The [Android initiative](https://clearthedocket.com/orgs/01KY2ZK3JXKTE6RENXVVJN2Y19/initiatives/01M5AXW5ZZAE144JGFH5TJ0FYF) contains [P1](https://clearthedocket.com/orgs/01KY2ZK3JXKTE6RENXVVJN2Y19/projects/01M5AXW727EJSE5FM2H8WXJRWS), P1b, and bedtime work. Re-read current templates and entity state after connecting; use native agent attribution and literal checkbox acceptance criteria. The last verified P1 task states are:
 
-| Task | ID | Last verified state |
-| --- | --- | --- |
-| Scheduling | `01M5AXW9SCGNXJY7HV1SZ1EQAD` | Done |
-| Playback/readiness | `01M5AXWB4C1A3BV0JYH51RPTP3` | Done |
-| Authenticated release | `01M5AXWCQPQPPA0BSJ1N92AWCF` | Done |
-| Recovery and physical acceptance | `01M5AXWE2H8R2ETE60VDXXF640` | In progress |
+| Task                             | ID                           | Last verified state |
+| -------------------------------- | ---------------------------- | ------------------- |
+| Scheduling                       | `01M5AXW9SCGNXJY7HV1SZ1EQAD` | Done                |
+| Playback/readiness               | `01M5AXWB4C1A3BV0JYH51RPTP3` | Done                |
+| Authenticated release            | `01M5AXWCQPQPPA0BSJ1N92AWCF` | Done                |
+| Recovery and physical acceptance | `01M5AXWE2H8R2ETE60VDXXF640` | In progress         |
 
 The final status update was not published because native MCP authentication failed. The originating session's goal is marked blocked, not complete. Its tools no longer expose Docket. The new machine must establish its own connector session. No phone alarm or physical test remains running; the owned temporary emulators were removed. The CI retry is the only live verification job identified at handoff.
 

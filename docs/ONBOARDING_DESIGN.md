@@ -139,15 +139,15 @@ The page shows the current missing prerequisite, its purpose, and one main
 action. It does not list seven equally weighted rows or repeat Complete labels.
 The Settings entry is Alarm setup. The individual task supplies its heading.
 
-| Requirement | Heading | Main action |
-| --- | --- | --- |
-| Exact-alarm access | Ring on time | Allow exact alarms |
-| Notifications | Show alarm notifications | Allow notifications |
-| Full-screen access | On your lock screen | Allow alarm screen |
-| Muted channel | Allow alarm sound | Check alarm sound |
-| Zero alarm volume | Turn up the alarm | Turn up alarm volume |
-| Hearing confirmation | Check the sound | Test alarm sound |
-| Platform limits | Keep your alarm available | I understand |
+| Requirement          | Heading                   | Main action          |
+| -------------------- | ------------------------- | -------------------- |
+| Exact-alarm access   | Ring on time              | Allow exact alarms   |
+| Notifications        | Show alarm notifications  | Allow notifications  |
+| Full-screen access   | On your lock screen       | Allow alarm screen   |
+| Muted channel        | Allow alarm sound         | Check alarm sound    |
+| Zero alarm volume    | Turn up the alarm         | Turn up alarm volume |
+| Hearing confirmation | Check the sound           | Test alarm sound     |
+| Platform limits      | Keep your alarm available | I understand         |
 
 Android 14 and later use the package-specific full-screen intent Settings
 page. The app checks the actual capability on return. Opening Settings does

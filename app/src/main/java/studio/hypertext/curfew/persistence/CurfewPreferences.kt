@@ -25,7 +25,8 @@ data class CurfewPreferenceState(
     val verifiedCallbackId: String? = null,
     val appearance: AppearanceSettings = AppearanceSettings(),
 ) {
-    fun isCallbackReady(callbackId: String): Boolean = selectedCallbackId == callbackId && verifiedCallbackId == callbackId
+    fun isCallbackReady(callbackId: String): Boolean =
+        selectedCallbackId == callbackId && verifiedCallbackId == callbackId
 }
 
 class CurfewPreferences(
@@ -78,7 +79,8 @@ class CurfewPreferences(
 
     suspend fun selectCallback(callbackId: String) = callbackSelection.select(callbackId)
 
-    suspend fun markCallbackVerifiedIfSelected(callbackId: String): Boolean = callbackSelection.markVerifiedIfSelected(callbackId)
+    suspend fun markCallbackVerifiedIfSelected(callbackId: String): Boolean =
+        callbackSelection.markVerifiedIfSelected(callbackId)
 
     suspend fun clearCallbackIfSelected(callbackId: String) = callbackSelection.clearIfSelected(callbackId)
 

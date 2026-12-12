@@ -16,7 +16,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object EnforcementModule {
-
     @Provides
     @Singleton
     fun provideEnforcementPreferences(
@@ -30,9 +29,12 @@ object EnforcementModule {
     ): AccessibilityChecker = AccessibilityChecker { AccessibilityServiceStatus.isEnabled(context) }
 
     @Provides
-    internal fun provideProtectionRuntime(): ProtectionRuntime = object : ProtectionRuntime {
-        override fun wallClockMillis() = System.currentTimeMillis()
-        override fun elapsedRealtimeMillis() = SystemClock.elapsedRealtime()
-        override fun disarm() = CurfewAccessibilityService.disarmActiveSession()
-    }
+    internal fun provideProtectionRuntime(): ProtectionRuntime =
+        object : ProtectionRuntime {
+            override fun wallClockMillis() = System.currentTimeMillis()
+
+            override fun elapsedRealtimeMillis() = SystemClock.elapsedRealtime()
+
+            override fun disarm() = CurfewAccessibilityService.disarmActiveSession()
+        }
 }

@@ -2,16 +2,16 @@ package studio.hypertext.curfew.security
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import java.math.BigInteger
-import java.security.KeyPairGenerator
-import java.security.KeyStore
-import java.security.Signature
-import java.security.spec.ECGenParameterSpec
-import java.security.interfaces.ECPublicKey
 import studio.hypertext.curfew.protocols.Crv
 import studio.hypertext.curfew.protocols.DevicePublicKeyJWK
 import studio.hypertext.curfew.protocols.Kty
 import studio.hypertext.curfew.protocols.RootKeyEnvelope
+import java.math.BigInteger
+import java.security.KeyPairGenerator
+import java.security.KeyStore
+import java.security.Signature
+import java.security.interfaces.ECPublicKey
+import java.security.spec.ECGenParameterSpec
 
 class AndroidDeviceSigner(
     private val keyAlias: String = "curfew-device-signing-v2",
@@ -23,11 +23,12 @@ class AndroidDeviceSigner(
         return derToLowSP1363(signature.sign())
     }
 
-    fun publicKeyEncoded(): ByteArray = keyStore().getCertificate(keyAlias)?.publicKey?.encoded
-        ?: run {
-            privateKey()
-            requireNotNull(keyStore().getCertificate(keyAlias)).publicKey.encoded
-        }
+    fun publicKeyEncoded(): ByteArray =
+        keyStore().getCertificate(keyAlias)?.publicKey?.encoded
+            ?: run {
+                privateKey()
+                requireNotNull(keyStore().getCertificate(keyAlias)).publicKey.encoded
+            }
 
     fun publicJwk(): DevicePublicKeyJWK {
         privateKey()
@@ -45,7 +46,8 @@ class AndroidDeviceSigner(
         (store.getKey(keyAlias, null) as? java.security.PrivateKey)?.let { return it }
         KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore").run {
             initialize(
-                KeyGenParameterSpec.Builder(keyAlias, KeyProperties.PURPOSE_SIGN)
+                KeyGenParameterSpec
+                    .Builder(keyAlias, KeyProperties.PURPOSE_SIGN)
                     .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
                     .setDigests(KeyProperties.DIGEST_SHA256)
                     .build(),
@@ -55,9 +57,10 @@ class AndroidDeviceSigner(
         return requireNotNull(keyStore().getKey(keyAlias, null) as? java.security.PrivateKey)
     }
 
-    private fun keyStore(): KeyStore = KeyStore.getInstance("AndroidKeyStore").apply {
-        load(null)
-    }
+    private fun keyStore(): KeyStore =
+        KeyStore.getInstance("AndroidKeyStore").apply {
+            load(null)
+        }
 }
 
 class AndroidDeviceEncryptionKey(
@@ -77,9 +80,10 @@ class AndroidDeviceEncryptionKey(
     fun open(envelope: RootKeyEnvelope): ByteArray {
         privateKey()
         val publicKey = requireNotNull(keyStore().getCertificate(keyAlias)).publicKey as ECPublicKey
-        val rawPublicKey = byteArrayOf(4) +
-            unsignedFixed(publicKey.w.affineX, 32) +
-            unsignedFixed(publicKey.w.affineY, 32)
+        val rawPublicKey =
+            byteArrayOf(4) +
+                unsignedFixed(publicKey.w.affineX, 32) +
+                unsignedFixed(publicKey.w.affineY, 32)
         return AccountRootKeyRecovery.openRootEnvelope(envelope, privateKey(), rawPublicKey)
     }
 
@@ -88,7 +92,8 @@ class AndroidDeviceEncryptionKey(
         (store.getKey(keyAlias, null) as? java.security.PrivateKey)?.let { return it }
         KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore").run {
             initialize(
-                KeyGenParameterSpec.Builder(keyAlias, KeyProperties.PURPOSE_AGREE_KEY)
+                KeyGenParameterSpec
+                    .Builder(keyAlias, KeyProperties.PURPOSE_AGREE_KEY)
                     .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
                     .build(),
             )
@@ -103,9 +108,10 @@ class AndroidDeviceEncryptionKey(
 internal fun derToLowSP1363(der: ByteArray): ByteArray {
     var index = 0
     require(der[index++].toInt() == 0x30)
-    index += derLengthByteCount(der, index).also { count ->
-        if (count > 1) index += count - 1
-    }
+    index +=
+        derLengthByteCount(der, index).also { count ->
+            if (count > 1) index += count - 1
+        }
     require(der[index++].toInt() == 0x02)
     val rLength = der[index++].toInt() and 0xff
     val r = BigInteger(1, der.copyOfRange(index, index + rLength))
@@ -117,18 +123,25 @@ internal fun derToLowSP1363(der: ByteArray): ByteArray {
     return unsignedFixed(r, 32) + unsignedFixed(s, 32)
 }
 
-private fun derLengthByteCount(der: ByteArray, index: Int): Int {
+private fun derLengthByteCount(
+    der: ByteArray,
+    index: Int,
+): Int {
     val first = der[index].toInt() and 0xff
     return if (first and 0x80 == 0) 1 else 1 + (first and 0x7f)
 }
 
-private fun unsignedFixed(value: BigInteger, size: Int): ByteArray {
+private fun unsignedFixed(
+    value: BigInteger,
+    size: Int,
+): ByteArray {
     val bytes = value.toByteArray().dropWhile { it == 0.toByte() }.toByteArray()
     require(bytes.size <= size)
     return ByteArray(size - bytes.size) + bytes
 }
 
-private val P256_ORDER = BigInteger(
-    "ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551",
-    16,
-)
+private val P256_ORDER =
+    BigInteger(
+        "ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551",
+        16,
+    )

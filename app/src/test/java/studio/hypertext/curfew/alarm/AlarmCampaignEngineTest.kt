@@ -1,10 +1,10 @@
 package studio.hypertext.curfew.alarm
 
-import java.time.Duration
-import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
+import java.time.Instant
 
 class AlarmCampaignEngineTest {
     private val engine = AlarmCampaignEngine()

@@ -14,22 +14,25 @@ import studio.hypertext.curfew.protocols.WakeOutcome
  * key material can still check in locally; they have no wake outcome to send.
  * A sync error cannot undo the local alarm release.
  */
-internal class AccountPlaceCheckInPublisher(context: Context) : PlaceCheckInPublisher {
+internal class AccountPlaceCheckInPublisher(
+    context: Context,
+) : PlaceCheckInPublisher {
     private val context = context.applicationContext
 
     override suspend fun publish(terminal: AlarmCampaignState.Satisfied) {
         try {
             val device = NativeDeviceProofAuthenticator(context).deviceId()
-            val queued = WakeOutboxPublisher(context).publish(
-                WakeOutcome(
-                    campaignId = terminal.campaignId,
-                    releasedAt = terminal.satisfiedAt.toString(),
-                    result = Result.Satisfied,
-                    satisfyingDeviceId = device,
-                ),
-                writerDeviceId = device,
-                version = INITIAL_WAKE_VERSION,
-            )
+            val queued =
+                WakeOutboxPublisher(context).publish(
+                    WakeOutcome(
+                        campaignId = terminal.campaignId,
+                        releasedAt = terminal.satisfiedAt.toString(),
+                        result = Result.Satisfied,
+                        satisfyingDeviceId = device,
+                    ),
+                    writerDeviceId = device,
+                    version = INITIAL_WAKE_VERSION,
+                )
             if (queued) WakeSyncScheduler.accelerate(context)
         } catch (cancelled: CancellationException) {
             throw cancelled

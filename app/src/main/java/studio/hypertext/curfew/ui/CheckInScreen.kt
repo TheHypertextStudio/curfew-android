@@ -91,7 +91,9 @@ internal fun CheckInScreen(
     placeCodeSelected: Boolean = false,
     consumerContent: (@Composable (() -> Unit, () -> Unit, (() -> Unit)?) -> Unit)? = null,
 ) {
-    if (consumerContent != null && !state.advanced && (callbackId == null || savedLabel == null || placeCodeSelected || state.preferCode)) {
+    if (consumerContent != null && !state.advanced &&
+        (callbackId == null || savedLabel == null || placeCodeSelected || state.preferCode)
+    ) {
         consumerContent({
             state.advanced = true
             state.preferCode = false
@@ -105,7 +107,8 @@ internal fun CheckInScreen(
     val working = busy || waiting || deferBusy
     val connected = callbackId != null && savedLabel != null
     val endpointValid = validServiceAddress(state.endpoint)
-    val actionValid = state.actionUrl.isBlank() || runCatching { java.net.URI(state.actionUrl.trim()).isAbsolute }.getOrDefault(false)
+    val actionValid =
+        state.actionUrl.isBlank() || runCatching { java.net.URI(state.actionUrl.trim()).isAbsolute }.getOrDefault(false)
     LaunchedEffect(callbackId, savedLabel, state.pendingId) {
         if (state.pendingId != null && callbackId == state.pendingId && savedLabel != null) {
             state.editing = false
@@ -163,7 +166,11 @@ internal fun CheckInScreen(
                         { state.actionUrl = it },
                         label = { Text("Check-in link (optional)") },
                         enabled = !working,
-                        supportingText = { Text(if (!actionValid) "Enter a valid link." else "Opens your service when the alarm rings.") },
+                        supportingText = {
+                            Text(
+                                if (!actionValid) "Enter a valid link." else "Opens your service when the alarm rings.",
+                            )
+                        },
                         isError = !actionValid,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                         singleLine = true,
@@ -171,27 +178,34 @@ internal fun CheckInScreen(
                     )
                 }
                 (saveError ?: message)?.let { TaskMessage(it, error = true) }
-                Button(onClick = {
-                    if (working) return@Button
-                    submitting = true
-                    saveError = null
-                    scope.launch {
-                        try {
-                            state.pendingId =
-                                onSave(
-                                    state.name.trim().ifBlank { "Morning check-in" },
-                                    state.endpoint.trim(),
-                                    state.actionUrl.trim().takeIf(String::isNotBlank),
-                                )
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            saveError = "Couldn’t save the check-in. Try again."
-                        } finally {
-                            submitting = false
+                Button(
+                    onClick = {
+                        if (working) return@Button
+                        submitting = true
+                        saveError = null
+                        scope.launch {
+                            try {
+                                state.pendingId =
+                                    onSave(
+                                        state.name.trim().ifBlank { "Morning check-in" },
+                                        state.endpoint.trim(),
+                                        state.actionUrl.trim().takeIf(String::isNotBlank),
+                                    )
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                saveError = "Couldn’t save the check-in. Try again."
+                            } finally {
+                                submitting = false
+                            }
                         }
-                    }
-                }, enabled = !working && endpointValid && actionValid, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    },
+                    enabled = !working && endpointValid && actionValid,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp),
+                ) {
                     Text(if (working) "Saving…" else "Save check-in")
                 }
                 if (connected) {
@@ -241,10 +255,14 @@ internal fun CheckInScreen(
             ) {
                 if (!verified) {
                     CheckInAction("Save setup file", primary = !setupFileSaved, enabled = !working, onClick = onExport)
-                    CheckInAction(if (busy) "Checking…" else "Test connection", primary = setupFileSaved, enabled = !working) {
+                    CheckInAction(
+                        if (busy) "Checking…" else "Test connection",
+                        primary = setupFileSaved,
+                        enabled = !working,
+                    ) {
                         state.completing =
                             true
-                        ; onVerify()
+                        onVerify()
                     }
                 }
                 if (message != null) TaskMessage(message)
@@ -334,9 +352,16 @@ internal fun CheckInScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     val retryRegion = remember { BringIntoViewRequester() }
-                    Column(Modifier.fillMaxWidth().bringIntoViewRequester(retryRegion), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth().bringIntoViewRequester(retryRegion),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
                         if (deferError != null) TaskMessage(deferError, error = true)
-                        OutlinedButton(onClick = onDefer, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                        OutlinedButton(
+                            onClick = onDefer,
+                            enabled = !working,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        ) {
                             Text(if (deferBusy) "Saving…" else "Save for later")
                         }
                     }
@@ -357,7 +382,9 @@ internal fun CheckInScreen(
                 }
                 OutlinedButton(onClick = {
                     state.editing = true
-                }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("I have a service") }
+                }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text("I have a service")
+                }
             }
         }
     }

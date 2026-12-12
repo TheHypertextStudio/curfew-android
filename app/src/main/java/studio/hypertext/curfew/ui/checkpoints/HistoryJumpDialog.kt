@@ -68,7 +68,11 @@ internal fun MonthYearJumpDialog(
                     horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
                 ) {
                     yearRange.reversed().forEach { year ->
-                        FilterChip(selected = pickedYear == year, onClick = { pickedYear = year }, label = { Text(year.toString()) })
+                        FilterChip(
+                            selected = pickedYear == year,
+                            onClick = { pickedYear = year },
+                            label = { Text(year.toString()) },
+                        )
                     }
                 }
                 Month.entries.chunked(MONTH_PICKER_COLUMNS).forEach { rowMonths ->
@@ -85,9 +89,18 @@ internal fun MonthYearJumpDialog(
                             val tileBg by animateColorAsState(
                                 targetValue =
                                     when {
-                                        selected -> MaterialTheme.colorScheme.primaryContainer
-                                        enabled -> MaterialTheme.colorScheme.surfaceContainerLow
-                                        else -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = CurfewAlpha.MUTED_LABEL)
+                                        selected -> {
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        }
+
+                                        enabled -> {
+                                            MaterialTheme.colorScheme.surfaceContainerLow
+                                        }
+
+                                        else -> {
+                                            MaterialTheme.colorScheme.surfaceContainer
+                                                .copy(alpha = CurfewAlpha.MUTED_LABEL)
+                                        }
                                     },
                                 animationSpec = curfewEffectsSpec(),
                                 label = "month_tile_bg",
@@ -95,9 +108,18 @@ internal fun MonthYearJumpDialog(
                             val tileFg by animateColorAsState(
                                 targetValue =
                                     when {
-                                        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = CurfewAlpha.MUTED_LABEL)
-                                        selected -> MaterialTheme.colorScheme.onPrimaryContainer
-                                        else -> MaterialTheme.colorScheme.onSurface
+                                        !enabled -> {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                                .copy(alpha = CurfewAlpha.MUTED_LABEL)
+                                        }
+
+                                        selected -> {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        }
+
+                                        else -> {
+                                            MaterialTheme.colorScheme.onSurface
+                                        }
                                     },
                                 animationSpec = curfewEffectsSpec(),
                                 label = "month_tile_fg",
@@ -113,7 +135,10 @@ internal fun MonthYearJumpDialog(
                                 shape = tileShape,
                                 color = tileBg,
                             ) {
-                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = CurfewSpacing.ListRowGap)) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(vertical = CurfewSpacing.ListRowGap),
+                                ) {
                                     Text(
                                         month.getDisplayName(TextStyle.SHORT, locale),
                                         style = MaterialTheme.typography.labelLargeEmphasized,

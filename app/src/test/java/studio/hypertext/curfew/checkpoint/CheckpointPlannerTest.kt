@@ -1,14 +1,14 @@
 package studio.hypertext.curfew.checkpoint
 
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 /**
  * Pins which alarms the planner schedules, cancels, and defers, using a recording fake gateway and a fixed clock.
@@ -21,8 +21,21 @@ class CheckpointPlannerTest {
         val scheduled = mutableMapOf<String, Instant>()
         val deferred = mutableMapOf<String, Instant>()
         val cancelled = mutableListOf<String>()
-        override fun schedule(checkpointId: String, at: Instant) { scheduled[checkpointId] = at }
-        override fun scheduleDeferred(checkpointId: String, at: Instant) { deferred[checkpointId] = at }
+
+        override fun schedule(
+            checkpointId: String,
+            at: Instant,
+        ) {
+            scheduled[checkpointId] = at
+        }
+
+        override fun scheduleDeferred(
+            checkpointId: String,
+            at: Instant,
+        ) {
+            deferred[checkpointId] = at
+        }
+
         override fun cancel(checkpointId: String) {
             cancelled += checkpointId
             scheduled.remove(checkpointId)
@@ -30,7 +43,10 @@ class CheckpointPlannerTest {
         }
     }
 
-    private fun definition(id: String, enabled: Boolean = true) = CheckpointDefinition(
+    private fun definition(
+        id: String,
+        enabled: Boolean = true,
+    ) = CheckpointDefinition(
         id = id,
         name = id,
         questions = listOf(CheckpointQuestion.YesNo("q", "Okay?")),

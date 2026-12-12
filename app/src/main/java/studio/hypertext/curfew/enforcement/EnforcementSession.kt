@@ -37,7 +37,10 @@ data class EnforcementSession(
 ) {
     val durationMs: Long get() = durationMinutes * 60 * 1000L
 
-    fun isExpired(currentEpochMs: Long, currentElapsedRealtimeMs: Long): Boolean {
+    fun isExpired(
+        currentEpochMs: Long,
+        currentElapsedRealtimeMs: Long,
+    ): Boolean {
         if (state != EnforcementSessionState.ACTIVE) return true
         if (currentEpochMs < startEpochMs) return true // Clock rollback detected
         if (currentEpochMs >= wallClockExpiryEpochMs) return true

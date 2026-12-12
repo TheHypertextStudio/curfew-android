@@ -1,12 +1,5 @@
 package studio.hypertext.curfew.callback
 
-import java.nio.charset.StandardCharsets
-import java.security.MessageDigest
-import java.time.Duration
-import java.time.Instant
-import java.util.Base64
-import javax.crypto.Mac
-import javax.crypto.spec.SecretKeySpec
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import studio.hypertext.curfew.protocols.CallbackChallenge
@@ -17,15 +10,25 @@ import studio.hypertext.curfew.protocols.CallbackReceiptAcceptance
 import studio.hypertext.curfew.protocols.CampaignDisposition
 import studio.hypertext.curfew.protocols.MACDispositionEnum
 import studio.hypertext.curfew.protocols.NonceDispositionEnum
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.time.Duration
+import java.time.Instant
+import java.util.Base64
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 
 private const val REQUEST_KEY_INFO = "curfew-callback-request-v1"
 private const val RESPONSE_KEY_INFO = "curfew-callback-response-v1"
 
-class CallbackVerificationException(message: String, cause: Throwable? = null) :
-    SecurityException(message, cause)
+class CallbackVerificationException(
+    message: String,
+    cause: Throwable? = null,
+) : SecurityException(message, cause)
 
 interface NonceLedger {
     fun register(nonce: String)
+
     fun consume(nonce: String): Boolean
 }
 
@@ -67,14 +70,15 @@ class CallbackAuthenticator(
         require(nonce.isNotBlank())
         require(!challengedAt.isBefore(campaignStartedAt))
         val expiresAt = challengedAt.plusSeconds(definition.pollPolicy.requestTimeoutSeconds)
-        val unsigned = canonicalObject(
-            "callbackId" to definition.callbackId,
-            "campaignId" to campaignId,
-            "campaignStartedAt" to campaignStartedAt.toString(),
-            "challengedAt" to challengedAt.toString(),
-            "expiresAt" to expiresAt.toString(),
-            "nonce" to nonce,
-        )
+        val unsigned =
+            canonicalObject(
+                "callbackId" to definition.callbackId,
+                "campaignId" to campaignId,
+                "campaignStartedAt" to campaignStartedAt.toString(),
+                "challengedAt" to challengedAt.toString(),
+                "expiresAt" to expiresAt.toString(),
+                "nonce" to nonce,
+            )
         nonceLedger.register(nonce)
         return CallbackChallenge(
             callbackId = definition.callbackId,
@@ -97,18 +101,19 @@ class CallbackAuthenticator(
         rejectUnless(challenge.callbackId == definition.callbackId, "callback does not match")
         rejectUnless(receipt.campaignId == challenge.campaignId, "campaign does not match")
         rejectUnless(receipt.nonce == challenge.nonce, "nonce does not match")
-        val expectedChallengeMac = sign(
-            definition,
-            REQUEST_KEY_INFO,
-            canonicalObject(
-                "callbackId" to challenge.callbackId,
-                "campaignId" to challenge.campaignId,
-                "campaignStartedAt" to challenge.campaignStartedAt,
-                "challengedAt" to challenge.challengedAt,
-                "expiresAt" to challenge.expiresAt,
-                "nonce" to challenge.nonce,
-            ),
-        )
+        val expectedChallengeMac =
+            sign(
+                definition,
+                REQUEST_KEY_INFO,
+                canonicalObject(
+                    "callbackId" to challenge.callbackId,
+                    "campaignId" to challenge.campaignId,
+                    "campaignStartedAt" to challenge.campaignStartedAt,
+                    "challengedAt" to challenge.challengedAt,
+                    "expiresAt" to challenge.expiresAt,
+                    "nonce" to challenge.nonce,
+                ),
+            )
         rejectUnless(
             MessageDigest.isEqual(
                 expectedChallengeMac.toByteArray(StandardCharsets.US_ASCII),
@@ -131,13 +136,14 @@ class CallbackAuthenticator(
             "receipt expiry is too distant",
         )
 
-        val canonical = canonicalObject(
-            "campaignId" to receipt.campaignId,
-            "expiresAt" to receipt.expiresAt,
-            "nonce" to receipt.nonce,
-            "observedAt" to receipt.observedAt,
-            "status" to receipt.status.value,
-        )
+        val canonical =
+            canonicalObject(
+                "campaignId" to receipt.campaignId,
+                "expiresAt" to receipt.expiresAt,
+                "nonce" to receipt.nonce,
+                "observedAt" to receipt.observedAt,
+                "status" to receipt.status.value,
+            )
         val expectedMac = sign(definition, RESPONSE_KEY_INFO, canonical)
         rejectUnless(
             MessageDigest.isEqual(
@@ -162,15 +168,16 @@ class CallbackAuthenticator(
         challenge: CallbackChallenge,
         body: String,
         now: Instant,
-    ): CallbackReceiptAcceptance = try {
-        verify(definition, challenge, json.decodeFromString<CallbackReceipt>(body), now)
-    } catch (exception: CallbackVerificationException) {
-        throw exception
-    } catch (exception: SerializationException) {
-        throw CallbackVerificationException("malformed callback receipt", exception)
-    } catch (exception: IllegalArgumentException) {
-        throw CallbackVerificationException("malformed callback receipt", exception)
-    }
+    ): CallbackReceiptAcceptance =
+        try {
+            verify(definition, challenge, json.decodeFromString<CallbackReceipt>(body), now)
+        } catch (exception: CallbackVerificationException) {
+            throw exception
+        } catch (exception: SerializationException) {
+            throw CallbackVerificationException("malformed callback receipt", exception)
+        } catch (exception: IllegalArgumentException) {
+            throw CallbackVerificationException("malformed callback receipt", exception)
+        }
 
     private fun validateDefinition(definition: CallbackDefinition) {
         val endpoint = runCatching { java.net.URI(definition.endpoint) }.getOrNull()
@@ -189,13 +196,18 @@ class CallbackAuthenticator(
         require(decoded?.size == 32) { "callback secret must contain 256 bits" }
     }
 
-    private fun sign(definition: CallbackDefinition, info: String, canonical: String): String {
-        val key = hkdfSha256(
-            inputKeyMaterial = decodeUrlSafe(definition.secret),
-            salt = definition.callbackId.toByteArray(StandardCharsets.UTF_8),
-            info = info.toByteArray(StandardCharsets.UTF_8),
-            length = 32,
-        )
+    private fun sign(
+        definition: CallbackDefinition,
+        info: String,
+        canonical: String,
+    ): String {
+        val key =
+            hkdfSha256(
+                inputKeyMaterial = decodeUrlSafe(definition.secret),
+                salt = definition.callbackId.toByteArray(StandardCharsets.UTF_8),
+                info = info.toByteArray(StandardCharsets.UTF_8),
+                length = 32,
+            )
         val mac = Mac.getInstance("HmacSHA256")
         mac.init(SecretKeySpec(key, "HmacSHA256"))
         return Base64.getUrlEncoder().withoutPadding().encodeToString(
@@ -203,24 +215,34 @@ class CallbackAuthenticator(
         )
     }
 
-    private fun parseInstant(value: String, label: String): Instant = try {
-        Instant.parse(value)
-    } catch (exception: RuntimeException) {
-        throw CallbackVerificationException("invalid $label", exception)
-    }
+    private fun parseInstant(
+        value: String,
+        label: String,
+    ): Instant =
+        try {
+            Instant.parse(value)
+        } catch (exception: RuntimeException) {
+            throw CallbackVerificationException("invalid $label", exception)
+        }
 
-    private fun rejectUnless(condition: Boolean, message: String) {
+    private fun rejectUnless(
+        condition: Boolean,
+        message: String,
+    ) {
         if (!condition) throw CallbackVerificationException(message)
     }
 }
 
-class CallbackBackoff(private val policy: CallbackPollPolicy) {
+class CallbackBackoff(
+    private val policy: CallbackPollPolicy,
+) {
     fun afterFailure(consecutiveFailures: Int): Duration {
         require(consecutiveFailures >= 0)
         val exponent = consecutiveFailures.coerceAtMost(30)
         val multiplier = 1L shl exponent
-        val seconds = (policy.intervalSeconds * multiplier)
-            .coerceAtMost(policy.maximumBackoffSeconds)
+        val seconds =
+            (policy.intervalSeconds * multiplier)
+                .coerceAtMost(policy.maximumBackoffSeconds)
         return Duration.ofSeconds(seconds)
     }
 
@@ -255,31 +277,54 @@ private fun hkdfSha256(
     return result
 }
 
-private fun decodeUrlSafe(value: String): ByteArray =
-    Base64.getUrlDecoder().decode(value)
+private fun decodeUrlSafe(value: String): ByteArray = Base64.getUrlDecoder().decode(value)
 
 private fun canonicalObject(vararg fields: Pair<String, String>): String =
     fields.sortedBy(Pair<String, String>::first).joinToString(",", "{", "}") { (key, value) ->
         "${quoteJson(key)}:${quoteJson(value)}"
     }
 
-private fun quoteJson(value: String): String = buildString {
-    append('"')
-    value.forEach { character ->
-        when (character) {
-            '"' -> append("\\\"")
-            '\\' -> append("\\\\")
-            '\b' -> append("\\b")
-            '\u000c' -> append("\\f")
-            '\n' -> append("\\n")
-            '\r' -> append("\\r")
-            '\t' -> append("\\t")
-            else -> if (character.code < 0x20) {
-                append("\\u%04x".format(character.code))
-            } else {
-                append(character)
+private fun quoteJson(value: String): String =
+    buildString {
+        append('"')
+        value.forEach { character ->
+            when (character) {
+                '"' -> {
+                    append("\\\"")
+                }
+
+                '\\' -> {
+                    append("\\\\")
+                }
+
+                '\b' -> {
+                    append("\\b")
+                }
+
+                '\u000c' -> {
+                    append("\\f")
+                }
+
+                '\n' -> {
+                    append("\\n")
+                }
+
+                '\r' -> {
+                    append("\\r")
+                }
+
+                '\t' -> {
+                    append("\\t")
+                }
+
+                else -> {
+                    if (character.code < 0x20) {
+                        append("\\u%04x".format(character.code))
+                    } else {
+                        append(character)
+                    }
+                }
             }
         }
+        append('"')
     }
-    append('"')
-}

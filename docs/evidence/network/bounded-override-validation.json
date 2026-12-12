@@ -3,10 +3,7 @@
   "red": {
     "tests": 5,
     "failures": 2,
-    "reasons": [
-      "expired grant was accepted",
-      "future grant was accepted"
-    ]
+    "reasons": ["expired grant was accepted", "future grant was accepted"]
   },
   "green": {
     "tests": 5,

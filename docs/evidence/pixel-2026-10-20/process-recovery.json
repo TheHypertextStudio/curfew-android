@@ -8,9 +8,7 @@
     "kind": "ringing",
     "ringMillis": 120000,
     "quietMillis": 60000,
-    "devices": [
-      "8ed77b1d-c54a-46b9-85d7-0b76864a68be"
-    ],
+    "devices": ["8ed77b1d-c54a-46b9-85d7-0b76864a68be"],
     "attempt": 1,
     "ringStartedAt": "2026-10-21T04:40:10.445024Z",
     "ringEndsAt": "2026-10-21T04:42:10.445024Z"
@@ -20,9 +18,7 @@
     "kind": "ringing",
     "ringMillis": 120000,
     "quietMillis": 60000,
-    "devices": [
-      "8ed77b1d-c54a-46b9-85d7-0b76864a68be"
-    ],
+    "devices": ["8ed77b1d-c54a-46b9-85d7-0b76864a68be"],
     "attempt": 1,
     "ringStartedAt": "2026-10-21T04:40:10.445024Z",
     "ringEndsAt": "2026-10-21T04:42:10.445024Z"

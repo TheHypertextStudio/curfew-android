@@ -1,22 +1,20 @@
 package studio.hypertext.curfew.checkpoint
 
-import java.time.DayOfWeek
-import java.time.Duration
-import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.LocalTime
 
 /**
  * Pins how editor drafts validate and convert to and from definitions, including stable question ids.
  */
 class CheckpointDraftTest {
-    private fun draft(block: CheckpointDraft.() -> CheckpointDraft = { this }) =
-        CheckpointDraft.blank(id = "c").block()
+    private fun draft(block: CheckpointDraft.() -> CheckpointDraft = { this }) = CheckpointDraft.blank(id = "c").block()
 
-    private fun CheckpointDraft.errors(): List<DraftError> =
-        (build() as? DraftResult.Invalid)?.errors.orEmpty()
+    private fun CheckpointDraft.errors(): List<DraftError> = (build() as? DraftResult.Invalid)?.errors.orEmpty()
 
     @Test
     fun theBlankDraftIsValidAndTwoBlankDraftsHaveDistinctStarterQuestionIds() {
@@ -39,11 +37,12 @@ class CheckpointDraftTest {
 
     @Test
     fun choiceOptionsComeFromNonBlankLines() {
-        val choice = QuestionDraft(
-            prompt = "Mood?",
-            kind = QuestionKind.CHOICE,
-            optionsText = "Calm\n\n  Tense  \nTired\n",
-        )
+        val choice =
+            QuestionDraft(
+                prompt = "Mood?",
+                kind = QuestionKind.CHOICE,
+                optionsText = "Calm\n\n  Tense  \nTired\n",
+            )
         val result = draft { copy(questions = listOf(choice)) }.build() as DraftResult.Valid
         assertEquals(
             listOf("Calm", "Tense", "Tired"),
@@ -69,9 +68,10 @@ class CheckpointDraftTest {
 
     @Test
     fun aReversedWindowIsReported() {
-        val reversed = draft {
-            copy(kind = ScheduleKind.WINDOW, windowStart = LocalTime.of(16, 0), windowEnd = LocalTime.of(14, 0))
-        }
+        val reversed =
+            draft {
+                copy(kind = ScheduleKind.WINDOW, windowStart = LocalTime.of(16, 0), windowEnd = LocalTime.of(14, 0))
+            }
         assertTrue(DraftError.WindowOrder in reversed.errors())
     }
 
@@ -83,15 +83,16 @@ class CheckpointDraftTest {
 
     @Test
     fun intervalDraftBuildsAnIntervalSchedule() {
-        val interval = draft {
-            copy(
-                kind = ScheduleKind.INTERVAL,
-                intervalFrom = LocalTime.of(9, 0),
-                intervalUntil = LocalTime.of(17, 0),
-                everyMinutes = 120,
-                weekdays = setOf(DayOfWeek.MONDAY),
-            )
-        }.build() as DraftResult.Valid
+        val interval =
+            draft {
+                copy(
+                    kind = ScheduleKind.INTERVAL,
+                    intervalFrom = LocalTime.of(9, 0),
+                    intervalUntil = LocalTime.of(17, 0),
+                    everyMinutes = 120,
+                    weekdays = setOf(DayOfWeek.MONDAY),
+                )
+            }.build() as DraftResult.Valid
         assertEquals(
             CheckpointSchedule.Interval(LocalTime.of(9, 0), LocalTime.of(17, 0), Duration.ofMinutes(120)),
             interval.definition.schedule,
@@ -118,22 +119,24 @@ class CheckpointDraftTest {
     @Test
     fun ratingScaleIsClampedIntoTheSupportedRange() {
         val wide = QuestionDraft(prompt = "Mood?", scaleMax = 99)
-        val built = (draft { copy(questions = listOf(wide)) }.build() as DraftResult.Valid).definition.questions.single()
+        val built =
+            (draft { copy(questions = listOf(wide)) }.build() as DraftResult.Valid).definition.questions.single()
         assertEquals(CheckpointQuestion.Rating.MAX_SCALE, (built as CheckpointQuestion.Rating).scaleMax)
     }
 
     @Test
     fun stepValidationSeparatesQuestionsAndScheduleErrors() {
-        val blankQuestionsBadSchedule = draft {
-            copy(
-                name = " ",
-                questions = listOf(QuestionDraft(prompt = "")),
-                weekdays = emptySet(),
-                kind = ScheduleKind.WINDOW,
-                windowStart = LocalTime.of(16, 0),
-                windowEnd = LocalTime.of(14, 0),
-            )
-        }
+        val blankQuestionsBadSchedule =
+            draft {
+                copy(
+                    name = " ",
+                    questions = listOf(QuestionDraft(prompt = "")),
+                    weekdays = emptySet(),
+                    kind = ScheduleKind.WINDOW,
+                    windowStart = LocalTime.of(16, 0),
+                    windowEnd = LocalTime.of(14, 0),
+                )
+            }
         assertEquals(
             listOf(DraftError.NameBlank, DraftError.PromptBlank(0)),
             blankQuestionsBadSchedule.validateQuestionsStep(),

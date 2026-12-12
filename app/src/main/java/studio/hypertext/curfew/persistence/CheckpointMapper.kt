@@ -1,9 +1,5 @@
 package studio.hypertext.curfew.persistence
 
-import java.time.DayOfWeek
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalTime
 import studio.hypertext.curfew.checkpoint.Answer
 import studio.hypertext.curfew.checkpoint.CheckpointCue
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
@@ -12,6 +8,10 @@ import studio.hypertext.curfew.checkpoint.CheckpointResponse
 import studio.hypertext.curfew.checkpoint.CheckpointSchedule
 import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.checkpoint.ResponseStatus
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalTime
 
 /** Converts between domain types and Room rows. It has no Android dependency so JVM tests cover it. */
 object CheckpointMapper {
@@ -25,44 +25,59 @@ object CheckpointMapper {
         updatedAt: Long = createdAt,
         syncVersion: Long = 1L,
     ): Pair<CheckpointDefinitionEntity, List<CheckpointQuestionEntity>> {
-        val (kind, start, end, every) = when (val schedule = definition.schedule) {
-            is CheckpointSchedule.Fixed -> ScheduleColumns("fixed", minutes(schedule.time), minutes(schedule.time), 0)
-            is CheckpointSchedule.Window -> ScheduleColumns("window", minutes(schedule.start), minutes(schedule.end), 0)
-            is CheckpointSchedule.Interval -> ScheduleColumns(
-                "interval",
-                minutes(schedule.from),
-                minutes(schedule.until),
-                schedule.every.toMinutes().toInt(),
-            )
-        }
-        val entity = CheckpointDefinitionEntity(
-            checkpointId = definition.id,
-            name = definition.name,
-            scheduleKind = kind,
-            startMinute = start,
-            endMinute = end,
-            intervalMinutes = every,
-            weekdayMask = definition.weekdays.fold(0) { mask, day -> mask or (1 shl (day.value - 1)) },
-            cue = definition.cue.name,
-            enabled = definition.enabled,
-            createdAt = createdAt,
-            updatedAt = updatedAt,
-            deletedAt = null,
-            syncVersion = syncVersion,
-        )
-        val questions = definition.questions.mapIndexed { position, question ->
-            CheckpointQuestionEntity(
+        val (kind, start, end, every) =
+            when (val schedule = definition.schedule) {
+                is CheckpointSchedule.Fixed -> {
+                    ScheduleColumns("fixed", minutes(schedule.time), minutes(schedule.time), 0)
+                }
+
+                is CheckpointSchedule.Window -> {
+                    ScheduleColumns("window", minutes(schedule.start), minutes(schedule.end), 0)
+                }
+
+                is CheckpointSchedule.Interval -> {
+                    ScheduleColumns(
+                        "interval",
+                        minutes(schedule.from),
+                        minutes(schedule.until),
+                        schedule.every.toMinutes().toInt(),
+                    )
+                }
+            }
+        val entity =
+            CheckpointDefinitionEntity(
                 checkpointId = definition.id,
-                questionId = question.id,
-                position = position,
-                prompt = question.prompt,
-                kind = kindOf(question),
-                scaleMax = (question as? CheckpointQuestion.Rating)?.scaleMax ?: 0,
-                lowLabel = (question as? CheckpointQuestion.Rating)?.lowLabel.orEmpty(),
-                highLabel = (question as? CheckpointQuestion.Rating)?.highLabel.orEmpty(),
-                options = (question as? CheckpointQuestion.Choice)?.options?.joinToString(OPTION_SEPARATOR).orEmpty(),
+                name = definition.name,
+                scheduleKind = kind,
+                startMinute = start,
+                endMinute = end,
+                intervalMinutes = every,
+                weekdayMask = definition.weekdays.fold(0) { mask, day -> mask or (1 shl (day.value - 1)) },
+                cue = definition.cue.name,
+                enabled = definition.enabled,
+                createdAt = createdAt,
+                updatedAt = updatedAt,
+                deletedAt = null,
+                syncVersion = syncVersion,
             )
-        }
+        val questions =
+            definition.questions.mapIndexed { position, question ->
+                CheckpointQuestionEntity(
+                    checkpointId = definition.id,
+                    questionId = question.id,
+                    position = position,
+                    prompt = question.prompt,
+                    kind = kindOf(question),
+                    scaleMax = (question as? CheckpointQuestion.Rating)?.scaleMax ?: 0,
+                    lowLabel = (question as? CheckpointQuestion.Rating)?.lowLabel.orEmpty(),
+                    highLabel = (question as? CheckpointQuestion.Rating)?.highLabel.orEmpty(),
+                    options =
+                        (question as? CheckpointQuestion.Choice)
+                            ?.options
+                            ?.joinToString(OPTION_SEPARATOR)
+                            .orEmpty(),
+                )
+            }
         return entity to questions
     }
 
@@ -70,16 +85,28 @@ object CheckpointMapper {
         entity: CheckpointDefinitionEntity,
         questions: List<CheckpointQuestionEntity>,
     ): CheckpointDefinition {
-        val schedule = when (entity.scheduleKind) {
-            "fixed" -> CheckpointSchedule.Fixed(time(entity.startMinute))
-            "window" -> CheckpointSchedule.Window(time(entity.startMinute), time(entity.endMinute))
-            "interval" -> CheckpointSchedule.Interval(
-                time(entity.startMinute),
-                time(entity.endMinute),
-                Duration.ofMinutes(entity.intervalMinutes.toLong()),
-            )
-            else -> error("unknown schedule kind ${entity.scheduleKind}")
-        }
+        val schedule =
+            when (entity.scheduleKind) {
+                "fixed" -> {
+                    CheckpointSchedule.Fixed(time(entity.startMinute))
+                }
+
+                "window" -> {
+                    CheckpointSchedule.Window(time(entity.startMinute), time(entity.endMinute))
+                }
+
+                "interval" -> {
+                    CheckpointSchedule.Interval(
+                        time(entity.startMinute),
+                        time(entity.endMinute),
+                        Duration.ofMinutes(entity.intervalMinutes.toLong()),
+                    )
+                }
+
+                else -> {
+                    error("unknown schedule kind ${entity.scheduleKind}")
+                }
+            }
         return CheckpointDefinition(
             id = entity.checkpointId,
             name = entity.name,
@@ -110,71 +137,94 @@ object CheckpointMapper {
         responseId: String,
         questions: List<CheckpointQuestion>,
         answers: Map<String, Answer>,
-    ): List<CheckpointAnswerEntity> = questions.mapIndexedNotNull { position, question ->
-        val answer = answers[question.id] ?: return@mapIndexedNotNull null
-        CheckpointAnswerEntity(
-            responseId = responseId,
-            questionId = question.id,
-            position = position,
-            prompt = question.prompt,
-            kind = kindOf(question),
-            intValue = when (answer) {
-                is Answer.Rating -> answer.value
-                is Answer.YesNo -> if (answer.value) 1 else 0
-                is Answer.Choice -> answer.index
-                is Answer.Text -> null
-            },
-            textValue = (answer as? Answer.Text)?.value,
-            optionLabels = (question as? CheckpointQuestion.Choice)?.options?.joinToString(OPTION_SEPARATOR).orEmpty(),
-            scaleMax = (question as? CheckpointQuestion.Rating)?.scaleMax ?: 0,
-        )
-    }
-
-    fun toRecord(entity: CheckpointResponseEntity, rows: List<CheckpointAnswerEntity>): HistoryRecord {
-        val ordered = rows.sortedBy { it.position }
-        val answers = ordered.associate { row ->
-            row.questionId to when (row.kind) {
-                "rating" -> Answer.Rating(requireNotNull(row.intValue))
-                "yesno" -> Answer.YesNo(requireNotNull(row.intValue) == 1)
-                "choice" -> Answer.Choice(requireNotNull(row.intValue))
-                "text" -> Answer.Text(row.textValue.orEmpty())
-                else -> error("unknown answer kind ${row.kind}")
-            }
+    ): List<CheckpointAnswerEntity> =
+        questions.mapIndexedNotNull { position, question ->
+            val answer = answers[question.id] ?: return@mapIndexedNotNull null
+            CheckpointAnswerEntity(
+                responseId = responseId,
+                questionId = question.id,
+                position = position,
+                prompt = question.prompt,
+                kind = kindOf(question),
+                intValue =
+                    when (answer) {
+                        is Answer.Rating -> answer.value
+                        is Answer.YesNo -> if (answer.value) 1 else 0
+                        is Answer.Choice -> answer.index
+                        is Answer.Text -> null
+                    },
+                textValue = (answer as? Answer.Text)?.value,
+                optionLabels =
+                    (question as? CheckpointQuestion.Choice)
+                        ?.options
+                        ?.joinToString(OPTION_SEPARATOR)
+                        .orEmpty(),
+                scaleMax = (question as? CheckpointQuestion.Rating)?.scaleMax ?: 0,
+            )
         }
+
+    fun toRecord(
+        entity: CheckpointResponseEntity,
+        rows: List<CheckpointAnswerEntity>,
+    ): HistoryRecord {
+        val ordered = rows.sortedBy { it.position }
+        val answers =
+            ordered.associate { row ->
+                row.questionId to
+                    when (row.kind) {
+                        "rating" -> Answer.Rating(requireNotNull(row.intValue))
+                        "yesno" -> Answer.YesNo(requireNotNull(row.intValue) == 1)
+                        "choice" -> Answer.Choice(requireNotNull(row.intValue))
+                        "text" -> Answer.Text(row.textValue.orEmpty())
+                        else -> error("unknown answer kind ${row.kind}")
+                    }
+            }
         return HistoryRecord(
-            response = CheckpointResponse(
-                id = entity.responseId,
-                checkpointId = entity.checkpointId,
-                firedAt = Instant.ofEpochMilli(entity.firedAt),
-                status = ResponseStatus.valueOf(entity.status),
-                answers = answers,
-                resolvedAt = entity.resolvedAt?.let(Instant::ofEpochMilli),
-                checkpointName = entity.checkpointName,
-            ),
+            response =
+                CheckpointResponse(
+                    id = entity.responseId,
+                    checkpointId = entity.checkpointId,
+                    firedAt = Instant.ofEpochMilli(entity.firedAt),
+                    status = ResponseStatus.valueOf(entity.status),
+                    answers = answers,
+                    resolvedAt = entity.resolvedAt?.let(Instant::ofEpochMilli),
+                    checkpointName = entity.checkpointName,
+                ),
             prompts = ordered.associate { it.questionId to it.prompt },
-            optionLabels = ordered.filter { it.optionLabels.isNotEmpty() }
-                .associate { it.questionId to it.optionLabels.split(OPTION_SEPARATOR) },
-            scaleMax = ordered.filter { it.scaleMax > 0 }
-                .associate { it.questionId to it.scaleMax },
+            optionLabels =
+                ordered
+                    .filter { it.optionLabels.isNotEmpty() }
+                    .associate { it.questionId to it.optionLabels.split(OPTION_SEPARATOR) },
+            scaleMax =
+                ordered
+                    .filter { it.scaleMax > 0 }
+                    .associate { it.questionId to it.scaleMax },
         )
     }
 
-    private data class ScheduleColumns(val kind: String, val start: Int, val end: Int, val every: Int)
+    private data class ScheduleColumns(
+        val kind: String,
+        val start: Int,
+        val end: Int,
+        val every: Int,
+    )
 
-    private fun kindOf(question: CheckpointQuestion): String = when (question) {
-        is CheckpointQuestion.Rating -> "rating"
-        is CheckpointQuestion.YesNo -> "yesno"
-        is CheckpointQuestion.Choice -> "choice"
-        is CheckpointQuestion.Text -> "text"
-    }
+    private fun kindOf(question: CheckpointQuestion): String =
+        when (question) {
+            is CheckpointQuestion.Rating -> "rating"
+            is CheckpointQuestion.YesNo -> "yesno"
+            is CheckpointQuestion.Choice -> "choice"
+            is CheckpointQuestion.Text -> "text"
+        }
 
-    private fun toQuestion(row: CheckpointQuestionEntity): CheckpointQuestion = when (row.kind) {
-        "rating" -> CheckpointQuestion.Rating(row.questionId, row.prompt, row.scaleMax, row.lowLabel, row.highLabel)
-        "yesno" -> CheckpointQuestion.YesNo(row.questionId, row.prompt)
-        "choice" -> CheckpointQuestion.Choice(row.questionId, row.prompt, row.options.split(OPTION_SEPARATOR))
-        "text" -> CheckpointQuestion.Text(row.questionId, row.prompt)
-        else -> error("unknown question kind ${row.kind}")
-    }
+    private fun toQuestion(row: CheckpointQuestionEntity): CheckpointQuestion =
+        when (row.kind) {
+            "rating" -> CheckpointQuestion.Rating(row.questionId, row.prompt, row.scaleMax, row.lowLabel, row.highLabel)
+            "yesno" -> CheckpointQuestion.YesNo(row.questionId, row.prompt)
+            "choice" -> CheckpointQuestion.Choice(row.questionId, row.prompt, row.options.split(OPTION_SEPARATOR))
+            "text" -> CheckpointQuestion.Text(row.questionId, row.prompt)
+            else -> error("unknown question kind ${row.kind}")
+        }
 
     private fun minutes(time: LocalTime): Int = time.hour * 60 + time.minute
 

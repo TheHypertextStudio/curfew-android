@@ -1,19 +1,25 @@
 package studio.hypertext.curfew.checkpoint
 
+import studio.hypertext.curfew.alarm.WakeScheduleResolver
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.SplittableRandom
-import studio.hypertext.curfew.alarm.WakeScheduleResolver
 
 /**
  * Computes when a checkpoint next fires. It is pure and deterministic for a given definition and time, so it can be recomputed after a reboot or time-zone change. Wall-clock resolution goes through [resolver] to handle daylight-saving gaps.
  */
-class CheckpointScheduler(private val resolver: WakeScheduleResolver = WakeScheduleResolver()) {
+class CheckpointScheduler(
+    private val resolver: WakeScheduleResolver = WakeScheduleResolver(),
+) {
     /** The first firing strictly after [after], or null when the checkpoint is disabled. */
-    fun next(definition: CheckpointDefinition, after: Instant, zone: ZoneId): Instant? {
+    fun next(
+        definition: CheckpointDefinition,
+        after: Instant,
+        zone: ZoneId,
+    ): Instant? {
         if (!definition.enabled) return null
         val firstDay = after.atZone(zone).toLocalDate()
         // Seven days always contain every weekday, and the extra day covers a firing
@@ -21,15 +27,19 @@ class CheckpointScheduler(private val resolver: WakeScheduleResolver = WakeSched
         for (offset in 0..SEARCH_DAYS) {
             val date = firstDay.plusDays(offset.toLong())
             if (date.dayOfWeek !in definition.weekdays) continue
-            val firing = timesOn(definition, date)
-                .map { resolver.resolve(date, it, zone).toInstant() }
-                .firstOrNull { it.isAfter(after) }
+            val firing =
+                timesOn(definition, date)
+                    .map { resolver.resolve(date, it, zone).toInstant() }
+                    .firstOrNull { it.isAfter(after) }
             if (firing != null) return firing
         }
         return null
     }
 
-    private fun timesOn(definition: CheckpointDefinition, date: LocalDate): List<LocalTime> =
+    private fun timesOn(
+        definition: CheckpointDefinition,
+        date: LocalDate,
+    ): List<LocalTime> =
         when (val schedule = definition.schedule) {
             is CheckpointSchedule.Fixed -> listOf(schedule.time)
             is CheckpointSchedule.Window -> listOf(windowTime(definition.id, schedule, date))
@@ -39,7 +49,11 @@ class CheckpointScheduler(private val resolver: WakeScheduleResolver = WakeSched
     // Derived from the id and the date, not from a live random source: a reboot or a
     // time-zone change recomputes the schedule and must land on the same minute, or a
     // prompt the user already anticipated would move.
-    private fun windowTime(id: String, window: CheckpointSchedule.Window, date: LocalDate): LocalTime {
+    private fun windowTime(
+        id: String,
+        window: CheckpointSchedule.Window,
+        date: LocalDate,
+    ): LocalTime {
         val minutes = Duration.between(window.start, window.end).toMinutes().toInt()
         val seed = id.hashCode().toLong() * SEED_MIX + date.toEpochDay()
         return window.start.plusMinutes(SplittableRandom(seed).nextInt(minutes).toLong())

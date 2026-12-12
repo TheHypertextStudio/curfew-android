@@ -76,7 +76,6 @@ Rollback restores the prior clock behavior without a schema migration.
 Correct the device clock and use deliberate recovery for any pending
 occurrence before downgrading to a build that lacks these clock rules.
 
-
 ## Foreground relaunch recovery
 
 Force-stop removes Android alarm registrations and playback. On the owned

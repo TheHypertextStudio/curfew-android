@@ -79,18 +79,15 @@ Rollback requires turning off schedules bound to a local code before returning
 to an older app; older builds cannot verify this new local condition. No remote
 schema, server deployment, production activation or installer release is needed.
 
-
 Rendered error recovery keeps its message and Save/Print retry actions in one
 scroll target. That target is revealed when an export error arrives so enlarged
 text does not leave the retry buttons offscreen. The native matrix asserts both
 the error and Save code remain visible.
 
-
 Printing validates the chosen paper's usable area before opening a PDF page.
 Every opened page is finished even if drawing fails, then the document closes.
 Unsupported small media reports a setup failure with image export as an
 alternative; it cannot leave the PDF renderer in an unfinished-page state.
-
 
 Setup presents Save, Print, Scan and Cancel together without an on-screen QR
 preview. The code belongs in the exported image or printed page, not in the
@@ -98,7 +95,6 @@ phone's setup instructions. Copy uses direct action labels and a concise privacy
 reminder. Cancel returns to the method choice; the advanced-service link remains
 there rather than competing with an in-progress code setup. Native captures
 assert that the preview is absent and the landscape actions stay visible.
-
 
 ## Safe display areas
 
@@ -113,13 +109,11 @@ and checks actual action bounds; this is geometry coverage, not a claim about
 physical hardware or a changed navigation mode. No permissions, enforcement,
 account state, or release configuration changes. Rollback is limited to layout.
 
-
 Dense printed codes that need pure QR extraction are checked at all four camera
 orientations after ordinary perspective detection fails. A fixed regression
 retains a previously failing generated code alongside random roundtrips and
 unreadable-frame checks. This only improves image decoding; enrollment matching
 and occurrence-bound release authority remain unchanged.
-
 
 Editor integration tests wait for the native picker window and keyboard to
 finish dismissal, then require an enabled, visible Save action and inject a

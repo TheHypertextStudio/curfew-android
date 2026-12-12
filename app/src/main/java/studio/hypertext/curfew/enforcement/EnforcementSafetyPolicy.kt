@@ -28,21 +28,21 @@ data class SafetyContext(
  * Exempt system apps, calls, expired sessions, and unknown packages are always allowed.
  */
 object EnforcementSafetyPolicy {
-
     /**
      * Permanent system & emergency safety packages that must never be intercepted
      * under any circumstances, preserving user safety and system control.
      */
-    private val CORE_SYSTEM_PACKAGES = setOf(
-        "android",
-        "com.android.systemui",
-        "com.android.settings",
-        "com.google.android.settings",
-        "com.android.phone",
-        "com.android.server.telecom",
-        "com.android.emergency",
-        "com.google.android.apps.safetyhub",
-    )
+    private val CORE_SYSTEM_PACKAGES =
+        setOf(
+            "android",
+            "com.android.systemui",
+            "com.android.settings",
+            "com.google.android.settings",
+            "com.android.phone",
+            "com.android.server.telecom",
+            "com.android.emergency",
+            "com.google.android.apps.safetyhub",
+        )
 
     fun isPackageExempt(
         packageName: String,

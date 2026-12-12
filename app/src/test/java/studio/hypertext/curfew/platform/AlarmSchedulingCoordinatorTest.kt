@@ -1,11 +1,11 @@
 package studio.hypertext.curfew.platform
 
-import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import studio.hypertext.curfew.readiness.AlarmPresentation
 import studio.hypertext.curfew.readiness.AlarmReadiness
+import java.time.Instant
 
 class AlarmSchedulingCoordinatorTest {
     @Test
@@ -25,9 +25,10 @@ class AlarmSchedulingCoordinatorTest {
 
     @Test
     fun `permission revocation prevents arming instead of silently degrading`() {
-        val coordinator = AlarmSchedulingCoordinator(
-            RecordingAlarmClockGateway(canSchedule = false),
-        )
+        val coordinator =
+            AlarmSchedulingCoordinator(
+                RecordingAlarmClockGateway(canSchedule = false),
+            )
 
         assertThrows(AlarmNotReadyException::class.java) {
             coordinator.arm(
@@ -45,9 +46,10 @@ class AlarmSchedulingCoordinatorTest {
 
         RescheduleReason.entries.forEach { reason ->
             coordinator.restore(
-                pending = listOf(
-                    PendingAlarm("campaign-1", Instant.parse("2026-08-10T14:00:00Z")),
-                ),
+                pending =
+                    listOf(
+                        PendingAlarm("campaign-1", Instant.parse("2026-08-10T14:00:00Z")),
+                    ),
                 reason = reason,
             )
         }
@@ -55,12 +57,13 @@ class AlarmSchedulingCoordinatorTest {
         assertEquals(RescheduleReason.entries.size, gateway.scheduleCount)
     }
 
-    private fun ready() = AlarmReadiness(
-        canArm = true,
-        requiredActions = emptySet(),
-        disclosures = emptySet(),
-        presentation = AlarmPresentation.FULL_SCREEN,
-    )
+    private fun ready() =
+        AlarmReadiness(
+            canArm = true,
+            requiredActions = emptySet(),
+            disclosures = emptySet(),
+            presentation = AlarmPresentation.FULL_SCREEN,
+        )
 }
 
 private class RecordingAlarmClockGateway(
@@ -72,7 +75,10 @@ private class RecordingAlarmClockGateway(
 
     override fun canScheduleExactAlarms(): Boolean = canSchedule
 
-    override fun setAlarmClock(campaignId: String, triggerAt: Instant) {
+    override fun setAlarmClock(
+        campaignId: String,
+        triggerAt: Instant,
+    ) {
         scheduledCampaign = campaignId
         scheduledAt = triggerAt
         scheduleCount += 1

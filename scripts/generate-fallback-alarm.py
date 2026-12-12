@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Generate Curfew's original, dependency-free fallback alarm sound."""
+
 from pathlib import Path
 import math
 import struct
@@ -17,9 +18,11 @@ for index in range(2 * sample_rate):
         value = int(14000 * envelope * math.sin(2 * math.pi * frequency * at))
     else:
         value = 0
-    samples.extend(struct.pack('<h', value))
-output = Path(__file__).resolve().parents[1] / 'app/src/main/res/raw/sunrise_fallback.wav'
-with wave.open(str(output), 'wb') as sound:
+    samples.extend(struct.pack("<h", value))
+output = (
+    Path(__file__).resolve().parents[1] / "app/src/main/res/raw/sunrise_fallback.wav"
+)
+with wave.open(str(output), "wb") as sound:
     sound.setnchannels(1)
     sound.setsampwidth(2)
     sound.setframerate(sample_rate)

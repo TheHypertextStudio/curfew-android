@@ -42,12 +42,45 @@ class ScreenInsetsInstrumentedTest {
             CurfewTheme {
                 Surface {
                     when (scene.value) {
-                        "ringing" -> AlarmRingingScreen("07:00", "Bathroom", "Scan code", {}, {})
-                        "recovery" -> AlarmRecoveryScreen("Bathroom", false, false, null, {}, {}, {}, {}, {})
-                        "scanner" -> PlaceScanScreen("Bathroom", {}, {})
-                        "welcome" -> CurfewWelcomeScreen({}, motionEnabled = false)
-                        "load-error" -> FirstUseLoadErrorScreen({})
-                        else -> PlaceCheckInSetup(draft, null, false, null, {}, {}, {}, {}, {}, {}, {}, {}, {}, null, true)
+                        "ringing" -> {
+                            AlarmRingingScreen("07:00", "Bathroom", "Scan code", {}, {})
+                        }
+
+                        "recovery" -> {
+                            AlarmRecoveryScreen("Bathroom", false, false, null, {}, {}, {}, {}, {})
+                        }
+
+                        "scanner" -> {
+                            PlaceScanScreen("Bathroom", {}, {})
+                        }
+
+                        "welcome" -> {
+                            CurfewWelcomeScreen({}, motionEnabled = false)
+                        }
+
+                        "load-error" -> {
+                            FirstUseLoadErrorScreen({})
+                        }
+
+                        else -> {
+                            PlaceCheckInSetup(
+                                draft,
+                                null,
+                                false,
+                                null,
+                                {},
+                                {},
+                                {},
+                                {},
+                                {},
+                                {},
+                                {},
+                                {},
+                                {},
+                                null,
+                                true,
+                            )
+                        }
                     }
                 }
             }
@@ -157,7 +190,8 @@ class ScreenInsetsInstrumentedTest {
         val surface =
             studio.hypertext.curfew.ui.theme.CurfewLightColorScheme.surface
                 .toArgb()
-        org.junit.Assert.assertEquals("Safe controls must not inset the background", surface, image.getPixel(2, image.height / 2))
+        org.junit.Assert
+            .assertEquals("Safe controls must not inset the background", surface, image.getPixel(2, image.height / 2))
         org.junit.Assert.assertEquals(
             "Background must extend under side navigation",
             surface,
@@ -192,6 +226,9 @@ class ScreenInsetsInstrumentedTest {
         val bounds = node.fetchSemanticsNode().boundsInWindow
         val root = compose.onRoot().fetchSemanticsNode().boundsInWindow
         assertTrue("$label overlaps cutout/status: $bounds", bounds.left >= 219f && bounds.top >= 79f)
-        assertTrue("$label overlaps navigation: $bounds", bounds.right <= root.right - 139f && bounds.bottom <= root.bottom - 99f)
+        assertTrue(
+            "$label overlaps navigation: $bounds",
+            bounds.right <= root.right - 139f && bounds.bottom <= root.bottom - 99f,
+        )
     }
 }

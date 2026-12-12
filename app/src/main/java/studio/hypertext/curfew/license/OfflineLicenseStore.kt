@@ -7,7 +7,9 @@ fun interface OfflineLicenseSignatureVerifier {
     fun verify(signedEnvelope: ByteArray): Boolean
 }
 
-class OfflineLicenseStore(context: Context) {
+class OfflineLicenseStore(
+    context: Context,
+) {
     private val secrets = AndroidKeystoreSecretStore(context)
 
     fun install(

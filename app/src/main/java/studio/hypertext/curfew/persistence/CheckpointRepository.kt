@@ -1,9 +1,6 @@
 package studio.hypertext.curfew.persistence
 
 import android.content.Context
-import java.time.Duration
-import java.time.Instant
-import java.util.UUID
 import studio.hypertext.curfew.checkpoint.Answer
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.CheckpointExpiry
@@ -11,6 +8,9 @@ import studio.hypertext.curfew.checkpoint.CheckpointQuestion
 import studio.hypertext.curfew.checkpoint.CheckpointResponse
 import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.checkpoint.ResponseStatus
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
 
 /**
  * The checkpoint storage API for the UI, receiver, and planner. It maps between domain types and Room entities and stamps sync metadata using [clock]. Methods are `suspend` and must run off the main thread. The [Context] constructor opens the process-wide database.
@@ -32,12 +32,13 @@ class CheckpointRepository(
         val now = clock().toEpochMilli()
         val createdAt = existing?.createdAt ?: now
         val syncVersion = (existing?.syncVersion ?: 0L) + 1L
-        val (entity, questions) = CheckpointMapper.toEntities(
-            definition = definition,
-            createdAt = createdAt,
-            updatedAt = now,
-            syncVersion = syncVersion,
-        )
+        val (entity, questions) =
+            CheckpointMapper.toEntities(
+                definition = definition,
+                createdAt = createdAt,
+                updatedAt = now,
+                syncVersion = syncVersion,
+            )
         dao.replaceDefinition(entity, questions)
     }
 
@@ -47,20 +48,25 @@ class CheckpointRepository(
      * Starts a prompt. Closes any stale open prompts and any earlier open prompt for the
      * same checkpoint as missed first.
      */
-    suspend fun open(checkpointId: String, checkpointName: String, firedAt: Instant): String {
+    suspend fun open(
+        checkpointId: String,
+        checkpointName: String,
+        firedAt: Instant,
+    ): String {
         expireStale()
         dao.closeOpenForCheckpoint(checkpointId, clock().toEpochMilli())
         val id = UUID.randomUUID().toString()
         dao.upsertResponse(
             CheckpointMapper.toResponseEntity(
-                response = CheckpointResponse(
-                    id = id,
-                    checkpointId = checkpointId,
-                    firedAt = firedAt,
-                    status = ResponseStatus.OPEN,
-                    answers = emptyMap(),
-                    checkpointName = checkpointName,
-                ),
+                response =
+                    CheckpointResponse(
+                        id = id,
+                        checkpointId = checkpointId,
+                        firedAt = firedAt,
+                        status = ResponseStatus.OPEN,
+                        answers = emptyMap(),
+                        checkpointName = checkpointName,
+                    ),
                 updatedAt = clock().toEpochMilli(),
                 syncVersion = 1L,
             ),
@@ -68,20 +74,25 @@ class CheckpointRepository(
         return id
     }
 
-    suspend fun recordMissed(checkpointId: String, checkpointName: String, firedAt: Instant) {
+    suspend fun recordMissed(
+        checkpointId: String,
+        checkpointName: String,
+        firedAt: Instant,
+    ) {
         expireStale()
         val now = clock().toEpochMilli()
         dao.upsertResponse(
             CheckpointMapper.toResponseEntity(
-                response = CheckpointResponse(
-                    id = UUID.randomUUID().toString(),
-                    checkpointId = checkpointId,
-                    firedAt = firedAt,
-                    status = ResponseStatus.MISSED,
-                    answers = emptyMap(),
-                    resolvedAt = firedAt,
-                    checkpointName = checkpointName,
-                ),
+                response =
+                    CheckpointResponse(
+                        id = UUID.randomUUID().toString(),
+                        checkpointId = checkpointId,
+                        firedAt = firedAt,
+                        status = ResponseStatus.MISSED,
+                        answers = emptyMap(),
+                        resolvedAt = firedAt,
+                        checkpointName = checkpointName,
+                    ),
                 updatedAt = now,
                 syncVersion = 1L,
             ),
@@ -116,12 +127,13 @@ class CheckpointRepository(
             )
             return false
         }
-        val resolved = existing.copy(
-            status = status.name,
-            resolvedAt = nowMillis,
-            updatedAt = nowMillis,
-            syncVersion = existing.syncVersion + 1L,
-        )
+        val resolved =
+            existing.copy(
+                status = status.name,
+                resolvedAt = nowMillis,
+                updatedAt = nowMillis,
+                syncVersion = existing.syncVersion + 1L,
+            )
         dao.resolveResponse(resolved, CheckpointMapper.toAnswerEntities(responseId, questions, answers))
         return true
     }
@@ -136,13 +148,15 @@ class CheckpointRepository(
         return loadRecords(dao.responsesSince(since.toEpochMilli()))
     }
 
-    suspend fun historyBetween(start: Instant, endExclusive: Instant): List<HistoryRecord> {
+    suspend fun historyBetween(
+        start: Instant,
+        endExclusive: Instant,
+    ): List<HistoryRecord> {
         expireStale()
         return loadRecords(dao.responsesBetween(start.toEpochMilli(), endExclusive.toEpochMilli()))
     }
 
-    suspend fun earliestResponseInstant(): Instant? =
-        dao.earliestFiredAt()?.let(Instant::ofEpochMilli)
+    suspend fun earliestResponseInstant(): Instant? = dao.earliestFiredAt()?.let(Instant::ofEpochMilli)
 
     suspend fun allHistory(): List<HistoryRecord> {
         expireStale()
@@ -151,9 +165,12 @@ class CheckpointRepository(
 
     private suspend fun loadRecords(rows: List<CheckpointResponseEntity>): List<HistoryRecord> {
         if (rows.isEmpty()) return emptyList()
-        val answers = rows.chunked(SQLITE_VARIABLE_LIMIT).flatMap { chunk ->
-            dao.answersFor(chunk.map { it.responseId })
-        }.groupBy { it.responseId }
+        val answers =
+            rows
+                .chunked(SQLITE_VARIABLE_LIMIT)
+                .flatMap { chunk ->
+                    dao.answersFor(chunk.map { it.responseId })
+                }.groupBy { it.responseId }
         return rows.map { CheckpointMapper.toRecord(it, answers[it.responseId].orEmpty()) }
     }
 

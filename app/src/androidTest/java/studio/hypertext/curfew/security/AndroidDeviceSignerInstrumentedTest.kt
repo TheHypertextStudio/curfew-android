@@ -1,11 +1,11 @@
 package studio.hypertext.curfew.security
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.math.BigInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.math.BigInteger
 
 @RunWith(AndroidJUnit4::class)
 class AndroidDeviceSignerInstrumentedTest {
@@ -21,9 +21,10 @@ class AndroidDeviceSignerInstrumentedTest {
     }
 
     private companion object {
-        val P256_HALF_ORDER = BigInteger(
-            "ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551",
-            16,
-        ).shiftRight(1)
+        val P256_HALF_ORDER =
+            BigInteger(
+                "ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551",
+                16,
+            ).shiftRight(1)
     }
 }
