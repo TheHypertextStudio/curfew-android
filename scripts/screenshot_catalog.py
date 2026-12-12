@@ -550,10 +550,6 @@ def main():
         refresh_maintained_viewer(cases)
         print(f"Maintained viewer refreshed: {DURABLE / 'index.html'}")
         return 0
-    generate(cases)
-    if args.generate_only:
-        print(f"Generated {len(cases)} official Compose screenshot previews.")
-        return 0
     selected = [
         c
         for c in cases
@@ -562,6 +558,13 @@ def main():
             for field in ("state", "device", "appearance")
         )
     ]
+    if args.generate_only:
+        # A filtered generation is the build's screenshot gate; the full
+        # catalog renders in batches, which generate every case below.
+        generate(selected)
+        print(f"Generated {len(selected)} official Compose screenshot previews.")
+        return 0
+    generate(cases)
     if not selected:
         parser.error(
             "No captures match the requested state/device/appearance. See config/screenshots/matrix.json."

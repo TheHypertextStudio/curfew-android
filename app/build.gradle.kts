@@ -323,7 +323,12 @@ val generateScreenshotCatalogPreviews by tasks.registering(Exec::class) {
     group = "verification"
     description = "Generate official Compose preview tests from the screenshot catalog matrix."
     workingDir(rootProject.projectDir)
-    commandLine("python3", "scripts/screenshot_catalog.py", "--generate-only")
+    // `check` validates one phone screen of every state; the catalog script
+    // renders all devices in batches and sets the batch property to get them.
+    val catalogBatch = providers.gradleProperty("curfewScreenshotCatalogBatch").orNull
+    val gate = if (catalogBatch == null) listOf("--device", "phone_portrait") else emptyList()
+    commandLine(listOf("python3", "scripts/screenshot_catalog.py", "--generate-only") + gate)
+    inputs.property("catalogGate", gate)
     inputs.files(
         rootProject.file("config/screenshots/matrix.json"),
         rootProject.file("config/screenshots/coverage.json"),
