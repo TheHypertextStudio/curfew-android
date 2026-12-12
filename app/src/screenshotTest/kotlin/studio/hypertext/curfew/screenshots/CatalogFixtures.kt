@@ -1,20 +1,48 @@
 package studio.hypertext.curfew.screenshots
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.account.AccountRecoveryState
-import studio.hypertext.curfew.alarm.*
-import studio.hypertext.curfew.checkin.*
+import studio.hypertext.curfew.alarm.AlarmSetupDraft
+import studio.hypertext.curfew.alarm.SavedSunriseAlarm
+import studio.hypertext.curfew.alarm.SunriseSchedule
+import studio.hypertext.curfew.checkin.PlaceDraft
+import studio.hypertext.curfew.checkin.PlaceEnrollment
 import studio.hypertext.curfew.enforcement.EnforcementPurpose
 import studio.hypertext.curfew.enforcement.EnforcementSession
 import studio.hypertext.curfew.enforcement.EnforcementSessionState
-import studio.hypertext.curfew.readiness.*
-import studio.hypertext.curfew.ui.*
+import studio.hypertext.curfew.readiness.AlarmPresentation
+import studio.hypertext.curfew.readiness.AlarmReadiness
+import studio.hypertext.curfew.readiness.AlarmSoundCheckState
+import studio.hypertext.curfew.readiness.ReadinessAction
+import studio.hypertext.curfew.ui.AlarmDatePicker
+import studio.hypertext.curfew.ui.AlarmReadinessScreen
+import studio.hypertext.curfew.ui.AlarmRecoveryScreen
+import studio.hypertext.curfew.ui.AlarmRingingScreen
+import studio.hypertext.curfew.ui.AlarmSetupReview
+import studio.hypertext.curfew.ui.AlarmSoundCheckDialog
+import studio.hypertext.curfew.ui.AlarmTimePicker
+import studio.hypertext.curfew.ui.BedtimeProtectionScreen
+import studio.hypertext.curfew.ui.CheckInScreen
+import studio.hypertext.curfew.ui.CheckInState
+import studio.hypertext.curfew.ui.CurfewAccountScreen
+import studio.hypertext.curfew.ui.CurfewSettingsScreen
+import studio.hypertext.curfew.ui.CurfewWelcomeScreen
+import studio.hypertext.curfew.ui.FirstUseLoadErrorScreen
+import studio.hypertext.curfew.ui.LocalTaskInitialScroll
+import studio.hypertext.curfew.ui.PlaceCheckInSetup
+import studio.hypertext.curfew.ui.SunriseDailyScreen
+import studio.hypertext.curfew.ui.SunriseScheduleEditor
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.time.*
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
 
 enum class CatalogState {
     PLACE_INTRO,

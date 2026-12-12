@@ -7,7 +7,9 @@ import android.graphics.Color
 import android.graphics.ColorSpace
 import android.graphics.drawable.AdaptiveIconDrawable
 import androidx.test.core.app.ApplicationProvider
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.hypertext.curfew.R
 

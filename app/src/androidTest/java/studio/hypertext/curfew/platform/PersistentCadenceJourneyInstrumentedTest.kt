@@ -13,7 +13,9 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import studio.hypertext.curfew.alarm.AlarmCampaignEngine
