@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorSpace
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.drawable.AdaptiveIconDrawable
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -34,44 +36,12 @@ class LauncherIconInstrumentedTest {
             val themed = index >= 4
             val left = 40f + column * 235f
             val top = if (themed) 346f else 56f
-            val rect = android.graphics.RectF(left, top, left + 180f, top + 180f)
-            val path = android.graphics.Path()
-            if (column == 0) {
-                path.addOval(rect, android.graphics.Path.Direction.CW)
-            } else if (column == 1) {
-                path.moveTo(left + 90f, top)
-                path.cubicTo(left + 170f, top, left + 180f, top + 10f, left + 180f, top + 90f)
-                path.cubicTo(left + 180f, top + 170f, left + 170f, top + 180f, left + 90f, top + 180f)
-                path.cubicTo(left + 10f, top + 180f, left, top + 170f, left, top + 90f)
-                path.cubicTo(left, top + 10f, left + 10f, top, left + 90f, top)
-                path.close()
-            } else if (column == 2) {
-                path.addRoundRect(rect, 36f, 36f, android.graphics.Path.Direction.CW)
-            } else {
-                path.moveTo(left + 90f, top)
-                path.cubicTo(left + 140f, top, left + 180f, top + 40f, left + 180f, top + 90f)
-                path.lineTo(left + 180f, top + 180f)
-                path.lineTo(left + 90f, top + 180f)
-                path.cubicTo(left + 40f, top + 180f, left, top + 140f, left, top + 90f)
-                path.cubicTo(left, top + 40f, left + 40f, top, left + 90f, top)
-                path.close()
-            }
+            val path = launcherMaskPath(column, left, top)
             canvas.save()
             canvas.clipPath(path)
             canvas.translate(left - 45f, top - 45f)
             canvas.scale(2.5f, 2.5f)
-            if (themed) {
-                canvas.drawColor(Color.rgb(225, 221, 245))
-                val mono = requireNotNull(icon.monochrome)
-                mono.setTint(Color.rgb(68, 48, 96))
-                mono.setBounds(0, 0, 108, 108)
-                mono.draw(canvas)
-            } else {
-                icon.background.setBounds(0, 0, 108, 108)
-                icon.background.draw(canvas)
-                icon.foreground.setBounds(0, 0, 108, 108)
-                icon.foreground.draw(canvas)
-            }
+            drawIconLayers(canvas, icon, themed)
             canvas.restore()
             paint.color = Color.rgb(43, 36, 31)
             paint.textSize = 20f
@@ -86,6 +56,55 @@ class LauncherIconInstrumentedTest {
         }
         context.openFileOutput("launcher-icon-review.png", Context.MODE_PRIVATE).use {
             sheet.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    private fun launcherMaskPath(
+        column: Int,
+        left: Float,
+        top: Float,
+    ): Path {
+        val rect = RectF(left, top, left + 180f, top + 180f)
+        val path = Path()
+        if (column == 0) {
+            path.addOval(rect, Path.Direction.CW)
+        } else if (column == 1) {
+            path.moveTo(left + 90f, top)
+            path.cubicTo(left + 170f, top, left + 180f, top + 10f, left + 180f, top + 90f)
+            path.cubicTo(left + 180f, top + 170f, left + 170f, top + 180f, left + 90f, top + 180f)
+            path.cubicTo(left + 10f, top + 180f, left, top + 170f, left, top + 90f)
+            path.cubicTo(left, top + 10f, left + 10f, top, left + 90f, top)
+            path.close()
+        } else if (column == 2) {
+            path.addRoundRect(rect, 36f, 36f, Path.Direction.CW)
+        } else {
+            path.moveTo(left + 90f, top)
+            path.cubicTo(left + 140f, top, left + 180f, top + 40f, left + 180f, top + 90f)
+            path.lineTo(left + 180f, top + 180f)
+            path.lineTo(left + 90f, top + 180f)
+            path.cubicTo(left + 40f, top + 180f, left, top + 140f, left, top + 90f)
+            path.cubicTo(left, top + 40f, left + 40f, top, left + 90f, top)
+            path.close()
+        }
+        return path
+    }
+
+    private fun drawIconLayers(
+        canvas: Canvas,
+        icon: AdaptiveIconDrawable,
+        themed: Boolean,
+    ) {
+        if (themed) {
+            canvas.drawColor(Color.rgb(225, 221, 245))
+            val mono = requireNotNull(icon.monochrome)
+            mono.setTint(Color.rgb(68, 48, 96))
+            mono.setBounds(0, 0, 108, 108)
+            mono.draw(canvas)
+        } else {
+            icon.background.setBounds(0, 0, 108, 108)
+            icon.background.draw(canvas)
+            icon.foreground.setBounds(0, 0, 108, 108)
+            icon.foreground.draw(canvas)
         }
     }
 

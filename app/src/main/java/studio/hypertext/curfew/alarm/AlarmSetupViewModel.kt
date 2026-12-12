@@ -43,8 +43,8 @@ internal class AlarmSetupViewModel
         private val scheduler: SunriseScheduler,
         private val preferences: CurfewPreferences,
         private val firstUsePreferences: FirstUsePreferences,
-        private val checkIns: CheckInCatalog,
-        private val readiness: AlarmReadinessReader,
+        checkIns: CheckInCatalog,
+        readiness: AlarmReadinessReader,
     ) : ViewModel() {
         private data class SaveState(
             val busy: Boolean = false,

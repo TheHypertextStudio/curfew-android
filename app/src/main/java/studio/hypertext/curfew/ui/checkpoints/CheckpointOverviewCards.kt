@@ -173,7 +173,8 @@ internal fun CheckpointSummaryCard(
     val heroTime = describeHeroSchedule(definition.schedule)
     val questionCount =
         pluralStringResource(R.plurals.checkpoint_question_count, definition.questions.size, definition.questions.size)
-    val metadataText = "${describeCue(definition.cue)}${stringResource(R.string.checkpoint_detail_separator)}$questionCount"
+    val separator = stringResource(R.string.checkpoint_detail_separator)
+    val metadataText = "${describeCue(definition.cue)}$separator$questionCount"
     val spatialDp = curfewSpatialSpec<androidx.compose.ui.unit.Dp>()
     val effectsColor = curfewEffectsSpec<Color>()
 

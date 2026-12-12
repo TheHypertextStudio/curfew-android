@@ -184,7 +184,12 @@ internal fun DailyAlarmCard(
                 val editAlarmLabel = stringResource(R.string.nav_edit_alarm)
                 Text(
                     stringResource(R.string.daily_no_alarm_set),
-                    style = if (metrics.isTablet) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+                    style =
+                        if (metrics.isTablet) {
+                            MaterialTheme.typography.headlineMedium
+                        } else {
+                            MaterialTheme.typography.titleLarge
+                        },
                 )
                 FilledTonalButton(
                     onClick = onEdit,
@@ -192,7 +197,12 @@ internal fun DailyAlarmCard(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(
-                                min = if (metrics.isTablet) CurfewControls.HeroActionHeight else CurfewControls.PrimaryActionHeight,
+                                min =
+                                    if (metrics.isTablet) {
+                                        CurfewControls.HeroActionHeight
+                                    } else {
+                                        CurfewControls.PrimaryActionHeight
+                                    },
                             ).semantics { contentDescription = editAlarmLabel },
                 ) {
                     Text(stringResource(R.string.daily_choose_wake_time))
@@ -213,7 +223,12 @@ internal fun DailyAlarmCard(
                 saved.onceDate?.let { date ->
                     Text(
                         date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
-                        style = if (metrics.isTablet) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
+                        style =
+                            if (metrics.isTablet) {
+                                MaterialTheme.typography.bodyLarge
+                            } else {
+                                MaterialTheme.typography.bodyMedium
+                            },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -295,7 +310,12 @@ internal fun DailyWeekdayRow(
                 label = "daily_day_bg",
             )
             val chipFg by animateColorAsState(
-                targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                targetValue =
+                    if (selected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 animationSpec = effectsColor,
                 label = "daily_day_fg",
             )

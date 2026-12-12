@@ -106,7 +106,14 @@ internal fun BedtimeProtectionScreen(
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
-                        text = "Curfew can interrupt launches of apps you choose during bedtime or focus hours. To do this without administrative control, Android requires Accessibility service access.\n\nCurfew only checks the identity of apps opening while an active session is running; it never reads your screen text, captures typing, collects browsing history, or sends your activity anywhere.",
+                        text =
+                            "Curfew can interrupt launches of apps you choose during bedtime or focus hours. " +
+                                "To do this without administrative control, " +
+                                "Android requires Accessibility service access." +
+                                "\n\nCurfew only checks the identity of apps opening " +
+                                "while an active session is running; " +
+                                "it never reads your screen text, captures typing, collects browsing history, " +
+                                "or sends your activity anywhere.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -185,7 +192,9 @@ internal fun BedtimeProtectionScreen(
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
-                        text = "Start a bedtime boundary or focused work session. You can stop anytime with the emergency stop.",
+                        text =
+                            "Start a bedtime boundary or focused work session. " +
+                                "You can stop anytime with the emergency stop.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -230,7 +239,10 @@ internal fun BedtimeProtectionScreen(
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
-                    text = "Only the apps you turn on below are interrupted. Phone calls, messages, maps, authenticators, banking, and system settings always remain accessible.",
+                    text =
+                        "Only the apps you turn on below are interrupted. " +
+                            "Phone calls, messages, maps, authenticators, " +
+                            "banking, and system settings always remain accessible.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

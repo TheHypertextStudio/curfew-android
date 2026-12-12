@@ -39,7 +39,8 @@ class AccountRootKeyRecoveryTest {
                 aead = CipherSuite.AES256Gcm,
                 ciphertext = "zR1Y5Z8iG09FOfMi_3cmndteDPYsKv7_03STWS4C8yvY5ZGpGoYkTqHTjy-lXrpD",
                 createdAt = "2026-08-10T14:00:00Z",
-                encapsulatedKey = "BF7L5NGmMwpEyPfvlR1L8WXmxrch762phftBZhvG5_1shzRkDEmY_343SwbOGmSi7NgqsDY4T7g9mnmxJ6J9UDI",
+                encapsulatedKey =
+                    "BF7L5NGmMwpEyPfvlR1L8WXmxrch762phftBZhvG5_1shzRkDEmY_343SwbOGmSi7NgqsDY4T7g9mnmxJ6J9UDI",
                 info = RootKeyEnvelopeInfo.CurfewRootKeyEnvelopeV2,
                 kdf = Kdf.HkdfSha256,
                 kem = Kem.DhkemP256HkdfSha256,

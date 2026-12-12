@@ -8,6 +8,8 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -196,16 +198,7 @@ class AlarmServiceIsolationInstrumentedTest {
     @Test
     fun aLateTransitionForAnOldReleasedAlarmCannotStopCurrentPlayback() =
         runBlocking {
-            InstrumentationRegistry
-                .getInstrumentation()
-                .uiAutomation
-                .executeShellCommand(
-                    "pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS",
-                ).use {
-                    android.os.ParcelFileDescriptor
-                        .AutoCloseInputStream(it)
-                        .readBytes()
-                }
+            grantNotificationPermission()
             val now = Instant.now()
             val engine = AlarmCampaignEngine()
             val current =
@@ -233,40 +226,58 @@ class AlarmServiceIsolationInstrumentedTest {
 
                 fun audioActive() =
                     audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
-                val deadline = android.os.SystemClock.elapsedRealtime() + 10_000
+                val deadline = SystemClock.elapsedRealtime() + 10_000
                 while ((!isRingingPresentationActive() || !audioActive()) &&
-                    android.os.SystemClock.elapsedRealtime() < deadline
+                    SystemClock.elapsedRealtime() < deadline
                 ) {
                     Thread.sleep(50)
                 }
-                val startupEvidence = "state=${repository.load(
-                    currentId,
-                )} channels=${notifications.activeNotifications.map { it.notification.channelId }} alarmAudio=${audioActive()}"
+                val startupEvidence =
+                    "state=${repository.load(currentId)} " +
+                        "channels=${notifications.activeNotifications.map { it.notification.channelId }} " +
+                        "alarmAudio=${audioActive()}"
                 assertTrue(
                     "Current alarm did not reach ringing presentation: $startupEvidence",
                     isRingingPresentationActive(),
                 )
                 assertTrue("Current alarm did not produce audio: $startupEvidence", audioActive())
-                val completed = CountDownLatch(1)
-                context.sendOrderedBroadcast(
-                    AndroidAlarmClockGateway(context).transitionCommand(oldId),
-                    null,
-                    object : BroadcastReceiver() {
-                        override fun onReceive(
-                            context: Context,
-                            intent: Intent,
-                        ) {
-                            completed.countDown()
-                        }
-                    },
-                    Handler(Looper.getMainLooper()),
-                    0,
-                    null,
-                    null,
-                )
-                assertTrue("Old transition did not finish", completed.await(10, TimeUnit.SECONDS))
+                assertTrue("Old transition did not finish", deliverOldTransition())
                 assertTrue("An old occurrence stopped current playback", isRingingPresentationActive())
                 assertTrue("An old occurrence stopped current alarm audio", audioActive())
             }
         }
+
+    private fun grantNotificationPermission() {
+        InstrumentationRegistry
+            .getInstrumentation()
+            .uiAutomation
+            .executeShellCommand(
+                "pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS",
+            ).use {
+                ParcelFileDescriptor
+                    .AutoCloseInputStream(it)
+                    .readBytes()
+            }
+    }
+
+    private fun deliverOldTransition(): Boolean {
+        val completed = CountDownLatch(1)
+        context.sendOrderedBroadcast(
+            AndroidAlarmClockGateway(context).transitionCommand(oldId),
+            null,
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) {
+                    completed.countDown()
+                }
+            },
+            Handler(Looper.getMainLooper()),
+            0,
+            null,
+            null,
+        )
+        return completed.await(10, TimeUnit.SECONDS)
+    }
 }

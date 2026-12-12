@@ -3,9 +3,10 @@ package studio.hypertext.curfew.ui
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.bottom
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
@@ -22,9 +23,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.right
 import androidx.compose.ui.test.top
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -32,6 +36,7 @@ import studio.hypertext.curfew.readiness.AlarmPresentation
 import studio.hypertext.curfew.readiness.AlarmReadiness
 import studio.hypertext.curfew.readiness.ReadinessAction
 import studio.hypertext.curfew.ui.theme.CurfewTheme
+import java.io.IOException
 
 /**
  * Captures the setup journey with deterministic state and actions so visual differences are
@@ -59,49 +64,71 @@ class SetupCaptureInstrumentedTest {
         val verified = mutableStateOf(false)
         val exported = mutableStateOf(false)
         val required = mutableStateOf(setOf(ReadinessAction.GRANT_FULL_SCREEN_ACCESS))
-        compose.setContent {
-            CurfewTheme {
-                CurfewAppFixture(
-                    readiness =
-                        AlarmReadiness(
-                            required.value.isEmpty(),
-                            required.value,
-                            emptySet(),
-                            AlarmPresentation.FULL_SCREEN,
-                        ),
-                    accountEnrolled = false,
-                    accountSignedIn = false,
-                    accountRecoveryState = null,
-                    onGrantExactAlarm = {},
-                    onGrantNotifications = {},
-                    onRepairAlarmChannel = {},
-                    onPlayTestSound = {},
-                    onAcknowledgeLimitations = {},
-                    onOpenAccount = {},
-                    onEnrollAccount = {},
-                    onRestoreRecoveryKey = {},
-                    onAcknowledgeRecoveryKey = {},
-                    onSaveCallback = { _, _, _ ->
-                        callback.value = "capture"
-                        "capture"
-                    },
-                    sunriseAlarm = null,
-                    callbackId = callback.value,
-                    conditionLabel = callback.value?.let { "Morning check-in" },
-                    alarmBusy = false,
-                    alarmError = null,
-                    onSaveAlarm = { saves++ },
-                    onToggleAlarm = {},
-                    startSetup = true,
-                    conditionVerified = verified.value,
-                    onVerifyCondition = { verified.value = true },
-                    onGrantFullScreen = { required.value = emptySet() },
-                    onWelcomeChoice = { throw java.io.IOException("capture storage failure") },
-                    onExportCondition = { exported.value = true },
-                    conditionSetupFileSaved = exported.value,
-                )
-            }
+        compose.setContent { SetupFixture(callback, verified, exported, required) }
+        captureTimeAndDeferError()
+        compose.onNodeWithText("I have a service").performScrollTo().performClick()
+        capture("connection")
+        assertSaveCheckInReachable()
+        typeServiceAddressAndAwaitKeyboard()
+        assertServiceAddressClearsBackAndKeyboard()
+        capture("keyboard")
+        Espresso.closeSoftKeyboard()
+        captureTransferThroughReview()
+        captureWakeTimeMotion()
+        compose.runOnIdle { assertEquals(0, saves) }
+    }
+
+    @Composable
+    private fun SetupFixture(
+        callback: MutableState<String?>,
+        verified: MutableState<Boolean>,
+        exported: MutableState<Boolean>,
+        required: MutableState<Set<ReadinessAction>>,
+    ) {
+        CurfewTheme {
+            CurfewAppFixture(
+                readiness =
+                    AlarmReadiness(
+                        required.value.isEmpty(),
+                        required.value,
+                        emptySet(),
+                        AlarmPresentation.FULL_SCREEN,
+                    ),
+                accountEnrolled = false,
+                accountSignedIn = false,
+                accountRecoveryState = null,
+                onGrantExactAlarm = {},
+                onGrantNotifications = {},
+                onRepairAlarmChannel = {},
+                onPlayTestSound = {},
+                onAcknowledgeLimitations = {},
+                onOpenAccount = {},
+                onEnrollAccount = {},
+                onRestoreRecoveryKey = {},
+                onAcknowledgeRecoveryKey = {},
+                onSaveCallback = { _, _, _ ->
+                    callback.value = "capture"
+                    "capture"
+                },
+                sunriseAlarm = null,
+                callbackId = callback.value,
+                conditionLabel = callback.value?.let { "Morning check-in" },
+                alarmBusy = false,
+                alarmError = null,
+                onSaveAlarm = { saves++ },
+                onToggleAlarm = {},
+                startSetup = true,
+                conditionVerified = verified.value,
+                onVerifyCondition = { verified.value = true },
+                onGrantFullScreen = { required.value = emptySet() },
+                onWelcomeChoice = { throw IOException("capture storage failure") },
+                onExportCondition = { exported.value = true },
+                conditionSetupFileSaved = exported.value,
+            )
         }
+    }
+
+    private fun captureTimeAndDeferError() {
         capture("time")
         compose.onNodeWithText("Continue").performScrollTo().performClick()
         capture("introduction")
@@ -110,79 +137,70 @@ class SetupCaptureInstrumentedTest {
         val errorBounds = compose.onNodeWithText("Couldn’t save your wake time. Try again.").getUnclippedBoundsInRoot()
         val retryBounds = compose.onNodeWithText("Save for later").getUnclippedBoundsInRoot()
         val viewport = compose.onRoot().getUnclippedBoundsInRoot()
-        org.junit.Assert
-            .assertTrue(
-                "The full error and retry must be visible after failure",
-                errorBounds.top >= viewport.top && retryBounds.bottom <= viewport.bottom,
-            )
-        compose.onNodeWithText("I have a service").performScrollTo().performClick()
-        capture("connection")
+        assertTrue(
+            "The full error and retry must be visible after failure",
+            errorBounds.top >= viewport.top && retryBounds.bottom <= viewport.bottom,
+        )
+    }
+
+    private fun assertSaveCheckInReachable() {
         // Short windows and visible connection details can require scrolling.
         // The entire submit action must be reachable within the viewport.
         compose.onNodeWithText("Save check-in").performScrollTo()
         val action = compose.onNodeWithText("Save check-in").getUnclippedBoundsInRoot()
         val connectionViewport = compose.onRoot().getUnclippedBoundsInRoot()
-        org.junit.Assert
-            .assertTrue(
-                "The full Save action must be reachable",
-                action.top >= connectionViewport.top && action.bottom <= connectionViewport.bottom,
-            )
+        assertTrue(
+            "The full Save action must be reachable",
+            action.top >= connectionViewport.top && action.bottom <= connectionViewport.bottom,
+        )
+    }
+
+    private fun imeBottom(): Int? =
+        ViewCompat
+            .getRootWindowInsets(compose.activity.window.decorView)
+            ?.getInsets(WindowInsetsCompat.Type.ime())
+            ?.bottom
+
+    private fun typeServiceAddressAndAwaitKeyboard() {
         compose
             .onNodeWithText("Service address")
             .performScrollTo()
             .performClick()
             .performTextInput("https://wake.example.test/check-in")
         compose.waitUntil(5_000) {
-            androidx.core.view.ViewCompat
+            ViewCompat
                 .getRootWindowInsets(compose.activity.window.decorView)
-                ?.isVisible(
-                    androidx.core.view.WindowInsetsCompat.Type
-                        .ime(),
-                ) ==
-                true
+                ?.isVisible(WindowInsetsCompat.Type.ime()) == true
         }
         // IME visibility precedes the final scroll/resize frame on some profiles.
         // Wait for the same whole-field invariant asserted below, rather than a fixed delay.
         compose.waitUntil(5_000) {
             val bounds = compose.onNode(hasSetTextAction() and hasText("Service address")).getUnclippedBoundsInRoot()
-            val insets =
-                androidx.core.view.ViewCompat
-                    .getRootWindowInsets(compose.activity.window.decorView)
-            val bottom =
-                insets
-                    ?.getInsets(
-                        androidx.core.view.WindowInsetsCompat.Type
-                            .ime(),
-                    )?.bottom ?: 0
+            val bottom = imeBottom() ?: 0
             bottom > 0 &&
                 bounds.bottom.value <=
                 (compose.activity.window.decorView.height - bottom) /
                 compose.activity.resources.displayMetrics.density
         }
+    }
+
+    private fun assertServiceAddressClearsBackAndKeyboard() {
         val input = compose.onNode(hasSetTextAction() and hasText("Service address")).getUnclippedBoundsInRoot()
         val back = compose.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot()
         val density = compose.activity.resources.displayMetrics.density
-        val ime =
-            requireNotNull(
-                androidx.core.view.ViewCompat
-                    .getRootWindowInsets(compose.activity.window.decorView),
-            ).getInsets(
-                androidx.core.view.WindowInsetsCompat.Type
-                    .ime(),
-            ).bottom
+        val ime = requireNotNull(imeBottom())
         val keyboardTop = (compose.activity.window.decorView.height - ime) / density
-        org.junit.Assert
-            .assertTrue(
-                "The input must not overlap Back: $input, $back",
-                input.top >= back.bottom || input.left >= back.right || input.right <= back.left,
-            )
-        org.junit.Assert
-            .assertTrue(
-                "The whole input must stay above the IME: $input, $keyboardTop",
-                input.bottom.value <= keyboardTop,
-            )
-        capture("keyboard")
-        Espresso.closeSoftKeyboard()
+        assertTrue(
+            "The input must not overlap Back: $input, $back",
+            input.top >= back.bottom || input.left >= back.right || input.right <= back.left,
+        )
+        assertTrue(
+            "The whole input must stay above the IME: $input, $keyboardTop",
+            input.bottom.value <= keyboardTop,
+        )
+    }
+
+    private fun captureTransferThroughReview() {
         compose.onNodeWithText("Save check-in").performScrollTo().performClick()
         capture("transfer")
         if (compose.activity.resources.configuration.fontScale >= 1.5f) {
@@ -205,6 +223,9 @@ class SetupCaptureInstrumentedTest {
             compose.onNodeWithText("Turn on alarm").performScrollTo()
             capture("review-actions")
         }
+    }
+
+    private fun captureWakeTimeMotion() {
         // Capture the actual shared wake-time transition with the navigation clock controlled.
         compose.onNodeWithContentDescription("Edit wake time").performScrollTo()
         compose.mainClock.autoAdvance = false
@@ -225,7 +246,6 @@ class SetupCaptureInstrumentedTest {
             capture("motion-$time")
         }
         compose.mainClock.autoAdvance = true
-        compose.runOnIdle { assertEquals(0, saves) }
     }
 
     private fun capture(scene: String) {

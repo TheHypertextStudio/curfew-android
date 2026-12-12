@@ -38,8 +38,13 @@ class AlarmClockPresentationInstrumentedTest {
             try {
                 repository
                     .save(
-                        AlarmCampaignState
-                            .Quiet(id, 1, nextWall.minusSeconds(300), AlarmRecurrencePolicy.default(), setOf("fixture")),
+                        AlarmCampaignState.Quiet(
+                            id,
+                            1,
+                            nextWall.minusSeconds(300),
+                            AlarmRecurrencePolicy.default(),
+                            setOf("fixture"),
+                        ),
                     )
                 // This is the persisted anchor left by a forward wall-clock change during an active alarm.
                 dao

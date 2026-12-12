@@ -71,7 +71,13 @@ class SetupPostureInstrumentedTest {
                     isTabletop = !book,
                     hingeList =
                         listOf(
-                            HingeInfo(hinge, isFlat = false, isVertical = book, isSeparating = true, isOccluding = true),
+                            HingeInfo(
+                                hinge,
+                                isFlat = false,
+                                isVertical = book,
+                                isSeparating = true,
+                                isOccluding = true,
+                            ),
                         ),
                 )
             CurfewTheme {

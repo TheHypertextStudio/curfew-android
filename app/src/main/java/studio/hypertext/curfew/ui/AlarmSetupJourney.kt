@@ -114,10 +114,21 @@ private fun nextAlarmSetupDestination(
     state: AlarmSetupUiState,
 ): CurfewDestination =
     when {
-        draft == null -> CurfewDestination.Edit
-        !state.conditionVerified || state.callbackId == null || state.conditionLabel == null -> CurfewDestination.CheckIn
-        !state.readiness.canArm -> CurfewDestination.Readiness
-        else -> CurfewDestination.Review
+        draft == null -> {
+            CurfewDestination.Edit
+        }
+
+        !state.conditionVerified || state.callbackId == null || state.conditionLabel == null -> {
+            CurfewDestination.CheckIn
+        }
+
+        !state.readiness.canArm -> {
+            CurfewDestination.Readiness
+        }
+
+        else -> {
+            CurfewDestination.Review
+        }
     }
 
 /**

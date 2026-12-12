@@ -214,10 +214,8 @@ private fun RecoveryHoldButton(
                 // Reduced motion must not shorten the confirmation or finish its indicator early.
                 do {
                     withContext(Dispatchers.Default) { delay(50) }
-                    progress =
-                        (startedAt.elapsedNow().inWholeMilliseconds.toFloat() / OWNER_RECOVERY_HOLD_MILLIS).coerceAtMost(
-                            1f,
-                        )
+                    val elapsedMillis = startedAt.elapsedNow().inWholeMilliseconds.toFloat()
+                    progress = (elapsedMillis / OWNER_RECOVERY_HOLD_MILLIS).coerceAtMost(1f)
                 } while (progress < 1f)
                 latestConfirm()
                 accessibleHold = false

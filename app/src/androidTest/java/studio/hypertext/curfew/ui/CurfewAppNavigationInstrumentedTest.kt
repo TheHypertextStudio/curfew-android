@@ -1,11 +1,11 @@
 package studio.hypertext.curfew.ui
 
 import android.graphics.Bitmap
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -80,68 +80,79 @@ class CurfewAppNavigationInstrumentedTest {
     ) {
         missingActions.value = required
         compose.setContent {
-            CurfewTheme {
-                val generation = callbackGeneration.value
-                CurfewAppFixture(
-                    readiness =
-                        AlarmReadiness(
-                            missingActions.value.isEmpty(),
-                            missingActions.value,
-                            emptySet(),
-                            AlarmPresentation.FULL_SCREEN,
-                        ),
-                    accountEnrolled = false,
-                    accountSignedIn = false,
-                    accountRecoveryState = null,
-                    onGrantExactAlarm = {},
-                    onGrantNotifications = {},
-                    onGrantFullScreen = {
-                        fullScreenRequests++
-                        missingActions.value = emptySet()
+            NavigationFixture(failSave, fresh, welcome, deferredDraft, replacement)
+        }
+    }
+
+    @Composable
+    private fun NavigationFixture(
+        failSave: Boolean,
+        fresh: Boolean,
+        welcome: Boolean,
+        deferredDraft: AlarmSetupDraft?,
+        replacement: Boolean,
+    ) {
+        CurfewTheme {
+            val generation = callbackGeneration.value
+            CurfewAppFixture(
+                readiness =
+                    AlarmReadiness(
+                        missingActions.value.isEmpty(),
+                        missingActions.value,
+                        emptySet(),
+                        AlarmPresentation.FULL_SCREEN,
+                    ),
+                accountEnrolled = false,
+                accountSignedIn = false,
+                accountRecoveryState = null,
+                onGrantExactAlarm = {},
+                onGrantNotifications = {},
+                onGrantFullScreen = {
+                    fullScreenRequests++
+                    missingActions.value = emptySet()
+                },
+                onRepairAlarmChannel = {},
+                onPlayTestSound = {},
+                onAcknowledgeLimitations = {},
+                onOpenAccount = {},
+                onEnrollAccount = {},
+                onRestoreRecoveryKey = {},
+                onAcknowledgeRecoveryKey = {},
+                onSaveCallback = { _, _, _ -> "condition-1" },
+                sunriseAlarm = if (fresh) null else saved,
+                showWelcome = welcome,
+                setupDraft = deferredDraft,
+                callbackId =
+                    if (replacement) {
+                        "replacement"
+                    } else if (hasConnection.value) {
+                        "condition-1"
+                    } else {
+                        null
                     },
-                    onRepairAlarmChannel = {},
-                    onPlayTestSound = {},
-                    onAcknowledgeLimitations = {},
-                    onOpenAccount = {},
-                    onEnrollAccount = {},
-                    onRestoreRecoveryKey = {},
-                    onAcknowledgeRecoveryKey = {},
-                    onSaveCallback = { _, _, _ -> "condition-1" },
-                    sunriseAlarm = if (fresh) null else saved,
-                    showWelcome = welcome,
-                    setupDraft = deferredDraft,
-                    callbackId =
-                        if (replacement) {
-                            "replacement"
-                        } else if (hasConnection.value) {
-                            "condition-1"
-                        } else {
-                            null
-                        },
-                    conditionLabel =
-                        if (replacement) {
-                            "Replacement check-in"
-                        } else if (hasConnection.value) {
-                            "Morning check-in"
-                        } else {
-                            null
-                        },
-                    alarmBusy = false,
-                    alarmError = failure.value,
-                    onSaveAlarm = {
-                        saves++
-                        if (failSave) failure.value = AlarmSaveFailure.SAVE_FAILED
+                conditionLabel =
+                    if (replacement) {
+                        "Replacement check-in"
+                    } else if (hasConnection.value) {
+                        "Morning check-in"
+                    } else {
+                        null
                     },
-                    onToggleAlarm = {},
-                    onRaiseAlarmVolume = {
-                        volumeRequests++
-                        missingActions.value = emptySet()
-                    },
-                    conditionVerified = hasConnection.value,
-                    onVerifyCondition = { verifiedGeneration = generation },
-                    onExportCondition = { exportedGeneration = generation },
-                )
-            }
+                alarmBusy = false,
+                alarmError = failure.value,
+                onSaveAlarm = {
+                    saves++
+                    if (failSave) failure.value = AlarmSaveFailure.SAVE_FAILED
+                },
+                onToggleAlarm = {},
+                onRaiseAlarmVolume = {
+                    volumeRequests++
+                    missingActions.value = emptySet()
+                },
+                conditionVerified = hasConnection.value,
+                onVerifyCondition = { verifiedGeneration = generation },
+                onExportCondition = { exportedGeneration = generation },
+            )
         }
     }
 

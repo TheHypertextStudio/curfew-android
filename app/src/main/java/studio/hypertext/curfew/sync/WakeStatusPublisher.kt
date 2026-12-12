@@ -76,58 +76,98 @@ class WakeStatusPublisher(
             val endpoint = URI("${ProductionServices.SYNC_ORIGIN}/sync/wake/status")
             val proofAuthenticator = NativeDeviceProofAuthenticator(appContext)
             repeat(2) {
-                val status = WakeStatusFactory.create(state, nextVersion, updatedAt)
-                val jsonBody = Json.encodeToString(status)
-                val connection = endpoint.toURL().openConnection() as HttpURLConnection
-                try {
-                    connection.instanceFollowRedirects = false
-                    connection.requestMethod = "POST"
-                    connection.connectTimeout = 5_000
-                    connection.readTimeout = 5_000
-                    connection.doOutput = true
-                    connection.setRequestProperty("Accept", "application/json")
-                    connection.setRequestProperty("Content-Type", "application/json")
-                    connection.setRequestProperty("Authorization", "Bearer $accessToken")
-                    connection.setRequestProperty("X-Curfew-Device-ID", proofAuthenticator.deviceId())
-                    connection.setRequestProperty(
-                        "DPoP",
-                        proofAuthenticator.proof(
-                            accessToken = accessToken,
-                            method = "POST",
-                            canonicalUrl = endpoint.toASCIIString(),
-                            jsonBody = jsonBody,
-                        ),
+                val attempt =
+                    attemptPublish(
+                        endpoint = endpoint,
+                        accessToken = accessToken,
+                        proofAuthenticator = proofAuthenticator,
+                        repository = repository,
+                        state = state,
+                        version = nextVersion,
+                        updatedAt = updatedAt,
                     )
-                    connection.outputStream.use { it.write(jsonBody.toByteArray()) }
-                    val responseCode = connection.responseCode
-                    if (responseCode in 200..299) {
-                        repository.save(state, writerCounter = nextVersion)
-                        return@withContext true
-                    }
-                    if (responseCode in 300..399 || responseCode != 409) return@withContext false
-                    val errorBody =
-                        connection.errorStream?.bufferedReader()?.use { reader ->
-                            reader.readText().take(32 * 1024)
-                        } ?: return@withContext false
-                    val current =
-                        runCatching {
-                            Json.decodeFromJsonElement<WakeStatus>(
-                                Json.parseToJsonElement(errorBody).jsonObject.getValue("current"),
-                            )
-                        }.getOrNull() ?: return@withContext false
-                    if (
-                        current.campaignId != state.campaignId ||
-                        current.selectedDeviceIds.toSet() != state.selectedDeviceIds ||
-                        current.state == WakeCampaignState.Satisfied ||
-                        current.state == WakeCampaignState.Overridden
-                    ) {
-                        return@withContext false
-                    }
-                    nextVersion = current.statusVersion + 1
-                } finally {
-                    connection.disconnect()
+                when (attempt) {
+                    PublishAttempt.Published -> return@withContext true
+                    PublishAttempt.Rejected -> return@withContext false
+                    is PublishAttempt.Conflict -> nextVersion = attempt.nextVersion
                 }
             }
             false
         }
+
+    private suspend fun attemptPublish(
+        endpoint: URI,
+        accessToken: String,
+        proofAuthenticator: NativeDeviceProofAuthenticator,
+        repository: AlarmRuntimeRepository,
+        state: AlarmCampaignState,
+        version: Long,
+        updatedAt: Instant,
+    ): PublishAttempt {
+        val status = WakeStatusFactory.create(state, version, updatedAt)
+        val jsonBody = Json.encodeToString(status)
+        val connection = endpoint.toURL().openConnection() as HttpURLConnection
+        try {
+            connection.instanceFollowRedirects = false
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 5_000
+            connection.readTimeout = 5_000
+            connection.doOutput = true
+            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.setRequestProperty("Authorization", "Bearer $accessToken")
+            connection.setRequestProperty("X-Curfew-Device-ID", proofAuthenticator.deviceId())
+            connection.setRequestProperty(
+                "DPoP",
+                proofAuthenticator.proof(
+                    accessToken = accessToken,
+                    method = "POST",
+                    canonicalUrl = endpoint.toASCIIString(),
+                    jsonBody = jsonBody,
+                ),
+            )
+            connection.outputStream.use { it.write(jsonBody.toByteArray()) }
+            val responseCode = connection.responseCode
+            if (responseCode in 200..299) {
+                repository.save(state, writerCounter = version)
+                return PublishAttempt.Published
+            }
+            if (responseCode in 300..399 || responseCode != 409) return PublishAttempt.Rejected
+            val current = conflictingStatus(connection) ?: return PublishAttempt.Rejected
+            if (
+                current.campaignId != state.campaignId ||
+                current.selectedDeviceIds.toSet() != state.selectedDeviceIds ||
+                current.state == WakeCampaignState.Satisfied ||
+                current.state == WakeCampaignState.Overridden
+            ) {
+                return PublishAttempt.Rejected
+            }
+            return PublishAttempt.Conflict(current.statusVersion + 1)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun conflictingStatus(connection: HttpURLConnection): WakeStatus? {
+        val errorBody =
+            connection.errorStream?.bufferedReader()?.use { reader ->
+                reader.readText().take(32 * 1024)
+            } ?: return null
+        return runCatching {
+            Json.decodeFromJsonElement<WakeStatus>(
+                Json.parseToJsonElement(errorBody).jsonObject.getValue("current"),
+            )
+        }.getOrNull()
+    }
+}
+
+/** Outcome of one status write; a conflict carries the version the next write must use. */
+private sealed interface PublishAttempt {
+    data object Published : PublishAttempt
+
+    data object Rejected : PublishAttempt
+
+    data class Conflict(
+        val nextVersion: Long,
+    ) : PublishAttempt
 }

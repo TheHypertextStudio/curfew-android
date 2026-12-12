@@ -79,7 +79,7 @@ class EnforcementPreferencesTest {
             val file = File(directory.root, "emergency.preferences_pb")
             withStore(file) { store ->
                 store.saveSession(session)
-                store.emergencyStop("User requested emergency stop")
+                store.emergencyStop()
                 val loaded = store.readSession()
                 assertNotNull(loaded)
                 assertEquals(EnforcementSessionState.CANCELLED_EMERGENCY, loaded?.state)

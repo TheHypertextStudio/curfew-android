@@ -42,50 +42,20 @@ class EncryptedRecordSealer(
         require(recordId.isNotBlank())
         require(writerDeviceId.isNotBlank())
 
-        val aad =
-            canonicalJson(
-                "cipherSuite" to CipherSuite.AES256Gcm.value,
-                "keyEpoch" to keyEpoch,
-                "namespace" to namespace.value,
-                "recordId" to recordId,
-                "updatedAt" to updatedAt.toString(),
-                "version" to version,
-                "writerCounter" to writerCounter,
-                "writerDeviceId" to writerDeviceId,
-            ).toByteArray(StandardCharsets.UTF_8)
-        val aadDigest = base64Url(MessageDigest.getInstance("SHA-256").digest(aad))
-        val namespaceKey =
-            hkdfSha256(
-                inputKeyMaterial = rootKey,
-                salt = "curfew-encrypted-record-v2".toByteArray(StandardCharsets.UTF_8),
-                info =
-                    "namespace=${namespace.value};keyEpoch=$keyEpoch"
-                        .toByteArray(StandardCharsets.UTF_8),
-                length = 32,
+        val header =
+            SealedRecordHeader(
+                namespace = namespace,
+                keyEpoch = keyEpoch,
+                recordId = recordId,
+                updatedAt = updatedAt,
+                version = version,
+                writerCounter = writerCounter,
+                writerDeviceId = writerDeviceId,
             )
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(
-            Cipher.ENCRYPT_MODE,
-            SecretKeySpec(namespaceKey, "AES"),
-            GCMParameterSpec(128, nonce),
-        )
-        cipher.updateAAD(aad)
-        val ciphertext = base64Url(cipher.doFinal(plaintextCanonical))
-        val signatureInput =
-            canonicalJson(
-                "aadDigest" to aadDigest,
-                "cipherSuite" to CipherSuite.AES256Gcm.value,
-                "ciphertext" to ciphertext,
-                "keyEpoch" to keyEpoch,
-                "namespace" to namespace.value,
-                "nonce" to base64Url(nonce),
-                "recordId" to recordId,
-                "signatureAlgorithm" to SignatureAlgorithm.Es256P1363Sha256.value,
-                "updatedAt" to updatedAt.toString(),
-                "version" to version,
-                "writerCounter" to writerCounter,
-                "writerDeviceId" to writerDeviceId,
-            ).toByteArray(StandardCharsets.UTF_8)
+        val aad = header.additionalData()
+        val aadDigest = base64Url(MessageDigest.getInstance("SHA-256").digest(aad))
+        val ciphertext = base64Url(encryptRecord(plaintextCanonical, rootKey, header, aad, nonce))
+        val signatureInput = header.signatureInput(aadDigest, ciphertext, nonce)
         val signature = signer.sign(signatureInput)
         require(signature.size == 64) { "ES256 signature must use 64-byte P1363 encoding" }
         return EncryptedRecord(
@@ -104,6 +74,75 @@ class EncryptedRecordSealer(
             writerDeviceId = writerDeviceId,
         )
     }
+}
+
+private fun encryptRecord(
+    plaintextCanonical: ByteArray,
+    rootKey: ByteArray,
+    header: SealedRecordHeader,
+    aad: ByteArray,
+    nonce: ByteArray,
+): ByteArray {
+    val namespaceKey =
+        hkdfSha256(
+            inputKeyMaterial = rootKey,
+            salt = "curfew-encrypted-record-v2".toByteArray(StandardCharsets.UTF_8),
+            info =
+                "namespace=${header.namespace.value};keyEpoch=${header.keyEpoch}"
+                    .toByteArray(StandardCharsets.UTF_8),
+            length = 32,
+        )
+    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+    cipher.init(
+        Cipher.ENCRYPT_MODE,
+        SecretKeySpec(namespaceKey, "AES"),
+        GCMParameterSpec(128, nonce),
+    )
+    cipher.updateAAD(aad)
+    return cipher.doFinal(plaintextCanonical)
+}
+
+/** Holds the record fields that both the AES-GCM additional data and the signature bind. */
+private class SealedRecordHeader(
+    val namespace: EncryptedRecordNamespace,
+    val keyEpoch: Long,
+    val recordId: String,
+    val updatedAt: Instant,
+    val version: Long,
+    val writerCounter: Long,
+    val writerDeviceId: String,
+) {
+    fun additionalData(): ByteArray =
+        canonicalJson(
+            "cipherSuite" to CipherSuite.AES256Gcm.value,
+            "keyEpoch" to keyEpoch,
+            "namespace" to namespace.value,
+            "recordId" to recordId,
+            "updatedAt" to updatedAt.toString(),
+            "version" to version,
+            "writerCounter" to writerCounter,
+            "writerDeviceId" to writerDeviceId,
+        ).toByteArray(StandardCharsets.UTF_8)
+
+    fun signatureInput(
+        aadDigest: String,
+        ciphertext: String,
+        nonce: ByteArray,
+    ): ByteArray =
+        canonicalJson(
+            "aadDigest" to aadDigest,
+            "cipherSuite" to CipherSuite.AES256Gcm.value,
+            "ciphertext" to ciphertext,
+            "keyEpoch" to keyEpoch,
+            "namespace" to namespace.value,
+            "nonce" to base64Url(nonce),
+            "recordId" to recordId,
+            "signatureAlgorithm" to SignatureAlgorithm.Es256P1363Sha256.value,
+            "updatedAt" to updatedAt.toString(),
+            "version" to version,
+            "writerCounter" to writerCounter,
+            "writerDeviceId" to writerDeviceId,
+        ).toByteArray(StandardCharsets.UTF_8)
 }
 
 internal fun hkdfSha256(

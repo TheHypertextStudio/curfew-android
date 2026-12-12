@@ -4,12 +4,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.adaptive.HingeInfo
 import androidx.compose.material3.adaptive.Posture
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -110,96 +112,107 @@ class CheckpointsShellCaptureInstrumentedTest {
         val navigation = CurfewNavigationState(stack)
         compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
         compose.setContent {
-            var searchQuery by remember { mutableStateOf("") }
-            var appearance by remember { mutableStateOf(AppearanceSettings()) }
-            val containerSize = LocalWindowInfo.current.containerSize
-            val injectedPosture =
-                buildPosture(postureMode, containerSize.width.toFloat(), containerSize.height.toFloat())
-            CurfewTheme(appearance = appearance) {
-                CompositionLocalProvider(
-                    LocalFoldableOverviewVariant provides foldableVariant,
-                    LocalCurfewPosture provides injectedPosture,
-                ) {
-                    CurfewApp(
-                        navigation = navigation,
-                        onBack = { stack.removeLastOrNull() },
-                        onOpenSettings = {},
-                        topBar = { dest, showSettings ->
-                            if (dest != CurfewDestination.CheckpointHistory &&
-                                dest != CurfewDestination.CheckpointEditor
-                            ) {
-                                CurfewTopBar(
-                                    dest,
-                                    onBack = { stack.removeLastOrNull() },
-                                    onOpenSettings = {},
-                                    showSettingsAction = showSettings,
-                                )
-                            }
-                        },
-                    ) { current, _ ->
-                        when (current) {
-                            CurfewDestination.Checkpoints -> {
-                                CheckpointsOverviewScreen(
-                                    CheckpointsOverviewUiState(captureCheckpointDefinitions, alertSetupNeeded = true),
-                                    CheckpointsOverviewActions(),
-                                )
-                            }
+            CaptureShell(stack, navigation, editorStep, foldableVariant, postureMode)
+        }
+        compose.waitForIdle()
+    }
 
-                            CurfewDestination.CheckpointEditor -> {
-                                CheckpointEditorScreen(
-                                    CheckpointEditorUiState(
-                                        draft = CheckpointDraft.from(captureCheckpointDefinitions.first()),
-                                        isNew = false,
-                                        step = editorStep,
-                                    ),
-                                    CheckpointEditorActions(),
-                                )
-                            }
+    @Composable
+    private fun CaptureShell(
+        stack: SnapshotStateList<CurfewDestination>,
+        navigation: CurfewNavigationState,
+        editorStep: Int,
+        foldableVariant: FoldableOverviewVariant,
+        postureMode: FixturePostureMode,
+    ) {
+        var searchQuery by remember { mutableStateOf("") }
+        var appearance by remember { mutableStateOf(AppearanceSettings()) }
+        val containerSize = LocalWindowInfo.current.containerSize
+        val injectedPosture =
+            buildPosture(postureMode, containerSize.width.toFloat(), containerSize.height.toFloat())
+        CurfewTheme(appearance = appearance) {
+            CompositionLocalProvider(
+                LocalFoldableOverviewVariant provides foldableVariant,
+                LocalCurfewPosture provides injectedPosture,
+            ) {
+                CurfewApp(
+                    navigation = navigation,
+                    onBack = { stack.removeLastOrNull() },
+                    onOpenSettings = {},
+                    topBar = { dest, showSettings ->
+                        if (dest != CurfewDestination.CheckpointHistory &&
+                            dest != CurfewDestination.CheckpointEditor
+                        ) {
+                            CurfewTopBar(
+                                dest,
+                                onBack = { stack.removeLastOrNull() },
+                                onOpenSettings = {},
+                                showSettingsAction = showSettings,
+                            )
+                        }
+                    },
+                ) { current, _ ->
+                    when (current) {
+                        CurfewDestination.Checkpoints -> {
+                            CheckpointsOverviewScreen(
+                                CheckpointsOverviewUiState(captureCheckpointDefinitions, alertSetupNeeded = true),
+                                CheckpointsOverviewActions(),
+                            )
+                        }
 
-                            CurfewDestination.CheckpointHistory -> {
-                                CheckpointHistoryScreen(
-                                    captureHistoryState(today, searchQuery),
-                                    CheckpointHistoryActions(onSearch = { searchQuery = it }),
-                                )
-                            }
+                        CurfewDestination.CheckpointEditor -> {
+                            CheckpointEditorScreen(
+                                CheckpointEditorUiState(
+                                    draft = CheckpointDraft.from(captureCheckpointDefinitions.first()),
+                                    isNew = false,
+                                    step = editorStep,
+                                ),
+                                CheckpointEditorActions(),
+                            )
+                        }
 
-                            CurfewDestination.Settings -> {
-                                CurfewSettingsScreen(
-                                    conditionLabel = "Home gate",
-                                    conditionVerified = true,
-                                    readinessComplete = true,
-                                    signedIn = false,
-                                    enforcementSummary = "Ready",
-                                    onCheckIn = {},
-                                    onReadiness = {},
-                                    onAccount = {},
-                                    onBedtimeProtection = {},
-                                    onCheckpoints = {},
-                                    onAppearance = { navigation.navigate(CurfewDestination.Appearance) },
-                                    appearance = appearance,
-                                    supportsWallpaperColors = true,
-                                    onThemePaletteChange = { appearance = appearance.copy(palette = it) },
-                                    detailContent = { category -> CaptureSettingsDetailContent(category) },
-                                )
-                            }
+                        CurfewDestination.CheckpointHistory -> {
+                            CheckpointHistoryScreen(
+                                captureHistoryState(today, searchQuery),
+                                CheckpointHistoryActions(onSearch = { searchQuery = it }),
+                            )
+                        }
 
-                            CurfewDestination.Appearance -> {
-                                AppearanceSettingsScreen(
-                                    appearance = appearance,
-                                    supportsWallpaperColors = true,
-                                    onThemePaletteChange = { appearance = appearance.copy(palette = it) },
-                                )
-                            }
+                        CurfewDestination.Settings -> {
+                            CurfewSettingsScreen(
+                                conditionLabel = "Home gate",
+                                conditionVerified = true,
+                                readinessComplete = true,
+                                signedIn = false,
+                                enforcementSummary = "Ready",
+                                onCheckIn = {},
+                                onReadiness = {},
+                                onAccount = {},
+                                onBedtimeProtection = {},
+                                onCheckpoints = {},
+                                onAppearance = { navigation.navigate(CurfewDestination.Appearance) },
+                                appearance = appearance,
+                                supportsWallpaperColors = true,
+                                onThemePaletteChange = { appearance = appearance.copy(palette = it) },
+                                detailContent = { category -> CaptureSettingsDetailContent(category) },
+                            )
+                        }
 
-                            else -> {
-                                Unit
-                            }
+                        CurfewDestination.Appearance -> {
+                            AppearanceSettingsScreen(
+                                appearance = appearance,
+                                supportsWallpaperColors = true,
+                                onThemePaletteChange = { appearance = appearance.copy(palette = it) },
+                            )
+                        }
+
+                        else -> {
+                            Unit
                         }
                     }
                 }
             }
         }
-        compose.waitForIdle()
     }
 
     private fun capture(name: String) {

@@ -157,7 +157,8 @@ licenseReport {
     configurations = arrayOf("plainReleaseRuntimeClasspath", "gmsReleaseRuntimeClasspath")
     allowedLicensesFile = layout.projectDirectory.file("../config/allowed-licenses.json")
     excludeOwnGroup = true
-    val metadata = JsonSlurper().parse(layout.projectDirectory.file("../config/license-metadata.json").asFile) as Map<*, *>
+    val metadataFile = layout.projectDirectory.file("../config/license-metadata.json").asFile
+    val metadata = JsonSlurper().parse(metadataFile) as Map<*, *>
     val modules = (metadata["modules"] as List<*>).map { it as Map<*, *> }
     // The normalizer only transforms existing licenses; these resolved modules have none.
     // Supply the licenses verified in their exact Google Maven POMs without allowing unknowns.
@@ -238,7 +239,10 @@ tasks.register("generateCurfewSbom") {
         output.get().asFile.apply {
             parentFile.mkdirs()
             writeText(
-                """{"bomFormat":"CycloneDX","specVersion":"1.6","version":1,"metadata":{"component":{"type":"application","group":"studio.hypertext.curfew","name":"curfew-android","version":"${android.defaultConfig.versionName}"}},"components":[$componentJson]}""" +
+                """{"bomFormat":"CycloneDX","specVersion":"1.6","version":1,""" +
+                    """"metadata":{"component":{"type":"application","group":"studio.hypertext.curfew",""" +
+                    """"name":"curfew-android","version":"${android.defaultConfig.versionName}"}},""" +
+                    """"components":[$componentJson]}""" +
                     "\n",
             )
         }
@@ -290,7 +294,10 @@ tasks.register("writeBuildProvenance") {
         output.get().asFile.apply {
             parentFile.mkdirs()
             writeText(
-                """{"schemaVersion":1,"applicationId":"studio.hypertext.curfew","versionName":"$versionName","sourceRevision":"$sourceRevision","protocolRevision":"764ec480a5e5424856150be767a33a8ab022ae08","compileSdk":37,"targetSdk":36,"variants":["plainRelease","gmsRelease"]}""" +
+                """{"schemaVersion":1,"applicationId":"studio.hypertext.curfew","versionName":"$versionName",""" +
+                    """"sourceRevision":"$sourceRevision",""" +
+                    """"protocolRevision":"764ec480a5e5424856150be767a33a8ab022ae08",""" +
+                    """"compileSdk":37,"targetSdk":36,"variants":["plainRelease","gmsRelease"]}""" +
                     "\n",
             )
         }

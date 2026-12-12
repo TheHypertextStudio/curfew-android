@@ -11,7 +11,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,7 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -318,7 +316,12 @@ internal fun CurfewAccountScreen(
 
                     AccountRecoveryState.Ready, null -> {
                         Button(
-                            onClick = if (AccountSessionState(signedIn, enrolled).needsEnrollment) onEnrollAccount else onOpenAccount,
+                            onClick =
+                                if (AccountSessionState(signedIn, enrolled).needsEnrollment) {
+                                    onEnrollAccount
+                                } else {
+                                    onOpenAccount
+                                },
                             modifier = Modifier.fullWidthHeroAction(),
                         ) {
                             Text(

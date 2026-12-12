@@ -54,7 +54,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.R
-import studio.hypertext.curfew.ui.CurfewAlpha
 import studio.hypertext.curfew.ui.CurfewControls
 import studio.hypertext.curfew.ui.CurfewRadii
 import studio.hypertext.curfew.ui.CurfewSpacing

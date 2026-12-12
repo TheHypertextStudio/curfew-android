@@ -7,19 +7,16 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.bottom
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.left
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.right
 import androidx.compose.ui.test.scale
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.platform.app.InstrumentationRegistry
@@ -126,9 +123,9 @@ class AlarmPickerLayoutInstrumentedTest {
                 assertFalse("Picker text exceeded its line limit", layout.multiParagraph.didExceedMaxLines)
                 repeat(layout.lineCount) { line ->
                     assertTrue(
-                        "Picker glyphs exceed their allocation: text=${layout.layoutInput.text} left=${layout.getLineLeft(
-                            line,
-                        )} right=${layout.getLineRight(line)} bottom=${layout.getLineBottom(line)} constraints=${layout.layoutInput.constraints}",
+                        "Picker glyphs exceed their allocation: text=${layout.layoutInput.text} " +
+                            "left=${layout.getLineLeft(line)} right=${layout.getLineRight(line)} " +
+                            "bottom=${layout.getLineBottom(line)} constraints=${layout.layoutInput.constraints}",
                         layout.getLineLeft(line) >= -1f &&
                             layout.getLineRight(line) <= layout.layoutInput.constraints.maxWidth + 1f &&
                             layout.getLineBottom(line) <= layout.layoutInput.constraints.maxHeight + 1f,

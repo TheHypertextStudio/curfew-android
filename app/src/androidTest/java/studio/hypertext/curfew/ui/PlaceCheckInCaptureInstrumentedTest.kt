@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -19,6 +20,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 import studio.hypertext.curfew.checkin.PlaceCheckIn
+import studio.hypertext.curfew.checkin.PlaceDraft
 import studio.hypertext.curfew.ui.theme.CurfewTheme
 
 /** Render-only fixtures: no enrollment is persisted and none of these codes can release an alarm. */
@@ -40,36 +42,7 @@ class PlaceCheckInCaptureInstrumentedTest {
         val draft = PlaceCheckIn.create("Bathroom")
         var scene by mutableStateOf("place-intro")
         compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
-        compose.setContent {
-            CurfewTheme {
-                Surface {
-                    if (scene == "place-camera-denied") {
-                        PlaceScanScreen("Bathroom", {}, {})
-                    } else {
-                        PlaceCheckInSetup(
-                            draft = draft.takeIf { scene == "place-code" || scene == "place-error" },
-                            enrollment = draft.enrollment.takeIf { scene == "place-ready" },
-                            busy = false,
-                            error =
-                                "Couldn’t save the code. Choose another location and try again.".takeIf {
-                                    scene == "place-error"
-                                },
-                            onCreate = {},
-                            onExport = {},
-                            onPrint = {},
-                            onScan = {},
-                            onCancel = {},
-                            onReplace = {},
-                            onRemove = {},
-                            onAdvanced = {},
-                            onDone = {},
-                            onUseForAlarm = null,
-                            cameraReady = true,
-                        )
-                    }
-                }
-            }
-        }
+        compose.setContent { PlaceScene(scene, draft) }
         for (next in listOf("place-intro", "place-code", "place-ready", "place-error", "place-camera-denied")) {
             compose.runOnIdle { scene = next }
             val expected =
@@ -104,6 +77,41 @@ class PlaceCheckInCaptureInstrumentedTest {
             Thread.sleep(150) // Allow the submitted frame to reach the system screenshot.
             file.outputStream().use {
                 instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        }
+    }
+
+    @Composable
+    private fun PlaceScene(
+        scene: String,
+        draft: PlaceDraft,
+    ) {
+        CurfewTheme {
+            Surface {
+                if (scene == "place-camera-denied") {
+                    PlaceScanScreen("Bathroom", {}, {})
+                } else {
+                    PlaceCheckInSetup(
+                        draft = draft.takeIf { scene == "place-code" || scene == "place-error" },
+                        enrollment = draft.enrollment.takeIf { scene == "place-ready" },
+                        busy = false,
+                        error =
+                            "Couldn’t save the code. Choose another location and try again.".takeIf {
+                                scene == "place-error"
+                            },
+                        onCreate = {},
+                        onExport = {},
+                        onPrint = {},
+                        onScan = {},
+                        onCancel = {},
+                        onReplace = {},
+                        onRemove = {},
+                        onAdvanced = {},
+                        onDone = {},
+                        onUseForAlarm = null,
+                        cameraReady = true,
+                    )
+                }
             }
         }
     }

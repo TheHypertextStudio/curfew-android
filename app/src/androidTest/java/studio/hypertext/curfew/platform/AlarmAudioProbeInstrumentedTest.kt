@@ -27,7 +27,9 @@ class AlarmAudioProbeInstrumentedTest {
     private fun awaitPlayback(): Boolean {
         val manager = context.getSystemService(AudioManager::class.java)
         repeat(40) {
-            if (manager.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }) return true
+            val alarmPlaying =
+                manager.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
+            if (alarmPlaying) return true
             Thread.sleep(50)
         }
         return false

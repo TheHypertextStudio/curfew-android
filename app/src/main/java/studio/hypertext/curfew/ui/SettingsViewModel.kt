@@ -47,8 +47,8 @@ internal class SettingsViewModel
     @Inject
     constructor(
         private val preferences: CurfewPreferences,
-        private val checkIns: CheckInCatalog,
-        private val readiness: AlarmReadinessReader,
+        checkIns: CheckInCatalog,
+        readiness: AlarmReadinessReader,
         enforcement: EnforcementPreferences,
         accessibility: AccessibilityChecker,
     ) : ViewModel() {

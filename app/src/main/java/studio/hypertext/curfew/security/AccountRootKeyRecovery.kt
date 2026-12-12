@@ -47,20 +47,7 @@ object AccountRootKeyRecovery {
         }
         val recipient = byteArrayOf(4) + decode(recipientPublicKey.x) + decode(recipientPublicKey.y)
         require(recipient.size == P256_PUBLIC_KEY_BYTES)
-        val generated =
-            if (ephemeralPrivateKey == null || encapsulatedPublicKey == null) {
-                KeyPairGenerator.getInstance("EC").run {
-                    initialize(ECGenParameterSpec("secp256r1"), SecureRandom())
-                    generateKeyPair()
-                }
-            } else {
-                null
-            }
-        val privateKey = ephemeralPrivateKey ?: requireNotNull(generated).private
-        val encapsulated =
-            encapsulatedPublicKey ?: rawPublicKey(
-                requireNotNull(generated).public as ECPublicKey,
-            )
+        val (privateKey, encapsulated) = ephemeralKeys(ephemeralPrivateKey, encapsulatedPublicKey)
         require(encapsulated.size == P256_PUBLIC_KEY_BYTES)
         val dh =
             KeyAgreement.getInstance("ECDH").run {
@@ -68,28 +55,8 @@ object AccountRootKeyRecovery {
                 doPhase(ecPublicKey(recipient), true)
                 generateSecret()
             }
-        val kemSuite = "KEM".bytes() + i2osp(P256_KEM_ID, 2)
-        val hpkeSuite =
-            "HPKE".bytes() +
-                i2osp(P256_KEM_ID, 2) +
-                i2osp(HKDF_SHA256_ID, 2) +
-                i2osp(AES_256_GCM_ID, 2)
-        val eaePrk = labeledExtract(kemSuite, byteArrayOf(), "eae_prk", dh)
-        val sharedSecret =
-            labeledExpand(
-                kemSuite,
-                eaePrk,
-                "shared_secret",
-                encapsulated + recipient,
-                ROOT_KEY_BYTES,
-            )
-        val pskIdHash = labeledExtract(hpkeSuite, byteArrayOf(), "psk_id_hash", byteArrayOf())
         val info = RootKeyEnvelopeInfo.CurfewRootKeyEnvelopeV2
-        val infoHash = labeledExtract(hpkeSuite, byteArrayOf(), "info_hash", info.value.bytes())
-        val context = byteArrayOf(HPKE_BASE_MODE) + pskIdHash + infoHash
-        val secret = labeledExtract(hpkeSuite, sharedSecret, "secret", byteArrayOf())
-        val key = labeledExpand(hpkeSuite, secret, "key", context, ROOT_KEY_BYTES)
-        val nonce = labeledExpand(hpkeSuite, secret, "base_nonce", context, GCM_NONCE_BYTES)
+        val (key, nonce) = hpkeBaseKeys(dh, encapsulated, recipient, info)
         val aad =
             canonicalJsonElement(
                 buildJsonObject {
@@ -109,6 +76,57 @@ object AccountRootKeyRecovery {
             keyEpoch = keyEpoch,
             recipientDeviceId = recipientDeviceId,
         )
+    }
+
+    private fun ephemeralKeys(
+        ephemeralPrivateKey: PrivateKey?,
+        encapsulatedPublicKey: ByteArray?,
+    ): Pair<PrivateKey, ByteArray> {
+        val generated =
+            if (ephemeralPrivateKey == null || encapsulatedPublicKey == null) {
+                KeyPairGenerator.getInstance("EC").run {
+                    initialize(ECGenParameterSpec("secp256r1"), SecureRandom())
+                    generateKeyPair()
+                }
+            } else {
+                null
+            }
+        val privateKey = ephemeralPrivateKey ?: requireNotNull(generated).private
+        val encapsulated =
+            encapsulatedPublicKey ?: rawPublicKey(
+                requireNotNull(generated).public as ECPublicKey,
+            )
+        return privateKey to encapsulated
+    }
+
+    private fun hpkeBaseKeys(
+        dh: ByteArray,
+        encapsulated: ByteArray,
+        recipient: ByteArray,
+        info: RootKeyEnvelopeInfo,
+    ): Pair<ByteArray, ByteArray> {
+        val kemSuite = "KEM".bytes() + i2osp(P256_KEM_ID, 2)
+        val hpkeSuite =
+            "HPKE".bytes() +
+                i2osp(P256_KEM_ID, 2) +
+                i2osp(HKDF_SHA256_ID, 2) +
+                i2osp(AES_256_GCM_ID, 2)
+        val eaePrk = labeledExtract(kemSuite, byteArrayOf(), "eae_prk", dh)
+        val sharedSecret =
+            labeledExpand(
+                kemSuite,
+                eaePrk,
+                "shared_secret",
+                encapsulated + recipient,
+                ROOT_KEY_BYTES,
+            )
+        val pskIdHash = labeledExtract(hpkeSuite, byteArrayOf(), "psk_id_hash", byteArrayOf())
+        val infoHash = labeledExtract(hpkeSuite, byteArrayOf(), "info_hash", info.value.bytes())
+        val context = byteArrayOf(HPKE_BASE_MODE) + pskIdHash + infoHash
+        val secret = labeledExtract(hpkeSuite, sharedSecret, "secret", byteArrayOf())
+        val key = labeledExpand(hpkeSuite, secret, "key", context, ROOT_KEY_BYTES)
+        val nonce = labeledExpand(hpkeSuite, secret, "base_nonce", context, GCM_NONCE_BYTES)
+        return key to nonce
     }
 
     fun createRecoveryEnvelope(

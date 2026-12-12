@@ -48,7 +48,7 @@ class EnforcementPreferences(
         }
     }
 
-    suspend fun emergencyStop(reason: String? = null) {
+    suspend fun emergencyStop() {
         dataStore.edit { prefs ->
             val currentState = prefs[SESSION_STATE]
             if (currentState == EnforcementSessionState.ACTIVE.name) {

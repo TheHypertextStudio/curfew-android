@@ -82,9 +82,17 @@ internal fun AlarmRingingHost(
                         val message =
                             try {
                                 when (onApprovePlaceCode(campaign.campaignId, payload)) {
-                                    PlaceApprovalResult.CHECKED_IN -> R.string.alarm_checked_in
-                                    PlaceApprovalResult.NOT_ACTIVE -> R.string.alarm_not_active
-                                    PlaceApprovalResult.NEXT_ALARM_UNAVAILABLE -> R.string.alarm_checked_in_next_unavailable
+                                    PlaceApprovalResult.CHECKED_IN -> {
+                                        R.string.alarm_checked_in
+                                    }
+
+                                    PlaceApprovalResult.NOT_ACTIVE -> {
+                                        R.string.alarm_not_active
+                                    }
+
+                                    PlaceApprovalResult.NEXT_ALARM_UNAVAILABLE -> {
+                                        R.string.alarm_checked_in_next_unavailable
+                                    }
                                 }
                             } catch (cancelled: CancellationException) {
                                 throw cancelled

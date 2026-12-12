@@ -311,16 +311,7 @@ internal class CheckpointsViewModel
                     query = filter.searchQuery,
                     zone = zone,
                 )
-            val checkpoints =
-                buildMap {
-                    definitions.forEach { put(it.id, it.name) }
-                    monthStored.forEach {
-                        putIfAbsent(
-                            it.response.checkpointId,
-                            it.response.checkpointName.ifBlank { context.getString(R.string.checkpoint_public_title) },
-                        )
-                    }
-                }.entries.map { it.key to it.value }.sortedBy { it.second.lowercase() }
+            val checkpoints = availableCheckpoints(definitions, monthStored)
             mutableState.update {
                 it.copy(
                     definitions = definitions,
@@ -343,6 +334,20 @@ internal class CheckpointsViewModel
                 )
             }
         }
+
+        private fun availableCheckpoints(
+            definitions: List<CheckpointDefinition>,
+            monthStored: List<HistoryRecord>,
+        ): List<Pair<String, String>> =
+            buildMap {
+                definitions.forEach { put(it.id, it.name) }
+                monthStored.forEach {
+                    putIfAbsent(
+                        it.response.checkpointId,
+                        it.response.checkpointName.ifBlank { context.getString(R.string.checkpoint_public_title) },
+                    )
+                }
+            }.entries.map { it.key to it.value }.sortedBy { it.second.lowercase() }
 
         private fun monthTrends(
             scoped: List<HistoryRecord>,

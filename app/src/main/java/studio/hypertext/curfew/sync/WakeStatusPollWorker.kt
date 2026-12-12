@@ -49,6 +49,45 @@ class WakeStatusPollWorker(
                 ?: return Result.success()
         val proofAuthenticator = NativeDeviceProofAuthenticator(applicationContext)
 
+        val overrideResult = applyActiveOverride(runtime, local, campaignId, accessToken, proofAuthenticator)
+        if (overrideResult != null) return overrideResult
+
+        val status =
+            runCatching {
+                fetch<WakeStatus>("wake-status", campaignId, accessToken)
+            }.getOrElse {
+                WakeStatusPollScheduler.schedule(
+                    applicationContext,
+                    campaignId,
+                    retryDelay(failureCount),
+                    (failureCount + 1).coerceAtMost(30),
+                )
+                return Result.success()
+            }
+
+        val terminal = terminalFromStatus(runtime, local, status, campaignId, accessToken, proofAuthenticator)
+
+        if (terminal != null) {
+            runtime.save(terminal, writerCounter = status.statusVersion)
+            return completeCampaign(campaignId)
+        }
+
+        WakeStatusPollScheduler.schedule(
+            applicationContext,
+            campaignId,
+            Duration.ofSeconds(60),
+            failureCount = 0,
+        )
+        return Result.success()
+    }
+
+    private suspend fun applyActiveOverride(
+        runtime: AlarmRuntimeRepository,
+        local: AlarmCampaignState,
+        campaignId: String,
+        accessToken: String,
+        proofAuthenticator: NativeDeviceProofAuthenticator,
+    ): Result? {
         val activeOverride =
             runCatching {
                 fetch<RemoteOverride>("remote-overrides/active", campaignId, accessToken)
@@ -64,77 +103,59 @@ class WakeStatusPollWorker(
                 return completeCampaign(campaignId)
             }
         }
-
-        val status =
-            runCatching {
-                fetch<WakeStatus>("wake-status", campaignId, accessToken)
-            }.getOrElse {
-                WakeStatusPollScheduler.schedule(
-                    applicationContext,
-                    campaignId,
-                    retryDelay(failureCount),
-                    (failureCount + 1).coerceAtMost(30),
-                )
-                return Result.success()
-            }
-
-        val terminal =
-            runCatching {
-                when (status.state) {
-                    WakeCampaignState.Satisfied -> {
-                        WakeConvergenceReducer()
-                            .apply(
-                                local,
-                                status,
-                                runtime.statusVersion(campaignId),
-                            ).let {
-                                AlarmCampaignEngine().satisfy(
-                                    local,
-                                    Instant.parse(status.updatedAt),
-                                    "Selected device condition",
-                                )
-                            }
-                    }
-
-                    WakeCampaignState.Overridden -> {
-                        val override =
-                            fetch<RemoteOverride>(
-                                "remote-overrides/active",
-                                campaignId,
-                                accessToken,
-                            )
-                        val localDeviceId = proofAuthenticator.deviceId()
-                        if (localDeviceId !in override.targetDeviceIds) return@runCatching null
-                        WakeConvergenceReducer().applyOverride(
-                            local,
-                            override,
-                            status.statusVersion,
-                        )
-                        WakeConvergenceReducer().overrideState(local, override)
-                    }
-
-                    WakeCampaignState.QuietInterval,
-                    WakeCampaignState.RingingAttempt,
-                    WakeCampaignState.Scheduled,
-                    -> {
-                        null
-                    }
-                }
-            }.getOrNull()
-
-        if (terminal != null) {
-            runtime.save(terminal, writerCounter = status.statusVersion)
-            return completeCampaign(campaignId)
-        }
-
-        WakeStatusPollScheduler.schedule(
-            applicationContext,
-            campaignId,
-            Duration.ofSeconds(60),
-            failureCount = 0,
-        )
-        return Result.success()
+        return null
     }
+
+    private suspend fun terminalFromStatus(
+        runtime: AlarmRuntimeRepository,
+        local: AlarmCampaignState,
+        status: WakeStatus,
+        campaignId: String,
+        accessToken: String,
+        proofAuthenticator: NativeDeviceProofAuthenticator,
+    ): AlarmCampaignState? =
+        runCatching {
+            when (status.state) {
+                WakeCampaignState.Satisfied -> {
+                    WakeConvergenceReducer()
+                        .apply(
+                            local,
+                            status,
+                            runtime.statusVersion(campaignId),
+                        ).let {
+                            AlarmCampaignEngine().satisfy(
+                                local,
+                                Instant.parse(status.updatedAt),
+                                "Selected device condition",
+                            )
+                        }
+                }
+
+                WakeCampaignState.Overridden -> {
+                    val override =
+                        fetch<RemoteOverride>(
+                            "remote-overrides/active",
+                            campaignId,
+                            accessToken,
+                        )
+                    val localDeviceId = proofAuthenticator.deviceId()
+                    if (localDeviceId !in override.targetDeviceIds) return@runCatching null
+                    WakeConvergenceReducer().applyOverride(
+                        local,
+                        override,
+                        status.statusVersion,
+                    )
+                    WakeConvergenceReducer().overrideState(local, override)
+                }
+
+                WakeCampaignState.QuietInterval,
+                WakeCampaignState.RingingAttempt,
+                WakeCampaignState.Scheduled,
+                -> {
+                    null
+                }
+            }
+        }.getOrNull()
 
     internal suspend fun completeCampaign(campaignId: String): Result =
         try {

@@ -40,11 +40,11 @@ internal fun interface NextAlarmTransition {
 internal class RingingAlarmViewModel
     @Inject
     constructor(
-        private val runtime: AlarmRuntimeRepository,
+        runtime: AlarmRuntimeRepository,
         scheduler: SunriseScheduler,
-        private val checkIns: CheckInCatalog,
+        checkIns: CheckInCatalog,
         private val places: PlaceCheckInApprover,
-        private val nextTransition: NextAlarmTransition,
+        nextTransition: NextAlarmTransition,
     ) : ViewModel() {
         private val requestedCampaign = MutableStateFlow<String?>(null)
         private val scheduledCampaign = scheduler.state.map { it?.occurrence?.campaignId }.catch { emit(null) }
