@@ -56,15 +56,16 @@ object DraftCodec {
             val base = HEADER_FIELDS + index * QUESTION_FIELDS
             val qKind = runCatching { QuestionKind.valueOf(encoded[base + 2]) }.getOrNull() ?: return null
             val scaleMax = encoded[base + 3].toIntOrNull() ?: return null
-            questions += QuestionDraft(
-                id = encoded[base],
-                prompt = encoded[base + 1],
-                kind = qKind,
-                scaleMax = scaleMax,
-                lowLabel = encoded[base + 4],
-                highLabel = encoded[base + 5],
-                optionsText = encoded[base + 6],
-            )
+            questions +=
+                QuestionDraft(
+                    id = encoded[base],
+                    prompt = encoded[base + 1],
+                    kind = qKind,
+                    scaleMax = scaleMax,
+                    lowLabel = encoded[base + 4],
+                    highLabel = encoded[base + 5],
+                    optionsText = encoded[base + 6],
+                )
         }
         return CheckpointDraft(
             id = encoded[1],

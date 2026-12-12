@@ -1,10 +1,10 @@
 package studio.hypertext.curfew.sync
 
-import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
 
 class SyncTransportPlanTest {
     @Test

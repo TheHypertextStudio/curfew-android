@@ -14,19 +14,27 @@ import studio.hypertext.curfew.persistence.CurfewDatabase
  * its Room row stays removed. It refuses to stop another pending campaign.
  */
 @Suppress("DEPRECATION")
-internal suspend fun cleanupAlarmFixture(context: Context, campaignId: String) {
+internal suspend fun cleanupAlarmFixture(
+    context: Context,
+    campaignId: String,
+) {
     val gateway = AndroidAlarmClockGateway(context)
     val dao = CurfewDatabase.open(context).alarmCampaignDao()
     SunriseScheduler.serialized {
-        check(dao.pending().none { it.campaignId != campaignId }) { "Fixture cleanup must not stop another pending alarm" }
+        check(dao.pending().none { it.campaignId != campaignId }) {
+            "Fixture cleanup must not stop another pending alarm"
+        }
         gateway.cancel(campaignId)
         context.stopService(Intent(context, PerpetualAlarmService::class.java))
         dao.delete(campaignId)
         context.callbackPollScheduler().cancel(campaignId)
     }
     val manager = context.getSystemService(ActivityManager::class.java)
-    fun serviceRunning() = manager.getRunningServices(Int.MAX_VALUE)
-        .any { it.service.className == PerpetualAlarmService::class.java.name }
+
+    fun serviceRunning() =
+        manager
+            .getRunningServices(Int.MAX_VALUE)
+            .any { it.service.className == PerpetualAlarmService::class.java.name }
     val deadline = SystemClock.elapsedRealtime() + 5_000
     while (serviceRunning() && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(25)
     assertFalse("The fixture playback service must finish before the next test", serviceRunning())

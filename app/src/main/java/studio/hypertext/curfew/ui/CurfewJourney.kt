@@ -36,7 +36,9 @@ internal fun CurfewJourney(
             setup.navigate(CurfewDestination.Settings)
         },
         topBar = { destination, showSettings ->
-            if (destination != CurfewDestination.CheckpointHistory && destination != CurfewDestination.CheckpointEditor) {
+            if (destination != CurfewDestination.CheckpointHistory &&
+                destination != CurfewDestination.CheckpointEditor
+            ) {
                 CurfewTopBar(
                     currentDestination = destination,
                     onBack = { setup.back(alarm.value.alarmBusy) },

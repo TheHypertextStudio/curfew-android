@@ -13,10 +13,12 @@ import kotlinx.coroutines.withContext
 
 /** MIME type passed to the Android document picker for verifier setup files. */
 private const val SETUP_FILE_MIME_TYPE = "application/json"
+
 /**
  * Suggested filename for a verifier setup file; the system picker lets the user change it.
  */
 private const val SETUP_FILE_NAME = "curfew-check-in.json"
+
 /**
  * ContentResolver mode that replaces a document's existing bytes rather than leaving trailing
  * data.
@@ -27,7 +29,10 @@ private const val TRUNCATE_WRITE_MODE = "wt"
  * Result of registering the verifier document picker. [pickerOpen] disables duplicate exports,
  * and [launch] starts the picker for a particular check-in ID.
  */
-internal data class VerifierSetupExport(val pickerOpen: Boolean, val launch: (String) -> Unit)
+internal data class VerifierSetupExport(
+    val pickerOpen: Boolean,
+    val launch: (String) -> Unit,
+)
 
 /**
  * Registers the document picker at the check-in entry. Only the pending ID survives
@@ -41,17 +46,20 @@ internal fun rememberVerifierSetupExport(
     val resolver = LocalContext.current.applicationContext.contentResolver
     // Retain only the selected check-in's identity across the system picker.
     var pendingId by rememberSaveable { mutableStateOf<String?>(null) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(SETUP_FILE_MIME_TYPE)) { uri ->
-        val id = pendingId
-        pendingId = null
-        if (id != null && uri != null) {
-            onExport(id) { content ->
-                withContext(Dispatchers.IO) {
-                    requireNotNull(resolver.openOutputStream(uri, TRUNCATE_WRITE_MODE)).bufferedWriter().use { it.write(content) }
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(SETUP_FILE_MIME_TYPE)) { uri ->
+            val id = pendingId
+            pendingId = null
+            if (id != null && uri != null) {
+                onExport(id) { content ->
+                    withContext(Dispatchers.IO) {
+                        requireNotNull(resolver.openOutputStream(uri, TRUNCATE_WRITE_MODE)).bufferedWriter().use {
+                            it.write(content)
+                        }
+                    }
                 }
             }
         }
-    }
     return VerifierSetupExport(pendingId != null) { id ->
         if (pendingId == null) {
             pendingId = id

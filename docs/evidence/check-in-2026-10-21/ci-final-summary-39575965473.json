@@ -11,9 +11,7 @@
         "-3": 0,
         "-4": 7
       },
-      "result": [
-        "OK (185 tests)"
-      ]
+      "result": ["OK (185 tests)"]
     },
     "api34-Gms": {
       "codes": {
@@ -23,9 +21,7 @@
         "-3": 0,
         "-4": 7
       },
-      "result": [
-        "OK (185 tests)"
-      ]
+      "result": ["OK (185 tests)"]
     },
     "api35-Plain": {
       "codes": {
@@ -35,9 +31,7 @@
         "-3": 0,
         "-4": 7
       },
-      "result": [
-        "OK (185 tests)"
-      ]
+      "result": ["OK (185 tests)"]
     },
     "api36-Gms": {
       "codes": {
@@ -47,10 +41,7 @@
         "-3": 0,
         "-4": 7
       },
-      "result": [
-        "FAILURES!!!",
-        "Tests run: 185,  Failures: 2"
-      ]
+      "result": ["FAILURES!!!", "Tests run: 185,  Failures: 2"]
     }
   }
 }

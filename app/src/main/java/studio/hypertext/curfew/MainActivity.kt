@@ -8,12 +8,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import studio.hypertext.curfew.account.AccountViewModel
 import studio.hypertext.curfew.platform.SystemSettingsLauncher
 import studio.hypertext.curfew.ui.CurfewRoot
 import studio.hypertext.curfew.ui.RingingAlarmViewModel
+import javax.inject.Inject
 
 /**
  * Owns Android activity entry and intent delivery. It translates each Intent at the boundary,
@@ -44,17 +44,31 @@ class MainActivity : ComponentActivity() {
         dispatchIntent(intent)
     }
 
-    private fun dispatchIntent(intent: Intent, allowOAuth: Boolean = true) {
+    private fun dispatchIntent(
+        intent: Intent,
+        allowOAuth: Boolean = true,
+    ) {
         val request = intent.toLaunchRequest()
         // Consumed callbacks and route requests should not be replayed on recreation.
-        setIntent(if (request is LaunchRequest.OAuthCallback || request is LaunchRequest.Enforcement) Intent() else intent)
+        setIntent(
+            if (request is LaunchRequest.OAuthCallback || request is LaunchRequest.Enforcement) Intent() else intent,
+        )
         when (request) {
             is LaunchRequest.OAuthCallback -> {
                 if (allowOAuth) account.completeSignIn(request.url)
             }
-            is LaunchRequest.ShowAlarm -> ringing.present(request.campaignId)
-            is LaunchRequest.Enforcement -> protectionEntry.value = request
-            LaunchRequest.None -> Unit
+
+            is LaunchRequest.ShowAlarm -> {
+                ringing.present(request.campaignId)
+            }
+
+            is LaunchRequest.Enforcement -> {
+                protectionEntry.value = request
+            }
+
+            LaunchRequest.None -> {
+                Unit
+            }
         }
     }
 

@@ -1,12 +1,12 @@
 package studio.hypertext.curfew.checkpoint
 
-import java.time.DayOfWeek
-import java.time.Duration
-import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.LocalTime
 
 /**
  * Pins the validation limits on definitions, questions, and schedules.

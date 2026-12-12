@@ -180,7 +180,11 @@ internal fun PeriodActivityStage(
             Modifier.padding(horizontal = CurfewSpacing.CardGap, vertical = CurfewSpacing.Compact),
             verticalArrangement = Arrangement.spacedBy(CurfewSpacing.ListRowGap),
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
                 IconButton(onClick = onPreviousMonth, modifier = Modifier.size(CurfewControls.MinTouchTarget)) {
                     Icon(
                         painterResource(R.drawable.ic_chevron_left_24),
@@ -240,7 +244,11 @@ internal fun PeriodActivityStage(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            stringResource(R.string.checkpoint_history_month_answered, summary.answeredCount, summary.totalCount),
+                            stringResource(
+                                R.string.checkpoint_history_month_answered,
+                                summary.answeredCount,
+                                summary.totalCount,
+                            ),
                             style = MaterialTheme.typography.labelLarge,
                             color = scheme.onSurfaceVariant,
                         )
@@ -249,7 +257,9 @@ internal fun PeriodActivityStage(
                             enter = fadeIn(effectsFloat),
                             exit = fadeOut(effectsFloat),
                         ) {
-                            TextButton(onClick = { onSelectDate(null) }) { Text(stringResource(R.string.checkpoint_history_day_clear)) }
+                            TextButton(onClick = { onSelectDate(null) }) {
+                                Text(stringResource(R.string.checkpoint_history_day_clear))
+                            }
                         }
                     }
                     LinearProgressIndicator(
@@ -269,7 +279,12 @@ internal fun PeriodActivityStage(
                 exit = shrinkVertically(spatialIntSize) + fadeOut(effectsFloat),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.ListRowGap)) {
-                    MonthlyDotMatrixCalendar(filter.selectedMonth, summary.dayActivity, filter.selectedDate, onSelectDate)
+                    MonthlyDotMatrixCalendar(
+                        filter.selectedMonth,
+                        summary.dayActivity,
+                        filter.selectedDate,
+                        onSelectDate,
+                    )
                     CalendarLegendRow()
                 }
             }
@@ -369,7 +384,14 @@ private fun CalendarDayCell(
         label = "calendar_day_fg",
     )
     val borderWidth by animateDpAsState(
-        targetValue = if (isToday && !isSelected) CurfewControls.ActiveBorderWidth else CheckpointMetrics.FlatSurfaceElevation,
+        targetValue =
+            if (isToday &&
+                !isSelected
+            ) {
+                CurfewControls.ActiveBorderWidth
+            } else {
+                CheckpointMetrics.FlatSurfaceElevation
+            },
         animationSpec = curfewSpatialSpec(),
         label = "calendar_day_border",
     )
@@ -423,8 +445,16 @@ private fun CalendarLegendRow() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LegendKey(scheme.primaryContainer, stringResource(R.string.checkpoint_history_legend_answered))
-        LegendKey(scheme.secondaryContainer, stringResource(R.string.checkpoint_history_legend_mixed), indicatorDot = scheme.primary)
-        LegendKey(scheme.surfaceContainerHighest, stringResource(R.string.checkpoint_history_legend_missed), indicatorDot = scheme.error)
+        LegendKey(
+            scheme.secondaryContainer,
+            stringResource(R.string.checkpoint_history_legend_mixed),
+            indicatorDot = scheme.primary,
+        )
+        LegendKey(
+            scheme.surfaceContainerHighest,
+            stringResource(R.string.checkpoint_history_legend_missed),
+            indicatorDot = scheme.error,
+        )
     }
 }
 
@@ -435,7 +465,10 @@ private fun LegendKey(
     label: String,
     indicatorDot: Color? = null,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.ActionCluster), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.ActionCluster),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(
             Modifier.size(CurfewSpacing.Compact).clip(CircleShape).background(fill),
             contentAlignment = Alignment.Center,

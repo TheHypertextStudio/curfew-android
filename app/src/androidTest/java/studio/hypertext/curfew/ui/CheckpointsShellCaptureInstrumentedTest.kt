@@ -125,7 +125,9 @@ class CheckpointsShellCaptureInstrumentedTest {
                         onBack = { stack.removeLastOrNull() },
                         onOpenSettings = {},
                         topBar = { dest, showSettings ->
-                            if (dest != CurfewDestination.CheckpointHistory && dest != CurfewDestination.CheckpointEditor) {
+                            if (dest != CurfewDestination.CheckpointHistory &&
+                                dest != CurfewDestination.CheckpointEditor
+                            ) {
                                 CurfewTopBar(
                                     dest,
                                     onBack = { stack.removeLastOrNull() },
@@ -213,7 +215,8 @@ class CheckpointsShellCaptureInstrumentedTest {
                     bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
                 }
                 if (outputFile.length() > 0L) {
-                    File(directory, "$name.txt").writeText(compose.onRoot(useUnmergedTree = true).printToString(maxDepth = 12))
+                    File(directory, "$name.txt")
+                        .writeText(compose.onRoot(useUnmergedTree = true).printToString(maxDepth = 12))
                     return
                 }
             }
@@ -323,7 +326,8 @@ class CheckpointsShellCaptureInstrumentedTest {
         val questions =
             listOf(
                 CheckpointQuestion.Rating("q1", "How is your day going?", 10, "Rough", "Great"),
-                CheckpointQuestion.Choice("q2", "What deserves your focus next?", listOf("Deep work", "Walk outside", "Wrap up")),
+                CheckpointQuestion
+                    .Choice("q2", "What deserves your focus next?", listOf("Deep work", "Walk outside", "Wrap up")),
                 CheckpointQuestion.Text("q3", "One note for later"),
             )
         val session = CheckpointSession(questions, index = 0, answers = mapOf("q1" to Answer.Rating(8)))

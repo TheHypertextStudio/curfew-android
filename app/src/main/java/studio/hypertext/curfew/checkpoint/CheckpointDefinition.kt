@@ -32,7 +32,10 @@ sealed interface CheckpointQuestion {
         }
     }
 
-    data class YesNo(override val id: String, override val prompt: String) : CheckpointQuestion {
+    data class YesNo(
+        override val id: String,
+        override val prompt: String,
+    ) : CheckpointQuestion {
         init {
             requireValidText(id, prompt)
         }
@@ -51,7 +54,10 @@ sealed interface CheckpointQuestion {
         }
     }
 
-    data class Text(override val id: String, override val prompt: String) : CheckpointQuestion {
+    data class Text(
+        override val id: String,
+        override val prompt: String,
+    ) : CheckpointQuestion {
         init {
             requireValidText(id, prompt)
         }
@@ -61,7 +67,10 @@ sealed interface CheckpointQuestion {
 /**
  * Shared validation for question ids and prompts. Throws [IllegalArgumentException] when either is blank.
  */
-private fun requireValidText(id: String, prompt: String) {
+private fun requireValidText(
+    id: String,
+    prompt: String,
+) {
     require(id.isNotBlank()) { "question id cannot be blank" }
     require(prompt.isNotBlank()) { "question prompt cannot be blank" }
 }
@@ -72,9 +81,14 @@ private fun requireValidText(id: String, prompt: String) {
  * [CheckpointScheduler] turns a schedule into concrete instants. Constructors reject spans that cannot produce a firing.
  */
 sealed interface CheckpointSchedule {
-    data class Fixed(val time: LocalTime) : CheckpointSchedule
+    data class Fixed(
+        val time: LocalTime,
+    ) : CheckpointSchedule
 
-    data class Window(val start: LocalTime, val end: LocalTime) : CheckpointSchedule {
+    data class Window(
+        val start: LocalTime,
+        val end: LocalTime,
+    ) : CheckpointSchedule {
         init {
             require(Duration.between(start, end) >= MINIMUM_SPAN) {
                 "a window must be at least 1 minute"
@@ -143,26 +157,29 @@ data class CheckpointDefinition(
             starterPrompt: String = "How is your day going?",
             lowLabel: String = "Rough",
             highLabel: String = "Great",
-        ): CheckpointDefinition = CheckpointDefinition(
-            id = id,
-            name = name,
-            questions = listOf(
-                CheckpointQuestion.Rating(
-                    id = starterQuestionId,
-                    prompt = starterPrompt,
-                    scaleMax = 5,
-                    lowLabel = lowLabel,
-                    highLabel = highLabel,
-                ),
-            ),
-            schedule = CheckpointSchedule.Window(LocalTime.of(14, 0), LocalTime.of(16, 0)),
-            weekdays = setOf(
-                DayOfWeek.MONDAY,
-                DayOfWeek.TUESDAY,
-                DayOfWeek.WEDNESDAY,
-                DayOfWeek.THURSDAY,
-                DayOfWeek.FRIDAY,
-            ),
-        )
+        ): CheckpointDefinition =
+            CheckpointDefinition(
+                id = id,
+                name = name,
+                questions =
+                    listOf(
+                        CheckpointQuestion.Rating(
+                            id = starterQuestionId,
+                            prompt = starterPrompt,
+                            scaleMax = 5,
+                            lowLabel = lowLabel,
+                            highLabel = highLabel,
+                        ),
+                    ),
+                schedule = CheckpointSchedule.Window(LocalTime.of(14, 0), LocalTime.of(16, 0)),
+                weekdays =
+                    setOf(
+                        DayOfWeek.MONDAY,
+                        DayOfWeek.TUESDAY,
+                        DayOfWeek.WEDNESDAY,
+                        DayOfWeek.THURSDAY,
+                        DayOfWeek.FRIDAY,
+                    ),
+            )
     }
 }

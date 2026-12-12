@@ -19,12 +19,22 @@ class AuthorizedOwnerRecovery internal constructor(
     val reason: String,
 )
 
-class OwnerRecoveryAuthorization(private val elapsedMillis: () -> Long) {
-    private data class Hold(val campaignId: String, val reason: String, val beganAt: Long)
+class OwnerRecoveryAuthorization(
+    private val elapsedMillis: () -> Long,
+) {
+    private data class Hold(
+        val campaignId: String,
+        val reason: String,
+        val beganAt: Long,
+    )
+
     private var hold: Hold? = null
     private var pending: OwnerRecoveryRequest? = null
 
-    fun beginHold(campaignId: String, reason: String) {
+    fun beginHold(
+        campaignId: String,
+        reason: String,
+    ) {
         cancel()
         require(campaignId.isNotBlank())
         val trimmed = reason.trim()
@@ -32,7 +42,9 @@ class OwnerRecoveryAuthorization(private val elapsedMillis: () -> Long) {
         hold = Hold(campaignId, trimmed, elapsedMillis())
     }
 
-    fun cancelHold() { hold = null }
+    fun cancelHold() {
+        hold = null
+    }
 
     fun cancel() {
         hold = null
@@ -48,7 +60,10 @@ class OwnerRecoveryAuthorization(private val elapsedMillis: () -> Long) {
             .also { pending = it }
     }
 
-    fun finishConfirmation(requestId: String, confirmed: Boolean): AuthorizedOwnerRecovery? {
+    fun finishConfirmation(
+        requestId: String,
+        confirmed: Boolean,
+    ): AuthorizedOwnerRecovery? {
         val requested = pending?.takeIf { it.requestId == requestId } ?: return null
         pending = null
         val age = elapsedMillis() - requested.requestedAtElapsed

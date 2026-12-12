@@ -116,6 +116,9 @@ interface AlarmRecoveryAuditDao {
     suspend fun deleteForCampaign(campaignId: String)
 }
 
+/**
+ * The app's private Room database, file `curfew-private.db`. It includes the four checkpoint entities and [checkpointDao], added in schema version 3 through an auto-migration. [open] returns one process-wide instance, so callers must not close it.
+ */
 @Database(
     entities = [
         AlarmCampaignEntity::class,
@@ -131,26 +134,30 @@ interface AlarmRecoveryAuditDao {
     autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
     exportSchema = true,
 )
-/**
- * The app's private Room database, file `curfew-private.db`. It includes the four checkpoint entities and [checkpointDao], added in schema version 3 through an auto-migration. [open] returns one process-wide instance, so callers must not close it.
- */
 abstract class CurfewDatabase : RoomDatabase() {
     abstract fun alarmRecoveryAuditDao(): AlarmRecoveryAuditDao
+
     abstract fun alarmCampaignDao(): AlarmCampaignDao
+
     abstract fun syncOutboxDao(): SyncOutboxDao
+
     abstract fun callbackDefinitionDao(): CallbackDefinitionDao
+
     abstract fun checkpointDao(): CheckpointDao
 
     companion object {
         @Volatile
         private var instance: CurfewDatabase? = null
 
-        fun open(context: Context): CurfewDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(
-                context.applicationContext,
-                CurfewDatabase::class.java,
-                "curfew-private.db",
-            ).build().also { instance = it }
-        }
+        fun open(context: Context): CurfewDatabase =
+            instance ?: synchronized(this) {
+                instance ?: Room
+                    .databaseBuilder(
+                        context.applicationContext,
+                        CurfewDatabase::class.java,
+                        "curfew-private.db",
+                    ).build()
+                    .also { instance = it }
+            }
     }
 }

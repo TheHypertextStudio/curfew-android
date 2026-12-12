@@ -6,8 +6,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
@@ -18,12 +18,19 @@ import studio.hypertext.curfew.ui.theme.CurfewTheme
 
 class AlarmSoundCheckDialogInstrumentedTest {
     @get:Rule val compose = createComposeRule()
-    private data class Frame(val dark: Boolean, val state: AlarmSoundCheckState)
+
+    private data class Frame(
+        val dark: Boolean,
+        val state: AlarmSoundCheckState,
+    )
+
     private val frame = mutableStateOf(Frame(false, AlarmSoundCheckState.AWAITING_CONFIRMATION))
 
     @Test fun backCancelsWhileSoundStarts() {
         var canceled = false
-        compose.setContent { CurfewTheme { AlarmSoundCheckDialog(AlarmSoundCheckState.PLAYING, {}, {}, { canceled = true }) } }
+        compose.setContent {
+            CurfewTheme { AlarmSoundCheckDialog(AlarmSoundCheckState.PLAYING, {}, {}, { canceled = true }) }
+        }
         compose.waitForIdle()
         Thread.sleep(500)
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
@@ -48,10 +55,20 @@ class AlarmSoundCheckDialogInstrumentedTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val configuration = instrumentation.targetContext.resources.configuration
         val scale = configuration.fontScale
-        val output = instrumentation.targetContext.cacheDir.resolve("sound-check-dialogs").apply { deleteRecursively(); mkdirs() }
+        val output =
+            instrumentation.targetContext.cacheDir
+                .resolve("sound-check-dialogs")
+                .apply {
+                    deleteRecursively()
+                    mkdirs()
+                }
         output.resolve("profile.txt").writeText("fontScale=$scale screenWidthDp=${configuration.screenWidthDp}")
         for (dark in listOf(false, true)) {
-            for (state in listOf(AlarmSoundCheckState.AWAITING_CONFIRMATION, AlarmSoundCheckState.FAILED, AlarmSoundCheckState.SAVE_FAILED)) {
+            for (state in listOf(
+                AlarmSoundCheckState.AWAITING_CONFIRMATION,
+                AlarmSoundCheckState.FAILED,
+                AlarmSoundCheckState.SAVE_FAILED,
+            )) {
                 compose.runOnIdle { frame.value = Frame(dark, state) }
                 compose.waitForIdle()
                 val texts = compose.onAllNodes(hasText("", substring = true), useUnmergedTree = true)
@@ -59,14 +76,24 @@ class AlarmSoundCheckDialogInstrumentedTest {
                     val layouts = mutableListOf<TextLayoutResult>()
                     texts[index].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
                     layouts.forEach { layout ->
-                        assertEquals("Dialog density must match the device profile", scale, layout.layoutInput.density.fontScale, 0.01f)
-                        assertFalse("Dialog text must not clip at scale=$scale state=$state text=${layout.layoutInput.text} size=${layout.size} constraints=${layout.layoutInput.constraints} width=${layout.didOverflowWidth} height=${layout.didOverflowHeight} lines=${layout.lineCount}", layout.hasVisualOverflow)
+                        assertEquals(
+                            "Dialog density must match the device profile",
+                            scale,
+                            layout.layoutInput.density.fontScale,
+                            0.01f,
+                        )
+                        assertFalse(
+                            "Dialog text must not clip at scale=$scale state=$state text=${layout.layoutInput.text} size=${layout.size} constraints=${layout.layoutInput.constraints} width=${layout.didOverflowWidth} height=${layout.didOverflowHeight} lines=${layout.lineCount}",
+                            layout.hasVisualOverflow,
+                        )
                     }
                 }
                 if (state == AlarmSoundCheckState.FAILED) compose.onNodeWithText("I heard it").assertDoesNotExist()
                 Thread.sleep(500)
                 val name = "${if (dark) "dark" else "light"}-${(scale * 100).toInt()}-${state.name.lowercase()}.png"
-                output.resolve(name).outputStream().use { instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it) }
+                output.resolve(name).outputStream().use {
+                    instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
             }
         }
         compose.onNodeWithText("Try saving again").performClick()

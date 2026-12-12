@@ -176,7 +176,11 @@ private fun QuestionsAndNameStep(
         Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.ListRowGap)) {
             draft.questions.forEachIndexed { index, question ->
                 val editCd = stringResource(R.string.checkpoint_action_edit_question_cd, index + 1)
-                Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(CurfewRadii.Card), color = scheme.surfaceContainerLow) {
+                Surface(
+                    Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(CurfewRadii.Card),
+                    color = scheme.surfaceContainerLow,
+                ) {
                     Row(
                         modifier =
                             Modifier
@@ -189,7 +193,8 @@ private fun QuestionsAndNameStep(
                         horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.CardGap),
                     ) {
                         Box(
-                            Modifier.circularBadge(CheckpointMetrics.EditorQuestionIndexBadgeSize, scheme.primaryContainer),
+                            Modifier
+                                .circularBadge(CheckpointMetrics.EditorQuestionIndexBadgeSize, scheme.primaryContainer),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -213,7 +218,11 @@ private fun QuestionsAndNameStep(
                                 color = scheme.onSurfaceVariant,
                             )
                         }
-                        Icon(painterResource(R.drawable.ic_chevron_right_24), contentDescription = null, tint = scheme.onSurfaceVariant)
+                        Icon(
+                            painterResource(R.drawable.ic_chevron_right_24),
+                            contentDescription = null,
+                            tint = scheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -295,7 +304,10 @@ private fun ScheduleStep(
                     }
 
                     ScheduleKind.WINDOW -> {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
+                        ) {
                             TimeStageTile(
                                 label = stringResource(R.string.checkpoint_time_from),
                                 timeText = formatTime(draft.windowStart),
@@ -328,7 +340,9 @@ private fun ScheduleStep(
 
         Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(CurfewRadii.Card), color = scheme.surfaceContainer) {
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = CurfewSpacing.ScreenMargin, vertical = CurfewSpacing.CardGap),
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = CurfewSpacing.ScreenMargin, vertical = CurfewSpacing.CardGap),
                 verticalArrangement = Arrangement.spacedBy(CurfewSpacing.ListRowGap),
             ) {
                 Row(
@@ -352,7 +366,9 @@ private fun ScheduleStep(
                 WeekdayDotStrip(
                     selectedDays = draft.weekdays,
                     onToggle = { day ->
-                        onChange { cur -> cur.copy(weekdays = if (day in cur.weekdays) cur.weekdays - day else cur.weekdays + day) }
+                        onChange { cur ->
+                            cur.copy(weekdays = if (day in cur.weekdays) cur.weekdays - day else cur.weekdays + day)
+                        }
                     },
                 )
             }
@@ -402,18 +418,26 @@ private fun IntervalScheduleControls(
                         }
                     },
                     enabled = draft.everyMinutes > INTERVAL_CADENCE_STEP_MINUTES,
-                    modifier = Modifier.heightIn(min = CurfewControls.MinTouchTarget).semantics { contentDescription = decreaseLabel },
+                    modifier =
+                        Modifier.heightIn(min = CurfewControls.MinTouchTarget).semantics {
+                            contentDescription = decreaseLabel
+                        },
                 ) { Text("−") }
                 OutlinedButton(
                     onClick = {
                         onChange {
                             it.copy(
-                                everyMinutes = (it.everyMinutes + INTERVAL_CADENCE_STEP_MINUTES).coerceAtMost(INTERVAL_CADENCE_MAX_MINUTES),
+                                everyMinutes =
+                                    (it.everyMinutes + INTERVAL_CADENCE_STEP_MINUTES)
+                                        .coerceAtMost(INTERVAL_CADENCE_MAX_MINUTES),
                             )
                         }
                     },
                     enabled = draft.everyMinutes < INTERVAL_CADENCE_MAX_MINUTES,
-                    modifier = Modifier.heightIn(min = CurfewControls.MinTouchTarget).semantics { contentDescription = increaseLabel },
+                    modifier =
+                        Modifier.heightIn(min = CurfewControls.MinTouchTarget).semantics {
+                            contentDescription = increaseLabel
+                        },
                 ) { Text("+") }
             }
         }

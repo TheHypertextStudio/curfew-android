@@ -120,7 +120,6 @@ Protocol tag `v0.3.0` could not be fetched, and a remote tag query for `*0.3*` r
 
 Keep the previous saved schedule until a replacement can be scheduled. Preserve active campaign state when editing future settings. A bad setup or unavailable verifier must not be reported as armed or released. Retain an explicit owner-recovery procedure and record its override outcome. Production signing and network integration are outside this change.
 
-
 ## Release and playback follow-up
 
 Release consumption now checks the matching campaign's terminal state and durably clears only that occurrence. It advances the completed local date before trying the next morning. Duplicate approval cannot consume a newer occurrence. An active runtime cannot be consumed. Three failing compilation regressions established the missing API before implementation. The callback worker now stops local playback and reconciles the local schedule before optional account publication. Boot and clock recovery also reconcile the saved schedule; a readiness failure for the next morning must not prevent restoration of an active campaign.
@@ -129,9 +128,7 @@ Playback service inspection found that stale start intents can ring after termin
 
 The Docket connector returned `MCP authentication required` during the current task refresh. Local implementation continues. No task acceptance or new progress publication is claimed for this disconnected interval.
 
-
 The isolated API 35 emulator (`Sunrise_API35`, emulator-5554) booted and installed both APKs. The first six-test instrumentation run passed the two schedule-edit tests and all three Room tests. One assertion failed because Compose's `assertTextContains` defaults to whole-text matching; the expected warning was present in the failure's semantics dump. The test now requests substring matching explicitly. A rebuilt test APK and rerun remain required. This emulator has host audio disabled and supplies no physical sound evidence.
-
 
 The installed MainActivity rendered the initial Sunrise setup with time, one-night/weekly choices, date, missing-condition warning, disabled Save, and readiness status. The inspected screenshot is `build/sunrise-evidence/setup-api35.png`. The isolated emulator was then shut down successfully before the combined Gradle plain/GMS unit, lint, and APK run. That run uses one worker and a 1 GiB heap. The corrected instrumentation assertion still requires a rebuilt APK and installed rerun.
 
@@ -264,16 +261,13 @@ An archive of that exact Git tag lives under the ignored local
 pending. This replaces the earlier unavailable-tag assumption; it does not
 establish that remote Android CI or Maven package access passed.
 
-
 ### October 19 consumer copy and destination semantics
 
 The copy pass removes repeated setup introductions, decorative headings, and instructions that restate visible actions in the review proposal and native check-in form. The app retains connection status, validation errors, offline consequences, and recovery-key guidance. Destination names use accessibility pane titles and app-bar heading semantics without additional visible labels.
 
 Installed tests observed the missing Sunrise pane title before the semantics correction. The same run passed the other 19 navigation, check-in, schedule-editor, and recovery-input tests, including lifecycle cancellation and keyboard auto-repeat. The corrected semantics, current lint, and fresh visual review remain pending until their recorded runs finish. The proposal JavaScript syntax check and diff whitespace check pass.
 
-
 The final copy/semantics run passed both distributions' 139 host tests, both debug lint tasks, both debug APK builds, and the plain instrumentation APK build (`native-copy-final-build.txt`, 5m23s). The installed rerun passed 13 tests including daily navigation, pane/heading semantics, all seven recovery-input cases, credential prerequisites, and two visual capture fixtures (`native-copy-final-installed.txt`). The fixture images cover daily and service setup in both themes, 320/390dp, and 100/200% text. These results close this copy correction; they do not close the separate picker, large-text schedule, full credential-success, or physical-device acceptance gaps.
-
 
 ### October 19 locked recovery and interrupted completion
 
@@ -282,7 +276,6 @@ The real credential fixture uses only the owned disposable API36 AVD. Its first 
 A new installed interruption regression failed because a committed recovery left the saved recurring schedule pointing at the terminal occurrence. Cleanup now saves the next schedule before canceling the old occurrence's repair triggers, and terminal transition/callback delivery can finish that interrupted work. Three host order tests failed first against the absent coordinator. Notification presentation also failed first on the posted technical campaign title. Those fixes await the current green build and installed reruns.
 
 The daily layout regression observed five expected failures before the design correction. Its initial green attempt ran behind the lingering keyguard and reported no Compose hierarchy; that is inconclusive layout evidence, not an accepted green or a proven layout defect. The owned emulator is rebooting after repeated inconsistent System UI state.
-
 
 The real API36 credential fixture now passes both success and cancellation cases (`credential-journey-back-navigation.txt`, 39.741s). Native confirmation records the reason and Overridden outcome and stops active alarm audio. Native Back cancellation retains ringing and records no audit. The temporary PIN is cleared and verified afterward. Earlier runs exposed invalid test locators and an ignored outside-prompt cancellation action; those are not accepted green results.
 
@@ -324,7 +317,6 @@ The disabled-animation reproduction on the full API36 image passes all four corr
 
 CI now requests full Google APIs images with an explicit Pixel 2 profile instead of ATD. This preserves the real keyboard and platform surfaces required by the existing assertions. The public test PKCS12 fixture now uses Android 13-compatible SHA-1/Triple-DES container protection. Its TLS certificate fingerprint is unchanged (`a72db9a45420ddb660efd2fe680f86575efc707ea90f08480ab2449b6623a51d`). This does not modify production trust or callback authentication. Real HTTPS release and interrupted-completion acceptance pass locally with the repackaged container (two tests, 6.15s). Both instrumentation APKs and both lint variants pass (`ci-platform-fixture-build.txt`, 29s). Android 13 loading and the full remote matrix still require the next CI run; local API36 evidence cannot establish them.
 
-
 ## October 20 daily spacing follow-up
 
 The daily card now uses a 72sp numeric-time ceiling and 12dp vertical padding.
@@ -339,7 +331,6 @@ the plain instrumentation APK pass (`density-green-build.txt`, 52s).
 The change affects presentation only; rollback restores the previous sizing.
 The full CI rerun at `66f6490` completed with failure. This focused local
 spacing verification does not resolve those failures or establish P1 acceptance.
-
 
 ## October 20 real process loss
 
@@ -368,7 +359,6 @@ pass. [Testing instructions](TESTING.md#actual-process-loss-acceptance) describe
 the device guard, state comparison, and cleanup. Rollback removes the opt-in
 fixture and driver without changing saved production behavior.
 
-
 Final process-loss tooling verification passes with PID 16329 replaced by
 16394 in 1.772s. Both test APKs and both Android lint variants pass again after
 the fixture corrections (`recovery-fixture-checks.txt`, 24s). Recovery, real
@@ -378,7 +368,6 @@ The keyboard fixture now requires keyboard input mode and verifies focus;
 its remote effect is unproven. Delivery timeouts report their component states.
 Read-only ADB inventories on the local host and WillieStudio show emulators
 only. No physical Pixel or non-Pixel result is inferred from that inventory.
-
 
 ## Local delivery before optional coordinator publication
 
@@ -402,7 +391,6 @@ after the current Doze run finishes. That run still uses the previous APK.
 No schema or permission changes occur. Reverting the delivery boundary preserves
 saved data but restores the original coordinator dependency.
 
-
 ## Default sound failure handling
 
 The previous service made one unchecked ringtone play call. The shared player
@@ -420,7 +408,6 @@ playback contract; the independent known-PCM probe remains. Installed acceptance
 of this change is pending. The Doze run continues on its earlier APK.
 See [audio behavior and rollback](ALARM_AUDIO.md).
 
-
 Audio replacement build evidence: both distributions pass 162 host tests, both
 app APKs and both test APKs build, and both Android lint variants pass
 (`fallback-final-build.txt`, 62s; `fallback-probe-checks.txt`, 25s;
@@ -428,7 +415,6 @@ app APKs and both test APKs build, and both Android lint variants pass
 uncompressed PCM resource. These results do not establish installed decoder,
 service, focus, or physical speaker behavior for the replacement. The current
 Doze process remains live on its earlier runtime and has not passed yet.
-
 
 ## Native fallback evidence and one-night editor regression
 
@@ -446,7 +432,6 @@ date when time changes. Both test APKs and lint compile the case. A native red
 assertion is still required before changing that production behavior. The owned
 AVD remains reserved for its live Doze observation; the regression will run in
 CI without interrupting it. This test does not arm a real occurrence.
-
 
 ## One-night date preservation accepted locally
 
@@ -476,7 +461,6 @@ Delayed service start intents still need direct isolation coverage. These are
 local safety checks around existing optional network work, not P1b delivery.
 P1 remains unaccepted.
 
-
 ### October 20: Compact daily grouping
 
 The owner identified excess empty space. The review page reserved an unused
@@ -491,13 +475,11 @@ and normal/double local text density. These captures remain synthetic native
 fixtures. They do not establish physical alarm or launch acceptance. Revert
 the spacing values and review CSS to roll back this pass.
 
-
 Verification passed for both debug builds, both Android lint variants, and
 162 host tests per variant. The API 35 plain emulator passed all 10 daily
 layout tests and the eight-state capture case (11 reported tests total).
 The native captures were reviewed at 390dp normal text and 320dp double
 local text density. Browser rendering of the updated proposal was not run.
-
 
 ### October 20: Scope terminal cleanup to the matching occurrence
 
@@ -528,7 +510,6 @@ This is emulator audio evidence on the earlier runtime. The screenshot is
 black, and full-screen access was denied. It proves neither full-screen
 presentation nor physical speaker output. Current-runtime lifecycle and
 physical-device acceptance remain required.
-
 
 ### October 20: Delayed starts, audio focus, and real reboot recovery
 
@@ -570,7 +551,6 @@ separate journey check. The check-in retry fixture dismisses the keyboard
 and requires the first failure before tapping retry. Both assertions remain
 in place; remote CI confirmation remains required.
 
-
 The boot retry runtime passed the full API 35 plain suite with 94 reported
 cases (165.994s), including five opt-in skips. Seven focused API 36 GMS cases
 passed (21.744s), including transient audio focus and actual authenticated
@@ -599,7 +579,6 @@ also points to this acceptance record and corrects its stale protocol version.
 The remaining local lifecycle matrix, current physical-device acceptance,
 remote CI, picker review, and Docket publication remain open.
 
-
 Final copy verification passed both 170-test host suites, both app/test APK
 builds, and both Android lint variants (54s). The complete native navigation
 class passed nine cases (14.551s). A final fixture assertion also confirmed
@@ -607,7 +586,6 @@ that the acknowledgement action remains visible after scrolling the restart
 instruction into view; that focused case passed. Both test APK builds and
 lint variants passed again after that fixture change (24s). The native
 screenshot was reviewed with the full acknowledgement button visible.
-
 
 ### October 20: Replacement-runtime offline cadence and package update
 
@@ -633,7 +611,6 @@ a UTC clock time as local time. Both test APKs and lint variants pass after
 that fixture correction (27s). No production alarm code changed in this
 acceptance follow-up. These results do not prove physical speaker output,
 manufacturer behavior, or current-runtime Doze acceptance.
-
 
 ### October 20: Preserve active cadence through clock changes
 
@@ -672,7 +649,6 @@ The quiet screen's stored next-ring timestamp also needed the wall-time
 mapping. Its native regression and final presentation checks are recorded in
 the next verification entry. [Active alarm clock rules](ALARM_CLOCK.md)
 record the decision, storage semantics, platform mapping, and rollback.
-
 
 ### October 20: Clock presentation, reverse adjustment, and older-platform relaunch
 
@@ -713,7 +689,6 @@ after the production correction (73s). The complete API36 GMS suite passed
 99 reported cases in 212.668s, including the current daily layout checks.
 Current-head CI and the complete API33 suite remain required.
 
-
 ### October 20: Revoke and restore exact-alarm access
 
 The owned API33 emulator saved a one-night alarm two minutes ahead. After
@@ -733,7 +708,6 @@ future alarms remains distinct from releasing an active occurrence. No
 permission, schedule, or callback authority changes are part of that label
 correction. Final status-test and oldest-platform suite results follow below.
 
-
 The current clock/relaunch runtime passed the actual offline default cadence
 in 186.492s. The same occurrence produced first-attempt audio at 12:15:55.212656
 UTC, quiet without audio at 12:17:54.297201 UTC, and second-attempt audio at the
@@ -749,14 +723,12 @@ regression, actual HTTPS release, interrupted completion, service isolation,
 and native layout checks. The API36 GMS suite passed 99 cases immediately
 before the status-label correction. Focused current GMS results follow.
 
-
 The focused final GMS run passed 22 cases in 40.899s. It includes the actual
 HTTPS release, service isolation, interrupted completion, owner recovery
 storage, mapped quiet-screen time, and all 13 daily-layout cases. The final
 native Needs attention assertion passes in the complete API33 suite and this
 GMS run. Both the local and WillieStudio ADB inventories contain only
 emulators; no current physical-device acceptance is inferred.
-
 
 The current GMS runtime also passed real Android credential success and Back
 cancellation in 16.133s. The driver cleared its temporary PIN and verified the
@@ -773,7 +745,6 @@ reports exact-alarm access revoked. Other restore failures report that the
 alarm could not be restored. This preserves the selected schedule and repair
 action without adding protocol terminology or repeating the status heading.
 
-
 The final permission copy passed the real native XML assertion: Needs
 attention remains the status, Alarm access is off names the cause, and Finish
 setup remains the action. The final app/test build, both 181-case host suites,
@@ -782,7 +753,6 @@ running on the current GMS APK. It is pending until its own driver records
 actual first-attempt audio and successful cleanup. Its target is
 13:33:03.159902 UTC on October 20. Do not use the earlier-runtime green result
 to accept this live run.
-
 
 The final permission repair driver passed again after the copy correction.
 Its actual native XML names the missing access without repeating the status.
@@ -820,7 +790,6 @@ API33/34/35 instrumentation. API36 reached its five-minute instrumentation
 timeout without a final result. The previous `c83bb57` matrix passed all
 four APIs. Current local results do not resolve that CI timeout.
 
-
 The final independent review identified a lifecycle race that could restore
 an owner-disabled future alarm or revert a same-day time edit. Both cases
 failed in installed API33 regressions before the fix. Recovery now reads,
@@ -833,7 +802,6 @@ The independent reviewer confirmed the correction and found no lock-order
 deadlock. This change adds no schema, wire, permission, or release-policy
 change. It preserves current release authority and persisted cadence anchors.
 
-
 Ordinary app instructions and accessibility labels now say “alarm” rather
 than repeating the Sunrise capability name. The daily screen adds no new
 visible title. The editor and expanded navigation use the same noun.
@@ -841,7 +809,6 @@ Check-in setup omits the redundant valid-link hint. Recovery cancellation
 reports the action without a potentially stale claim that ringing continues.
 Scheduling, persistent cadence, and release authority remain unchanged.
 [Design guidance](DESIGN.md) and [verification](TESTING.md) record this pass.
-
 
 The corrected-notification candidate completed its separate 65-minute
 standby observation on October 20. It entered deep idle at 14:08:32.897704

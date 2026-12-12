@@ -142,7 +142,10 @@ fun AlarmRecoveryScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             if (credentialAvailable) {
-                Text("This stops the alarm without completing $conditionLabel.", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "This stops the alarm without completing $conditionLabel.",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
                 OutlinedTextField(
                     value = reason,
                     onValueChange = { reason = it },
@@ -211,7 +214,10 @@ private fun RecoveryHoldButton(
                 // Reduced motion must not shorten the confirmation or finish its indicator early.
                 do {
                     withContext(Dispatchers.Default) { delay(50) }
-                    progress = (startedAt.elapsedNow().inWholeMilliseconds.toFloat() / OWNER_RECOVERY_HOLD_MILLIS).coerceAtMost(1f)
+                    progress =
+                        (startedAt.elapsedNow().inWholeMilliseconds.toFloat() / OWNER_RECOVERY_HOLD_MILLIS).coerceAtMost(
+                            1f,
+                        )
                 } while (progress < 1f)
                 latestConfirm()
                 accessibleHold = false

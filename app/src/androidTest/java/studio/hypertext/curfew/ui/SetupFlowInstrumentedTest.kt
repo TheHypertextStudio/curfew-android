@@ -2,8 +2,9 @@ package studio.hypertext.curfew.ui
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -13,7 +14,6 @@ import studio.hypertext.curfew.ui.theme.CurfewTheme
 import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalTime
-import kotlinx.coroutines.CompletableDeferred
 
 /**
  * Exercises setup navigation and activation with in-memory feature state, independent of
@@ -28,21 +28,55 @@ class SetupFlowInstrumentedTest {
     private val alarm = mutableStateOf<studio.hypertext.curfew.alarm.SavedSunriseAlarm?>(null)
     private val draft = AlarmSetupDraft("draft", LocalTime.of(7, 0), LocalDate.now().plusDays(1), emptySet())
 
-    private fun show(welcome: Boolean = false, resume: Boolean = true, draft: AlarmSetupDraft? = this.draft,
-                     failChoice: Boolean = false, verified: Boolean = true, restoration: StateRestorationTester? = null,
-                     retryableDeferral: Boolean = false, choiceGate: CompletableDeferred<Unit>? = null) {
+    private fun show(
+        welcome: Boolean = false,
+        resume: Boolean = true,
+        draft: AlarmSetupDraft? = this.draft,
+        failChoice: Boolean = false,
+        verified: Boolean = true,
+        restoration: StateRestorationTester? = null,
+        retryableDeferral: Boolean = false,
+        choiceGate: CompletableDeferred<Unit>? = null,
+    ) {
         val content: @Composable () -> Unit = {
             CurfewTheme {
                 CurfewAppFixture(
-                    readiness = AlarmReadiness(required.value.isEmpty(), required.value, emptySet(), AlarmPresentation.FULL_SCREEN),
-                    accountEnrolled = false, accountSignedIn = false, accountRecoveryState = null,
-                    onGrantExactAlarm = {}, onGrantNotifications = {}, onRepairAlarmChannel = {}, onPlayTestSound = {},
-                    onAcknowledgeLimitations = {}, onOpenAccount = {}, onEnrollAccount = {}, onRestoreRecoveryKey = {},
-                    onAcknowledgeRecoveryKey = {}, onSaveCallback = { _, _, _ -> "condition-1" }, sunriseAlarm = alarm.value,
-                    callbackId = if (verified) "connection" else null, conditionLabel = if (verified) "Morning check-in" else null,
-                    alarmBusy = false, alarmError = null, onSaveAlarm = { saves++ }, onToggleAlarm = {},
-                    showWelcome = welcome, startSetup = resume, setupDraft = draft, conditionVerified = verified,
-                    onWelcomeChoice = { choices++; choiceGate?.await(); if (failChoice || (retryableDeferral && failDeferral)) throw IOException("disk") },
+                    readiness =
+                        AlarmReadiness(
+                            required.value.isEmpty(),
+                            required.value,
+                            emptySet(),
+                            AlarmPresentation.FULL_SCREEN,
+                        ),
+                    accountEnrolled = false,
+                    accountSignedIn = false,
+                    accountRecoveryState = null,
+                    onGrantExactAlarm = {},
+                    onGrantNotifications = {},
+                    onRepairAlarmChannel = {},
+                    onPlayTestSound = {},
+                    onAcknowledgeLimitations = {},
+                    onOpenAccount = {},
+                    onEnrollAccount = {},
+                    onRestoreRecoveryKey = {},
+                    onAcknowledgeRecoveryKey = {},
+                    onSaveCallback = { _, _, _ -> "condition-1" },
+                    sunriseAlarm = alarm.value,
+                    callbackId = if (verified) "connection" else null,
+                    conditionLabel = if (verified) "Morning check-in" else null,
+                    alarmBusy = false,
+                    alarmError = null,
+                    onSaveAlarm = { saves++ },
+                    onToggleAlarm = {},
+                    showWelcome = welcome,
+                    startSetup = resume,
+                    setupDraft = draft,
+                    conditionVerified = verified,
+                    onWelcomeChoice = {
+                        choices++
+                        choiceGate?.await()
+                        if (failChoice || (retryableDeferral && failDeferral)) throw IOException("disk")
+                    },
                     onGrantFullScreen = { required.value = emptySet() },
                 )
             }
@@ -103,13 +137,19 @@ class SetupFlowInstrumentedTest {
         compose.onNodeWithText("Save for later").performScrollTo().performClick()
         compose.onNodeWithText("Couldn’t save your wake time. Try again.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Save for later").assertIsEnabled()
-        compose.runOnIdle { assertEquals(0, saves); failDeferral = false }
+        compose.runOnIdle {
+            assertEquals(0, saves)
+            failDeferral = false
+        }
         compose.onNodeWithText("Save for later").performScrollTo().performClick()
         compose.onNodeWithText("No alarm set").assertExists()
         compose.onNodeWithText("Finish setup").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Once").performScrollTo().assertIsDisplayed()
-        compose.runOnIdle { assertEquals(2, choices); assertEquals(0, saves) }
+        compose.runOnIdle {
+            assertEquals(2, choices)
+            assertEquals(0, saves)
+        }
     }
 
     @Test fun savingDeferralDisablesTheCompetingServiceAction() {
@@ -118,7 +158,10 @@ class SetupFlowInstrumentedTest {
         compose.onNodeWithText("Save for later").performScrollTo().performClick()
         compose.onNodeWithText("Saving…").assertIsNotEnabled()
         compose.onNodeWithText("I have a service").assertIsNotEnabled()
-        compose.runOnIdle { assertEquals(1, choices); gate.complete(Unit) }
+        compose.runOnIdle {
+            assertEquals(1, choices)
+            gate.complete(Unit)
+        }
         compose.onNodeWithText("No alarm set").assertExists()
         compose.runOnIdle { assertEquals(0, saves) }
     }
@@ -147,7 +190,9 @@ class SetupFlowInstrumentedTest {
         compose.onNodeWithText("Turn on alarm").performScrollTo().performClick()
         restore.emulateSavedInstanceStateRestore()
         compose.runOnIdle {
-            alarm.value = studio.hypertext.curfew.alarm.SavedSunriseAlarm(draft.toSchedule("connection"), null)
+            alarm.value =
+                studio.hypertext.curfew.alarm
+                    .SavedSunriseAlarm(draft.toSchedule("connection"), null)
         }
         compose.onNodeWithContentDescription("Settings").assertIsDisplayed()
         compose.onNodeWithText("Turn on alarm").assertDoesNotExist()

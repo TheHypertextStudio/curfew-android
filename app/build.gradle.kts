@@ -1,8 +1,8 @@
-import java.security.MessageDigest
 import com.github.jk1.license.License
 import com.github.jk1.license.PomData
 import com.github.jk1.license.filter.DependencyFilter
 import groovy.json.JsonSlurper
+import java.security.MessageDigest
 
 plugins {
     id("com.android.compose.screenshot")
@@ -36,12 +36,13 @@ android {
     val releaseStorePassword = providers.environmentVariable("CURFEW_ANDROID_STORE_PASSWORD").orNull
     val releaseKeyAlias = providers.environmentVariable("CURFEW_ANDROID_KEY_ALIAS").orNull
     val releaseKeyPassword = providers.environmentVariable("CURFEW_ANDROID_KEY_PASSWORD").orNull
-    val hasReleaseSigning = listOf(
-        releaseStoreFile,
-        releaseStorePassword,
-        releaseKeyAlias,
-        releaseKeyPassword,
-    ).all { !it.isNullOrBlank() }
+    val hasReleaseSigning =
+        listOf(
+            releaseStoreFile,
+            releaseStorePassword,
+            releaseKeyAlias,
+            releaseKeyPassword,
+        ).all { !it.isNullOrBlank() }
     signingConfigs {
         create("curfewRelease") {
             if (hasReleaseSigning) {
@@ -83,7 +84,7 @@ android {
             signingConfig = signingConfigs.getByName("curfewRelease").takeIf { hasReleaseSigning }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
             )
         }
     }
@@ -160,23 +161,33 @@ licenseReport {
     val modules = (metadata["modules"] as List<*>).map { it as Map<*, *> }
     // The normalizer only transforms existing licenses; these resolved modules have none.
     // Supply the licenses verified in their exact Google Maven POMs without allowing unknowns.
-    filters = arrayOf(DependencyFilter { data ->
-        data.configurations.flatMap { it.dependencies }.forEach { dependency ->
-            val verified = modules.singleOrNull {
-                it["group"] == dependency.group && it["name"] == dependency.name && it["version"] == dependency.version
-            }
-            if (verified != null && dependency.poms.all { it.licenses.isEmpty() } &&
-                dependency.manifests.all { it.licenses.isEmpty() } && dependency.licenseFiles.isEmpty()
-            ) {
-                dependency.poms.add(PomData().apply {
-                    name = dependency.name
-                    projectUrl = verified["sourcePom"] as String
-                    licenses = mutableSetOf(License(verified["license"] as String, verified["licenseUrl"] as String))
-                })
-            }
-        }
-        data
-    })
+    filters =
+        arrayOf(
+            DependencyFilter { data ->
+                data.configurations.flatMap { it.dependencies }.forEach { dependency ->
+                    val verified =
+                        modules.singleOrNull {
+                            it["group"] == dependency.group && it["name"] == dependency.name &&
+                                it["version"] == dependency.version
+                        }
+                    if (verified != null && dependency.poms.all { it.licenses.isEmpty() } &&
+                        dependency.manifests.all { it.licenses.isEmpty() } && dependency.licenseFiles.isEmpty()
+                    ) {
+                        dependency.poms.add(
+                            PomData().apply {
+                                name = dependency.name
+                                projectUrl = verified["sourcePom"] as String
+                                licenses =
+                                    mutableSetOf(
+                                        License(verified["license"] as String, verified["licenseUrl"] as String),
+                                    )
+                            },
+                        )
+                    }
+                }
+                data
+            },
+        )
 }
 
 tasks.register("verifyPlainRuntimeIsolation") {
@@ -187,10 +198,12 @@ tasks.register("verifyPlainRuntimeIsolation") {
     )
     doLast {
         val forbiddenPrefixes = listOf("com.google.android.gms", "com.google.firebase")
-        val forbidden = configurations.getByName("plainReleaseRuntimeClasspath")
-            .resolvedConfiguration.resolvedArtifacts
-            .map { "${it.moduleVersion.id.group}:${it.name}:${it.moduleVersion.id.version}" }
-            .filter { coordinate -> forbiddenPrefixes.any { coordinate.startsWith(it) } }
+        val forbidden =
+            configurations
+                .getByName("plainReleaseRuntimeClasspath")
+                .resolvedConfiguration.resolvedArtifacts
+                .map { "${it.moduleVersion.id.group}:${it.name}:${it.moduleVersion.id.version}" }
+                .filter { coordinate -> forbiddenPrefixes.any { coordinate.startsWith(it) } }
         check(forbidden.isEmpty()) {
             "plain runtime includes forbidden Google dependencies: ${forbidden.joinToString()}"
         }
@@ -207,16 +220,21 @@ tasks.register("generateCurfewSbom") {
     outputs.file(output)
     doLast {
         val configurations = listOf("plainReleaseRuntimeClasspath", "gmsReleaseRuntimeClasspath")
-        val components = configurations.flatMap { configurationName ->
-            project.configurations.getByName(configurationName)
-                .resolvedConfiguration.resolvedArtifacts
-                .map {
-                    Triple(it.moduleVersion.id.group, it.name, it.moduleVersion.id.version)
-                }
-        }.distinct().sortedWith(compareBy({ it.first }, { it.second }, { it.third }))
-        val componentJson = components.joinToString(",\n") { (group, name, version) ->
-            """    {"type":"library","group":"$group","name":"$name","version":"$version","purl":"pkg:maven/$group/$name@$version"}"""
-        }
+        val components =
+            configurations
+                .flatMap { configurationName ->
+                    project.configurations
+                        .getByName(configurationName)
+                        .resolvedConfiguration.resolvedArtifacts
+                        .map {
+                            Triple(it.moduleVersion.id.group, it.name, it.moduleVersion.id.version)
+                        }
+                }.distinct()
+                .sortedWith(compareBy({ it.first }, { it.second }, { it.third }))
+        val componentJson =
+            components.joinToString(",\n") { (group, name, version) ->
+                """    {"type":"library","group":"$group","name":"$name","version":"$version","purl":"pkg:maven/$group/$name@$version"}"""
+            }
         output.get().asFile.apply {
             parentFile.mkdirs()
             writeText(
@@ -237,15 +255,20 @@ tasks.register("writeReleaseChecksums") {
     val output = layout.buildDirectory.file("reports/checksums/SHA256SUMS")
     outputs.file(output)
     doLast {
-        val artifacts = fileTree(layout.buildDirectory.dir("outputs")) {
-            include("**/*.apk", "**/*.aab")
-        }.files.sortedBy { it.absolutePath }
+        val artifacts =
+            fileTree(layout.buildDirectory.dir("outputs")) {
+                include("**/*.apk", "**/*.aab")
+            }.files.sortedBy { it.absolutePath }
         check(artifacts.isNotEmpty()) { "no release artifacts were produced" }
-        val lines = artifacts.joinToString("\n") { artifact ->
-            val digest = MessageDigest.getInstance("SHA-256").digest(artifact.readBytes())
-                .joinToString("") { "%02x".format(it) }
-            "$digest  ${artifact.relativeTo(projectDir).path}"
-        }
+        val lines =
+            artifacts.joinToString("\n") { artifact ->
+                val digest =
+                    MessageDigest
+                        .getInstance("SHA-256")
+                        .digest(artifact.readBytes())
+                        .joinToString("") { "%02x".format(it) }
+                "$digest  ${artifact.relativeTo(projectDir).path}"
+            }
         output.get().asFile.apply {
             parentFile.mkdirs()
             writeText("$lines\n")
@@ -314,12 +337,14 @@ val checkSourceFileLimits by tasks.registering {
     doLast {
         val limit = 500
         val root = sourceRoot.asFile
-        val oversized = root.walkTopDown()
-            .filter { it.isFile && it.extension == "kt" }
-            .map { it to it.useLines { lines -> lines.count() } }
-            .filter { (_, count) -> count > limit }
-            .map { (file, count) -> "${file.relativeTo(root)}: $count lines" }
-            .toList()
+        val oversized =
+            root
+                .walkTopDown()
+                .filter { it.isFile && it.extension == "kt" }
+                .map { it to it.useLines { lines -> lines.count() } }
+                .filter { (_, count) -> count > limit }
+                .map { (file, count) -> "${file.relativeTo(root)}: $count lines" }
+                .toList()
         check(oversized.isEmpty()) {
             "Source files over $limit lines. Split by responsibility and compose screen-scoped state:\n" +
                 oversized.joinToString("\n")

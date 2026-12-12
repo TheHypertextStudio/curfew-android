@@ -200,7 +200,9 @@ abstract class SunriseEditorTestBase {
                 val focused =
                     android.view.inspector.WindowInspector
                         .getGlobalWindowViews()
-                        .singleOrNull { it.isAttachedToWindow && it.visibility == android.view.View.VISIBLE && it.hasWindowFocus() }
+                        .singleOrNull {
+                            it.isAttachedToWindow && it.visibility == android.view.View.VISIBLE && it.hasWindowFocus()
+                        }
                 val insets = focused?.let(androidx.core.view.ViewCompat::getRootWindowInsets)
                 ready = focused != null && focused.isLaidOut && !focused.isLayoutRequested && !focused.isInLayout &&
                     insets?.isVisible(
@@ -244,7 +246,10 @@ abstract class SunriseEditorTestBase {
         focusPickerInput(minuteInput)
         minuteInput.performTextReplacement(minute.toString().padStart(2, '0'))
         if (!use24Hour) {
-            val label = LocalTime.of(hour, minute).format(DateTimeFormatter.ofPattern("a", context.resources.configuration.locales[0]))
+            val label =
+                LocalTime
+                    .of(hour, minute)
+                    .format(DateTimeFormatter.ofPattern("a", context.resources.configuration.locales[0]))
             compose.onNode(hasText(label) and hasAnyAncestor(isDialog()), useUnmergedTree = true).performClick()
         }
     }
@@ -256,5 +261,4 @@ abstract class SunriseEditorTestBase {
         enterTime(hour, minute)
         compose.onNodeWithText("Done").performClick()
     }
-
 }

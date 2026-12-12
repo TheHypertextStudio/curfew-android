@@ -12,7 +12,9 @@ import studio.hypertext.curfew.persistence.FirstUseLoadState
  */
 internal sealed interface SavedAlarmRead {
     /** The read finished; [alarm] is null only when nothing is saved. */
-    data class Loaded(val alarm: SavedSunriseAlarm?) : SavedAlarmRead
+    data class Loaded(
+        val alarm: SavedSunriseAlarm?,
+    ) : SavedAlarmRead
 
     /** The saved alarm could not be read, so its presence is unknown. */
     data object Failed : SavedAlarmRead
@@ -31,7 +33,10 @@ internal fun Flow<SavedSunriseAlarm?>.asSavedAlarmRead(): Flow<SavedAlarmRead> =
  * read failing shows the retry screen, except that a readable saved alarm outranks a broken
  * first-use record because the alarm alone decides that setup is finished.
  */
-internal fun alarmSetupEntry(read: SavedAlarmRead, load: FirstUseLoadState): AlarmSetupEntry {
+internal fun alarmSetupEntry(
+    read: SavedAlarmRead,
+    load: FirstUseLoadState,
+): AlarmSetupEntry {
     val known = read as? SavedAlarmRead.Loaded
     val alarm = known?.alarm
     val firstUse = (load as? FirstUseLoadState.Ready)?.state

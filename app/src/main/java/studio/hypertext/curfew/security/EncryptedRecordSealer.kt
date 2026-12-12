@@ -1,5 +1,9 @@
 package studio.hypertext.curfew.security
 
+import studio.hypertext.curfew.protocols.CipherSuite
+import studio.hypertext.curfew.protocols.EncryptedRecord
+import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
+import studio.hypertext.curfew.protocols.SignatureAlgorithm
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -9,17 +13,15 @@ import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
-import studio.hypertext.curfew.protocols.CipherSuite
-import studio.hypertext.curfew.protocols.EncryptedRecord
-import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
-import studio.hypertext.curfew.protocols.SignatureAlgorithm
 
 fun interface RecordSigner {
     /** Returns a 64-byte IEEE P1363 r || s ES256 signature. */
     fun sign(canonicalInput: ByteArray): ByteArray
 }
 
-class EncryptedRecordSealer(private val signer: RecordSigner) {
+class EncryptedRecordSealer(
+    private val signer: RecordSigner,
+) {
     fun seal(
         plaintextCanonical: ByteArray,
         rootKey: ByteArray,
@@ -40,24 +42,27 @@ class EncryptedRecordSealer(private val signer: RecordSigner) {
         require(recordId.isNotBlank())
         require(writerDeviceId.isNotBlank())
 
-        val aad = canonicalJson(
-            "cipherSuite" to CipherSuite.AES256Gcm.value,
-            "keyEpoch" to keyEpoch,
-            "namespace" to namespace.value,
-            "recordId" to recordId,
-            "updatedAt" to updatedAt.toString(),
-            "version" to version,
-            "writerCounter" to writerCounter,
-            "writerDeviceId" to writerDeviceId,
-        ).toByteArray(StandardCharsets.UTF_8)
+        val aad =
+            canonicalJson(
+                "cipherSuite" to CipherSuite.AES256Gcm.value,
+                "keyEpoch" to keyEpoch,
+                "namespace" to namespace.value,
+                "recordId" to recordId,
+                "updatedAt" to updatedAt.toString(),
+                "version" to version,
+                "writerCounter" to writerCounter,
+                "writerDeviceId" to writerDeviceId,
+            ).toByteArray(StandardCharsets.UTF_8)
         val aadDigest = base64Url(MessageDigest.getInstance("SHA-256").digest(aad))
-        val namespaceKey = hkdfSha256(
-            inputKeyMaterial = rootKey,
-            salt = "curfew-encrypted-record-v2".toByteArray(StandardCharsets.UTF_8),
-            info = "namespace=${namespace.value};keyEpoch=$keyEpoch"
-                .toByteArray(StandardCharsets.UTF_8),
-            length = 32,
-        )
+        val namespaceKey =
+            hkdfSha256(
+                inputKeyMaterial = rootKey,
+                salt = "curfew-encrypted-record-v2".toByteArray(StandardCharsets.UTF_8),
+                info =
+                    "namespace=${namespace.value};keyEpoch=$keyEpoch"
+                        .toByteArray(StandardCharsets.UTF_8),
+                length = 32,
+            )
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(
             Cipher.ENCRYPT_MODE,
@@ -66,20 +71,21 @@ class EncryptedRecordSealer(private val signer: RecordSigner) {
         )
         cipher.updateAAD(aad)
         val ciphertext = base64Url(cipher.doFinal(plaintextCanonical))
-        val signatureInput = canonicalJson(
-            "aadDigest" to aadDigest,
-            "cipherSuite" to CipherSuite.AES256Gcm.value,
-            "ciphertext" to ciphertext,
-            "keyEpoch" to keyEpoch,
-            "namespace" to namespace.value,
-            "nonce" to base64Url(nonce),
-            "recordId" to recordId,
-            "signatureAlgorithm" to SignatureAlgorithm.Es256P1363Sha256.value,
-            "updatedAt" to updatedAt.toString(),
-            "version" to version,
-            "writerCounter" to writerCounter,
-            "writerDeviceId" to writerDeviceId,
-        ).toByteArray(StandardCharsets.UTF_8)
+        val signatureInput =
+            canonicalJson(
+                "aadDigest" to aadDigest,
+                "cipherSuite" to CipherSuite.AES256Gcm.value,
+                "ciphertext" to ciphertext,
+                "keyEpoch" to keyEpoch,
+                "namespace" to namespace.value,
+                "nonce" to base64Url(nonce),
+                "recordId" to recordId,
+                "signatureAlgorithm" to SignatureAlgorithm.Es256P1363Sha256.value,
+                "updatedAt" to updatedAt.toString(),
+                "version" to version,
+                "writerCounter" to writerCounter,
+                "writerDeviceId" to writerDeviceId,
+            ).toByteArray(StandardCharsets.UTF_8)
         val signature = signer.sign(signatureInput)
         require(signature.size == 64) { "ES256 signature must use 64-byte P1363 encoding" }
         return EncryptedRecord(
@@ -131,36 +137,60 @@ internal fun hkdfSha256(
 
 internal fun canonicalJson(vararg fields: Pair<String, Any>): String =
     fields.sortedBy { it.first }.joinToString(",", "{", "}") { (key, value) ->
-        val encodedValue = when (value) {
-            is String -> quoteJson(value)
-            is Long -> value.toString()
-            is Int -> value.toString()
-            is Boolean -> value.toString()
-            else -> error("unsupported canonical JSON value")
-        }
+        val encodedValue =
+            when (value) {
+                is String -> quoteJson(value)
+                is Long -> value.toString()
+                is Int -> value.toString()
+                is Boolean -> value.toString()
+                else -> error("unsupported canonical JSON value")
+            }
         "${quoteJson(key)}:$encodedValue"
     }
 
-internal fun quoteJson(value: String): String = buildString {
-    append('"')
-    value.forEach { character ->
-        when (character) {
-            '"' -> append("\\\"")
-            '\\' -> append("\\\\")
-            '\b' -> append("\\b")
-            '\u000c' -> append("\\f")
-            '\n' -> append("\\n")
-            '\r' -> append("\\r")
-            '\t' -> append("\\t")
-            else -> if (character.code < 0x20) {
-                append("\\u%04x".format(character.code))
-            } else {
-                append(character)
+internal fun quoteJson(value: String): String =
+    buildString {
+        append('"')
+        value.forEach { character ->
+            when (character) {
+                '"' -> {
+                    append("\\\"")
+                }
+
+                '\\' -> {
+                    append("\\\\")
+                }
+
+                '\b' -> {
+                    append("\\b")
+                }
+
+                '\u000c' -> {
+                    append("\\f")
+                }
+
+                '\n' -> {
+                    append("\\n")
+                }
+
+                '\r' -> {
+                    append("\\r")
+                }
+
+                '\t' -> {
+                    append("\\t")
+                }
+
+                else -> {
+                    if (character.code < 0x20) {
+                        append("\\u%04x".format(character.code))
+                    } else {
+                        append(character)
+                    }
+                }
             }
         }
+        append('"')
     }
-    append('"')
-}
 
-internal fun base64Url(value: ByteArray): String =
-    Base64.getUrlEncoder().withoutPadding().encodeToString(value)
+internal fun base64Url(value: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(value)

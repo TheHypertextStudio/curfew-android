@@ -70,7 +70,14 @@ class CheckpointsFlowInstrumentedTest {
                     CheckpointQuestion.Text("q2", "What is taking your attention?"),
                 ),
             schedule = CheckpointSchedule.Fixed(LocalTime.of(15, 0)),
-            weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
+            weekdays =
+                setOf(
+                    DayOfWeek.MONDAY,
+                    DayOfWeek.TUESDAY,
+                    DayOfWeek.WEDNESDAY,
+                    DayOfWeek.THURSDAY,
+                    DayOfWeek.FRIDAY,
+                ),
         )
 
     /** Walks through overview -> editor steps 1 to 3 -> question sheet -> save inside the shell. */
@@ -111,7 +118,12 @@ class CheckpointsFlowInstrumentedTest {
                                 CheckpointsOverviewUiState(listOf(sampleDefinition)),
                                 CheckpointsOverviewActions(
                                     onNew = {
-                                        editorState = CheckpointEditorUiState(CheckpointDraft.blank("new-1"), isNew = true, step = 0)
+                                        editorState =
+                                            CheckpointEditorUiState(
+                                                CheckpointDraft.blank("new-1"),
+                                                isNew = true,
+                                                step = 0,
+                                            )
                                         navigation.navigate(CurfewDestination.CheckpointEditor)
                                     },
                                 ),
@@ -123,10 +135,16 @@ class CheckpointsFlowInstrumentedTest {
                                 editorState,
                                 CheckpointEditorActions(
                                     onClose = { stack.removeLastOrNull() },
-                                    onNextStep = { editorState = editorState.copy(step = (editorState.step + 1).coerceAtMost(2)) },
-                                    onPreviousStep = { editorState = editorState.copy(step = (editorState.step - 1).coerceAtLeast(0)) },
+                                    onNextStep = {
+                                        editorState = editorState.copy(step = (editorState.step + 1).coerceAtMost(2))
+                                    },
+                                    onPreviousStep = {
+                                        editorState = editorState.copy(step = (editorState.step - 1).coerceAtLeast(0))
+                                    },
                                     onSelectStep = { step -> editorState = editorState.copy(step = step) },
-                                    onChange = { transform -> editorState = editorState.copy(draft = transform(editorState.draft)) },
+                                    onChange = { transform ->
+                                        editorState = editorState.copy(draft = transform(editorState.draft))
+                                    },
                                     onSave = {
                                         savedCount++
                                         stack.removeLastOrNull()

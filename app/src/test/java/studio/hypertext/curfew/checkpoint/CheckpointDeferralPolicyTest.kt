@@ -1,8 +1,8 @@
 package studio.hypertext.curfew.checkpoint
 
-import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.Duration
 
 /**
  * Pins the defer-once-then-drop rule for wake alarms, calls, and Do Not Disturb.
@@ -10,9 +10,15 @@ import org.junit.Test
 class CheckpointDeferralPolicyTest {
     @Test
     fun deliversWhenNothingBlocks() {
-        val decision = CheckpointDeferralPolicy.decide(
-            DeferralContext(wakeAlarmActive = false, inPhoneCall = false, dndActive = false, alreadyDeferred = false),
-        )
+        val decision =
+            CheckpointDeferralPolicy.decide(
+                DeferralContext(
+                    wakeAlarmActive = false,
+                    inPhoneCall = false,
+                    dndActive = false,
+                    alreadyDeferred = false,
+                ),
+            )
         assertEquals(DeferralDecision.Deliver, decision)
     }
 

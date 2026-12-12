@@ -22,7 +22,6 @@ import studio.hypertext.curfew.MainActivity
  * content.
  */
 class CurfewAccessibilityService : AccessibilityService() {
-
     private val engine = EnforcementEngine()
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var activeSession: EnforcementSession? = null
@@ -43,8 +42,7 @@ class CurfewAccessibilityService : AccessibilityService() {
                 } else {
                     EnforcementNotificationHelper.dismissNotification(this)
                 }
-            }
-            .launchIn(serviceScope)
+            }.launchIn(serviceScope)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -69,15 +67,16 @@ class CurfewAccessibilityService : AccessibilityService() {
                 performGlobalAction(GLOBAL_ACTION_HOME)
 
                 // Launch Curfew to foreground to display session
-                val curfewIntent = Intent(this, MainActivity::class.java).apply {
-                    action = ACTION_SHOW_ENFORCEMENT
-                    addFlags(
-                        Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                            Intent.FLAG_ACTIVITY_CLEAR_TOP,
-                    )
-                    putExtra(EXTRA_INTERCEPTED_PACKAGE, packageName)
-                }
+                val curfewIntent =
+                    Intent(this, MainActivity::class.java).apply {
+                        action = ACTION_SHOW_ENFORCEMENT
+                        addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP,
+                        )
+                        putExtra(EXTRA_INTERCEPTED_PACKAGE, packageName)
+                    }
                 startActivity(curfewIntent)
             },
         )
@@ -107,11 +106,13 @@ class CurfewAccessibilityService : AccessibilityService() {
         }
 
         val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-        val inCall = audioManager?.mode in setOf(
-            AudioManager.MODE_IN_CALL,
-            AudioManager.MODE_IN_COMMUNICATION,
-            AudioManager.MODE_CALL_SCREENING,
-        )
+        val inCall =
+            audioManager?.mode in
+                setOf(
+                    AudioManager.MODE_IN_CALL,
+                    AudioManager.MODE_IN_COMMUNICATION,
+                    AudioManager.MODE_CALL_SCREENING,
+                )
 
         return SafetyContext(
             curfewPackage = packageName,

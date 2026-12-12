@@ -4,8 +4,15 @@ import studio.hypertext.curfew.protocols.CallbackDefinition
 
 interface WakeConditionSetupStore {
     suspend fun selected(): CallbackDefinition?
-    suspend fun save(label: String, endpoint: String, actionUrl: String?): CallbackDefinition
+
+    suspend fun save(
+        label: String,
+        endpoint: String,
+        actionUrl: String?,
+    ): CallbackDefinition
+
     suspend fun selectUnverified(callbackId: String)
+
     suspend fun markVerifiedIfSelected(callbackId: String): Boolean
 }
 
@@ -13,7 +20,11 @@ class WakeConditionSetupController(
     private val store: WakeConditionSetupStore,
     private val verifyConnection: suspend (CallbackDefinition) -> Unit,
 ) {
-    suspend fun save(label: String, endpoint: String, actionUrl: String?): CallbackDefinition {
+    suspend fun save(
+        label: String,
+        endpoint: String,
+        actionUrl: String?,
+    ): CallbackDefinition {
         val definition = store.save(label, endpoint, actionUrl)
         store.selectUnverified(definition.callbackId)
         return definition

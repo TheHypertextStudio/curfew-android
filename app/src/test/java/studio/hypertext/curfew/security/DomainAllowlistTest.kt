@@ -21,8 +21,10 @@ class DomainAllowlistTest {
                 .walkTopDown()
                 .onEnter { it.name !in setOf(".git", ".gradle", ".kotlin", "build") }
                 .filter(File::isFile)
-                .filterNot { it.invariantSeparatorsPath.contains("/src/test/") || it.invariantSeparatorsPath.contains("/src/androidTest/") }
-                .filter { it.extension in TEXT_EXTENSIONS || it.name in TEXT_NAMES }
+                .filterNot {
+                    it.invariantSeparatorsPath.contains("/src/test/") ||
+                        it.invariantSeparatorsPath.contains("/src/androidTest/")
+                }.filter { it.extension in TEXT_EXTENSIONS || it.name in TEXT_NAMES }
                 .flatMap { file ->
                     file.readLines().asSequence().mapIndexedNotNull { index, line ->
                         hostPattern

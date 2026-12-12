@@ -24,18 +24,24 @@ data class SunriseSchedule(
     init {
         require(id.isNotBlank()) { "a schedule needs an identity" }
         require(callbackId.isNotBlank()) { "Sunrise requires a release condition" }
-        require((onceDate != null && weekdays.isEmpty()) ||
-            (onceDate == null && weekdays.isNotEmpty())) {
+        require(
+            (onceDate != null && weekdays.isEmpty()) ||
+                (onceDate == null && weekdays.isNotEmpty()),
+        ) {
             "choose one night or at least one repeating weekday"
         }
     }
 
-    fun nextOccurrence(after: Instant, zone: ZoneId): SunriseOccurrence? {
+    fun nextOccurrence(
+        after: Instant,
+        zone: ZoneId,
+    ): SunriseOccurrence? {
         if (!enabled) return null
         val firstDate = onceDate ?: after.atZone(zone).toLocalDate()
         val dates = if (onceDate != null) listOf(firstDate) else (0L..7L).map(firstDate::plusDays)
         val resolver = WakeScheduleResolver()
-        return dates.asSequence()
+        return dates
+            .asSequence()
             .filter { onceDate != null || it.dayOfWeek in weekdays }
             .map { date ->
                 SunriseOccurrence(
@@ -44,7 +50,6 @@ data class SunriseSchedule(
                     localDate = date,
                     startsAt = resolver.resolve(date, wakeTime, zone).toInstant(),
                 )
-            }
-            .firstOrNull { it.startsAt > after }
+            }.firstOrNull { it.startsAt > after }
     }
 }

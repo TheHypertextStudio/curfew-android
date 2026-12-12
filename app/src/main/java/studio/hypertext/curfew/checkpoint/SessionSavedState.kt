@@ -11,15 +11,17 @@ private const val SEPARATOR = "\u001F"
  * [CheckpointSession.fromSavedState] reverses it.
  */
 fun CheckpointSession.toSavedState(): List<String> =
-    listOf(index.toString()) + answers.map { (id, answer) ->
-        val (kind, value) = when (answer) {
-            is Answer.Rating -> "rating" to answer.value.toString()
-            is Answer.YesNo -> "yesno" to answer.value.toString()
-            is Answer.Choice -> "choice" to answer.index.toString()
-            is Answer.Text -> "text" to answer.value
+    listOf(index.toString()) +
+        answers.map { (id, answer) ->
+            val (kind, value) =
+                when (answer) {
+                    is Answer.Rating -> "rating" to answer.value.toString()
+                    is Answer.YesNo -> "yesno" to answer.value.toString()
+                    is Answer.Choice -> "choice" to answer.index.toString()
+                    is Answer.Text -> "text" to answer.value
+                }
+            listOf(id, kind, value).joinToString(SEPARATOR)
         }
-        listOf(id, kind, value).joinToString(SEPARATOR)
-    }
 
 /**
  * Rebuilds a session from [CheckpointSession.toSavedState] output against [questions].
@@ -37,13 +39,14 @@ fun CheckpointSession.Companion.fromSavedState(
         val parts = item.split(SEPARATOR, limit = 3)
         if (parts.size != 3) return null
         val (id, kind, value) = parts
-        val answer = when (kind) {
-            "rating" -> Answer.Rating(value.toIntOrNull() ?: return null)
-            "yesno" -> Answer.YesNo(value.toBooleanStrictOrNull() ?: return null)
-            "choice" -> Answer.Choice(value.toIntOrNull() ?: return null)
-            "text" -> Answer.Text(value)
-            else -> return null
-        }
+        val answer =
+            when (kind) {
+                "rating" -> Answer.Rating(value.toIntOrNull() ?: return null)
+                "yesno" -> Answer.YesNo(value.toBooleanStrictOrNull() ?: return null)
+                "choice" -> Answer.Choice(value.toIntOrNull() ?: return null)
+                "text" -> Answer.Text(value)
+                else -> return null
+            }
         if (id in known) answers[id] = answer
     }
     return CheckpointSession(questions, index, answers)

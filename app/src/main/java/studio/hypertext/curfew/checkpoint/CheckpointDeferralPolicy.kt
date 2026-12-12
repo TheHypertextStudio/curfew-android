@@ -19,7 +19,11 @@ data class DeferralContext(
  */
 sealed interface DeferralDecision {
     data object Deliver : DeferralDecision
-    data class Defer(val delay: Duration) : DeferralDecision
+
+    data class Defer(
+        val delay: Duration,
+    ) : DeferralDecision
+
     data object DropAsMissed : DeferralDecision
 }
 

@@ -6,10 +6,10 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
-import studio.hypertext.curfew.readiness.AlarmSoundCheckState
-import studio.hypertext.curfew.ui.theme.CurfewTheme
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseSchedule
+import studio.hypertext.curfew.readiness.AlarmSoundCheckState
+import studio.hypertext.curfew.ui.theme.CurfewTheme
 
 class OnboardingInteractionInstrumentedTest {
     @get:Rule val compose = createComposeRule()
@@ -17,12 +17,16 @@ class OnboardingInteractionInstrumentedTest {
     @Test fun soundPreviewCanBePlayedStoppedAndConfirmedInPlace() {
         val state = mutableStateOf(AlarmSoundCheckState.CLOSED)
         var confirmed = 0
-        compose.setContent { CurfewTheme {
-            AlarmSoundTestContent(state.value,
-                onPlay = { state.value = AlarmSoundCheckState.PLAYING },
-                onConfirm = { confirmed++ },
-                onStop = { state.value = AlarmSoundCheckState.CLOSED })
-        } }
+        compose.setContent {
+            CurfewTheme {
+                AlarmSoundTestContent(
+                    state.value,
+                    onPlay = { state.value = AlarmSoundCheckState.PLAYING },
+                    onConfirm = { confirmed++ },
+                    onStop = { state.value = AlarmSoundCheckState.CLOSED },
+                )
+            }
+        }
         compose.onNodeWithText("Play alarm preview").performClick()
         compose.onNodeWithText("Listen for your alarm").assertIsDisplayed()
         compose.onNodeWithText("Stop preview").performClick()
@@ -35,10 +39,22 @@ class OnboardingInteractionInstrumentedTest {
     }
 
     @Test fun connectionDetailsAreVisibleWithoutOpeningAnExpander() {
-        compose.setContent { CurfewTheme {
-            CheckInScreen(null, null, false, false, null, { _, _, _ -> "saved" }, {}, {}, {},
-                state = CheckInState().apply { editing = true })
-        } }
+        compose.setContent {
+            CurfewTheme {
+                CheckInScreen(
+                    null,
+                    null,
+                    false,
+                    false,
+                    null,
+                    { _, _, _ -> "saved" },
+                    {},
+                    {},
+                    {},
+                    state = CheckInState().apply { editing = true },
+                )
+            }
+        }
         compose.onNodeWithText("Name (optional)").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Check-in link (optional)").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Optional details").assertDoesNotExist()
@@ -48,17 +64,36 @@ class OnboardingInteractionInstrumentedTest {
         val alarm = mutableStateOf<SavedSunriseAlarm?>(null)
         val busy = mutableStateOf(false)
         var pending: SunriseSchedule? = null
-        compose.setContent { CurfewTheme {
-            SunriseScheduleEditor(alarm.value, "check-in", true, busy.value, null,
-                onSave = { pending = it; busy.value = true }, onFinishSetup = {})
-        } }
+        compose.setContent {
+            CurfewTheme {
+                SunriseScheduleEditor(
+                    alarm.value,
+                    "check-in",
+                    true,
+                    busy.value,
+                    null,
+                    onSave = {
+                        pending = it
+                        busy.value = true
+                    },
+                    onFinishSetup = {},
+                )
+            }
+        }
         compose.onNodeWithText("Save alarm").performScrollTo().performClick()
-        compose.onNodeWithText("Repeat").performScrollTo().assertIsEnabled().performClick()
+        compose
+            .onNodeWithText("Repeat")
+            .performScrollTo()
+            .assertIsEnabled()
+            .performClick()
         compose.runOnIdle {
             alarm.value = SavedSunriseAlarm(requireNotNull(pending), null, null)
             busy.value = false
         }
-        compose.onNodeWithText("Previous changes saved. You have unsaved changes.").performScrollTo().assertIsDisplayed()
+        compose
+            .onNodeWithText("Previous changes saved. You have unsaved changes.")
+            .performScrollTo()
+            .assertIsDisplayed()
         compose.onNodeWithText("Save alarm").performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals(null, requireNotNull(pending).onceDate)

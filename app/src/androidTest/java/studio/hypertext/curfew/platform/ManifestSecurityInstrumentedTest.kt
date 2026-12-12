@@ -23,21 +23,26 @@ class ManifestSecurityInstrumentedTest {
 
     @Test
     fun privilegedComponentsArePrivateOrSignaturePermissionProtected() {
-        val packageInfo = context.packageManager.getPackageInfo(
-            context.packageName,
-            PackageManager.PackageInfoFlags.of(
-                (PackageManager.GET_ACTIVITIES or PackageManager.GET_RECEIVERS or PackageManager.GET_SERVICES).toLong(),
-            ),
-        )
+        val packageInfo =
+            context.packageManager.getPackageInfo(
+                context.packageName,
+                PackageManager.PackageInfoFlags.of(
+                    (PackageManager.GET_ACTIVITIES or PackageManager.GET_RECEIVERS or PackageManager.GET_SERVICES)
+                        .toLong(),
+                ),
+            )
 
-        val checkpointActivities = packageInfo.activities.orEmpty()
-            .filter { it.name.endsWith("CheckpointActivity") }
+        val checkpointActivities =
+            packageInfo.activities
+                .orEmpty()
+                .filter { it.name.endsWith("CheckpointActivity") }
         assertEquals(1, checkpointActivities.size)
         checkpointActivities.forEach { activity ->
             assertFalse("${activity.name} must not be exported", activity.exported)
         }
 
-        packageInfo.receivers.orEmpty()
+        packageInfo.receivers
+            .orEmpty()
             .forEach { receiver ->
                 if (receiver.name.startsWith(context.packageName)) {
                     assertFalse("${receiver.name} must not be exported", receiver.exported)
@@ -45,7 +50,8 @@ class ManifestSecurityInstrumentedTest {
                     assertSignaturePermission(receiver.name, receiver.permission)
                 }
             }
-        packageInfo.services.orEmpty()
+        packageInfo.services
+            .orEmpty()
             .forEach { service ->
                 if (service.name == "studio.hypertext.curfew.enforcement.CurfewAccessibilityService") {
                     // Android binds accessibility services through an exported component, so
@@ -62,10 +68,11 @@ class ManifestSecurityInstrumentedTest {
 
     @Test
     fun alarmAndForegroundServicePermissionsAreDeclared() {
-        val packageInfo = context.packageManager.getPackageInfo(
-            context.packageName,
-            PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()),
-        )
+        val packageInfo =
+            context.packageManager.getPackageInfo(
+                context.packageName,
+                PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()),
+            )
         val permissions = packageInfo.requestedPermissions.orEmpty().toSet()
 
         assertTrue(permissions.contains(Manifest.permission.SCHEDULE_EXACT_ALARM))
@@ -74,15 +81,19 @@ class ManifestSecurityInstrumentedTest {
         assertTrue(permissions.contains(Manifest.permission.INTERNET))
     }
 
-    private fun assertSignaturePermission(componentName: String, permissionName: String?) {
+    private fun assertSignaturePermission(
+        componentName: String,
+        permissionName: String?,
+    ) {
         assertNotNull("$componentName must require a permission", permissionName)
-        val permission = try {
-            context.packageManager.getPermissionInfo(requireNotNull(permissionName), 0)
-        } catch (_: PackageManager.NameNotFoundException) {
-            // An undefined required permission grants access to no caller. This
-            // is how Firebase stays closed on an AOSP device without GMS.
-            return
-        }
+        val permission =
+            try {
+                context.packageManager.getPermissionInfo(requireNotNull(permissionName), 0)
+            } catch (_: PackageManager.NameNotFoundException) {
+                // An undefined required permission grants access to no caller. This
+                // is how Firebase stays closed on an AOSP device without GMS.
+                return
+            }
         assertEquals(
             "$componentName must require a signature permission",
             PermissionInfo.PROTECTION_SIGNATURE,

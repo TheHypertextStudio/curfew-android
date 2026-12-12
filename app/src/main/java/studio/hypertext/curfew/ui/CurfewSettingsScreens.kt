@@ -198,7 +198,9 @@ internal fun AlarmReadinessScreen(
     ) {
         if (next == ReadinessAction.ACKNOWLEDGE_LIMITATIONS) {
             Text("Keep your phone powered on", style = MaterialTheme.typography.titleMedium)
-            Text("An alarm cannot ring while your phone is off. After restarting, unlock it once so Curfew can resume your alarms.")
+            Text(
+                "An alarm cannot ring while your phone is off. After restarting, unlock it once so Curfew can resume your alarms.",
+            )
             Text("Check settings that can silence alarms", style = MaterialTheme.typography.titleMedium)
             Text(
                 "Allow alarms through Do Not Disturb and your phone’s battery restrictions. " +
@@ -296,7 +298,10 @@ internal fun CurfewAccountScreen(
                             "Keep this key outside Curfew. You need it to restore your encrypted settings. " +
                                 "Account recovery codes cannot replace it.",
                         )
-                        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Surface(
+                            shape = MaterialTheme.shapes.large,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        ) {
                             SelectionContainer {
                                 Text(
                                     activeRecovery.encodedRecoveryKey,
@@ -411,15 +416,22 @@ internal fun AlarmSoundTestContent(
                     }
 
                     actionState == AlarmSoundCheckState.PLAYING -> {
-                        OutlinedButton(onClick = onStop, modifier = Modifier.fullWidthPrimaryAction()) { Text("Stop preview") }
+                        OutlinedButton(onClick = onStop, modifier = Modifier.fullWidthPrimaryAction()) {
+                            Text("Stop preview")
+                        }
                     }
 
-                    actionState == AlarmSoundCheckState.AWAITING_CONFIRMATION || actionState == AlarmSoundCheckState.SAVE_FAILED -> {
-                        OutlinedButton(onClick = onPlay, modifier = Modifier.fullWidthPrimaryAction()) { Text("Play again") }
+                    actionState == AlarmSoundCheckState.AWAITING_CONFIRMATION ||
+                        actionState == AlarmSoundCheckState.SAVE_FAILED -> {
+                        OutlinedButton(onClick = onPlay, modifier = Modifier.fullWidthPrimaryAction()) {
+                            Text("Play again")
+                        }
                     }
 
                     else -> {
-                        Button(onClick = onPlay, modifier = Modifier.fullWidthHeroAction()) { Text("Play alarm preview") }
+                        Button(onClick = onPlay, modifier = Modifier.fullWidthHeroAction()) {
+                            Text("Play alarm preview")
+                        }
                     }
                 }
             }

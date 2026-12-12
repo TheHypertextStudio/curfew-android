@@ -87,7 +87,8 @@ class AlarmServiceIsolationInstrumentedTest {
             )
             repository.save(
                 engine.satisfy(
-                    AlarmCampaignState.Scheduled(oldId, now.minusSeconds(60), AlarmRecurrencePolicy.default(), setOf("fixture")),
+                    AlarmCampaignState
+                        .Scheduled(oldId, now.minusSeconds(60), AlarmRecurrencePolicy.default(), setOf("fixture")),
                     now,
                     "Previous morning",
                 ),
@@ -101,7 +102,8 @@ class AlarmServiceIsolationInstrumentedTest {
                 }
                 val audio = context.getSystemService(AudioManager::class.java)
 
-                fun audioActive() = audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
+                fun audioActive() =
+                    audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
                 val deadline = android.os.SystemClock.elapsedRealtime() + 10_000
                 while ((!isRingingPresentationActive() || !audioActive()) &&
                     android.os.SystemClock.elapsedRealtime() < deadline
@@ -147,7 +149,8 @@ class AlarmServiceIsolationInstrumentedTest {
             )
             repository.save(
                 engine.satisfy(
-                    AlarmCampaignState.Scheduled(oldId, now.minusSeconds(60), AlarmRecurrencePolicy.default(), setOf("fixture")),
+                    AlarmCampaignState
+                        .Scheduled(oldId, now.minusSeconds(60), AlarmRecurrencePolicy.default(), setOf("fixture")),
                     now,
                     "Previous morning",
                 ),
@@ -161,7 +164,8 @@ class AlarmServiceIsolationInstrumentedTest {
                 }
                 val audio = context.getSystemService(AudioManager::class.java)
 
-                fun audioActive() = audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
+                fun audioActive() =
+                    audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
                 val deadline = android.os.SystemClock.elapsedRealtime() + 10_000
                 while ((!isRingingPresentationActive() || !audioActive()) &&
                     android.os.SystemClock.elapsedRealtime() < deadline
@@ -212,7 +216,8 @@ class AlarmServiceIsolationInstrumentedTest {
             repository.save(current)
             repository.save(
                 engine.satisfy(
-                    AlarmCampaignState.Scheduled(oldId, now.minusSeconds(60), AlarmRecurrencePolicy.default(), setOf("fixture")),
+                    AlarmCampaignState
+                        .Scheduled(oldId, now.minusSeconds(60), AlarmRecurrencePolicy.default(), setOf("fixture")),
                     now,
                     "Previous morning",
                 ),
@@ -226,7 +231,8 @@ class AlarmServiceIsolationInstrumentedTest {
                 }
                 val audio = context.getSystemService(AudioManager::class.java)
 
-                fun audioActive() = audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
+                fun audioActive() =
+                    audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
                 val deadline = android.os.SystemClock.elapsedRealtime() + 10_000
                 while ((!isRingingPresentationActive() || !audioActive()) &&
                     android.os.SystemClock.elapsedRealtime() < deadline
@@ -236,7 +242,10 @@ class AlarmServiceIsolationInstrumentedTest {
                 val startupEvidence = "state=${repository.load(
                     currentId,
                 )} channels=${notifications.activeNotifications.map { it.notification.channelId }} alarmAudio=${audioActive()}"
-                assertTrue("Current alarm did not reach ringing presentation: $startupEvidence", isRingingPresentationActive())
+                assertTrue(
+                    "Current alarm did not reach ringing presentation: $startupEvidence",
+                    isRingingPresentationActive(),
+                )
                 assertTrue("Current alarm did not produce audio: $startupEvidence", audioActive())
                 val completed = CountDownLatch(1)
                 context.sendOrderedBroadcast(

@@ -1,9 +1,5 @@
 package studio.hypertext.curfew.ui.checkpoints
 
-import java.time.Instant
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,6 +8,10 @@ import studio.hypertext.curfew.checkpoint.Answer
 import studio.hypertext.curfew.checkpoint.CheckpointResponse
 import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.checkpoint.ResponseStatus
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneOffset
 
 /**
  * JVM tests for [HistoryQueryEngine]: month filtering, search, checkpoint filtering, summaries and trends over in-memory [HistoryRecord]s.
@@ -29,28 +29,31 @@ class HistoryQueryEngineTest {
         answers: Map<String, Answer> = emptyMap(),
         prompts: Map<String, String> = emptyMap(),
         optionLabels: Map<String, List<String>> = emptyMap(),
-    ): HistoryRecord = HistoryRecord(
-        response = CheckpointResponse(
-            id = id,
-            checkpointId = checkpointId,
-            firedAt = Instant.parse(firedAt),
-            status = status,
-            answers = answers,
-            checkpointName = checkpointName,
-        ),
-        prompts = prompts,
-        optionLabels = optionLabels,
-    )
+    ): HistoryRecord =
+        HistoryRecord(
+            response =
+                CheckpointResponse(
+                    id = id,
+                    checkpointId = checkpointId,
+                    firedAt = Instant.parse(firedAt),
+                    status = status,
+                    answers = answers,
+                    checkpointName = checkpointName,
+                ),
+            prompts = prompts,
+            optionLabels = optionLabels,
+        )
 
     @Test
     fun monthDayActivityClassifiesAnsweredMixedAndAttentionDays() {
-        val records = listOf(
-            record("r1", "c1", "Morning", "2026-12-01T09:00:00Z", ResponseStatus.ANSWERED),
-            record("r2", "c1", "Morning", "2026-12-02T09:00:00Z", ResponseStatus.ANSWERED),
-            record("r3", "c1", "Evening", "2026-12-02T18:00:00Z", ResponseStatus.SKIPPED),
-            record("r4", "c1", "Evening", "2026-12-03T18:00:00Z", ResponseStatus.MISSED),
-            record("r5", "c1", "Other month", "2025-11-10T09:00:00Z", ResponseStatus.ANSWERED),
-        )
+        val records =
+            listOf(
+                record("r1", "c1", "Morning", "2026-12-01T09:00:00Z", ResponseStatus.ANSWERED),
+                record("r2", "c1", "Morning", "2026-12-02T09:00:00Z", ResponseStatus.ANSWERED),
+                record("r3", "c1", "Evening", "2026-12-02T18:00:00Z", ResponseStatus.SKIPPED),
+                record("r4", "c1", "Evening", "2026-12-03T18:00:00Z", ResponseStatus.MISSED),
+                record("r5", "c1", "Other month", "2025-11-10T09:00:00Z", ResponseStatus.ANSWERED),
+            )
 
         val map = HistoryQueryEngine.monthDayActivity(records, YearMonth.of(2026, 12), null, zone)
         assertEquals(DayActivity.ANSWERED, map[LocalDate.of(2026, 12, 1)])
@@ -61,41 +64,44 @@ class HistoryQueryEngineTest {
 
     @Test
     fun searchAndFiltersMatchCheckpointPromptTextAndChoiceLabels() {
-        val records = listOf(
-            record(
-                id = "r1",
-                checkpointId = "c1",
-                checkpointName = "Afternoon review",
-                firedAt = "2024-03-14T15:00:00Z",
-                status = ResponseStatus.ANSWERED,
-                answers = mapOf(
-                    "q1" to Answer.Choice(0),
-                    "q2" to Answer.Text("Finished quarterly roadmap"),
+        val records =
+            listOf(
+                record(
+                    id = "r1",
+                    checkpointId = "c1",
+                    checkpointName = "Afternoon review",
+                    firedAt = "2024-03-14T15:00:00Z",
+                    status = ResponseStatus.ANSWERED,
+                    answers =
+                        mapOf(
+                            "q1" to Answer.Choice(0),
+                            "q2" to Answer.Text("Finished quarterly roadmap"),
+                        ),
+                    prompts = mapOf("q1" to "Main focus", "q2" to "Note"),
+                    optionLabels = mapOf("q1" to listOf("Deep architecture work", "Meetings")),
                 ),
-                prompts = mapOf("q1" to "Main focus", "q2" to "Note"),
-                optionLabels = mapOf("q1" to listOf("Deep architecture work", "Meetings")),
-            ),
-            record(
-                id = "r2",
-                checkpointId = "c2",
-                checkpointName = "Evening check",
-                firedAt = "2026-12-01T20:00:00Z",
-                status = ResponseStatus.SKIPPED,
-            ),
-        )
+                record(
+                    id = "r2",
+                    checkpointId = "c2",
+                    checkpointName = "Evening check",
+                    firedAt = "2026-12-01T20:00:00Z",
+                    status = ResponseStatus.SKIPPED,
+                ),
+            )
 
         assertTrue(HistoryQueryEngine.matchesQuery(records[0], "roadmap"))
         assertTrue(HistoryQueryEngine.matchesQuery(records[0], "architecture"))
         assertTrue(HistoryQueryEngine.matchesQuery(records[0], "afternoon"))
         assertFalse(HistoryQueryEngine.matchesQuery(records[0], "evening"))
 
-        val filtered = HistoryQueryEngine.filterRecords(
-            records = records,
-            checkpointId = "c1",
-            date = null,
-            query = "architecture",
-            zone = zone,
-        )
+        val filtered =
+            HistoryQueryEngine.filterRecords(
+                records = records,
+                checkpointId = "c1",
+                date = null,
+                query = "architecture",
+                zone = zone,
+            )
         assertEquals(listOf("r1"), filtered.map { it.response.id })
     }
 }

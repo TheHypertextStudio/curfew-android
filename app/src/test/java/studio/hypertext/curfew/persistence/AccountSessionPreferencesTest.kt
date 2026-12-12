@@ -115,7 +115,8 @@ class AccountSessionPreferencesTest {
     ) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
-            val store = PreferenceDataStoreFactory.create(scope = scope) { File(directory.root, "session.preferences_pb") }
+            val store =
+                PreferenceDataStoreFactory.create(scope = scope) { File(directory.root, "session.preferences_pb") }
             block(store)
         } finally {
             scope.coroutineContext[Job]!!.cancelAndJoin()

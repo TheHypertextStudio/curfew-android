@@ -34,7 +34,6 @@ them would break persisted state or an Android contract.
 
 Run `./run setup` for a fresh worktree. It installs the pinned Studio toolchain. `./run check` runs ktlint and `./gradlew check`, which is what CI runs. CI comes from the shared Studio pipeline in `TheHypertextStudio/release-engineering`; this repository has no workflow of its own.
 
-
 ## Visual review
 
 Every screenshot handoff must include a matrix across phone, tablet, and

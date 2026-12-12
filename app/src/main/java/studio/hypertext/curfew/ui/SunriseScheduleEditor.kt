@@ -39,7 +39,9 @@ internal fun SunriseScheduleEditor(
     val saved = alarm?.schedule
     val locale = rememberAppLocale()
     val id = rememberSaveable { initialDraft?.id ?: saved?.id ?: UUID.randomUUID().toString() }
-    var timeText by rememberSaveable { mutableStateOf((initialDraft?.wakeTime ?: saved?.wakeTime ?: LocalTime.of(7, 0)).toString()) }
+    var timeText by rememberSaveable {
+        mutableStateOf((initialDraft?.wakeTime ?: saved?.wakeTime ?: LocalTime.of(7, 0)).toString())
+    }
     var weekly by rememberSaveable {
         mutableStateOf(
             initialDraft?.let { it.onceDate == null } ?: (saved != null && saved.onceDate == null),
@@ -53,7 +55,9 @@ internal fun SunriseScheduleEditor(
             ).toString(),
         )
     }
-    var dateExplicitlyChosen by rememberSaveable { mutableStateOf(initialDraft?.onceDate != null || saved?.onceDate != null) }
+    var dateExplicitlyChosen by rememberSaveable {
+        mutableStateOf(initialDraft?.onceDate != null || saved?.onceDate != null)
+    }
     var weekdays by rememberSaveable {
         mutableIntStateOf(
             initialWeekdayMask
@@ -79,7 +83,9 @@ internal fun SunriseScheduleEditor(
                 }
         }
             ?: false
-    val canSave = !busy && (callbackId ?: saved?.callbackId) != null && (canArm || saved?.enabled == false) && (!weekly || weekdays != 0)
+    val canSave =
+        !busy && (callbackId ?: saved?.callbackId) != null && (canArm || saved?.enabled == false) &&
+            (!weekly || weekdays != 0)
     SetupTaskContent(
         introduction = {
             SetupIntroduction(
@@ -104,7 +110,10 @@ internal fun SunriseScheduleEditor(
     ) {
         Text("Schedule", style = MaterialTheme.typography.titleMedium)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 FilterChip(selected = !weekly, onClick = {
                     weekly = false
                 }, label = { Text("Once") }, enabled = !busy || !setupMode, modifier = Modifier.heightIn(min = 48.dp))
@@ -136,9 +145,13 @@ internal fun SunriseScheduleEditor(
                                 label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
                                 enabled = !busy || !setupMode,
                                 modifier =
-                                    Modifier.width((dayWidth - 8.dp * (daysPerRow - 1)) / daysPerRow).heightIn(min = 52.dp).semantics {
-                                        contentDescription = "Repeat on ${day.getDisplayName(TextStyle.FULL, locale)}"
-                                    },
+                                    Modifier
+                                        .width((dayWidth - 8.dp * (daysPerRow - 1)) / daysPerRow)
+                                        .heightIn(min = 52.dp)
+                                        .semantics {
+                                            contentDescription =
+                                                "Repeat on ${day.getDisplayName(TextStyle.FULL, locale)}"
+                                        },
                             )
                         }
                     }
@@ -149,10 +162,20 @@ internal fun SunriseScheduleEditor(
                     onClick = { choosingDate = true },
                     enabled = !busy || !setupMode,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                ) { Text(LocalDate.parse(dateText).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))) }
+                ) {
+                    Text(
+                        LocalDate
+                            .parse(dateText)
+                            .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)),
+                    )
+                }
             }
         }
-        if (savedSnapshot) TaskMessage(if (unsavedChanges) "Previous changes saved. You have unsaved changes." else "Alarm saved.")
+        if (savedSnapshot) {
+            TaskMessage(
+                if (unsavedChanges) "Previous changes saved. You have unsaved changes." else "Alarm saved.",
+            )
+        }
         if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         if (error != null) TaskMessage(error, error = true)
         Button(
@@ -226,5 +249,11 @@ internal fun SunriseScheduleEditor(
 private fun nextSunriseDate(time: LocalTime): LocalDate {
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
-    return if (WakeScheduleResolver().resolve(today, time, zone).toInstant() > Instant.now()) today else today.plusDays(1)
+    return if (WakeScheduleResolver().resolve(today, time, zone).toInstant() >
+        Instant.now()
+    ) {
+        today
+    } else {
+        today.plusDays(1)
+    }
 }

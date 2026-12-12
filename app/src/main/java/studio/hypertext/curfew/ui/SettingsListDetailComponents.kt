@@ -173,7 +173,10 @@ internal fun SettingsListDetailRow(
         color = bg,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = CurfewSpacing.ScreenMargin, vertical = CurfewSpacing.Compact),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = CurfewSpacing.ScreenMargin, vertical = CurfewSpacing.Compact),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.ScreenMargin),
         ) {
@@ -183,7 +186,10 @@ internal fun SettingsListDetailRow(
                 tint = if (selected) scheme.onPrimaryContainer else scheme.primary,
                 modifier = Modifier.size(CurfewControls.NavIconSize),
             )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CurfewSpacing.BaselineGap)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(CurfewSpacing.BaselineGap),
+            ) {
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleMedium,

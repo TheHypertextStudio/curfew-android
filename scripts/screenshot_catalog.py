@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Render Curfew's production Compose screens and build a portable screenshot catalog."""
+
 import argparse
 import html
 import hashlib
@@ -16,15 +17,23 @@ import tempfile
 from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIEWS = ROOT / "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogPreviews.kt"
+PREVIEWS = (
+    ROOT
+    / "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogPreviews.kt"
+)
 OUTPUT = ROOT / "app/build/reports/screenshot-catalog"
 RAW = ROOT / "app/build/screenshot-catalog/raw"
 DURABLE = ROOT / "artifacts/screenshot-catalog"
 POSITION_LABELS = {
-    "top": "Screen content · top", "bottom": "Screen content · end",
-    "campaign": "Wake campaign · top", "campaign_end": "Wake campaign · end",
-    "readiness": "Readiness section · top", "readiness_end": "Readiness section · end", "condition": "Wake condition · top",
-    "condition_end": "Wake condition · end", "account": "Account section · top",
+    "top": "Screen content · top",
+    "bottom": "Screen content · end",
+    "campaign": "Wake campaign · top",
+    "campaign_end": "Wake campaign · end",
+    "readiness": "Readiness section · top",
+    "readiness_end": "Readiness section · end",
+    "condition": "Wake condition · top",
+    "condition_end": "Wake condition · end",
+    "account": "Account section · top",
     "account_end": "Account section · end",
 }
 
@@ -35,20 +44,35 @@ def load_matrix():
 
 def expand_matrix(matrix):
     cases = []
-    for state, device, appearance in itertools.product(matrix["states"], matrix["devices"], matrix["appearances"]):
+    for state, device, appearance in itertools.product(
+        matrix["states"], matrix["devices"], matrix["appearances"]
+    ):
         for position in state["positions"]:
-            identifier = "__".join((state["id"], position, device["id"], appearance["id"]))
+            identifier = "__".join(
+                (state["id"], position, device["id"], appearance["id"])
+            )
             if not re.fullmatch(r"[a-z][a-z0-9_]+", identifier):
                 raise ValueError(f"Invalid matrix identifier: {identifier}")
-            cases.append(dict(
-                id=identifier, function=f"catalog__{identifier}", state=state["id"],
-                title=state["title"], screen=state["screen"], position=position,
-                positionLabel=POSITION_LABELS[position], captureKind="screen content",
-                device=device["id"], deviceLabel=device["label"], width=device["width"],
-                height=device["height"], appearance=appearance["id"],
-                appearanceLabel=appearance["label"], dark=appearance["dark"],
-                fontScale=device.get("fontScale", appearance["fontScale"]),
-            ))
+            cases.append(
+                dict(
+                    id=identifier,
+                    function=f"catalog__{identifier}",
+                    state=state["id"],
+                    title=state["title"],
+                    screen=state["screen"],
+                    position=position,
+                    positionLabel=POSITION_LABELS[position],
+                    captureKind="screen content",
+                    device=device["id"],
+                    deviceLabel=device["label"],
+                    width=device["width"],
+                    height=device["height"],
+                    appearance=appearance["id"],
+                    appearanceLabel=appearance["label"],
+                    dark=appearance["dark"],
+                    fontScale=device.get("fontScale", appearance["fontScale"]),
+                )
+            )
     if len({c["id"] for c in cases}) != len(cases):
         raise ValueError("Duplicate matrix case identifiers")
     return cases
@@ -61,18 +85,25 @@ def audit_coverage(matrix, root=ROOT):
     actual = {str(path.relative_to(root)) for path in ui.rglob("*.kt")}
     for source_set in ("main", "plain", "gms"):
         for source in (root / f"app/src/{source_set}").rglob("*.kt"):
-            if re.search(r"@Composable\b|\bsetContent\s*\{|\bclass\s+\w+(?:\([^{}]*\))?\s*:\s*(?:ComponentActivity|Activity)\b", source.read_text()):
+            if re.search(
+                r"@Composable\b|\bsetContent\s*\{|\bclass\s+\w+(?:\([^{}]*\))?\s*:\s*(?:ComponentActivity|Activity)\b",
+                source.read_text(),
+            ):
                 actual.add(str(source.relative_to(root)))
-    actual.update([
-        "app/src/main/AndroidManifest.xml",
-        "app/src/main/res/values/strings.xml",
-        "app/src/main/java/studio/hypertext/curfew/MainActivity.kt",
-        "app/src/main/java/studio/hypertext/curfew/readiness/AlarmReadinessEvaluator.kt",
-        "app/src/main/java/studio/hypertext/curfew/account/AccountRecoveryCoordinator.kt",
-        "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogFixtures.kt",
-    ])
+    actual.update(
+        [
+            "app/src/main/AndroidManifest.xml",
+            "app/src/main/res/values/strings.xml",
+            "app/src/main/java/studio/hypertext/curfew/MainActivity.kt",
+            "app/src/main/java/studio/hypertext/curfew/readiness/AlarmReadinessEvaluator.kt",
+            "app/src/main/java/studio/hypertext/curfew/account/AccountRecoveryCoordinator.kt",
+            "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogFixtures.kt",
+        ]
+    )
     for directory in (root / "app/src/main/res").glob("layout*"):
-        actual.update(str(source.relative_to(root)) for source in directory.rglob("*.xml"))
+        actual.update(
+            str(source.relative_to(root)) for source in directory.rglob("*.xml")
+        )
     reviewed = contract["reviewedSources"]
     issues = []
     for path in sorted(actual | set(reviewed)):
@@ -94,11 +125,20 @@ def refresh_catalog_viewer(output):
     """Update navigation and maintenance instructions without changing screenshot pixels."""
     manifest = json.loads((output / "manifest.json").read_text())
     expected = {case["id"] for case in expand_matrix(load_matrix())}
-    contract_hash = hashlib.sha256((ROOT / "config/screenshots/coverage.json").read_bytes()).hexdigest()
+    contract_hash = hashlib.sha256(
+        (ROOT / "config/screenshots/coverage.json").read_bytes()
+    ).hexdigest()
     if manifest.get("coverageContractSha256") != contract_hash:
-        raise ValueError("UI coverage changed since capture; render the full matrix before refreshing the viewer.")
-    if not manifest["complete"] or {capture["id"] for capture in manifest["captures"]} != expected:
-        raise ValueError("A successful render of the current full matrix is required before refreshing the maintained viewer.")
+        raise ValueError(
+            "UI coverage changed since capture; render the full matrix before refreshing the viewer."
+        )
+    if (
+        not manifest["complete"]
+        or {capture["id"] for capture in manifest["captures"]} != expected
+    ):
+        raise ValueError(
+            "A successful render of the current full matrix is required before refreshing the maintained viewer."
+        )
     for capture in manifest["captures"]:
         png_dimensions(output / capture["image"])
     (output / "index.html").write_text(catalog_html(manifest))
@@ -110,7 +150,10 @@ def publish_catalog(source, cases, target=DURABLE):
     """Replace the maintained artifact only with a successful, complete matrix."""
     manifest = json.loads((source / "manifest.json").read_text())
     expected = {case["id"] for case in cases}
-    if not manifest["complete"] or {case["id"] for case in manifest["captures"]} != expected:
+    if (
+        not manifest["complete"]
+        or {case["id"] for case in manifest["captures"]} != expected
+    ):
         return False
     target.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=".screenshot-catalog-", dir=target.parent))
@@ -136,11 +179,20 @@ def publish_catalog(source, cases, target=DURABLE):
 def reusable_captures(cases, source=DURABLE, distribution="plain"):
     """Reuse only captures whose UI fingerprint and complete case inputs still match."""
     manifest = json.loads((source / "manifest.json").read_text())
-    contract_hash = hashlib.sha256((ROOT / "config/screenshots/coverage.json").read_bytes()).hexdigest()
-    if not manifest.get("complete") or manifest.get("coverageContractSha256") != contract_hash:
-        raise ValueError("Resume requires a complete catalog with the current reviewed UI fingerprint.")
+    contract_hash = hashlib.sha256(
+        (ROOT / "config/screenshots/coverage.json").read_bytes()
+    ).hexdigest()
+    if (
+        not manifest.get("complete")
+        or manifest.get("coverageContractSha256") != contract_hash
+    ):
+        raise ValueError(
+            "Resume requires a complete catalog with the current reviewed UI fingerprint."
+        )
     if manifest.get("distribution") != distribution:
-        raise ValueError("Resume requires the same distribution; render the requested variant in full.")
+        raise ValueError(
+            "Resume requires the same distribution; render the requested variant in full."
+        )
     current = {case["id"]: case for case in cases}
     retained = []
     for capture in manifest["captures"]:
@@ -154,7 +206,7 @@ def reusable_captures(cases, source=DURABLE, distribution="plain"):
 def render_batches(cases, size=150):
     if size < 1 or size > 300:
         raise ValueError("Screenshot batch size must be between 1 and 300")
-    return [cases[index:index + size] for index in range(0, len(cases), size)]
+    return [cases[index : index + size] for index in range(0, len(cases), size)]
 
 
 def refresh_maintained_viewer(cases, output=OUTPUT, target=DURABLE):
@@ -164,7 +216,9 @@ def refresh_maintained_viewer(cases, output=OUTPUT, target=DURABLE):
     for candidate in (target, output, target.with_name(target.name + ".previous")):
         if not candidate.is_dir():
             continue
-        with tempfile.TemporaryDirectory(prefix=".viewer-", dir=target.parent) as directory:
+        with tempfile.TemporaryDirectory(
+            prefix=".viewer-", dir=target.parent
+        ) as directory:
             staged = Path(directory) / "catalog"
             try:
                 shutil.copytree(candidate, staged)
@@ -174,16 +228,21 @@ def refresh_maintained_viewer(cases, output=OUTPUT, target=DURABLE):
                 continue
             if publish_catalog(staged, cases, target):
                 return
-    raise ValueError("No complete matching catalog is available to refresh. Render the full matrix. " + "; ".join(issues))
+    raise ValueError(
+        "No complete matching catalog is available to refresh. Render the full matrix. "
+        + "; ".join(issues)
+    )
 
 
 def preview_source(cases):
     source = [
         "// Generated by scripts/screenshot_catalog.py. Edit matrix.json and CatalogFixtures.kt.",
-        "package studio.hypertext.curfew.screenshots", "",
+        "package studio.hypertext.curfew.screenshots",
+        "",
         "import androidx.compose.runtime.Composable",
         "import androidx.compose.ui.tooling.preview.Preview",
-        "import com.android.tools.screenshot.PreviewTest", "",
+        "import com.android.tools.screenshot.PreviewTest",
+        "",
     ]
     for c in cases:
         source += [
@@ -191,9 +250,10 @@ def preview_source(cases):
             f'@Preview(name = "{c["id"]}", widthDp = {c["width"]}, heightDp = {c["height"]}, '
             f'fontScale = {c["fontScale"]}f, locale = "en", showBackground = true)',
             "@Composable",
-            f'fun {c["function"]}() {{',
+            f"fun {c['function']}() {{",
             f'    CatalogFixture(CatalogState.{c["state"].upper()}, "{c["position"]}", {str(c["dark"]).lower()})',
-            "}", "",
+            "}",
+            "",
         ]
     return "\n".join(source)
 
@@ -208,7 +268,11 @@ def generate(cases):
 def png_dimensions(path):
     with path.open("rb") as image:
         header = image.read(24)
-    if len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR":
+    if (
+        len(header) != 24
+        or header[:8] != b"\x89PNG\r\n\x1a\n"
+        or header[12:16] != b"IHDR"
+    ):
         raise ValueError("Invalid PNG")
     width, height = struct.unpack(">II", header[16:24])
     if not width or not height:
@@ -227,29 +291,54 @@ def build_catalog(cases, renders, output, renderer_ok=True, distribution="plain"
     records = []
     for case in cases:
         record = dict(case, image=None, status="missing", reason="Missing capture")
-        pattern = re.compile(r"(?:^|[./])" + re.escape(case["function"]) + r"(?=[_./]|$)")
+        pattern = re.compile(
+            r"(?:^|[./])" + re.escape(case["function"]) + r"(?=[_./]|$)"
+        )
         matches = [p for p in pngs if pattern.search(p.relative_to(renders).as_posix())]
         if len(matches) > 1:
-            record.update(status="ambiguous", reason="Multiple captures matched this case")
+            record.update(
+                status="ambiguous", reason="Multiple captures matched this case"
+            )
         elif matches:
             try:
                 width, height = png_dimensions(matches[0])
-                destination = images / f'{case["id"]}.png'
+                destination = images / f"{case['id']}.png"
                 shutil.copyfile(matches[0], destination)
-                record.update(image=f"images/{destination.name}", status="captured", reason=None,
-                              pixelWidth=width, pixelHeight=height)
+                record.update(
+                    image=f"images/{destination.name}",
+                    status="captured",
+                    reason=None,
+                    pixelWidth=width,
+                    pixelHeight=height,
+                )
             except (OSError, ValueError) as error:
                 record.update(status="invalid", reason=str(error))
         records.append(record)
     captured = sum(r["status"] == "captured" for r in records)
-    manifest = dict(schemaVersion=1, generatedAt=datetime.now(timezone.utc).isoformat(),
-                    coverageContractSha256=hashlib.sha256((ROOT / "config/screenshots/coverage.json").read_bytes()).hexdigest(), renderer="Android Compose Preview Screenshot Testing",
-                    sourceRevision=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(), sourcePullRequest=load_matrix().get("sourcePullRequest"),
-                    distribution=distribution, rendererSucceeded=renderer_ok,
-                    expected=len(records), captured=captured, missing=len(records) - captured,
-                    complete=renderer_ok and captured == len(records), captures=records,
-                    boundaries=["App-owned Compose UI with synthetic data", "Fixed window dimensions, no hinge simulation",
-                                "No OS permission dialogs, notifications, keyboard, browser authentication or alarm delivery proof"])
+    manifest = dict(
+        schemaVersion=1,
+        generatedAt=datetime.now(timezone.utc).isoformat(),
+        coverageContractSha256=hashlib.sha256(
+            (ROOT / "config/screenshots/coverage.json").read_bytes()
+        ).hexdigest(),
+        renderer="Android Compose Preview Screenshot Testing",
+        sourceRevision=subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+        ).strip(),
+        sourcePullRequest=load_matrix().get("sourcePullRequest"),
+        distribution=distribution,
+        rendererSucceeded=renderer_ok,
+        expected=len(records),
+        captured=captured,
+        missing=len(records) - captured,
+        complete=renderer_ok and captured == len(records),
+        captures=records,
+        boundaries=[
+            "App-owned Compose UI with synthetic data",
+            "Fixed window dimensions, no hinge simulation",
+            "No OS permission dialogs, notifications, keyboard, browser authentication or alarm delivery proof",
+        ],
+    )
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     (output / "index.html").write_text(catalog_html(manifest))
     return manifest["complete"]
@@ -258,33 +347,60 @@ def build_catalog(cases, renders, output, renderer_ok=True, distribution="plain"
 def catalog_html(manifest):
     esc = lambda value: html.escape(str(value), quote=True)
     records = manifest["captures"]
-    renderer = html.escape(manifest.get("renderer", "Android Compose Preview Screenshot Testing"))
-    capture_note = "Installed emulator screenshots with synthetic data; system bars and keyboard are included where captured. Physical hinge behavior, external sign-in, provider connectivity and alarm delivery require separate checks." if manifest.get("parentCatalog") else "App UI previews with synthetic data. Foldables represent window sizes; system dialogs, keyboards, hinge behavior, external sign-in, and alarm delivery require runtime checks."
+    renderer = html.escape(
+        manifest.get("renderer", "Android Compose Preview Screenshot Testing")
+    )
+    capture_note = (
+        "Installed emulator screenshots with synthetic data; system bars and keyboard are included where captured. Physical hinge behavior, external sign-in, provider connectivity and alarm delivery require separate checks."
+        if manifest.get("parentCatalog")
+        else "App UI previews with synthetic data. Foldables represent window sizes; system dialogs, keyboards, hinge behavior, external sign-in, and alarm delivery require runtime checks."
+    )
     controls = []
-    for field, label, display in [("screen", "Screen", "screen"), ("state", "State", "title"),
-                                   ("device", "Form factor", "deviceLabel"),
-                                   ("appearance", "Appearance", "appearanceLabel"),
-                                   ("position", "View", "positionLabel")]:
+    for field, label, display in [
+        ("screen", "Screen", "screen"),
+        ("state", "State", "title"),
+        ("device", "Form factor", "deviceLabel"),
+        ("appearance", "Appearance", "appearanceLabel"),
+        ("position", "View", "positionLabel"),
+    ]:
         values = dict((r[field], r[display]) for r in records)
-        options = ''.join(f'<option value="{esc(v)}">{esc(t)}</option>' for v, t in values.items())
+        options = "".join(
+            f'<option value="{esc(v)}">{esc(t)}</option>' for v, t in values.items()
+        )
         all_option = "" if field == "appearance" else '<option value="">All</option>'
-        controls.append(f'<label>{label}<select data-filter="{field}">{all_option}{options}</select></label>')
+        controls.append(
+            f'<label>{label}<select data-filter="{field}">{all_option}{options}</select></label>'
+        )
     sections = []
     for screen in dict.fromkeys(r["screen"] for r in records):
         figures = []
         for r in (r for r in records if r["screen"] == screen):
-            attrs = ' '.join(f'data-{field}="{esc(r[field])}"' for field in ("screen", "state", "device", "appearance", "position"))
-            alt = f'{r["title"]}, {r["deviceLabel"]}, {r["appearanceLabel"]}, {r["positionLabel"]}'
-            visual = (f'<a class="capture" href="{esc(r["image"])}" target="_blank" rel="noopener" aria-label="{esc(alt)} — open full size">'
-                      f'<img src="{esc(r["image"])}" alt="{esc(alt)}" loading="lazy" width="{r["pixelWidth"]}" height="{r["pixelHeight"]}"></a>'
-                      if r["image"] else f'<div class="missing">{esc(r["reason"])}</div>')
-            figures.append(f'<figure {attrs} data-search="{esc(alt.lower())}">{visual}<figcaption>'
-                           f'<h3>{esc(r["title"])}</h3><p>{esc(r["deviceLabel"])} · {r["width"]} × {r["height"]} dp</p>'
-                           f'<p>{esc(r["appearanceLabel"])} · {esc(r["positionLabel"])}</p></figcaption></figure>')
-        sections.append(f'<section class="screen"><h2>{esc(screen)}</h2><div class="captures">{"".join(figures)}</div></section>')
+            attrs = " ".join(
+                f'data-{field}="{esc(r[field])}"'
+                for field in ("screen", "state", "device", "appearance", "position")
+            )
+            alt = f"{r['title']}, {r['deviceLabel']}, {r['appearanceLabel']}, {r['positionLabel']}"
+            visual = (
+                f'<a class="capture" href="{esc(r["image"])}" target="_blank" rel="noopener" aria-label="{esc(alt)} — open full size">'
+                f'<img src="{esc(r["image"])}" alt="{esc(alt)}" loading="lazy" width="{r["pixelWidth"]}" height="{r["pixelHeight"]}"></a>'
+                if r["image"]
+                else f'<div class="missing">{esc(r["reason"])}</div>'
+            )
+            figures.append(
+                f'<figure {attrs} data-search="{esc(alt.lower())}">{visual}<figcaption>'
+                f"<h3>{esc(r['title'])}</h3><p>{esc(r['deviceLabel'])} · {r['width']} × {r['height']} dp</p>"
+                f"<p>{esc(r['appearanceLabel'])} · {esc(r['positionLabel'])}</p></figcaption></figure>"
+            )
+        sections.append(
+            f'<section class="screen"><h2>{esc(screen)}</h2><div class="captures">{"".join(figures)}</div></section>'
+        )
     status = "Complete" if manifest["complete"] else "Incomplete"
-    failure = f'<p role="alert">Generation stopped: {esc(manifest["failure"])}</p>' if manifest.get("failure") else ""
-    return f'''<!doctype html>
+    failure = (
+        f'<p role="alert">Generation stopped: {esc(manifest["failure"])}</p>'
+        if manifest.get("failure")
+        else ""
+    )
+    return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Curfew Android · Screenshot catalog</title>
 <style>
@@ -314,10 +430,10 @@ body:has(#presentation[open]){{overflow:hidden}}
 <p class="summary">{status} · {manifest["captured"]} of {manifest["expected"]} captures · {esc(manifest["distribution"])} distribution</p>{failure}
 <p class="intro">{capture_note}</p>
 <p>{'<a href="../index.html">All screen states</a> · ' if manifest.get("parentCatalog") else ""}{'<a href="native/index.html">Native onboarding and setup</a> · ' if manifest.get("nativeCatalog") else ""}<a href="manifest.json">Coverage manifest</a> · Source: {esc(manifest.get("sourceRevision", "unknown"))}</p></header><main id="main">
-<div class="filters"><label>Search<input id="search" type="search" placeholder="Find a state or device"></label>{''.join(controls)}</div>
+<div class="filters"><label>Search<input id="search" type="search" placeholder="Find a state or device"></label>{"".join(controls)}</div>
 <div class="catalog-actions"><p id="count" role="status" aria-live="polite">{len(records)} captures shown</p><button id="present" type="button">Present screenshots</button></div><p id="empty" hidden>No captures match these filters.</p>
 <nav class="pagination" aria-label="Preview pages"><button type="button" class="page-previous">← Previous page</button><span class="page-label" aria-live="polite"></span><button type="button" class="page-next">Next page →</button></nav>
-<noscript><p>All captures are listed below. Enable JavaScript to filter them.</p></noscript>{''.join(sections)}
+<noscript><p>All captures are listed below. Enable JavaScript to filter them.</p></noscript>{"".join(sections)}
 <nav class="pagination" aria-label="Preview pages, bottom"><button type="button" class="page-previous">← Previous page</button><span class="page-label"></span><button type="button" class="page-next">Next page →</button></nav></main>
 <footer>Rendered by {renderer}. Catalog generation does not approve regression baselines. Screen-content previews and native system screenshots retain their own source and capture metadata.</footer>
 <dialog id="presentation" aria-label="Screenshot presentation" aria-describedby="presentation-help">
@@ -343,15 +459,23 @@ document.querySelector('#close-presentation').addEventListener('click',()=>prese
 presentation.addEventListener('keydown',event=>{{if(event.key==='Tab'||event.key==='ArrowRight'||event.key==='ArrowLeft'){{event.preventDefault();showSlide(slideIndex+((event.key==='ArrowLeft'||(event.key==='Tab'&&event.shiftKey))?-1:1));}}}});
 presentation.addEventListener('close',()=>document.querySelector('#present').focus());
 update();
-</script></body></html>'''
+</script></body></html>"""
 
 
 def write_failure_report(message, output=OUTPUT):
     """Early validation failures must not leave the current attempt labeled successful."""
     output.mkdir(parents=True, exist_ok=True)
-    manifest = dict(schemaVersion=1, complete=False, rendererSucceeded=False,
-                    expected=0, captured=0, missing=0, distribution="not rendered",
-                    captures=[], failure=message)
+    manifest = dict(
+        schemaVersion=1,
+        complete=False,
+        rendererSucceeded=False,
+        expected=0,
+        captured=0,
+        missing=0,
+        distribution="not rendered",
+        captures=[],
+        failure=message,
+    )
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     (output / "index.html").write_text(catalog_html(manifest))
     (output / "render.log").write_text(message + "\n")
@@ -359,28 +483,62 @@ def write_failure_report(message, output=OUTPUT):
 
 def reference_snapshot():
     """Detect any accidental writes to ordinary regression references by the alpha plugin."""
-    return {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
-            for directory in (ROOT / "app/src").glob("screenshotTest*/reference")
-            for path in directory.rglob("*.png")}
+    return {
+        str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+        for directory in (ROOT / "app/src").glob("screenshotTest*/reference")
+        for path in directory.rglob("*.png")
+    }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--refresh-viewer", action="store_true", help="Refresh the maintained HTML from the existing complete matrix without rendering")
-    parser.add_argument("--resume", action="store_true", help="Reuse matching successful captures when adding matrix cases; changed UI requires a full render")
-    parser.add_argument("--check-coverage", action="store_true", help="Check that UI sources and states match the reviewed coverage contract")
-    parser.add_argument("--generate-only", action="store_true", help="Generate Android Studio/Gradle previews without rendering")
-    parser.add_argument("--state", action="append", help="Render only this fixture ID (repeatable)")
-    parser.add_argument("--device", action="append", help="Render only this form-factor ID (repeatable)")
-    parser.add_argument("--appearance", action="append", help="Render only this appearance ID (repeatable)")
-    parser.add_argument("--batch-size", type=int, default=150, help="Maximum captures per fresh renderer JVM (1–300, default 150)")
+    parser.add_argument(
+        "--refresh-viewer",
+        action="store_true",
+        help="Refresh the maintained HTML from the existing complete matrix without rendering",
+    )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Reuse matching successful captures when adding matrix cases; changed UI requires a full render",
+    )
+    parser.add_argument(
+        "--check-coverage",
+        action="store_true",
+        help="Check that UI sources and states match the reviewed coverage contract",
+    )
+    parser.add_argument(
+        "--generate-only",
+        action="store_true",
+        help="Generate Android Studio/Gradle previews without rendering",
+    )
+    parser.add_argument(
+        "--state", action="append", help="Render only this fixture ID (repeatable)"
+    )
+    parser.add_argument(
+        "--device", action="append", help="Render only this form-factor ID (repeatable)"
+    )
+    parser.add_argument(
+        "--appearance",
+        action="append",
+        help="Render only this appearance ID (repeatable)",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=150,
+        help="Maximum captures per fresh renderer JVM (1–300, default 150)",
+    )
     parser.add_argument("--distribution", choices=["plain", "gms"], default="plain")
     args = parser.parse_args()
     try:
         matrix = load_matrix()
         issues = audit_coverage(matrix)
         if issues:
-            raise ValueError("\n".join(issues) + "\nReview the UI/fixtures and update config/screenshots/coverage.json.")
+            raise ValueError(
+                "\n".join(issues)
+                + "\nReview the UI/fixtures and update config/screenshots/coverage.json."
+            )
         cases = expand_matrix(matrix)
     except (OSError, ValueError, KeyError) as error:
         write_failure_report(str(error))
@@ -396,11 +554,23 @@ def main():
     if args.generate_only:
         print(f"Generated {len(cases)} official Compose screenshot previews.")
         return 0
-    selected = [c for c in cases if all(not getattr(args, field) or c[field] in getattr(args, field)
-                                      for field in ("state", "device", "appearance"))]
+    selected = [
+        c
+        for c in cases
+        if all(
+            not getattr(args, field) or c[field] in getattr(args, field)
+            for field in ("state", "device", "appearance")
+        )
+    ]
     if not selected:
-        parser.error("No captures match the requested state/device/appearance. See config/screenshots/matrix.json.")
-    retained = reusable_captures(selected, distribution=args.distribution) if args.resume else []
+        parser.error(
+            "No captures match the requested state/device/appearance. See config/screenshots/matrix.json."
+        )
+    retained = (
+        reusable_captures(selected, distribution=args.distribution)
+        if args.resume
+        else []
+    )
     if retained:
         provenance = OUTPUT / "reused-provenance"
         provenance.mkdir(parents=True, exist_ok=True)
@@ -411,36 +581,54 @@ def main():
     if RAW.exists():
         shutil.rmtree(RAW)
     for case, image in retained:
-        destination = RAW / "verified-resume" / f'{case["function"]}_resumed_0.png'
+        destination = RAW / "verified-resume" / f"{case['function']}_resumed_0.png"
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(image, destination)
     retained_ids = {case["id"] for case, _ in retained}
     pending = [case for case in selected if case["id"] not in retained_ids]
-    build_catalog(selected, RAW, OUTPUT, renderer_ok=False, distribution=args.distribution)
+    build_catalog(
+        selected, RAW, OUTPUT, renderer_ok=False, distribution=args.distribution
+    )
     environment = os.environ.copy()
     sdk = Path.home() / "Library/Android/sdk"
     if not environment.get("ANDROID_HOME") and sdk.is_dir():
         environment["ANDROID_HOME"] = str(sdk)
-    task = f':app:update{args.distribution.capitalize()}DebugScreenshotTest'
+    task = f":app:update{args.distribution.capitalize()}DebugScreenshotTest"
     batches = render_batches(pending, args.batch_size)
     references_before = reference_snapshot()
-    coverage_before = hashlib.sha256((ROOT / "config/screenshots/coverage.json").read_bytes()).hexdigest()
+    coverage_before = hashlib.sha256(
+        (ROOT / "config/screenshots/coverage.json").read_bytes()
+    ).hexdigest()
     matrix_before = (ROOT / "config/screenshots/matrix.json").read_bytes()
-    print(f"Rendering {len(pending)} captures with Android Compose Preview Screenshot Testing; reusing {len(retained)} matching verified captures…", flush=True)
+    print(
+        f"Rendering {len(pending)} captures with Android Compose Preview Screenshot Testing; reusing {len(retained)} matching verified captures…",
+        flush=True,
+    )
     log = OUTPUT / "render.log"
     renderer_ok = True
     with log.open("w") as combined:
         for index, batch in enumerate(batches, 1):
             batch_id = f"{index:04d}"
-            command = [str(ROOT / "gradlew"), task, "--rerun", "-PcurfewScreenshotCatalog=true",
-                       f"-PcurfewScreenshotCatalogBatch={batch_id}", "--console=plain"]
+            command = [
+                str(ROOT / "gradlew"),
+                task,
+                "--rerun",
+                "-PcurfewScreenshotCatalog=true",
+                f"-PcurfewScreenshotCatalogBatch={batch_id}",
+                "--console=plain",
+            ]
             for case in batch:
-                command += ["--tests", f'*{case["function"]}*']
+                command += ["--tests", f"*{case['function']}*"]
             print(f"Batch {index}/{len(batches)} · {len(batch)} captures", flush=True)
             batch_log = OUTPUT / f"render-batch-{batch_id}.log"
             with batch_log.open("w") as stream:
-                result = subprocess.run(command, cwd=ROOT, env=environment,
-                                        stdout=stream, stderr=subprocess.STDOUT)
+                result = subprocess.run(
+                    command,
+                    cwd=ROOT,
+                    env=environment,
+                    stdout=stream,
+                    stderr=subprocess.STDOUT,
+                )
             combined.write(f"\nBatch {index}/{len(batches)}\n")
             combined.write(batch_log.read_text())
             combined.flush()
@@ -449,21 +637,37 @@ def main():
                 break
     references_unchanged = reference_snapshot() == references_before
     coverage_unchanged = (
-        hashlib.sha256((ROOT / "config/screenshots/coverage.json").read_bytes()).hexdigest() == coverage_before
+        hashlib.sha256(
+            (ROOT / "config/screenshots/coverage.json").read_bytes()
+        ).hexdigest()
+        == coverage_before
         and (ROOT / "config/screenshots/matrix.json").read_bytes() == matrix_before
         and not audit_coverage(load_matrix())
     )
     if not coverage_unchanged:
-        print("UI sources or matrix changed during capture. Run the catalog again from stable sources.", file=sys.stderr)
-    complete = build_catalog(selected, RAW, OUTPUT,
-                             renderer_ok=renderer_ok and references_unchanged and coverage_unchanged,
-                             distribution=args.distribution)
+        print(
+            "UI sources or matrix changed during capture. Run the catalog again from stable sources.",
+            file=sys.stderr,
+        )
+    complete = build_catalog(
+        selected,
+        RAW,
+        OUTPUT,
+        renderer_ok=renderer_ok and references_unchanged and coverage_unchanged,
+        distribution=args.distribution,
+    )
     if not references_unchanged:
-        print("Regression reference files unexpectedly changed. Inspect app/src/screenshotTest*/reference.", file=sys.stderr)
+        print(
+            "Regression reference files unexpectedly changed. Inspect app/src/screenshotTest*/reference.",
+            file=sys.stderr,
+        )
     print(f"Catalog: {OUTPUT / 'index.html'}")
     print(f"Renderer log: {log}")
     if not complete:
-        print("Catalog incomplete. Inspect render.log and manifest.json; no previous captures were reused.", file=sys.stderr)
+        print(
+            "Catalog incomplete. Inspect render.log and manifest.json; no previous captures were reused.",
+            file=sys.stderr,
+        )
         print("\n".join(log.read_text().splitlines()[-35:]), file=sys.stderr)
         return 1
     if len(selected) == len(cases):
@@ -471,7 +675,9 @@ def main():
     if publish_catalog(OUTPUT, cases):
         print(f"Maintained artifact: {DURABLE / 'index.html'}")
     else:
-        print("Focused run complete; the maintained full-matrix artifact was preserved.")
+        print(
+            "Focused run complete; the maintained full-matrix artifact was preserved."
+        )
     print(f"Complete: {len(selected)} captures. Regression baselines unchanged.")
     return 0
 

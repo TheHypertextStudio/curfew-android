@@ -60,7 +60,9 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
     @Test fun timeDoneChangesOnlyTheDraftUntilSave() {
         var saved: SunriseSchedule? = null
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        compose.setContent { EditorFixture { SunriseScheduleEditor(alarm, "condition-1", true, false, null, { saved = it }, {}) } }
+        compose.setContent {
+            EditorFixture { SunriseScheduleEditor(alarm, "condition-1", true, false, null, { saved = it }, {}) }
+        }
         timeControl(schedule.wakeTime).performScrollTo().performClick()
         confirmTime(8, 15)
         compose.runOnIdle { assertEquals(null, saved) }
@@ -71,7 +73,9 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
     @Test fun cancellingTimeDiscardsThePickerChange() {
         var saved: SunriseSchedule? = null
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        compose.setContent { EditorFixture { SunriseScheduleEditor(alarm, "condition-1", true, false, null, { saved = it }, {}) } }
+        compose.setContent {
+            EditorFixture { SunriseScheduleEditor(alarm, "condition-1", true, false, null, { saved = it }, {}) }
+        }
         timeControl(schedule.wakeTime).performScrollTo().performClick()
         enterTime(8, 15)
         compose.onNodeWithText("Cancel").performClick()
@@ -130,7 +134,9 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
     @Test fun tappingTheBackdropCancelsWithoutAcceptingThePicker() {
         var cancelled = false
         compose.setContent {
-            EditorFixture { AlarmTimePicker(LocalTime.of(7, 0), { cancelled = true }, { error("The backdrop accepted the picker") }) }
+            EditorFixture {
+                AlarmTimePicker(LocalTime.of(7, 0), { cancelled = true }, { error("The backdrop accepted the picker") })
+            }
         }
         compose.waitForIdle()
         compose.onNode(isDialog()).performTouchInput {
@@ -143,7 +149,9 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
     }
 
     @Test fun invalidTimeCannotApplyThePreviousValidValue() {
-        compose.setContent { EditorFixture { AlarmTimePicker(LocalTime.of(7, 0), {}, { error("Invalid time was accepted") }) } }
+        compose.setContent {
+            EditorFixture { AlarmTimePicker(LocalTime.of(7, 0), {}, { error("Invalid time was accepted") }) }
+        }
         if (compose
                 .onAllNodesWithTag(
                     "time-input-mode",
@@ -162,7 +170,9 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
     }
 
     @Test fun invalidDateCannotApplyThePreviousValidValue() {
-        compose.setContent { EditorFixture { AlarmDatePicker(LocalDate.of(2026, 10, 20), {}, { error("Invalid date was accepted") }) } }
+        compose.setContent {
+            EditorFixture { AlarmDatePicker(LocalDate.of(2026, 10, 20), {}, { error("Invalid date was accepted") }) }
+        }
         openDateInput()
         compose.onAllNodes(hasSetTextAction())[0].performTextReplacement("13322026")
         compose.onNodeWithText("Done").assertIsNotEnabled()
@@ -172,7 +182,9 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
     @Test fun cancellingDateDiscardsThePickerChange() {
         var saved: SunriseSchedule? = null
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        compose.setContent { EditorFixture { SunriseScheduleEditor(alarm, "condition-1", true, false, null, { saved = it }, {}) } }
+        compose.setContent {
+            EditorFixture { SunriseScheduleEditor(alarm, "condition-1", true, false, null, { saved = it }, {}) }
+        }
         compose
             .onNodeWithText(
                 schedule.onceDate!!.format(

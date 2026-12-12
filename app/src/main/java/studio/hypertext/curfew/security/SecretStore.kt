@@ -5,8 +5,17 @@ package studio.hypertext.curfew.security
  * Decouples consumers from platform keystore implementations.
  */
 interface SecretStore {
-    fun put(identifier: String, secret: ByteArray)
+    fun put(
+        identifier: String,
+        secret: ByteArray,
+    )
+
     fun get(identifier: String): ByteArray?
-    fun getOrPut(identifier: String, create: () -> ByteArray): ByteArray
+
+    fun getOrPut(
+        identifier: String,
+        create: () -> ByteArray,
+    ): ByteArray
+
     fun delete(identifier: String)
 }

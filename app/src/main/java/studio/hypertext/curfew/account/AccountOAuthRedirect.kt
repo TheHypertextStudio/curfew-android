@@ -13,6 +13,5 @@ internal object AccountOAuthRedirect {
     private const val PATH = "/callback"
     const val URL = "$SCHEME://$HOST$PATH"
 
-    fun matches(uri: URI): Boolean =
-        uri.scheme == SCHEME && uri.rawAuthority == HOST && uri.rawPath == PATH
+    fun matches(uri: URI): Boolean = uri.scheme == SCHEME && uri.rawAuthority == HOST && uri.rawPath == PATH
 }

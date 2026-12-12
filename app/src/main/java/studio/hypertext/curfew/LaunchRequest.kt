@@ -1,8 +1,8 @@
 package studio.hypertext.curfew
 
+import studio.hypertext.curfew.account.AccountOAuthRedirect
 import java.net.URI
 import java.net.URISyntaxException
-import studio.hypertext.curfew.account.AccountOAuthRedirect
 
 /**
  * Intent action used by the protection service and notification to open the protection
@@ -22,15 +22,21 @@ private const val REDACTED_CALLBACK_LABEL = "OAuthCallback"
  */
 internal sealed interface LaunchRequest {
     /** Carries the sensitive browser return. Only account exchange should read [url]. */
-    class OAuthCallback(val url: String) : LaunchRequest {
+    class OAuthCallback(
+        val url: String,
+    ) : LaunchRequest {
         override fun toString() = REDACTED_CALLBACK_LABEL
     }
 
     /** Presents a single persisted occurrence, independent of which schedule the UI is editing. */
-    data class ShowAlarm(val campaignId: String) : LaunchRequest
+    data class ShowAlarm(
+        val campaignId: String,
+    ) : LaunchRequest
 
     /** Opens protection; a notification entry has no intercepted package to display. */
-    data class Enforcement(val interceptedPackage: String?) : LaunchRequest
+    data class Enforcement(
+        val interceptedPackage: String?,
+    ) : LaunchRequest
 
     /** Ordinary launches or inputs that do not identify a supported command. */
     data object None : LaunchRequest
@@ -48,16 +54,27 @@ internal fun parseLaunchRequest(
     campaignId: String? = null,
     interceptedPackage: String? = null,
 ): LaunchRequest {
-    val uri = try {
-        data?.let(::URI)
-    } catch (_: URISyntaxException) {
-        null
-    }
+    val uri =
+        try {
+            data?.let(::URI)
+        } catch (_: URISyntaxException) {
+            null
+        }
     return when {
-        uri != null && AccountOAuthRedirect.matches(uri) ->
+        uri != null && AccountOAuthRedirect.matches(uri) -> {
             LaunchRequest.OAuthCallback(requireNotNull(data))
-        showAlarm && !campaignId.isNullOrBlank() -> LaunchRequest.ShowAlarm(campaignId)
-        action == ACTION_SHOW_ENFORCEMENT -> LaunchRequest.Enforcement(interceptedPackage?.takeUnless(String::isBlank))
-        else -> LaunchRequest.None
+        }
+
+        showAlarm && !campaignId.isNullOrBlank() -> {
+            LaunchRequest.ShowAlarm(campaignId)
+        }
+
+        action == ACTION_SHOW_ENFORCEMENT -> {
+            LaunchRequest.Enforcement(interceptedPackage?.takeUnless(String::isBlank))
+        }
+
+        else -> {
+            LaunchRequest.None
+        }
     }
 }

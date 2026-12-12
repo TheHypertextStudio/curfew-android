@@ -4,19 +4,22 @@ import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import studio.hypertext.curfew.alarm.AlarmCampaignState
+import java.time.Instant
 
 /**
  * Reconciles saved alarms after foreground recovery and relevant Android broadcasts. It
  * restores scheduling before rebuilding missing platform alarm-clock transitions.
  */
 class AlarmRecoveryReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         val supported = intent.action in SUPPORTED_ACTIONS
         if (!supported) return
         val pendingResult = goAsync()
@@ -24,7 +27,8 @@ class AlarmRecoveryReceiver : BroadcastReceiver() {
             try {
                 if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
                     runCatching {
-                        studio.hypertext.curfew.enforcement.EnforcementPreferences(context.applicationContext)
+                        studio.hypertext.curfew.enforcement
+                            .EnforcementPreferences(context.applicationContext)
                             .disarmOnReboot()
                     }
                 }
@@ -48,16 +52,20 @@ class AlarmRecoveryReceiver : BroadcastReceiver() {
             val repository = AlarmRuntimeRepository(context)
             repository.pendingSnapshots().forEach { snapshot ->
                 val state = repository.recover(snapshot.state.campaignId) ?: return@forEach
-                val next = when (state) {
-                    is AlarmCampaignState.Scheduled -> state.startsAt
-                    // BOOT_COMPLETED cannot directly launch a media-playback FGS on Android 15+.
-                    // A user-visible alarm-clock transition immediately re-enters the normal path.
-                    is AlarmCampaignState.Ringing -> Instant.now().plusSeconds(5)
-                    is AlarmCampaignState.Quiet -> repository.nextTransitionAt(state.campaignId)
-                    is AlarmCampaignState.Overridden,
-                    is AlarmCampaignState.Satisfied,
-                    -> null
-                }
+                val next =
+                    when (state) {
+                        is AlarmCampaignState.Scheduled -> state.startsAt
+
+                        // BOOT_COMPLETED cannot directly launch a media-playback FGS on Android 15+.
+                        // A user-visible alarm-clock transition immediately re-enters the normal path.
+                        is AlarmCampaignState.Ringing -> Instant.now().plusSeconds(5)
+
+                        is AlarmCampaignState.Quiet -> repository.nextTransitionAt(state.campaignId)
+
+                        is AlarmCampaignState.Overridden,
+                        is AlarmCampaignState.Satisfied,
+                        -> null
+                    }
                 if (next != null) gateway.setAlarmClock(state.campaignId, next)
             }
         }
@@ -74,13 +82,14 @@ class AlarmRecoveryReceiver : BroadcastReceiver() {
             )
         }
 
-        private val SUPPORTED_ACTIONS = setOf(
-            ACTION_RETRY_PLAYBACK,
-            Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED,
-            Intent.ACTION_TIME_CHANGED,
-            Intent.ACTION_TIMEZONE_CHANGED,
-            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
-        )
+        private val SUPPORTED_ACTIONS =
+            setOf(
+                ACTION_RETRY_PLAYBACK,
+                Intent.ACTION_BOOT_COMPLETED,
+                Intent.ACTION_MY_PACKAGE_REPLACED,
+                Intent.ACTION_TIME_CHANGED,
+                Intent.ACTION_TIMEZONE_CHANGED,
+                AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
+            )
     }
 }

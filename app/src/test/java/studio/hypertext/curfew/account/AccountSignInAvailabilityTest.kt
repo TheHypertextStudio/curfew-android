@@ -8,6 +8,7 @@ class AccountSignInAvailabilityTest {
     @Test fun normalApplicationCanStartAccountSignIn() {
         assertTrue(canUseAccountSignIn("studio.hypertext.curfew"))
     }
+
     @Test fun isolatedAndUnrecognizedApplicationsCannotStartProductionSignIn() {
         for (id in listOf("studio.hypertext.curfew.acceptance", "studio.hypertext.curfew.other", "")) {
             assertFalse(canUseAccountSignIn(id))

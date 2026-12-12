@@ -30,7 +30,12 @@ class AlarmSoundCheck(
         mutableState.value = AlarmSoundCheckState.PLAYING
         try {
             val started = play.invoke()
-            if (current == generation) mutableState.value = if (started) AlarmSoundCheckState.AWAITING_CONFIRMATION else AlarmSoundCheckState.FAILED
+            if (current ==
+                generation
+            ) {
+                mutableState.value =
+                    if (started) AlarmSoundCheckState.AWAITING_CONFIRMATION else AlarmSoundCheckState.FAILED
+            }
         } catch (cancelled: CancellationException) {
             if (current == generation) close()
             throw cancelled
@@ -43,7 +48,11 @@ class AlarmSoundCheck(
     }
 
     suspend fun confirm(): Boolean {
-        if (mutableState.value != AlarmSoundCheckState.AWAITING_CONFIRMATION && mutableState.value != AlarmSoundCheckState.SAVE_FAILED) return false
+        if (mutableState.value != AlarmSoundCheckState.AWAITING_CONFIRMATION &&
+            mutableState.value != AlarmSoundCheckState.SAVE_FAILED
+        ) {
+            return false
+        }
         val current = generation
         mutableState.value = AlarmSoundCheckState.SAVING
         stop()

@@ -91,7 +91,8 @@ internal fun DayRhythmDotMatrix(
     Canvas(modifier = modifier.fillMaxWidth().height(canvasHeight)) {
         val stepX = size.width / DOT_MATRIX_HOUR_COLUMNS
         val stepY = size.height / DOT_MATRIX_ROWS
-        val baseRadius = (minOf(stepX, stepY) * DOT_CELL_RADIUS_RATIO).coerceIn(DotRadiusMin.toPx(), DotRadiusMax.toPx())
+        val baseRadius =
+            (minOf(stepX, stepY) * DOT_CELL_RADIUS_RATIO).coerceIn(DotRadiusMin.toPx(), DotRadiusMax.toPx())
         for (col in 0 until DOT_MATRIX_HOUR_COLUMNS) {
             val isExact = col in activeHours
             val isAdjacent = !isExact && ((col - 1) in activeHours || (col + 1) in activeHours)
@@ -103,7 +104,14 @@ internal fun DayRhythmDotMatrix(
                         isAdjacent && row in EmphasizedDotRowRange -> secondaryDot
                         else -> baseDot
                     }
-                val radius = if (isExact && row in EmphasizedDotRowRange) baseRadius * EXACT_HOUR_DOT_SCALE else baseRadius
+                val radius =
+                    if (isExact &&
+                        row in EmphasizedDotRowRange
+                    ) {
+                        baseRadius * EXACT_HOUR_DOT_SCALE
+                    } else {
+                        baseRadius
+                    }
                 drawCircle(color = color, radius = radius, center = center)
             }
         }
@@ -193,7 +201,10 @@ internal fun WeekdayDotStrip(
                         day.getDisplayName(TextStyle.FULL, locale),
                     )
                 Box(
-                    modifier = Modifier.circularBadge(compactDotSize, containerColor).semantics { contentDescription = cd },
+                    modifier =
+                        Modifier.circularBadge(compactDotSize, containerColor).semantics {
+                            contentDescription = cd
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -209,7 +220,9 @@ internal fun WeekdayDotStrip(
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val gapTotal = CurfewSpacing.ActionCluster * (DayOfWeek.entries.size - 1)
-        val circleSize = ((maxWidth - gapTotal) / DayOfWeek.entries.size).coerceIn(28.dp, CheckpointMetrics.WeekdayDotInteractiveSize)
+        val circleSize =
+            ((maxWidth - gapTotal) / DayOfWeek.entries.size)
+                .coerceIn(28.dp, CheckpointMetrics.WeekdayDotInteractiveSize)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.ActionCluster, Alignment.CenterHorizontally),

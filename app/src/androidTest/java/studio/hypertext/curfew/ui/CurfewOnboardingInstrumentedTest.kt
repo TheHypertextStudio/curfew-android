@@ -1,23 +1,22 @@
 package studio.hypertext.curfew.ui
 
-import studio.hypertext.curfew.alarm.AlarmSetupDraft
-
-import androidx.compose.foundation.layout.fillMaxSize
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.onRoot
-import androidx.test.platform.app.InstrumentationRegistry
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import studio.hypertext.curfew.alarm.AlarmSetupDraft
 import studio.hypertext.curfew.readiness.AlarmPresentation
 import studio.hypertext.curfew.readiness.AlarmReadiness
 import studio.hypertext.curfew.readiness.ReadinessAction
@@ -45,7 +44,10 @@ class CurfewOnboardingInstrumentedTest {
         val wordmark = compose.onNodeWithText("Curfew").fetchSemanticsNode().boundsInRoot
         val viewport = compose.onRoot().fetchSemanticsNode().boundsInRoot
         val introduction = compose.onNodeWithText("Your nights.\nYour mornings.").fetchSemanticsNode().boundsInRoot
-        assertTrue("Welcome branding belongs to the centered introduction", kotlin.math.abs(wordmark.center.x - introduction.center.x) < viewport.width * .08f)
+        assertTrue(
+            "Welcome branding belongs to the centered introduction",
+            kotlin.math.abs(wordmark.center.x - introduction.center.x) < viewport.width * .08f,
+        )
         capture("welcome")
         compose.onNodeWithText("Get started").performScrollTo().performClick()
         compose.onNodeWithText("Not now").assertDoesNotExist()
@@ -60,8 +62,16 @@ class CurfewOnboardingInstrumentedTest {
         compose.setContent {
             CaptureTheme {
                 AlarmSetupReview(
-                    AlarmSetupDraft("draft-1", java.time.LocalTime.of(7, 0), java.time.LocalDate.of(2026, 10, 21), emptySet()),
-                    "Morning check-in", false, null, onActivate = { activations++ },
+                    AlarmSetupDraft(
+                        "draft-1",
+                        java.time.LocalTime.of(7, 0),
+                        java.time.LocalDate.of(2026, 10, 21),
+                        emptySet(),
+                    ),
+                    "Morning check-in",
+                    false,
+                    null,
+                    onActivate = { activations++ },
                 )
             }
         }
@@ -77,8 +87,20 @@ class CurfewOnboardingInstrumentedTest {
         compose.setContent {
             CaptureTheme {
                 AlarmReadinessScreen(
-                    AlarmReadiness(false, setOf(ReadinessAction.GRANT_FULL_SCREEN_ACCESS), emptySet(), AlarmPresentation.LOCK_SCREEN_NOTIFICATION),
-                    {}, {}, {}, {}, {}, {}, {}, onGrantFullScreen = { requests++ },
+                    AlarmReadiness(
+                        false,
+                        setOf(ReadinessAction.GRANT_FULL_SCREEN_ACCESS),
+                        emptySet(),
+                        AlarmPresentation.LOCK_SCREEN_NOTIFICATION,
+                    ),
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    onGrantFullScreen = { requests++ },
                 )
             }
         }
@@ -100,7 +122,14 @@ class CurfewOnboardingInstrumentedTest {
             CaptureTheme {
                 AlarmReadinessScreen(
                     AlarmReadiness(required.value.isEmpty(), required.value, emptySet(), AlarmPresentation.FULL_SCREEN),
-                    {}, {}, {}, { sounds++ }, {}, {}, {}, onGrantFullScreen = {
+                    {},
+                    {},
+                    {},
+                    { sounds++ },
+                    {},
+                    {},
+                    {},
+                    onGrantFullScreen = {
                         required.value = setOf(ReadinessAction.PLAY_TEST_SOUND)
                     },
                 )
@@ -114,10 +143,15 @@ class CurfewOnboardingInstrumentedTest {
         compose.onNodeWithText("Try your alarm").assertIsDisplayed()
         compose.onNodeWithText("Ready").assertDoesNotExist()
     }
+
     @androidx.compose.runtime.Composable
     private fun CaptureTheme(content: @androidx.compose.runtime.Composable () -> Unit) {
         CurfewTheme {
-            androidx.compose.material3.Surface(modifier = androidx.compose.ui.Modifier.fillMaxSize()) { content() }
+            androidx.compose.material3.Surface(
+                modifier =
+                    androidx.compose.ui.Modifier
+                        .fillMaxSize(),
+            ) { content() }
         }
     }
 
@@ -125,8 +159,18 @@ class CurfewOnboardingInstrumentedTest {
         var next = 0
         compose.setContent {
             CaptureTheme {
-                CheckInScreen("saved-id", "Morning check-in", true, false, null,
-                    { _, _, _ -> "condition-1" }, {}, {}, onDone = { next++ }, inSetup = true)
+                CheckInScreen(
+                    "saved-id",
+                    "Morning check-in",
+                    true,
+                    false,
+                    null,
+                    { _, _, _ -> "condition-1" },
+                    {},
+                    {},
+                    onDone = { next++ },
+                    inSetup = true,
+                )
             }
         }
         compose.onNodeWithText("Continue").performScrollTo().performClick()
@@ -134,10 +178,17 @@ class CurfewOnboardingInstrumentedTest {
     }
 
     private fun capture(scene: String) {
-        val output = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir.resolve("onboarding-$scene.png")
+        val output =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext.cacheDir
+                .resolve("onboarding-$scene.png")
         output.outputStream().use {
-            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+            compose
+                .onRoot()
+                .captureToImage()
+                .asAndroidBitmap()
+                .compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
-
 }

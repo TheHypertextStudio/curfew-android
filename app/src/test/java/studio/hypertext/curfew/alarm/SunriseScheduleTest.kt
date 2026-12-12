@@ -1,14 +1,14 @@
 package studio.hypertext.curfew.alarm
 
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
 
 class SunriseScheduleTest {
     private val zone = ZoneId.of("America/Los_Angeles")
@@ -27,9 +27,14 @@ class SunriseScheduleTest {
     fun `recurring alarm skips days the owner did not select`() {
         val alarm = repeating(setOf(DayOfWeek.FRIDAY, DayOfWeek.MONDAY))
 
-        assertEquals(Instant.parse("2026-10-23T14:00:00Z"), alarm.nextOccurrence(
-            Instant.parse("2026-10-19T14:00:00Z"), zone,
-        )?.startsAt)
+        assertEquals(
+            Instant.parse("2026-10-23T14:00:00Z"),
+            alarm
+                .nextOccurrence(
+                    Instant.parse("2026-10-19T14:00:00Z"),
+                    zone,
+                )?.startsAt,
+        )
     }
 
     @Test
@@ -54,30 +59,50 @@ class SunriseScheduleTest {
         val now = Instant.parse("2026-10-19T09:00:00Z")
 
         assertEquals(Instant.parse("2026-10-19T14:00:00Z"), alarm.nextOccurrence(now, zone)?.startsAt)
-        assertEquals(Instant.parse("2026-10-19T11:00:00Z"), alarm.nextOccurrence(
-            now, ZoneId.of("America/New_York"),
-        )?.startsAt)
-        assertEquals(alarm.nextOccurrence(now, zone)?.campaignId, alarm.nextOccurrence(
-            now, ZoneId.of("America/New_York"),
-        )?.campaignId)
+        assertEquals(
+            Instant.parse("2026-10-19T11:00:00Z"),
+            alarm
+                .nextOccurrence(
+                    now,
+                    ZoneId.of("America/New_York"),
+                )?.startsAt,
+        )
+        assertEquals(
+            alarm.nextOccurrence(now, zone)?.campaignId,
+            alarm
+                .nextOccurrence(
+                    now,
+                    ZoneId.of("America/New_York"),
+                )?.campaignId,
+        )
     }
 
     @Test
     fun `spring gap rings at first valid instant`() {
         val alarm = once(LocalDate.of(2026, 3, 8)).copy(wakeTime = LocalTime.of(2, 30))
 
-        assertEquals(Instant.parse("2026-03-08T10:00:00Z"), alarm.nextOccurrence(
-            Instant.parse("2026-03-08T08:00:00Z"), zone,
-        )?.startsAt)
+        assertEquals(
+            Instant.parse("2026-03-08T10:00:00Z"),
+            alarm
+                .nextOccurrence(
+                    Instant.parse("2026-03-08T08:00:00Z"),
+                    zone,
+                )?.startsAt,
+        )
     }
 
     @Test
     fun `fall overlap never creates a second alarm for the same morning`() {
         val alarm = once(LocalDate.of(2026, 11, 1)).copy(wakeTime = LocalTime.of(1, 30))
 
-        assertEquals(Instant.parse("2026-11-01T08:30:00Z"), alarm.nextOccurrence(
-            Instant.parse("2026-11-01T07:00:00Z"), zone,
-        )?.startsAt)
+        assertEquals(
+            Instant.parse("2026-11-01T08:30:00Z"),
+            alarm
+                .nextOccurrence(
+                    Instant.parse("2026-11-01T07:00:00Z"),
+                    zone,
+                )?.startsAt,
+        )
         assertNull(alarm.nextOccurrence(Instant.parse("2026-11-01T08:31:00Z"), zone))
     }
 
@@ -96,21 +121,23 @@ class SunriseScheduleTest {
         repeating(DayOfWeek.entries.toSet()).copy(callbackId = "")
     }
 
-    private fun once(date: LocalDate) = SunriseSchedule(
-        id = "sunrise-1",
-        wakeTime = LocalTime.of(7, 0),
-        onceDate = date,
-        weekdays = emptySet(),
-        enabled = true,
-        callbackId = "verifier-1",
-    )
+    private fun once(date: LocalDate) =
+        SunriseSchedule(
+            id = "sunrise-1",
+            wakeTime = LocalTime.of(7, 0),
+            onceDate = date,
+            weekdays = emptySet(),
+            enabled = true,
+            callbackId = "verifier-1",
+        )
 
-    private fun repeating(days: Set<DayOfWeek>) = SunriseSchedule(
-        id = "sunrise-1",
-        wakeTime = LocalTime.of(7, 0),
-        onceDate = null,
-        weekdays = days,
-        enabled = true,
-        callbackId = "verifier-1",
-    )
+    private fun repeating(days: Set<DayOfWeek>) =
+        SunriseSchedule(
+            id = "sunrise-1",
+            wakeTime = LocalTime.of(7, 0),
+            onceDate = null,
+            weekdays = days,
+            enabled = true,
+            callbackId = "verifier-1",
+        )
 }

@@ -1,8 +1,5 @@
 package studio.hypertext.curfew.alarm
 
-import java.io.IOException
-import java.time.LocalDate
-import java.time.LocalTime
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
@@ -15,6 +12,9 @@ import org.junit.Test
 import studio.hypertext.curfew.persistence.FirstUseChoice
 import studio.hypertext.curfew.persistence.FirstUseLoadState
 import studio.hypertext.curfew.persistence.FirstUseState
+import java.io.IOException
+import java.time.LocalDate
+import java.time.LocalTime
 
 /**
  * Covers the cold-launch decision when the saved alarm or the first-use record cannot be read,
@@ -26,18 +26,20 @@ class SavedAlarmReadTest {
     private val startedWithDraft = FirstUseLoadState.Ready(FirstUseState(FirstUseChoice.STARTED, draft))
 
     @Test
-    fun aFailedAlarmReadIsNotTheSameAsNoAlarm(): Unit = runBlocking {
-        val reads = flow<SavedSunriseAlarm?> { throw IOException("unreadable") }.asSavedAlarmRead().toList()
+    fun aFailedAlarmReadIsNotTheSameAsNoAlarm(): Unit =
+        runBlocking {
+            val reads = flow<SavedSunriseAlarm?> { throw IOException("unreadable") }.asSavedAlarmRead().toList()
 
-        assertEquals(listOf(SavedAlarmRead.Failed), reads)
-    }
+            assertEquals(listOf(SavedAlarmRead.Failed), reads)
+        }
 
     @Test
-    fun readableAlarmsAndEmptyStorageStayLoaded(): Unit = runBlocking {
-        val reads = flowOf(alarm, null).asSavedAlarmRead().toList()
+    fun readableAlarmsAndEmptyStorageStayLoaded(): Unit =
+        runBlocking {
+            val reads = flowOf(alarm, null).asSavedAlarmRead().toList()
 
-        assertEquals(listOf(SavedAlarmRead.Loaded(alarm), SavedAlarmRead.Loaded(null)), reads)
-    }
+            assertEquals(listOf(SavedAlarmRead.Loaded(alarm), SavedAlarmRead.Loaded(null)), reads)
+        }
 
     @Test
     fun aFailedAlarmReadShowsRetryInsteadOfResumingSetup() {

@@ -67,7 +67,10 @@ class AlarmNotificationInstrumentedTest {
                     .build(),
             )
             val handler = Handler(Looper.getMainLooper())
-            val start = Runnable { ContextCompat.startForegroundService(context, PerpetualAlarmService.startIntent(context, id, 1)) }
+            val start =
+                Runnable {
+                    ContextCompat.startForegroundService(context, PerpetualAlarmService.startIntent(context, id, 1))
+                }
             try {
                 runtime.save(
                     AlarmCampaignEngine().advanceTo(
@@ -98,8 +101,14 @@ class AlarmNotificationInstrumentedTest {
                     Thread.sleep(100)
                 } while (android.os.SystemClock.elapsedRealtime() < deadline)
                 assertTrue("The alarm notification did not appear", notification != null)
-                assertEquals("Time to get up.", notification?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString())
-                assertEquals("Waiting for Morning stretch", notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+                assertEquals(
+                    "Time to get up.",
+                    notification?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
+                )
+                assertEquals(
+                    "Waiting for Morning stretch",
+                    notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
+                )
             } finally {
                 handler.removeCallbacks(start)
                 try {

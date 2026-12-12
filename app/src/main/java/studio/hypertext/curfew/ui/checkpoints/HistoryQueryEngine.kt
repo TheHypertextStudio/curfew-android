@@ -184,7 +184,10 @@ internal fun toHistoryEntry(
                     is Answer.YesNo -> {
                         HistoryAnswerPreview(
                             prompt,
-                            resolveString.text(if (answer.value) R.string.checkpoint_answer_yes else R.string.checkpoint_answer_no),
+                            resolveString
+                                .text(
+                                    if (answer.value) R.string.checkpoint_answer_yes else R.string.checkpoint_answer_no,
+                                ),
                         )
                     }
 

@@ -11,9 +11,7 @@
     "scrollHeight": 711,
     "viewportHeight": 711,
     "overflow": false,
-    "headings": [
-      "Sunrise"
-    ]
+    "headings": ["Sunrise"]
   },
   {
     "state": "home",
@@ -27,9 +25,7 @@
     "scrollHeight": 711,
     "viewportHeight": 711,
     "overflow": false,
-    "headings": [
-      "Sunrise"
-    ]
+    "headings": ["Sunrise"]
   },
   {
     "state": "unconfigured",
@@ -43,9 +39,7 @@
     "scrollHeight": 727,
     "viewportHeight": 711,
     "overflow": false,
-    "headings": [
-      "Sunrise"
-    ]
+    "headings": ["Sunrise"]
   },
   {
     "state": "unconfigured",
@@ -59,9 +53,7 @@
     "scrollHeight": 727,
     "viewportHeight": 711,
     "overflow": false,
-    "headings": [
-      "Sunrise"
-    ]
+    "headings": ["Sunrise"]
   },
   {
     "state": "edit",
@@ -75,9 +67,7 @@
     "scrollHeight": 711,
     "viewportHeight": 711,
     "overflow": false,
-    "headings": [
-      "07:00"
-    ]
+    "headings": ["07:00"]
   },
   {
     "state": "edit",
@@ -91,9 +81,7 @@
     "scrollHeight": 711,
     "viewportHeight": 711,
     "overflow": false,
-    "headings": [
-      "07:00"
-    ]
+    "headings": ["07:00"]
   },
   {
     "state": "setup",
@@ -107,9 +95,7 @@
     "scrollHeight": 711,
     "viewportHeight": 711,
     "overflow": false,
-    "headings": [
-      "Before your first alarm"
-    ]
+    "headings": ["Before your first alarm"]
   },
   {
     "state": "setup",
@@ -123,9 +109,7 @@
     "scrollHeight": 711,
     "viewportHeight": 711,
     "overflow": false,
-    "headings": [
-      "Before your first alarm"
-    ]
+    "headings": ["Before your first alarm"]
   },
   {
     "state": "connect",
@@ -167,9 +151,7 @@
     "scrollHeight": 711,
     "viewportHeight": 711,
     "overflow": false,
-    "headings": [
-      "Morning check-in"
-    ]
+    "headings": ["Morning check-in"]
   },
   {
     "state": "review",
@@ -183,9 +165,7 @@
     "scrollHeight": 711,
     "viewportHeight": 711,
     "overflow": false,
-    "headings": [
-      "Morning check-in"
-    ]
+    "headings": ["Morning check-in"]
   },
   {
     "state": "ringing",
@@ -199,9 +179,7 @@
     "scrollHeight": 711,
     "viewportHeight": 711,
     "overflow": false,
-    "headings": [
-      "Time to get up."
-    ]
+    "headings": ["Time to get up."]
   },
   {
     "state": "ringing",
@@ -215,9 +193,7 @@
     "scrollHeight": 711,
     "viewportHeight": 711,
     "overflow": false,
-    "headings": [
-      "Time to get up."
-    ]
+    "headings": ["Time to get up."]
   },
   {
     "state": "offline",
@@ -231,9 +207,7 @@
     "scrollHeight": 711,
     "viewportHeight": 711,
     "overflow": false,
-    "headings": [
-      "Time to get up."
-    ]
+    "headings": ["Time to get up."]
   },
   {
     "state": "offline",
@@ -247,9 +221,7 @@
     "scrollHeight": 711,
     "viewportHeight": 711,
     "overflow": false,
-    "headings": [
-      "Time to get up."
-    ]
+    "headings": ["Time to get up."]
   },
   {
     "state": "settings",

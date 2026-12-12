@@ -6,7 +6,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-SPEC = importlib.util.spec_from_file_location("catalog", Path(__file__).parents[1] / "screenshot_catalog.py")
+SPEC = importlib.util.spec_from_file_location(
+    "catalog", Path(__file__).parents[1] / "screenshot_catalog.py"
+)
 catalog = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(catalog)
 
@@ -14,14 +16,26 @@ SPEC.loader.exec_module(catalog)
 class CatalogTests(unittest.TestCase):
     def test_consumer_code_states_are_in_the_maintained_matrix(self):
         states = {state["id"] for state in catalog.load_matrix()["states"]}
-        self.assertTrue({"place_intro", "place_code", "place_ready", "place_error", "place_busy", "place_camera_required"} <= states)
+        self.assertTrue(
+            {
+                "place_intro",
+                "place_code",
+                "place_ready",
+                "place_error",
+                "place_busy",
+                "place_camera_required",
+            }
+            <= states
+        )
 
     def test_matrix_ids_are_unique_and_include_all_dimensions(self):
         cases = catalog.expand_matrix(catalog.load_matrix())
         self.assertEqual(len(cases), len({case["id"] for case in cases}))
         self.assertEqual({c["appearance"] for c in cases}, {"light", "dark"})
         self.assertGreaterEqual(len({c["device"] for c in cases}), 7)
-        self.assertTrue(any(c["state"] == "recovery_save" and c["position"] == "top" for c in cases))
+        self.assertTrue(
+            any(c["state"] == "recovery_save" and c["position"] == "top" for c in cases)
+        )
 
     def test_resume_reuses_only_matching_inputs_and_ui_fingerprint(self):
         case = catalog.expand_matrix(catalog.load_matrix())[0]
@@ -29,13 +43,19 @@ class CatalogTests(unittest.TestCase):
             root = Path(directory)
             renders = root / "renders"
             renders.mkdir()
-            (renders / f'{case["function"]}_abc_0.png').write_bytes(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlWQAAAAASUVORK5CYII="))
+            (renders / f"{case['function']}_abc_0.png").write_bytes(
+                base64.b64decode(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlWQAAAAASUVORK5CYII="
+                )
+            )
             output = root / "output"
             catalog.build_catalog([case], renders, output)
             self.assertEqual(len(catalog.reusable_captures([case], output)), 1)
             with self.assertRaises(ValueError):
                 catalog.reusable_captures([case], output, distribution="gms")
-            self.assertEqual(catalog.reusable_captures([dict(case, width=999)], output), [])
+            self.assertEqual(
+                catalog.reusable_captures([dict(case, width=999)], output), []
+            )
             manifest = json.loads((output / "manifest.json").read_text())
             manifest["coverageContractSha256"] = "changed"
             (output / "manifest.json").write_text(json.dumps(manifest))
@@ -46,7 +66,9 @@ class CatalogTests(unittest.TestCase):
         case = catalog.expand_matrix(catalog.load_matrix())[0]
         with tempfile.TemporaryDirectory() as root:
             target = Path(root)
-            complete = catalog.build_catalog([case], target / "renders", target / "output")
+            complete = catalog.build_catalog(
+                [case], target / "renders", target / "output"
+            )
             self.assertFalse(complete)
             manifest = json.loads((target / "output/manifest.json").read_text())
             self.assertEqual(manifest["missing"], 1)
@@ -61,22 +83,32 @@ class CatalogTests(unittest.TestCase):
             renders = target / "renders"
             renders.mkdir()
             # The official renderer names captures <function>_<parameter hashes>_0.png.
-            (renders / f'{case["function"]}_abc_def_0.png').write_bytes(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlWQAAAAASUVORK5CYII="))
+            (renders / f"{case['function']}_abc_def_0.png").write_bytes(
+                base64.b64decode(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlWQAAAAASUVORK5CYII="
+                )
+            )
             self.assertTrue(catalog.build_catalog([case], renders, target / "output"))
             html = (target / "output/index.html").read_text()
             self.assertNotIn('<script>alert("bad")</script>', html)
             self.assertIn("&lt;script&gt;", html)
-            self.assertTrue((target / f'output/images/{case["id"]}.png').is_file())
+            self.assertTrue((target / f"output/images/{case['id']}.png").is_file())
 
     def test_ambiguous_and_invalid_captures_fail(self):
         case = catalog.expand_matrix(catalog.load_matrix())[0]
         with tempfile.TemporaryDirectory() as root:
             target = Path(root)
             for suffix in ("_abc", "_def"):
-                image = target / "renders" / f'{case["function"]}{suffix}.png'
+                image = target / "renders" / f"{case['function']}{suffix}.png"
                 image.parent.mkdir(exist_ok=True)
-                image.write_bytes(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlWQAAAAASUVORK5CYII="))
-            self.assertFalse(catalog.build_catalog([case], target / "renders", target / "output"))
+                image.write_bytes(
+                    base64.b64decode(
+                        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlWQAAAAASUVORK5CYII="
+                    )
+                )
+            self.assertFalse(
+                catalog.build_catalog([case], target / "renders", target / "output")
+            )
 
     def test_renderer_failure_cannot_claim_complete_with_images(self):
         case = catalog.expand_matrix(catalog.load_matrix())[0]
@@ -84,9 +116,19 @@ class CatalogTests(unittest.TestCase):
             target = Path(root)
             renders = target / "renders"
             renders.mkdir()
-            (renders / f'studio.hypertext.curfew.screenshots.CatalogPreviewsKt.{case["function"]}_abc_0.png').write_bytes(
-                base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlWQAAAAASUVORK5CYII="))
-            self.assertFalse(catalog.build_catalog([case], renders, target / "output", renderer_ok=False))
+            (
+                renders
+                / f"studio.hypertext.curfew.screenshots.CatalogPreviewsKt.{case['function']}_abc_0.png"
+            ).write_bytes(
+                base64.b64decode(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlWQAAAAASUVORK5CYII="
+                )
+            )
+            self.assertFalse(
+                catalog.build_catalog(
+                    [case], renders, target / "output", renderer_ok=False
+                )
+            )
             manifest = json.loads((target / "output/manifest.json").read_text())
             self.assertEqual(manifest["captured"], 1)
             self.assertFalse(manifest["complete"])
@@ -97,7 +139,7 @@ class CatalogTests(unittest.TestCase):
             target = Path(root)
             renders = target / "renders"
             renders.mkdir()
-            (renders / f'{case["function"]}_abc_0.png').write_bytes(b"not a png")
+            (renders / f"{case['function']}_abc_0.png").write_bytes(b"not a png")
             self.assertFalse(catalog.build_catalog([case], renders, target / "output"))
             manifest = json.loads((target / "output/manifest.json").read_text())
             self.assertEqual(manifest["captures"][0]["status"], "invalid")
@@ -106,7 +148,9 @@ class CatalogTests(unittest.TestCase):
         source = (catalog.PREVIEWS.parent / "CatalogFixtures.kt").read_text()
         enum = source.split("enum class CatalogState {", 1)[1].split("}", 1)[0]
         states = {value.strip().lower() for value in enum.split(",") if value.strip()}
-        self.assertEqual(states, {state["id"] for state in catalog.load_matrix()["states"]})
+        self.assertEqual(
+            states, {state["id"] for state in catalog.load_matrix()["states"]}
+        )
 
     def test_full_catalog_has_durable_publication_and_failed_runs_preserve_it(self):
         cases = catalog.expand_matrix(catalog.load_matrix())
@@ -130,8 +174,12 @@ class CatalogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "run"
             source.mkdir()
-            (source / "manifest.json").write_text(json.dumps({"complete": True, "captures": [{"id": cases[0]["id"]}]}))
-            self.assertFalse(catalog.publish_catalog(source, cases, Path(directory) / "artifact"))
+            (source / "manifest.json").write_text(
+                json.dumps({"complete": True, "captures": [{"id": cases[0]["id"]}]})
+            )
+            self.assertFalse(
+                catalog.publish_catalog(source, cases, Path(directory) / "artifact")
+            )
 
     def test_coverage_contract_matches_current_sources_and_profile_matrix(self):
         self.assertEqual(catalog.audit_coverage(catalog.load_matrix()), [])
@@ -139,13 +187,20 @@ class CatalogTests(unittest.TestCase):
             self.assertIn("top", state["positions"])
         profiles = catalog.load_matrix()["devices"]
         self.assertEqual(len(profiles), 9)
-        self.assertEqual(next(p for p in profiles if p["id"] == "large_text")["fontScale"], 2)
+        self.assertEqual(
+            next(p for p in profiles if p["id"] == "large_text")["fontScale"], 2
+        )
 
     def test_source_drift_and_new_ui_files_require_coverage_review(self):
-        contract = json.loads((catalog.ROOT / "config/screenshots/coverage.json").read_text())
+        contract = json.loads(
+            (catalog.ROOT / "config/screenshots/coverage.json").read_text()
+        )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for name in ["config/screenshots/coverage.json", *contract["reviewedSources"]]:
+            for name in [
+                "config/screenshots/coverage.json",
+                *contract["reviewedSources"],
+            ]:
                 target = root / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes((catalog.ROOT / name).read_bytes())
@@ -176,11 +231,15 @@ class CatalogTests(unittest.TestCase):
             root = Path(directory)
             renders = root / "renders"
             renders.mkdir()
-            (renders / f'{case["function"]}_abc_0.png').write_bytes(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlWQAAAAASUVORK5CYII="))
+            (renders / f"{case['function']}_abc_0.png").write_bytes(
+                base64.b64decode(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlWQAAAAASUVORK5CYII="
+                )
+            )
             output = root / "report"
             catalog.build_catalog([case], renders, output)
             before = (output / "manifest.json").read_bytes()
-            image = output / f'images/{case["id"]}.png'
+            image = output / f"images/{case['id']}.png"
             pixels_before = image.read_bytes()
             with patch.object(catalog, "expand_matrix", return_value=[case]):
                 catalog.refresh_catalog_viewer(output)
@@ -195,7 +254,10 @@ class CatalogTests(unittest.TestCase):
         batches = catalog.render_batches(cases, 150)
         self.assertGreater(len(batches), 1)
         self.assertTrue(all(len(batch) <= 150 for batch in batches))
-        self.assertEqual([case["id"] for batch in batches for case in batch], [case["id"] for case in cases])
+        self.assertEqual(
+            [case["id"] for batch in batches for case in batch],
+            [case["id"] for case in cases],
+        )
         with self.assertRaises(ValueError):
             catalog.render_batches(cases, 0)
 
@@ -205,11 +267,16 @@ class CatalogTests(unittest.TestCase):
             root = Path(directory)
             renders = root / "renders"
             renders.mkdir()
-            (renders / f'{case["function"]}_abc_0.png').write_bytes(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlWQAAAAASUVORK5CYII="))
+            (renders / f"{case['function']}_abc_0.png").write_bytes(
+                base64.b64decode(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlWQAAAAASUVORK5CYII="
+                )
+            )
             report, durable = root / "build-report", root / "artifact"
             catalog.build_catalog([case], renders, report)
             catalog.publish_catalog(report, [case], durable)
             import shutil
+
             shutil.rmtree(report)
             before = (durable / "manifest.json").read_bytes()
             with patch.object(catalog, "expand_matrix", return_value=[case]):

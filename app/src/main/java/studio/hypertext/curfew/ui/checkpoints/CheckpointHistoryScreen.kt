@@ -173,7 +173,11 @@ internal fun CheckpointHistoryScreen(
                     Text(stringResource(R.string.checkpoint_dialog_clear), color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.checkpoint_dialog_cancel)) } },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) {
+                    Text(stringResource(R.string.checkpoint_dialog_cancel))
+                }
+            },
         )
     }
 }

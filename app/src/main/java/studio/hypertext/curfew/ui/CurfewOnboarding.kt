@@ -54,7 +54,8 @@ internal fun CurfewWelcomeScreen(
     val actionMotion = rememberWelcomeMotion(motionEnabled, 120)
     var windowOrigin by remember { mutableStateOf(Offset.Zero) }
     BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { windowOrigin = it.positionInWindow() }) {
-        val horizontalHinge = actualPosture.hingeList.firstOrNull { !it.isVertical && (it.isSeparating || it.isOccluding) }
+        val horizontalHinge =
+            actualPosture.hingeList.firstOrNull { !it.isVertical && (it.isSeparating || it.isOccluding) }
         val paired =
             (maxWidth > maxHeight && maxWidth / density.fontScale.coerceAtLeast(1f) >= 600.dp) ||
                 actualPosture.hingeList.any { it.isVertical && (it.isSeparating || it.isOccluding) }
@@ -73,7 +74,13 @@ internal fun CurfewWelcomeScreen(
                         centered = true,
                     )
                     Spacer(Modifier.height(with(density) { (below - above).toDp() }))
-                    WelcomeActions(onContinue, copyMotion, actionMotion, Modifier.fillMaxWidth().weight(1f), centered = true)
+                    WelcomeActions(
+                        onContinue,
+                        copyMotion,
+                        actionMotion,
+                        Modifier.fillMaxWidth().weight(1f),
+                        centered = true,
+                    )
                 }
             } else {
                 val directive =
@@ -88,8 +95,17 @@ internal fun CurfewWelcomeScreen(
                     )
                 SupportingPaneScaffold(
                     directive = directive,
-                    value = ThreePaneScaffoldValue(PaneAdaptedValue.Expanded, PaneAdaptedValue.Expanded, PaneAdaptedValue.Hidden),
-                    mainPane = { AnimatedPane { WelcomeIntroduction(brandMotion, copyMotion, Modifier.fillMaxSize(), centered = true) } },
+                    value =
+                        ThreePaneScaffoldValue(
+                            PaneAdaptedValue.Expanded,
+                            PaneAdaptedValue.Expanded,
+                            PaneAdaptedValue.Hidden,
+                        ),
+                    mainPane = {
+                        AnimatedPane {
+                            WelcomeIntroduction(brandMotion, copyMotion, Modifier.fillMaxSize(), centered = true)
+                        }
+                    },
                     supportingPane = {
                         AnimatedPane {
                             WelcomeActions(
@@ -215,7 +231,11 @@ private fun WelcomeIntroduction(
                 horizontalArrangement = Arrangement.spacedBy((10 + 4 * brandGrowth).dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (readableWidth >= 160.dp) CurfewHorizonMark(Modifier.size((28 + 24 * brandGrowth).dp, (24 + 20 * brandGrowth).dp))
+                if (readableWidth >=
+                    160.dp
+                ) {
+                    CurfewHorizonMark(Modifier.size((28 + 24 * brandGrowth).dp, (24 + 20 * brandGrowth).dp))
+                }
                 Text(
                     "Curfew",
                     style =
@@ -311,7 +331,15 @@ private fun WelcomeLandscape(
     val ground = MaterialTheme.colorScheme.secondaryContainer
     val distant = lerp(ground, MaterialTheme.colorScheme.secondary, .28f)
     Canvas(modifier.clipToBounds()) {
-        val sunRadius = if (ambient) minOf(size.width * .12f, size.height * .14f) else minOf(size.width * .21f, size.height * .43f)
+        val sunRadius =
+            if (ambient) {
+                minOf(size.width * .12f, size.height * .14f)
+            } else {
+                minOf(
+                    size.width * .21f,
+                    size.height * .43f,
+                )
+            }
         val horizon = if (ambient) .94f else .64f
         val sunY = if (ambient) .84f else .46f
         drawCircle(
@@ -337,7 +365,11 @@ private fun WelcomeLandscape(
                 close()
             }
         drawPath(farHorizon, distant)
-        drawOval(ground, topLeft = Offset(-size.width * .65f, size.height * horizon), size = Size(size.width * 2.3f, size.height * 1.45f))
+        drawOval(
+            ground,
+            topLeft = Offset(-size.width * .65f, size.height * horizon),
+            size = Size(size.width * 2.3f, size.height * 1.45f),
+        )
     }
 }
 

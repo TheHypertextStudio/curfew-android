@@ -8,8 +8,14 @@ import studio.hypertext.curfew.alarm.SunriseScheduleRuntime
 
 interface SunriseCampaignStore {
     suspend fun load(campaignId: String): AlarmCampaignState?
+
     suspend fun callbackId(campaignId: String): String?
-    suspend fun putScheduled(state: AlarmCampaignState.Scheduled, callbackId: String)
+
+    suspend fun putScheduled(
+        state: AlarmCampaignState.Scheduled,
+        callbackId: String,
+    )
+
     suspend fun removeScheduled(campaignId: String)
 }
 
@@ -30,21 +36,26 @@ class SunriseCampaignRuntime(
             is AlarmCampaignState.Satisfied, is AlarmCampaignState.Overridden -> SunriseOccurrencePhase.FINISHED
         }
 
-    override suspend fun arm(occurrence: SunriseOccurrence, callbackId: String) {
+    override suspend fun arm(
+        occurrence: SunriseOccurrence,
+        callbackId: String,
+    ) {
         check(gateway.canScheduleExactAlarms()) { "exact alarm permission is unavailable" }
         val previous = campaigns.load(occurrence.campaignId)
         check(previous == null || previous is AlarmCampaignState.Scheduled) {
             "an active or completed occurrence cannot be replaced"
         }
-        val previousCallback = previous?.let {
-            requireNotNull(campaigns.callbackId(it.campaignId)) { "existing alarm has no release condition" }
-        }
-        val scheduled = AlarmCampaignState.Scheduled(
-            campaignId = occurrence.campaignId,
-            startsAt = occurrence.startsAt,
-            policy = previous?.policy ?: AlarmRecurrencePolicy.default(),
-            selectedDeviceIds = previous?.selectedDeviceIds ?: setOf(deviceId),
-        )
+        val previousCallback =
+            previous?.let {
+                requireNotNull(campaigns.callbackId(it.campaignId)) { "existing alarm has no release condition" }
+            }
+        val scheduled =
+            AlarmCampaignState.Scheduled(
+                campaignId = occurrence.campaignId,
+                startsAt = occurrence.startsAt,
+                policy = previous?.policy ?: AlarmRecurrencePolicy.default(),
+                selectedDeviceIds = previous?.selectedDeviceIds ?: setOf(deviceId),
+            )
         val changed = previous != scheduled || previousCallback != callbackId
         if (changed) campaigns.putScheduled(scheduled, callbackId)
         try {

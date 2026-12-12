@@ -6,10 +6,6 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -17,8 +13,14 @@ import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.SunriseScheduleStore
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
 
-class SunriseAlarmPreferences(private val dataStore: DataStore<Preferences>) : SunriseScheduleStore {
+class SunriseAlarmPreferences(
+    private val dataStore: DataStore<Preferences>,
+) : SunriseScheduleStore {
     val state: Flow<SavedSunriseAlarm?> = dataStore.data.map(::decode)
 
     override suspend fun read(): SavedSunriseAlarm? = state.first()
@@ -31,7 +33,10 @@ class SunriseAlarmPreferences(private val dataStore: DataStore<Preferences>) : S
             preferences[WAKE_TIME] = alarm.schedule.wakeTime.toString()
             preferences[ENABLED] = alarm.schedule.enabled
             preferences[CALLBACK_ID] = alarm.schedule.callbackId
-            preferences[WEEKDAYS] = alarm.schedule.weekdays.map { it.name }.toSet()
+            preferences[WEEKDAYS] =
+                alarm.schedule.weekdays
+                    .map { it.name }
+                    .toSet()
             alarm.schedule.onceDate?.let { preferences[ONCE_DATE] = it.toString() }
             alarm.occurrence?.let {
                 preferences[CAMPAIGN_ID] = it.campaignId
@@ -44,23 +49,27 @@ class SunriseAlarmPreferences(private val dataStore: DataStore<Preferences>) : S
 
     private fun decode(preferences: Preferences): SavedSunriseAlarm? {
         val id = preferences[SCHEDULE_ID] ?: return null
-        val schedule = SunriseSchedule(
-            id = id,
-            wakeTime = LocalTime.parse(requireNotNull(preferences[WAKE_TIME])),
-            onceDate = preferences[ONCE_DATE]?.let(LocalDate::parse),
-            weekdays = requireNotNull(preferences[WEEKDAYS]).map(DayOfWeek::valueOf).toSet(),
-            enabled = requireNotNull(preferences[ENABLED]),
-            callbackId = requireNotNull(preferences[CALLBACK_ID]),
-        )
-        val occurrence = preferences[CAMPAIGN_ID]?.let {
-            SunriseOccurrence(
-                campaignId = it,
-                localDate = LocalDate.parse(requireNotNull(preferences[OCCURRENCE_DATE])),
-                startsAt = Instant.parse(requireNotNull(preferences[STARTS_AT])),
+        val schedule =
+            SunriseSchedule(
+                id = id,
+                wakeTime = LocalTime.parse(requireNotNull(preferences[WAKE_TIME])),
+                onceDate = preferences[ONCE_DATE]?.let(LocalDate::parse),
+                weekdays = requireNotNull(preferences[WEEKDAYS]).map(DayOfWeek::valueOf).toSet(),
+                enabled = requireNotNull(preferences[ENABLED]),
+                callbackId = requireNotNull(preferences[CALLBACK_ID]),
             )
-        }
+        val occurrence =
+            preferences[CAMPAIGN_ID]?.let {
+                SunriseOccurrence(
+                    campaignId = it,
+                    localDate = LocalDate.parse(requireNotNull(preferences[OCCURRENCE_DATE])),
+                    startsAt = Instant.parse(requireNotNull(preferences[STARTS_AT])),
+                )
+            }
         return SavedSunriseAlarm(
-            schedule, occurrence, preferences[COMPLETED_THROUGH]?.let(LocalDate::parse),
+            schedule,
+            occurrence,
+            preferences[COMPLETED_THROUGH]?.let(LocalDate::parse),
         )
     }
 

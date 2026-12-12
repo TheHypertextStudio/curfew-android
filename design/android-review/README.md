@@ -51,7 +51,6 @@ Remove self-narrating copy and keep control labels, observed status, and materia
 
 Sources: [Material 3 in Compose](https://developer.android.com/develop/ui/compose/designsystems/material3) and [Google Material Symbols](https://github.com/google/material-design-icons). Icon license lives beside the downloaded SVG assets.
 
-
 ## Pass 6: Copy restraint
 
 The October 19 copy pass removes repeated setup headings, instructions that restate scan/file actions, the recovery heading that repeats its navigation title, the reason placeholder that repeats its label, and decorative account/appearance headings. The check-in action now has one label. Consequences, connection state, prerequisites, and recovery requirements remain visible where they affect a decision. Native screens follow the same rule in `docs/DESIGN.md`.

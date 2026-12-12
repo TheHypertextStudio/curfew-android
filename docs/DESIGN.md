@@ -45,7 +45,6 @@ Review rendered daily, editing, setup, active, quiet, offline, rejected-check, r
 
 Sources: [Material 3 Compose releases](https://developer.android.com/jetpack/androidx/releases/compose-material3), [Material theming](https://developer.android.com/develop/ui/compose/designsystems/material3), and [Android adaptive layouts](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts).
 
-
 ## Remaining native review findings
 
 The daily time measures the numeric value and localized AM/PM separately.
@@ -55,13 +54,11 @@ keep a visible gap and grow around enlarged labels. Recurring alarms show
 only their selected days. One-night alarms keep their chosen date. The saved
 check-in name needs supporting status only when its connection is unresolved.
 
-
 The schedule editor uses Material time/date controls inside a bounded Curfew modal. Normal time selection uses the dial and official keyboard toggle. Keyboard entry uses the same standard numeric fields and localized AM/PM choices at every width, so resizing preserves raw input. An invalid value disables Done and the dial toggle. Date input replaces the calendar when it cannot fit. The date component owns its body inset; the modal does not double it. The mode action sits with Cancel and Done instead of consuming an empty calendar header. The body scrolls independently of Cancel and Done, and the window respects the keyboard. Cancel, Back, and a backdrop tap discard picker changes. Done changes only the editor draft; Save persists the schedule. Date-picker milliseconds represent UTC calendar days, independent of the phone timezone. [Picker verification](TESTING.md) records actual device-profile evidence.
 
 The sound test uses one confirmation dialog after playback starts. It asks “Did you hear the alarm?” and offers “I heard it,” “Play again,” and “Not now.” Failed playback cannot offer hearing confirmation. The sound action remains available after setup. [Sound-check behavior](SOUND_CHECK.md) defines cancellation and the old-flag correction.
 
 Compact task app bars keep one title line and use an ellipsis when enlarged text cannot fit. The full task name remains available to accessibility. Titles must not paint over content below the app bar. Dialog visual fixtures use the actual device's font scale because a local density override outside the separate dialog window is ineffective.
-
 
 ## Daily screen composition
 
@@ -92,7 +89,6 @@ An inferred date continues to follow the next occurrence until the owner picks
 a date. A saved one-night alarm loads as an explicit choice. This draft marker
 survives the editor's saved state and does not add another visible control.
 
-
 Ordinary form actions follow their fields. The ringing screen keeps its
 separate action area. The review page has no empty notes column.
 
@@ -102,12 +98,10 @@ editable schedule time because an active occurrence or a DST adjustment can
 differ from future settings. The weekly surface keeps its visual day markers;
 this accessibility value adds no visible date label or extra row.
 
-
 The device-limit acknowledgement tells the owner to unlock the phone after
 restarting. This is an observed alarm availability limit, not explanatory
 copy about the interface. It appears before acknowledgement alongside the
 existing power, force-stop, and battery-policy limits.
-
 
 ## Alarm language
 
@@ -125,7 +119,6 @@ details and receives validation feedback when invalid. Recovery
 cancellation reports cancellation without claiming that a concurrent wake
 approval has not stopped the alarm. Errors identify the failed action.
 This copy pass changes no authorization or schedule behavior.
-
 
 An unchanged connected detail uses the app bar's Back action. Show Done only
 when finishing setup. Preserve that completion intent through a canceled
@@ -169,7 +162,6 @@ When the row width divided by text scale falls below 180dp, omit that icon.
 Keep the chevron, full-row action, and unchanged text size. This avoids
 splitting a normal word such as “Morning” across lines at 240dp/200% text.
 
-
 ## First use and navigation
 
 The first launch uses the home page’s cream canvas and continuous sun/horizon
@@ -200,7 +192,6 @@ exit fade. The activity explicitly resizes for the keyboard so Android does
 not pan task navigation off screen. See
 [the first-use design and remaining service gap](ONBOARDING_DESIGN.md).
 
-
 ## Main-screen navigation correction
 
 The owner opens Settings from a tonal icon action in the daily top app bar.
@@ -214,7 +205,6 @@ the absence of the former Alarm tab, and return without saving editor changes.
 The responsive run captures daily, Settings, editor, and account screens.
 The correction changes presentation only. Physical alarm acceptance remains
 separate from the emulated UI matrix.
-
 
 The daily clock now fits both available width and available height. Its height
 budget leaves room for the one-night date or repeat markers and the complete

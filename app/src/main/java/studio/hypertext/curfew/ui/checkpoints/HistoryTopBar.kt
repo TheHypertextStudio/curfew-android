@@ -83,7 +83,8 @@ internal fun HistoryTopBar(
     val scheme = MaterialTheme.colorScheme
     val hasRail = LocalCurfewHasNavigationRail.current
     val effectsFloat = curfewEffectsSpec<Float>()
-    val neutralShapes = IconButtonDefaults.shapes(shape = CircleShape, pressedShape = RoundedCornerShape(CurfewRadii.TopBarPressed))
+    val neutralShapes =
+        IconButtonDefaults.shapes(shape = CircleShape, pressedShape = RoundedCornerShape(CurfewRadii.TopBarPressed))
     val neutralColors =
         IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = scheme.surfaceContainerHigh,
@@ -94,7 +95,12 @@ internal fun HistoryTopBar(
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         windowInsets =
             WindowInsets.safeDrawing.only(
-                if (hasRail) WindowInsetsSides.Top + WindowInsetsSides.End else WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                if (hasRail) {
+                    WindowInsetsSides.Top + WindowInsetsSides.End
+                } else {
+                    WindowInsetsSides.Top +
+                        WindowInsetsSides.Horizontal
+                },
             ),
         navigationIcon = {
             FilledTonalIconButton(
@@ -217,9 +223,11 @@ private fun HistoryTopBarActions(
             AnimatedVisibility(
                 visible = query.isNotEmpty(),
                 enter =
-                    scaleIn(effectsFloat, initialScale = CurfewPredictiveBack.TOOLBAR_ACTION_ENTER_SCALE) + fadeIn(effectsFloat),
+                    scaleIn(effectsFloat, initialScale = CurfewPredictiveBack.TOOLBAR_ACTION_ENTER_SCALE) +
+                        fadeIn(effectsFloat),
                 exit =
-                    scaleOut(effectsFloat, targetScale = CurfewPredictiveBack.TOOLBAR_ACTION_ENTER_SCALE) + fadeOut(effectsFloat),
+                    scaleOut(effectsFloat, targetScale = CurfewPredictiveBack.TOOLBAR_ACTION_ENTER_SCALE) +
+                        fadeOut(effectsFloat),
             ) {
                 FilledTonalIconButton(onClick = onClearQuery, shapes = shapes, colors = colors) {
                     Icon(

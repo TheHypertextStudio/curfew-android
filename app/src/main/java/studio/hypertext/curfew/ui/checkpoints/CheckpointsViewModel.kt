@@ -143,7 +143,12 @@ internal class CheckpointsViewModel
                         if (target >= 1) addAll(current.draft.validateQuestionsStep())
                         if (target >= 2) addAll(current.draft.validateScheduleStep())
                     }
-                if (blocking.isEmpty()) current.copy(step = target, errors = emptyList()) else current.copy(errors = blocking)
+                if (blocking.isEmpty()) {
+                    current.copy(step = target, errors = emptyList())
+                } else {
+                    current
+                        .copy(errors = blocking)
+                }
             }
 
         /** Applies an edit to the draft. Clearing errors avoids complaining about a fixed field. */
@@ -207,7 +212,13 @@ internal class CheckpointsViewModel
         /** Shows [month], clamped to the current month, and drops a day filter from another month. */
         fun selectMonth(month: YearMonth) {
             val clamped = minOf(month, YearMonth.now(zone))
-            updateFilter { it.copy(selectedMonth = clamped, selectedDate = it.selectedDate?.takeIf { d -> YearMonth.from(d) == clamped }) }
+            updateFilter {
+                it
+                    .copy(
+                        selectedMonth = clamped,
+                        selectedDate = it.selectedDate?.takeIf { d -> YearMonth.from(d) == clamped },
+                    )
+            }
         }
 
         /** Shows the month before the selected one. */
@@ -226,10 +237,13 @@ internal class CheckpointsViewModel
 
         /** Filters to one checkpoint; choosing the active one again clears the filter. */
         fun selectCheckpointFilter(checkpointId: String?) =
-            updateFilter { it.copy(selectedCheckpointId = if (it.selectedCheckpointId == checkpointId) null else checkpointId) }
+            updateFilter {
+                it.copy(selectedCheckpointId = if (it.selectedCheckpointId == checkpointId) null else checkpointId)
+            }
 
         /** Filters to one day; choosing the active day again clears the filter. */
-        fun selectDateFilter(date: LocalDate?) = updateFilter { it.copy(selectedDate = if (it.selectedDate == date) null else date) }
+        fun selectDateFilter(date: LocalDate?) =
+            updateFilter { it.copy(selectedDate = if (it.selectedDate == date) null else date) }
 
         /** Searches answers across every year; a blank query returns to the month view. */
         fun updateSearchQuery(query: String) = updateFilter { it.copy(searchQuery = query) }
@@ -339,7 +353,9 @@ internal class CheckpointsViewModel
             val activeScale =
                 definitions
                     .flatMap { def ->
-                        def.questions.filterIsInstance<CheckpointQuestion.Rating>().map { (def.id to it.id) to it.scaleMax }
+                        def.questions.filterIsInstance<CheckpointQuestion.Rating>().map {
+                            (def.id to it.id) to it.scaleMax
+                        }
                     }.toMap()
             val keys =
                 scoped
@@ -351,7 +367,14 @@ internal class CheckpointsViewModel
                     }.distinct()
             val today = LocalDate.now(zone)
             val anchor = if (month == YearMonth.now(zone)) today else month.atEndOfMonth()
-            val days = if (month == YearMonth.now(zone)) today.dayOfMonth.coerceAtLeast(MIN_TREND_DAYS) else month.lengthOfMonth()
+            val days =
+                if (month ==
+                    YearMonth.now(zone)
+                ) {
+                    today.dayOfMonth.coerceAtLeast(MIN_TREND_DAYS)
+                } else {
+                    month.lengthOfMonth()
+                }
             val responses = scoped.map { it.response }
             return keys.map { key ->
                 val (checkpointId, questionId) = key
@@ -363,7 +386,8 @@ internal class CheckpointsViewModel
                             ?: byId[checkpointId]?.name.orEmpty(),
                     questionId = questionId,
                     prompt = matching.firstNotNullOfOrNull { it.prompts[questionId] } ?: questionId,
-                    scaleMax = matching.firstNotNullOfOrNull { it.scaleMax[questionId] } ?: activeScale[key] ?: DEFAULT_SCALE,
+                    scaleMax =
+                        matching.firstNotNullOfOrNull { it.scaleMax[questionId] } ?: activeScale[key] ?: DEFAULT_SCALE,
                     trend = CheckpointHistory.trend(responses, questionId, days, anchor, zone, checkpointId),
                 )
             }
@@ -378,14 +402,20 @@ internal class CheckpointsViewModel
                         step = (savedState.get<Int>(KEY_EDITOR_STEP) ?: 0).coerceIn(0, MAX_EDITOR_STEP),
                     )
                 }
-            val month = savedState.get<String>(KEY_HISTORY_MONTH)?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
+            val month =
+                savedState.get<String>(KEY_HISTORY_MONTH)?.let {
+                    runCatching { YearMonth.parse(it) }.getOrNull()
+                }
             return CheckpointsModelState(
                 editor = editor,
                 filter =
                     HistoryFilterState(
                         selectedMonth = month ?: YearMonth.now(),
                         selectedCheckpointId = savedState.get<String>(KEY_HISTORY_CHECKPOINT),
-                        selectedDate = savedState.get<String>(KEY_HISTORY_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                        selectedDate =
+                            savedState.get<String>(KEY_HISTORY_DATE)?.let {
+                                runCatching { LocalDate.parse(it) }.getOrNull()
+                            },
                         searchQuery = savedState.get<String>(KEY_HISTORY_QUERY).orEmpty(),
                     ),
             )

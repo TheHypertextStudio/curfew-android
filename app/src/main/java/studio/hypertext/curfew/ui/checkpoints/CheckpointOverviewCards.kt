@@ -84,7 +84,10 @@ internal fun ReadinessStatusBanner(
             val inlineAction = maxWidth >= InlineBannerActionMinWidth && fontScale < 1.5f
             if (inlineAction) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = CurfewSpacing.CardGap, vertical = CurfewSpacing.ListRowGap),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = CurfewSpacing.CardGap, vertical = CurfewSpacing.ListRowGap),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
                 ) {
@@ -101,7 +104,10 @@ internal fun ReadinessStatusBanner(
                 }
             } else {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = CurfewSpacing.ScreenMargin, vertical = CurfewSpacing.Compact),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = CurfewSpacing.ScreenMargin, vertical = CurfewSpacing.Compact),
                     verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
                 ) {
                     Row(
@@ -165,7 +171,8 @@ internal fun CheckpointSummaryCard(
     val scheme = MaterialTheme.colorScheme
     val toggleLabel = stringResource(R.string.checkpoint_enabled_cd, definition.name)
     val heroTime = describeHeroSchedule(definition.schedule)
-    val questionCount = pluralStringResource(R.plurals.checkpoint_question_count, definition.questions.size, definition.questions.size)
+    val questionCount =
+        pluralStringResource(R.plurals.checkpoint_question_count, definition.questions.size, definition.questions.size)
     val metadataText = "${describeCue(definition.cue)}${stringResource(R.string.checkpoint_detail_separator)}$questionCount"
     val spatialDp = curfewSpatialSpec<androidx.compose.ui.unit.Dp>()
     val effectsColor = curfewEffectsSpec<Color>()
@@ -205,7 +212,14 @@ internal fun CheckpointSummaryCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(CurfewRadii.RowCard),
         color = cardContainer,
-        border = if (borderWidth > CheckpointMetrics.FlatSurfaceElevation) BorderStroke(borderWidth, borderColor) else null,
+        border =
+            if (borderWidth >
+                CheckpointMetrics.FlatSurfaceElevation
+            ) {
+                BorderStroke(borderWidth, borderColor)
+            } else {
+                null
+            },
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val isWideCard = maxWidth >= WideCardThreshold
@@ -214,7 +228,11 @@ internal fun CheckpointSummaryCard(
                 spatialDp,
                 label = "card_px",
             )
-            val cardPadY by animateDpAsState(if (isWideCard) CurfewSpacing.CardGap else CurfewSpacing.Compact, spatialDp, label = "card_py")
+            val cardPadY by animateDpAsState(
+                if (isWideCard) CurfewSpacing.CardGap else CurfewSpacing.Compact,
+                spatialDp,
+                label = "card_py",
+            )
             val dotSize by animateDpAsState(
                 if (isWideCard) WideCardDotSize else CheckpointMetrics.WeekdayDotCompactSize,
                 spatialDp,
@@ -267,7 +285,11 @@ internal fun CheckpointSummaryCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        WeekdayDotStrip(selectedDays = definition.weekdays, enabled = definition.enabled, compactDotSize = dotSize)
+                        WeekdayDotStrip(
+                            selectedDays = definition.weekdays,
+                            enabled = definition.enabled,
+                            compactDotSize = dotSize,
+                        )
                         Surface(
                             shape = CircleShape,
                             color = scheme.surfaceContainerHigh.copy(alpha = CurfewAlpha.INACTIVE_CONTAINER),
@@ -275,7 +297,9 @@ internal fun CheckpointSummaryCard(
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tiny),
-                                modifier = Modifier.padding(horizontal = CurfewSpacing.Compact, vertical = CurfewSpacing.Tiny),
+                                modifier =
+                                    Modifier
+                                        .padding(horizontal = CurfewSpacing.Compact, vertical = CurfewSpacing.Tiny),
                             ) {
                                 Icon(
                                     painterResource(cueIconRes(definition.cue)),
@@ -294,7 +318,11 @@ internal fun CheckpointSummaryCard(
                         }
                     }
                 } else {
-                    WeekdayDotStrip(selectedDays = definition.weekdays, enabled = definition.enabled, compactDotSize = dotSize)
+                    WeekdayDotStrip(
+                        selectedDays = definition.weekdays,
+                        enabled = definition.enabled,
+                        compactDotSize = dotSize,
+                    )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.ActionCluster),

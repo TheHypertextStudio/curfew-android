@@ -23,11 +23,12 @@ class AndroidOwnerRecoveryInstrumentedTest {
         var elapsed = 1_000L
         var completed = false
         compose.runOnUiThread {
-            val recovery = AndroidOwnerRecovery(
-                activity = activity as androidx.activity.ComponentActivity,
-                onRecovered = { completed = true },
-                elapsedMillis = { elapsed },
-            )
+            val recovery =
+                AndroidOwnerRecovery(
+                    activity = activity as androidx.activity.ComponentActivity,
+                    onRecovered = { completed = true },
+                    elapsedMillis = { elapsed },
+                )
             recovery.beginHold("fixture", "My morning check-in is unavailable and I need to leave for work.")
             elapsed += 3_000
             recovery.requestConfirmation()

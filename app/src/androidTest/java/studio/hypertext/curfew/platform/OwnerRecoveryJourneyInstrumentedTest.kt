@@ -14,8 +14,6 @@ import androidx.core.content.ContextCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
-import java.time.Instant
-import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -28,6 +26,8 @@ import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.callback.callbackPollScheduler
 import studio.hypertext.curfew.persistence.CurfewDatabase
+import java.time.Instant
+import java.util.UUID
 
 /**
  * Exercises owner recovery with the native credential prompt on a guarded disposable emulator.
@@ -58,7 +58,10 @@ class OwnerRecoveryJourneyInstrumentedTest {
         return pin
     }
 
-    private fun await(description: String, predicate: () -> Boolean) {
+    private fun await(
+        description: String,
+        predicate: () -> Boolean,
+    ) {
         val deadline = android.os.SystemClock.elapsedRealtime() + 20_000
         do {
             if (predicate()) return
@@ -71,7 +74,11 @@ class OwnerRecoveryJourneyInstrumentedTest {
     private fun find(predicate: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
         fun visit(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
             if (predicate(node)) return node
-            for (index in 0 until node.childCount) node.getChild(index)?.let { visit(it)?.let { found -> return found } }
+            for (index in 0 until node.childCount) {
+                node.getChild(index)?.let {
+                    visit(it)?.let { found -> return found }
+                }
+            }
             return null
         }
         return automation.rootInActiveWindow?.let(::visit)
@@ -89,102 +96,149 @@ class OwnerRecoveryJourneyInstrumentedTest {
         error("Could not activate $text")
     }
 
-    private fun audioActive() = context.getSystemService(AudioManager::class.java)
-        .activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
+    private fun audioActive() =
+        context
+            .getSystemService(AudioManager::class.java)
+            .activePlaybackConfigurations
+            .any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
 
     private fun capture(name: String) {
         val output = context.cacheDir.resolve("owner-recovery-journey").apply { mkdirs() }
         automation.takeScreenshot()?.let { bitmap ->
             output.resolve("$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        fun describe(node: AccessibilityNodeInfo, depth: Int = 0): String = buildString {
-            append(" ".repeat(depth)).append(node.packageName).append(' ').append(node.className)
-                .append(' ').append(node.text).append(' ').append(node.contentDescription).append('\n')
-            for (index in 0 until node.childCount) node.getChild(index)?.let { append(describe(it, depth + 1)) }
-        }
+
+        fun describe(
+            node: AccessibilityNodeInfo,
+            depth: Int = 0,
+        ): String =
+            buildString {
+                append(" ".repeat(depth))
+                    .append(node.packageName)
+                    .append(' ')
+                    .append(node.className)
+                    .append(' ')
+                    .append(node.text)
+                    .append(' ')
+                    .append(node.contentDescription)
+                    .append('\n')
+                for (index in 0 until node.childCount) node.getChild(index)?.let { append(describe(it, depth + 1)) }
+            }
         automation.rootInActiveWindow?.let { output.resolve("$name.txt").writeText(describe(it)) }
     }
 
-    private fun openRecovery(): ActivityScenario<MainActivity> = runBlocking {
-        shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
-        shell("appops set ${context.packageName} SCHEDULE_EXACT_ALARM allow")
-        val now = Instant.now()
-        runtime.save(AlarmCampaignEngine().advanceTo(
-            AlarmCampaignState.Scheduled(id, now, AlarmRecurrencePolicy.default(), setOf("fixture")), now,
-        ))
-        started = true
-        ContextCompat.startForegroundService(context, PerpetualAlarmService.startIntent(context, id, 1, "Test check-in", null))
-        await("alarm audio before recovery") { audioActive() }
-        val scenario = ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            putExtra(MainActivity.EXTRA_SHOW_ALARM, true)
-            putExtra(AndroidAlarmClockGateway.EXTRA_CAMPAIGN_ID, id)
-        })
-        click("Alarm recovery")
-        await("reason field") { find { it.className?.toString() == "android.widget.EditText" } != null }
-        check(requireNotNull(find { it.className?.toString() == "android.widget.EditText" })
-            .performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
-                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, reason)
-            }))
-        click("Hold for 3 seconds")
-        await("Android credential prompt") {
-            automation.rootInActiveWindow?.packageName?.toString() == "com.android.systemui" &&
-                find { it.text?.toString() == "Confirm alarm recovery" } != null &&
-                find { it.className?.toString() == "android.widget.EditText" } != null
-        }
-        capture("credential-prompt")
-        scenario
-    }
-
-    @Test
-    fun androidCredentialConfirmationRecordsRecoveryAndStopsAudio() = runBlocking {
-        val pin = fixturePin()
-        openRecovery().use {
-            shell("input text $pin")
-            shell("input keyevent KEYCODE_ENTER")
-            await("credential-authorized override and audio stop") {
-                runBlocking { runtime.load(id) is AlarmCampaignState.Overridden } && !audioActive()
+    private fun openRecovery(): ActivityScenario<MainActivity> =
+        runBlocking {
+            shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
+            shell("appops set ${context.packageName} SCHEDULE_EXACT_ALARM allow")
+            val now = Instant.now()
+            runtime.save(
+                AlarmCampaignEngine().advanceTo(
+                    AlarmCampaignState.Scheduled(id, now, AlarmRecurrencePolicy.default(), setOf("fixture")),
+                    now,
+                ),
+            )
+            started = true
+            ContextCompat
+                .startForegroundService(
+                    context,
+                    PerpetualAlarmService.startIntent(context, id, 1, "Test check-in", null),
+                )
+            await("alarm audio before recovery") { audioActive() }
+            val scenario =
+                ActivityScenario.launch<MainActivity>(
+                    Intent(context, MainActivity::class.java).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        putExtra(MainActivity.EXTRA_SHOW_ALARM, true)
+                        putExtra(AndroidAlarmClockGateway.EXTRA_CAMPAIGN_ID, id)
+                    },
+                )
+            click("Alarm recovery")
+            await("reason field") { find { it.className?.toString() == "android.widget.EditText" } != null }
+            check(
+                requireNotNull(find { it.className?.toString() == "android.widget.EditText" })
+                    .performAction(
+                        AccessibilityNodeInfo.ACTION_SET_TEXT,
+                        Bundle().apply {
+                            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, reason)
+                        },
+                    ),
+            )
+            click("Hold for 3 seconds")
+            await("Android credential prompt") {
+                automation.rootInActiveWindow?.packageName?.toString() == "com.android.systemui" &&
+                    find { it.text?.toString() == "Confirm alarm recovery" } != null &&
+                    find { it.className?.toString() == "android.widget.EditText" } != null
             }
-            assertTrue(runtime.load(id) is AlarmCampaignState.Overridden)
-            assertEquals(reason, database.alarmRecoveryAuditDao().forCampaign(id).single().reason)
-            capture("recovered")
+            capture("credential-prompt")
+            scenario
         }
-    }
 
     @Test
-    fun cancelingAndroidCredentialConfirmationKeepsAudioAndDoesNotRecordRecovery() = runBlocking {
-        fixturePin()
-        openRecovery().use {
-            shell("input keyevent KEYCODE_BACK")
-            val keyboardDeadline = android.os.SystemClock.elapsedRealtime() + 2_000
-            while (android.os.SystemClock.elapsedRealtime() < keyboardDeadline &&
-                find { it.text?.toString() == "Confirm alarm recovery" } != null
-            ) Thread.sleep(100)
-            if (find { it.text?.toString() == "Confirm alarm recovery" } != null) {
+    fun androidCredentialConfirmationRecordsRecoveryAndStopsAudio() =
+        runBlocking {
+            val pin = fixturePin()
+            openRecovery().use {
+                shell("input text $pin")
+                shell("input keyevent KEYCODE_ENTER")
+                await("credential-authorized override and audio stop") {
+                    runBlocking { runtime.load(id) is AlarmCampaignState.Overridden } && !audioActive()
+                }
+                assertTrue(runtime.load(id) is AlarmCampaignState.Overridden)
+                assertEquals(
+                    reason,
+                    database
+                        .alarmRecoveryAuditDao()
+                        .forCampaign(id)
+                        .single()
+                        .reason,
+                )
+                capture("recovered")
+            }
+        }
+
+    @Test
+    fun cancelingAndroidCredentialConfirmationKeepsAudioAndDoesNotRecordRecovery() =
+        runBlocking {
+            fixturePin()
+            openRecovery().use {
                 shell("input keyevent KEYCODE_BACK")
+                val keyboardDeadline = android.os.SystemClock.elapsedRealtime() + 2_000
+                while (android.os.SystemClock.elapsedRealtime() < keyboardDeadline &&
+                    find { it.text?.toString() == "Confirm alarm recovery" } != null
+                ) {
+                    Thread.sleep(100)
+                }
+                if (find { it.text?.toString() == "Confirm alarm recovery" } != null) {
+                    shell("input keyevent KEYCODE_BACK")
+                }
+                await("canceled confirmation is reported") {
+                    find { it.text?.toString() == "Confirmation canceled." } != null
+                }
+                assertTrue(audioActive())
+                assertTrue(runtime.load(id) is AlarmCampaignState.Ringing)
+                assertTrue(database.alarmRecoveryAuditDao().forCampaign(id).isEmpty())
+                capture("canceled")
             }
-            await("canceled confirmation is reported") {
-                find { it.text?.toString() == "Confirmation canceled." } != null
-            }
-            assertTrue(audioActive())
-            assertTrue(runtime.load(id) is AlarmCampaignState.Ringing)
-            assertTrue(database.alarmRecoveryAuditDao().forCampaign(id).isEmpty())
-            capture("canceled")
         }
-    }
 
     @After
-    fun removeFixture() = runBlocking {
-        if (!started) return@runBlocking
-        runtime.load(id)?.let { state ->
-            if (state is AlarmCampaignState.Ringing || state is AlarmCampaignState.Quiet) {
-                runtime.save(AlarmCampaignEngine().override(state, Instant.now(), "fixture-cleanup", Instant.now().plusSeconds(1)))
+    fun removeFixture() =
+        runBlocking {
+            if (!started) return@runBlocking
+            runtime.load(id)?.let { state ->
+                if (state is AlarmCampaignState.Ringing || state is AlarmCampaignState.Quiet) {
+                    runtime
+                        .save(
+                            AlarmCampaignEngine()
+                                .override(state, Instant.now(), "fixture-cleanup", Instant.now().plusSeconds(1)),
+                        )
+                }
             }
+            AndroidAlarmClockGateway(context).cancel(id)
+            context.callbackPollScheduler().cancel(id)
+            context.stopService(Intent(context, PerpetualAlarmService::class.java))
+            database.alarmCampaignDao().delete(id)
+            database.alarmRecoveryAuditDao().deleteForCampaign(id)
         }
-        AndroidAlarmClockGateway(context).cancel(id)
-        context.callbackPollScheduler().cancel(id)
-        context.stopService(Intent(context, PerpetualAlarmService::class.java))
-        database.alarmCampaignDao().delete(id)
-        database.alarmRecoveryAuditDao().deleteForCampaign(id)
-    }
 }

@@ -77,7 +77,6 @@ pending request. The cancellation regression cancels the outer Activity job,
 not the protected transaction itself. Process termination remains a separate
 installed lifecycle gate; coroutine cancellation protection cannot prove it.
 
-
 ## Interrupted completion
 
 A terminal outcome is durable before the schedule cleanup begins. Canceling its clock transition first could remove the last trigger that repairs an interrupted completion. The occurrence coordinator therefore consumes the finished occurrence, restores and saves the next schedule, then cancels the completed occurrence's polling and clock triggers. A later transition or callback for an already finished occurrence repeats that cleanup instead of returning early.
@@ -105,7 +104,6 @@ The installed regression first failed because a terminal transition left the sav
 ## Locked entry
 
 The active alarm uses show-when-locked and turn-screen-on presentation. It does not request keyguard dismissal on entry. The real credential fixture reached the phone's PIN screen before the recovery action under the previous behavior. Fresh authentication belongs after the reason and hold, when the owner chooses recovery. Other apps opened by a check-in keep Android's normal lock-screen restrictions.
-
 
 ## Credential acceptance evidence
 

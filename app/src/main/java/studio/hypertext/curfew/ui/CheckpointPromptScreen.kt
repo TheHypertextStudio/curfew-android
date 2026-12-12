@@ -140,7 +140,13 @@ fun CheckpointPromptScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(0f to scheme.primaryContainer, PROMPT_BACKDROP_GRADIENT_STOP to scheme.surface)),
+                .background(
+                    Brush
+                        .verticalGradient(
+                            0f to scheme.primaryContainer,
+                            PROMPT_BACKDROP_GRADIENT_STOP to scheme.surface,
+                        ),
+                ),
         contentAlignment = Alignment.TopCenter,
     ) {
         BoxWithConstraints(
@@ -298,7 +304,9 @@ internal fun PromptHeader(
                         ),
                     style = MaterialTheme.typography.labelLargeEmphasized,
                     color = scheme.onSurface,
-                    modifier = Modifier.padding(horizontal = CurfewSpacing.Compact, vertical = CurfewSpacing.ActionCluster),
+                    modifier =
+                        Modifier
+                            .padding(horizontal = CurfewSpacing.Compact, vertical = CurfewSpacing.ActionCluster),
                 )
             }
         }

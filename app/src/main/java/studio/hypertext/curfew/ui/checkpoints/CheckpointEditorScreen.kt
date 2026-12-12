@@ -116,7 +116,14 @@ internal fun CheckpointEditorScreen(
         ) {
             val isWide = maxWidth >= EditorWidePreviewMinWidth
             val horizontalPad by animateDpAsState(
-                targetValue = if (maxWidth < CurfewBreakpoints.MediumWindow) CurfewSpacing.ScreenMargin else CurfewSpacing.Comfortable,
+                targetValue =
+                    if (maxWidth <
+                        CurfewBreakpoints.MediumWindow
+                    ) {
+                        CurfewSpacing.ScreenMargin
+                    } else {
+                        CurfewSpacing.Comfortable
+                    },
                 animationSpec = spatialDp,
                 label = "editor_pad_x",
             )
@@ -244,7 +251,8 @@ private fun EditorAccordionSections(
 ) {
     val draft = state.draft
     val separator = stringResource(R.string.checkpoint_detail_separator)
-    val questionCount = pluralStringResource(R.plurals.checkpoint_question_count, draft.questions.size, draft.questions.size)
+    val questionCount =
+        pluralStringResource(R.plurals.checkpoint_question_count, draft.questions.size, draft.questions.size)
     val questionsSummary =
         listOfNotNull(draft.name.trim().takeIf { it.isNotEmpty() }, questionCount).joinToString(separator)
     val scheduleSummary =
@@ -287,9 +295,18 @@ private fun EditorAccordionSections(
 /** Builds a lightweight preview schedule from draft fields for collapsed header summaries. */
 private fun CheckpointDraft.buildSchedulePreview(): CheckpointSchedule =
     when (kind) {
-        ScheduleKind.FIXED -> CheckpointSchedule.Fixed(fixedTime)
-        ScheduleKind.WINDOW -> CheckpointSchedule.Window(windowStart, windowEnd)
-        ScheduleKind.INTERVAL -> CheckpointSchedule.Interval(intervalFrom, intervalUntil, Duration.ofMinutes(everyMinutes.toLong()))
+        ScheduleKind.FIXED -> {
+            CheckpointSchedule.Fixed(fixedTime)
+        }
+
+        ScheduleKind.WINDOW -> {
+            CheckpointSchedule.Window(windowStart, windowEnd)
+        }
+
+        ScheduleKind.INTERVAL -> {
+            CheckpointSchedule
+                .Interval(intervalFrom, intervalUntil, Duration.ofMinutes(everyMinutes.toLong()))
+        }
     }
 
 /** Modal question sheet, time picker dialog, and delete confirmation dialog hosted by the editor. */
@@ -313,7 +330,9 @@ private fun EditorOverlays(
                 question = question,
                 canDelete = state.draft.questions.size > 1,
                 onChange = { updated ->
-                    onChange { cur -> cur.copy(questions = cur.questions.mapIndexed { i, q -> if (i == index) updated else q }) }
+                    onChange { cur ->
+                        cur.copy(questions = cur.questions.mapIndexed { i, q -> if (i == index) updated else q })
+                    }
                 },
                 onDelete = {
                     onChange { cur -> cur.copy(questions = cur.questions.filterIndexed { i, _ -> i != index }) }

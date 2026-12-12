@@ -15,7 +15,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object PersistenceModule {
-
     @Provides
     @Singleton
     fun provideCurfewDatabase(
@@ -24,33 +23,23 @@ object PersistenceModule {
 
     @Provides
     @Singleton
-    fun provideAlarmCampaignDao(
-        database: CurfewDatabase,
-    ): AlarmCampaignDao = database.alarmCampaignDao()
+    fun provideAlarmCampaignDao(database: CurfewDatabase): AlarmCampaignDao = database.alarmCampaignDao()
 
     @Provides
     @Singleton
-    fun provideSyncOutboxDao(
-        database: CurfewDatabase,
-    ): SyncOutboxDao = database.syncOutboxDao()
+    fun provideSyncOutboxDao(database: CurfewDatabase): SyncOutboxDao = database.syncOutboxDao()
 
     @Provides
     @Singleton
-    fun provideCallbackDefinitionDao(
-        database: CurfewDatabase,
-    ): CallbackDefinitionDao = database.callbackDefinitionDao()
+    fun provideCallbackDefinitionDao(database: CurfewDatabase): CallbackDefinitionDao = database.callbackDefinitionDao()
 
     @Provides
     @Singleton
-    fun provideCheckpointDao(
-        database: CurfewDatabase,
-    ): CheckpointDao = database.checkpointDao()
+    fun provideCheckpointDao(database: CurfewDatabase): CheckpointDao = database.checkpointDao()
 
     @Provides
     @Singleton
-    fun provideCheckpointRepository(
-        dao: CheckpointDao,
-    ): CheckpointRepository = CheckpointRepository(dao)
+    fun provideCheckpointRepository(dao: CheckpointDao): CheckpointRepository = CheckpointRepository(dao)
 
     @Provides
     @Singleton

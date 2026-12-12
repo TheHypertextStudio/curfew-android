@@ -130,15 +130,19 @@ internal fun CheckpointPromptPreviewStage(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(0f to scheme.primaryContainer, 1f to scheme.surfaceContainerHigh))
-                    .padding(CurfewSpacing.Comfortable),
+                    .background(
+                        Brush.verticalGradient(0f to scheme.primaryContainer, 1f to scheme.surfaceContainerHigh),
+                    ).padding(CurfewSpacing.Comfortable),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.CardInset)) {
                 PreviewStageHeader(displayTitle, draft.questions.size)
                 if (firstQuestion != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight)) {
                         Text(
-                            text = firstQuestion.prompt.ifBlank { stringResource(R.string.checkpoint_question_untitled) },
+                            text =
+                                firstQuestion.prompt.ifBlank {
+                                    stringResource(R.string.checkpoint_question_untitled)
+                                },
                             style = MaterialTheme.typography.headlineSmallEmphasized,
                             color = scheme.onSurface,
                             maxLines = 2,
@@ -219,7 +223,9 @@ private fun PreviewStageHeader(
                     text = stringResource(R.string.checkpoint_header_step_compact, 1, questionCount),
                     style = MaterialTheme.typography.labelLarge,
                     color = scheme.onSurface,
-                    modifier = Modifier.padding(horizontal = CurfewSpacing.Compact, vertical = CurfewSpacing.ActionCluster),
+                    modifier =
+                        Modifier
+                            .padding(horizontal = CurfewSpacing.Compact, vertical = CurfewSpacing.ActionCluster),
                 )
             }
         }
@@ -289,7 +295,12 @@ private fun PreviewAnswerVisual(question: QuestionDraft) {
                                 label = "preview_rating_shape",
                             )
                             val tileColor by animateColorAsState(
-                                if (highlighted) scheme.primary else scheme.surface.copy(alpha = CurfewAlpha.TRANSLUCENT_SURFACE),
+                                if (highlighted) {
+                                    scheme.primary
+                                } else {
+                                    scheme.surface
+                                        .copy(alpha = CurfewAlpha.TRANSLUCENT_SURFACE)
+                                },
                                 effectsColor,
                                 label = "preview_rating_bg",
                             )
@@ -315,8 +326,16 @@ private fun PreviewAnswerVisual(question: QuestionDraft) {
                     }
                     if (question.lowLabel.isNotBlank() || question.highLabel.isNotBlank()) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(question.lowLabel, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
-                            Text(question.highLabel, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                            Text(
+                                question.lowLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = scheme.onSurfaceVariant,
+                            )
+                            Text(
+                                question.highLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = scheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
@@ -328,7 +347,14 @@ private fun PreviewAnswerVisual(question: QuestionDraft) {
                         Surface(
                             modifier = Modifier.weight(1f).height(PreviewYesNoPillHeight),
                             shape = RoundedCornerShape(CurfewRadii.RowCard),
-                            color = if (idx == 0) scheme.primary else scheme.surface.copy(alpha = CurfewAlpha.TRANSLUCENT_SURFACE),
+                            color =
+                                if (idx ==
+                                    0
+                                ) {
+                                    scheme.primary
+                                } else {
+                                    scheme.surface.copy(alpha = CurfewAlpha.TRANSLUCENT_SURFACE)
+                                },
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
@@ -382,7 +408,12 @@ private fun PreviewAnswerVisual(question: QuestionDraft) {
                                         },
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = CurfewSpacing.CardGap, vertical = CurfewSpacing.ListRowGap),
+                                    modifier =
+                                        Modifier
+                                            .padding(
+                                                horizontal = CurfewSpacing.CardGap,
+                                                vertical = CurfewSpacing.ListRowGap,
+                                            ),
                                 )
                             }
                         }
@@ -395,7 +426,10 @@ private fun PreviewAnswerVisual(question: QuestionDraft) {
                     shape = RoundedCornerShape(CurfewRadii.NestedCard),
                     color = scheme.surface.copy(alpha = CurfewAlpha.TRANSLUCENT_SURFACE),
                 ) {
-                    Box(Modifier.padding(horizontal = CurfewSpacing.ScreenMargin), contentAlignment = Alignment.CenterStart) {
+                    Box(
+                        Modifier.padding(horizontal = CurfewSpacing.ScreenMargin),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
                         Text(
                             stringResource(R.string.checkpoint_text_placeholder),
                             style = MaterialTheme.typography.bodyMedium,

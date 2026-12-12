@@ -34,7 +34,8 @@ class CheckpointPromptScreenInstrumentedTest {
     fun multiQuestionFlowHasNoDismissOrCountdownAndHidesHeaderWhenDone() {
         val questions =
             listOf(
-                CheckpointQuestion.Rating("r", "Focus level?", scaleMax = 10, lowLabel = "Scattered", highLabel = "Locked in"),
+                CheckpointQuestion
+                    .Rating("r", "Focus level?", scaleMax = 10, lowLabel = "Scattered", highLabel = "Locked in"),
                 CheckpointQuestion.Choice(
                     "c",
                     "What describes the morning?",

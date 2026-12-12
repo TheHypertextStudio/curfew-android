@@ -19,12 +19,12 @@ The wording stays neutral. A skip or a miss is recorded as a fact and never as a
 
 ## Question types
 
-| Type | Answer | Limits |
-| --- | --- | --- |
-| Rating | An integer from 1 to the scale maximum | Scale maximum is 3 to 10. |
-| Yes or no | A boolean | |
-| Choice | The index of one option | 2 to 6 distinct options. |
-| Text | Trimmed, non-blank text | |
+| Type      | Answer                                 | Limits                    |
+| --------- | -------------------------------------- | ------------------------- |
+| Rating    | An integer from 1 to the scale maximum | Scale maximum is 3 to 10. |
+| Yes or no | A boolean                              |                           |
+| Choice    | The index of one option                | 2 to 6 distinct options.  |
+| Text      | Trimmed, non-blank text                |                           |
 
 A checkpoint has between one and three questions with distinct UUID ids. A new checkpoint starts with "How is your day going?" on a 1 to 5 scale.
 

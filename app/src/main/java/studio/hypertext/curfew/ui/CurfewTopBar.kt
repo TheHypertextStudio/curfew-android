@@ -65,7 +65,10 @@ fun CurfewTopBar(
 ) {
     if (currentDestination == CurfewDestination.Welcome) return
 
-    val title = stringResource(if (currentDestination == CurfewDestination.Daily) R.string.brand_name else currentDestination.paneTitle)
+    val title =
+        stringResource(
+            if (currentDestination == CurfewDestination.Daily) R.string.brand_name else currentDestination.paneTitle,
+        )
     val settingsLabel = stringResource(R.string.pane_settings)
     val hasRail = LocalCurfewHasNavigationRail.current
     val scheme = MaterialTheme.colorScheme
@@ -79,7 +82,12 @@ fun CurfewTopBar(
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         windowInsets =
             WindowInsets.safeDrawing.only(
-                if (hasRail) WindowInsetsSides.Top + WindowInsetsSides.End else WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                if (hasRail) {
+                    WindowInsetsSides.Top + WindowInsetsSides.End
+                } else {
+                    WindowInsetsSides.Top +
+                        WindowInsetsSides.Horizontal
+                },
             ),
         title = { TopBarTitleSlot(currentDestination == CurfewDestination.Daily, title) },
         navigationIcon = {
@@ -98,7 +106,9 @@ fun CurfewTopBar(
                     iconRes = R.drawable.ic_arrow_back_rounded,
                     contentDescription = stringResource(R.string.nav_back),
                     onClick = onBack,
-                    shapes = IconButtonDefaults.shapes(shape = CircleShape, pressedShape = RoundedCornerShape(CurfewRadii.TopBarPressed)),
+                    shapes =
+                        IconButtonDefaults
+                            .shapes(shape = CircleShape, pressedShape = RoundedCornerShape(CurfewRadii.TopBarPressed)),
                     colors =
                         IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = scheme.surfaceContainerHigh,
@@ -138,7 +148,12 @@ private fun TopBarTitleSlot(
                 horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
             ) {
                 CurfewHorizonMark()
-                Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         } else {
             Text(
@@ -170,7 +185,9 @@ private fun DailyCompactActions(
                 iconRes = R.drawable.ic_schedule_24,
                 contentDescription = stringResource(R.string.checkpoints_title),
                 onClick = onOpenCheckpoints,
-                shapes = IconButtonDefaults.shapes(shape = RoundedCornerShape(CurfewRadii.TopBarPrimary), pressedShape = CircleShape),
+                shapes =
+                    IconButtonDefaults
+                        .shapes(shape = RoundedCornerShape(CurfewRadii.TopBarPrimary), pressedShape = CircleShape),
                 colors =
                     IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = scheme.secondaryContainer,
@@ -194,7 +211,9 @@ private fun DailyCompactActions(
                 iconRes = R.drawable.ic_settings_rounded,
                 contentDescription = settingsLabel,
                 onClick = onOpenSettings,
-                shapes = IconButtonDefaults.shapes(shape = CircleShape, pressedShape = RoundedCornerShape(CurfewRadii.TopBarPressed)),
+                shapes =
+                    IconButtonDefaults
+                        .shapes(shape = CircleShape, pressedShape = RoundedCornerShape(CurfewRadii.TopBarPressed)),
                 colors =
                     IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = scheme.surfaceContainerHigh,

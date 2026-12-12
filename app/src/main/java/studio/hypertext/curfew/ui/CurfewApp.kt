@@ -96,7 +96,8 @@ internal fun CurfewApp(
     val imeHeight = WindowInsets.ime.getBottom(density)
     val availableHeight = with(density) { (LocalWindowInfo.current.containerSize.height - imeHeight).toDp() }
     val compactKeyboard =
-        destination == CurfewDestination.CheckIn && imeHeight > 0 && availableHeight < CurfewBreakpoints.InlineHeaderMaxHeight
+        destination == CurfewDestination.CheckIn && imeHeight > 0 &&
+            availableHeight < CurfewBreakpoints.InlineHeaderMaxHeight
     val spatialIntSize = curfewSpatialSpec<IntSize>()
     val spatialOffset = curfewSpatialSpec<IntOffset>()
     val effectsFloat = curfewEffectsSpec<Float>()
@@ -120,8 +121,12 @@ internal fun CurfewApp(
                 Row(Modifier.fillMaxSize()) {
                     AnimatedVisibility(
                         visible = chrome.useRail,
-                        enter = slideInHorizontally(spatialOffset) { -it } + expandHorizontally(spatialIntSize) + fadeIn(effectsFloat),
-                        exit = slideOutHorizontally(spatialOffset) { -it } + shrinkHorizontally(spatialIntSize) + fadeOut(effectsFloat),
+                        enter =
+                            slideInHorizontally(spatialOffset) { -it } + expandHorizontally(spatialIntSize) +
+                                fadeIn(effectsFloat),
+                        exit =
+                            slideOutHorizontally(spatialOffset) { -it } + shrinkHorizontally(spatialIntSize) +
+                                fadeOut(effectsFloat),
                     ) {
                         CurfewNavigationRail(destination, onNavigate = navigation::navigate)
                     }
@@ -152,8 +157,12 @@ internal fun CurfewApp(
                         topBar = {
                             AnimatedVisibility(
                                 visible = chrome.showTopBar,
-                                enter = slideInVertically(spatialOffset) { -it } + expandVertically(spatialIntSize) + fadeIn(effectsFloat),
-                                exit = slideOutVertically(spatialOffset) { -it } + shrinkVertically(spatialIntSize) + fadeOut(effectsFloat),
+                                enter =
+                                    slideInVertically(spatialOffset) { -it } + expandVertically(spatialIntSize) +
+                                        fadeIn(effectsFloat),
+                                exit =
+                                    slideOutVertically(spatialOffset) { -it } + shrinkVertically(spatialIntSize) +
+                                        fadeOut(effectsFloat),
                             ) {
                                 bar()
                             }
@@ -161,8 +170,12 @@ internal fun CurfewApp(
                         bottomBar = {
                             AnimatedVisibility(
                                 visible = chrome.useBottomBar,
-                                enter = slideInVertically(spatialOffset) { it } + expandVertically(spatialIntSize) + fadeIn(effectsFloat),
-                                exit = slideOutVertically(spatialOffset) { it } + shrinkVertically(spatialIntSize) + fadeOut(effectsFloat),
+                                enter =
+                                    slideInVertically(spatialOffset) { it } + expandVertically(spatialIntSize) +
+                                        fadeIn(effectsFloat),
+                                exit =
+                                    slideOutVertically(spatialOffset) { it } + shrinkVertically(spatialIntSize) +
+                                        fadeOut(effectsFloat),
                             ) {
                                 CurfewNavigationBar(destination, onNavigate = navigation::navigate)
                             }

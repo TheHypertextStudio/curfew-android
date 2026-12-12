@@ -28,7 +28,8 @@ internal fun Modifier.fullWidthHeroAction(): Modifier = fillMaxWidth().heightIn(
  * Applies full-width sizing and the standard primary action button minimum height (52 dp) for
  * multi-step forms, dialogs, and bottom-sheet completion buttons.
  */
-internal fun Modifier.fullWidthPrimaryAction(): Modifier = fillMaxWidth().heightIn(min = CurfewControls.PrimaryActionHeight)
+internal fun Modifier.fullWidthPrimaryAction(): Modifier =
+    fillMaxWidth().heightIn(min = CurfewControls.PrimaryActionHeight)
 
 /**
  * Applies full-width sizing and the accessible 48 dp minimum touch target height for full-width
@@ -58,4 +59,5 @@ internal fun Modifier.circularBadge(
  * top and horizontal insets owned by the parent scaffold.
  */
 @Composable
-internal fun Modifier.safeBottomInsetPadding(): Modifier = windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+internal fun Modifier.safeBottomInsetPadding(): Modifier =
+    windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))

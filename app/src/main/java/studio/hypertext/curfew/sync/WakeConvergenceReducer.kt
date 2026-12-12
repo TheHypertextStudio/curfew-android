@@ -1,7 +1,5 @@
 package studio.hypertext.curfew.sync
 
-import java.time.Clock
-import java.time.Instant
 import studio.hypertext.curfew.alarm.AlarmCampaignEngine
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.protocols.OverrideStatus
@@ -9,6 +7,8 @@ import studio.hypertext.curfew.protocols.RemoteOverride
 import studio.hypertext.curfew.protocols.Result
 import studio.hypertext.curfew.protocols.WakeCampaignState
 import studio.hypertext.curfew.protocols.WakeStatus
+import java.time.Clock
+import java.time.Instant
 
 data class WakeConvergenceResult(
     val outcome: Result,
@@ -34,11 +34,12 @@ class WakeConvergenceReducer(
         require(remote.state == WakeCampaignState.Satisfied) {
             "only a satisfied remote campaign can release the wake gate"
         }
-        val terminal = engine.satisfy(
-            local,
-            Instant.parse(remote.updatedAt),
-            "Selected device condition",
-        ) as AlarmCampaignState.Satisfied
+        val terminal =
+            engine.satisfy(
+                local,
+                Instant.parse(remote.updatedAt),
+                "Selected device condition",
+            ) as AlarmCampaignState.Satisfied
         return WakeConvergenceResult(
             outcome = terminal.outcome,
             devicesToRelease = terminal.devicesToRelease,

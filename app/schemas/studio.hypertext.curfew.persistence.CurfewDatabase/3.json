@@ -64,9 +64,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "campaignId"
-          ]
+          "columnNames": ["campaignId"]
         }
       },
       {
@@ -106,9 +104,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "operationId"
-          ]
+          "columnNames": ["operationId"]
         }
       },
       {
@@ -159,9 +155,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "callbackId"
-          ]
+          "columnNames": ["callbackId"]
         }
       },
       {
@@ -195,9 +189,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "requestId"
-          ]
+          "columnNames": ["requestId"]
         }
       },
       {
@@ -284,9 +276,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "checkpointId"
-          ]
+          "columnNames": ["checkpointId"]
         }
       },
       {
@@ -350,10 +340,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "checkpointId",
-            "questionId"
-          ]
+          "columnNames": ["checkpointId", "questionId"]
         }
       },
       {
@@ -410,9 +397,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "responseId"
-          ]
+          "columnNames": ["responseId"]
         }
       },
       {
@@ -474,10 +459,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "responseId",
-            "questionId"
-          ]
+          "columnNames": ["responseId", "questionId"]
         }
       }
     ],

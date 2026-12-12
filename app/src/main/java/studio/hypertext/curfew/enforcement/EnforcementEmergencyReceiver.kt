@@ -13,8 +13,10 @@ import kotlinx.coroutines.launch
  * without requiring the app's screens to be open.
  */
 class EnforcementEmergencyReceiver : BroadcastReceiver() {
-
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         if (intent.action != ACTION_EMERGENCY_STOP) return
 
         // 1. Immediately disarm in-memory actuator to prevent any further interception

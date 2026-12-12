@@ -185,7 +185,10 @@ internal fun NextUpHeroStage(
                                 horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
                                 verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
                             ) {
-                                Button(onClick = onNew, modifier = Modifier.heightIn(min = CurfewControls.MinTouchTarget)) {
+                                Button(
+                                    onClick = onNew,
+                                    modifier = Modifier.heightIn(min = CurfewControls.MinTouchTarget),
+                                ) {
                                     Text(stringResource(R.string.checkpoint_action_new))
                                 }
                                 FilledTonalButton(
@@ -242,7 +245,10 @@ internal fun NextUpHeroStage(
                             ) {
                                 Button(
                                     onClick = onNew,
-                                    modifier = Modifier.weight(1f).heightIn(min = CheckpointMetrics.CompactHeroActionHeight),
+                                    modifier =
+                                        Modifier
+                                            .weight(1f)
+                                            .heightIn(min = CheckpointMetrics.CompactHeroActionHeight),
                                 ) {
                                     Icon(
                                         painterResource(R.drawable.ic_add_24),

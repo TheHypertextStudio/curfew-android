@@ -97,7 +97,8 @@ class SunriseDailyLayoutInstrumentedTest {
                                         SunriseOccurrence(
                                             "layout-occurrence",
                                             it,
-                                            occurrenceAt ?: it.atTime(wakeTime).atZone(ZoneId.systemDefault()).toInstant(),
+                                            occurrenceAt
+                                                ?: it.atTime(wakeTime).atZone(ZoneId.systemDefault()).toInstant(),
                                         )
                                     },
                                 ),
@@ -121,7 +122,8 @@ class SunriseDailyLayoutInstrumentedTest {
         val date = LocalDate.now(ZoneId.systemDefault()).plusDays(3)
         val actualTime = LocalTime.of(8, 15)
         show(1f, nextDate = date, occurrenceAt = date.atTime(actualTime).atZone(ZoneId.systemDefault()).toInstant())
-        val formattedDate = date.format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale))
+        val formattedDate =
+            date.format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale))
         compose.onNodeWithContentDescription("Edit alarm").assert(
             SemanticsMatcher.expectValue(
                 SemanticsProperties.StateDescription,
@@ -142,7 +144,11 @@ class SunriseDailyLayoutInstrumentedTest {
         show(1f, width = 390)
         compose.onNodeWithText("Alarm on").assertDoesNotExist()
         val toggle = compose.onNodeWithContentDescription("Alarm").fetchSemanticsNode().boundsInRoot
-        val numeric = wakeTime.format(DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", locale))
+        val numeric =
+            wakeTime
+                .format(
+                    DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", locale),
+                )
         val time = compose.onNodeWithText(numeric, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue("The switch belongs beside the time", toggle.center.y in time.top..time.bottom)
         val checkIn = compose.onNodeWithText("Morning check-in").fetchSemanticsNode().boundsInRoot
@@ -160,7 +166,11 @@ class SunriseDailyLayoutInstrumentedTest {
 
     @Test fun ordinaryPhoneGivesTheWakeTimeVisualPriority() {
         show(1f, width = 390)
-        val numeric = wakeTime.format(DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", locale))
+        val numeric =
+            wakeTime
+                .format(
+                    DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", locale),
+                )
         val time = compose.onNodeWithText(numeric, useUnmergedTree = true).textLayout()
         val status = weekday(DayOfWeek.MONDAY).textLayout()
         assertTrue(
@@ -215,14 +225,21 @@ class SunriseDailyLayoutInstrumentedTest {
     @Test fun scaledNarrowWindowKeepsEveryWeekdayReadable() {
         show(2f, width = 240)
         DayOfWeek.entries.forEach { day ->
-            assertFalse("The weekday must remain readable in a narrow scaled window: $day", weekday(day).textLayout().hasVisualOverflow)
+            assertFalse(
+                "The weekday must remain readable in a narrow scaled window: $day",
+                weekday(day).textLayout().hasVisualOverflow,
+            )
         }
     }
 
     @Test fun scaledNarrowCheckInDoesNotSplitItsFirstWord() {
         show(2f, width = 240)
         val layout = compose.onNodeWithText("Morning check-in", useUnmergedTree = true).textLayout()
-        assertEquals("A decorative icon must not squeeze Morning onto two lines", layout.getLineForOffset(0), layout.getLineForOffset(6))
+        assertEquals(
+            "A decorative icon must not squeeze Morning onto two lines",
+            layout.getLineForOffset(0),
+            layout.getLineForOffset(6),
+        )
     }
 
     @Test fun weekdayMarkersGrowWithLargeText() {
@@ -231,7 +248,10 @@ class SunriseDailyLayoutInstrumentedTest {
         compose.runOnIdle { scale.floatValue = 2f }
         compose.waitForIdle()
         val largeHeight = markerBounds(DayOfWeek.MONDAY).height
-        assertTrue("The marker must grow around the larger label: $normalHeight -> $largeHeight", largeHeight > normalHeight)
+        assertTrue(
+            "The marker must grow around the larger label: $normalHeight -> $largeHeight",
+            largeHeight > normalHeight,
+        )
     }
 
     @Test fun numericTimeKeepsHierarchyWithoutClippingAtLargeText() {
@@ -269,8 +289,10 @@ class SunriseDailyLayoutInstrumentedTest {
     @Test fun narrowTimeKeepsPeriodInlineWhenItFits() {
         if (DateFormat.is24HourFormat(context)) return
         show(1f)
-        val numeric = compose.onNodeWithText(wakeTime.format(DateTimeFormatter.ofPattern("h:mm", locale)), useUnmergedTree = true)
-        val period = compose.onNodeWithText(wakeTime.format(DateTimeFormatter.ofPattern("a", locale)), useUnmergedTree = true)
+        val numeric =
+            compose.onNodeWithText(wakeTime.format(DateTimeFormatter.ofPattern("h:mm", locale)), useUnmergedTree = true)
+        val period =
+            compose.onNodeWithText(wakeTime.format(DateTimeFormatter.ofPattern("a", locale)), useUnmergedTree = true)
         val numericBaseline = numeric.fetchSemanticsNode().boundsInRoot.top + numeric.textLayout().firstBaseline
         val periodBaseline = period.fetchSemanticsNode().boundsInRoot.top + period.textLayout().firstBaseline
         assertEquals("AM/PM must share the time baseline when it fits", numericBaseline, periodBaseline, 1f)

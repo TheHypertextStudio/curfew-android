@@ -79,7 +79,8 @@ internal fun EditorTopBar(
     onRequestDelete: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val neutralShapes = IconButtonDefaults.shapes(shape = CircleShape, pressedShape = RoundedCornerShape(CurfewRadii.TopBarPressed))
+    val neutralShapes =
+        IconButtonDefaults.shapes(shape = CircleShape, pressedShape = RoundedCornerShape(CurfewRadii.TopBarPressed))
     val neutralColors =
         IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = scheme.surfaceContainerHigh,
@@ -100,7 +101,10 @@ internal fun EditorTopBar(
         },
         title = {
             Text(
-                text = stringResource(if (isNew) R.string.checkpoint_action_new else R.string.checkpoint_editor_edit_title),
+                text =
+                    stringResource(
+                        if (isNew) R.string.checkpoint_action_new else R.string.checkpoint_editor_edit_title,
+                    ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.sectionHeading(),
@@ -272,7 +276,13 @@ internal fun EditorErrorsBanner(errors: List<DraftError>) {
                 Modifier.padding(horizontal = CurfewSpacing.ScreenMargin, vertical = CurfewSpacing.Compact),
                 verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tiny),
             ) {
-                errors.forEach { Text(draftErrorMessage(it), style = MaterialTheme.typography.bodyMedium, color = scheme.onErrorContainer) }
+                errors.forEach {
+                    Text(
+                        draftErrorMessage(it),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onErrorContainer,
+                    )
+                }
             }
         }
     }

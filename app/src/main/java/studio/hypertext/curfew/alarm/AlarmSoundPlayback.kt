@@ -4,7 +4,9 @@ import kotlinx.coroutines.CancellationException
 
 internal interface AlarmSoundSource {
     val isPlaying: Boolean
+
     fun play()
+
     fun stop()
 }
 
