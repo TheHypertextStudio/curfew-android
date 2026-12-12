@@ -284,6 +284,24 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual((durable / "manifest.json").read_bytes(), before)
             self.assertIn("Present screenshots", (durable / "index.html").read_text())
 
+    def test_generate_only_writes_previews_for_the_requested_device_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            previews = Path(directory) / "CatalogPreviews.kt"
+            argv = [
+                "screenshot_catalog.py",
+                "--generate-only",
+                "--device",
+                "phone_portrait",
+            ]
+            with patch.object(catalog, "PREVIEWS", previews), patch("sys.argv", argv):
+                self.assertEqual(catalog.main(), 0)
+            cases = catalog.expand_matrix(catalog.load_matrix())
+            phone = [c for c in cases if c["device"] == "phone_portrait"]
+            other = [c for c in cases if c["device"] != "phone_portrait"]
+            source = previews.read_text()
+            self.assertTrue(all(c["function"] in source for c in phone))
+            self.assertFalse(any(c["function"] in source for c in other))
+
     def test_generation_is_deterministic_and_matches_matrix(self):
         cases = catalog.expand_matrix(catalog.load_matrix())
         source = catalog.preview_source(cases)
