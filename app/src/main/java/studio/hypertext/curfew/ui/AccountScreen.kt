@@ -188,7 +188,11 @@ private fun ConnectedAccountContent(
                     ) {
                         Text(
                             stringResource(
-                                if (state.isSigningIn) R.string.account_signing_in else R.string.account_continue_setup_cta,
+                                if (state.isSigningIn) {
+                                    R.string.account_signing_in
+                                } else {
+                                    R.string.account_continue_setup_cta
+                                },
                             ),
                         )
                     }

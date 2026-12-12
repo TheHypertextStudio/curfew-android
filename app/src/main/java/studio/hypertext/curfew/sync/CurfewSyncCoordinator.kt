@@ -97,93 +97,84 @@ internal class CurfewSyncCoordinator(
                     return@withContext SyncExecutionResult.SkippedDisabled
                 }
                 val now = nowMillis()
-                val shouldDistributePeerKeys =
-                    manual ||
-                        lastPeerKeySyncAtMs == null ||
-                        now - requireNotNull(lastPeerKeySyncAtMs) >= PEER_KEY_DISTRIBUTION_INTERVAL_MS
-                if (shouldDistributePeerKeys) {
-                    if (suspendRunCatching { distributePeerKeys() }.isSuccess) {
-                        lastPeerKeySyncAtMs = now
-                    }
-                }
+                distributePeerKeysIfDue(now, manual)
                 val operations = loadOldestOutbox(OUTBOX_BATCH_LIMIT)
                 if (operations.isEmpty()) {
                     recordLastSyncedAt(now)
                     return@withContext SyncExecutionResult.Success(syncedOperations = 0)
                 }
-                var accessToken =
+                val accessToken =
                     readAccessToken()?.takeIf(String::isNotBlank)
                         ?: return@withContext SyncExecutionResult.AuthError
-                var refreshedOnce = false
-                var synced = 0
-                var sawAuthError = false
-                var sawParseError = false
-                var sawIoError = false
-                var exceededAttempts = false
-                for (operation in operations) {
-                    var outcome = deliverOperation(operation, accessToken)
-                    if (outcome == SyncRecordDelivery.AUTH_ERROR && !refreshedOnce) {
-                        refreshedOnce = true
-                        when (val refresh = refreshAccessToken(accessToken)) {
-                            is TokenRefreshResult.Refreshed -> {
-                                accessToken = refresh.accessToken
-                                outcome = deliverOperation(operation, accessToken)
-                            }
+                deliverBatch(operations, accessToken)
+            }
+        }
 
-                            TokenRefreshResult.TransientFailure -> {
-                                outcome = SyncRecordDelivery.IO_ERROR
-                            }
+    private suspend fun distributePeerKeysIfDue(
+        now: Long,
+        manual: Boolean,
+    ) {
+        val last = lastPeerKeySyncAtMs
+        if (!manual && last != null && now - last < PEER_KEY_DISTRIBUTION_INTERVAL_MS) return
+        if (suspendRunCatching { distributePeerKeys() }.isSuccess) {
+            lastPeerKeySyncAtMs = now
+        }
+    }
 
-                            is TokenRefreshResult.Rejected,
-                            TokenRefreshResult.MissingCredentials,
-                            -> {
-                                Unit
-                            }
-                        }
-                    }
-                    when (outcome) {
-                        SyncRecordDelivery.DELIVERED -> {
-                            acknowledgeOutbox(operation.operationId)
-                            synced++
-                        }
-
-                        SyncRecordDelivery.AUTH_ERROR -> {
-                            recordFailure(operation.operationId)
-                            sawAuthError = true
-                        }
-
-                        SyncRecordDelivery.PARSE_ERROR -> {
-                            recordFailure(operation.operationId)
-                            sawParseError = true
-                        }
-
-                        SyncRecordDelivery.IO_ERROR -> {
-                            recordFailure(operation.operationId)
-                            sawIoError = true
-                        }
-                    }
-                    if (operation.attemptCount + 1 >= MAX_ATTEMPTS) exceededAttempts = true
-                }
-                when {
-                    sawAuthError -> {
-                        SyncExecutionResult.AuthError
+    private suspend fun deliverBatch(
+        operations: List<SyncOutboxEntity>,
+        initialAccessToken: String,
+    ): SyncExecutionResult {
+        var accessToken = initialAccessToken
+        var refreshedOnce = false
+        val tally = DeliveryTally()
+        for (operation in operations) {
+            var outcome = deliverOperation(operation, accessToken)
+            if (outcome == SyncRecordDelivery.AUTH_ERROR && !refreshedOnce) {
+                refreshedOnce = true
+                when (val refresh = refreshAccessToken(accessToken)) {
+                    is TokenRefreshResult.Refreshed -> {
+                        accessToken = refresh.accessToken
+                        outcome = deliverOperation(operation, accessToken)
                     }
 
-                    sawParseError || exceededAttempts -> {
-                        SyncExecutionResult.ParseError
+                    TokenRefreshResult.TransientFailure -> {
+                        outcome = SyncRecordDelivery.IO_ERROR
                     }
 
-                    sawIoError -> {
-                        SyncExecutionResult.IoError
-                    }
-
-                    else -> {
-                        recordLastSyncedAt(nowMillis())
-                        SyncExecutionResult.Success(syncedOperations = synced)
+                    is TokenRefreshResult.Rejected,
+                    TokenRefreshResult.MissingCredentials,
+                    -> {
+                        Unit
                     }
                 }
             }
+            if (outcome == SyncRecordDelivery.DELIVERED) {
+                acknowledgeOutbox(operation.operationId)
+            } else {
+                recordFailure(operation.operationId)
+            }
+            tally.record(outcome, exhausted = operation.attemptCount + 1 >= MAX_ATTEMPTS)
         }
+        return when {
+            SyncRecordDelivery.AUTH_ERROR in tally.failures -> {
+                SyncExecutionResult.AuthError
+            }
+
+            SyncRecordDelivery.PARSE_ERROR in tally.failures || tally.exceededAttempts -> {
+                SyncExecutionResult.ParseError
+            }
+
+            SyncRecordDelivery.IO_ERROR in tally.failures -> {
+                SyncExecutionResult.IoError
+            }
+
+            else -> {
+                recordLastSyncedAt(nowMillis())
+                SyncExecutionResult.Success(syncedOperations = tally.synced)
+            }
+        }
+    }
 
     companion object {
         private const val OUTBOX_BATCH_LIMIT = 20
@@ -290,5 +281,22 @@ internal class CurfewSyncCoordinator(
             } catch (_: Exception) {
                 SyncRecordDelivery.IO_ERROR
             }
+    }
+}
+
+/** Counts one outbox batch's deliveries and the kinds of failure it saw. */
+private class DeliveryTally {
+    var synced = 0
+        private set
+    var exceededAttempts = false
+        private set
+    val failures = mutableSetOf<SyncRecordDelivery>()
+
+    fun record(
+        outcome: SyncRecordDelivery,
+        exhausted: Boolean,
+    ) {
+        if (outcome == SyncRecordDelivery.DELIVERED) synced++ else failures += outcome
+        if (exhausted) exceededAttempts = true
     }
 }
