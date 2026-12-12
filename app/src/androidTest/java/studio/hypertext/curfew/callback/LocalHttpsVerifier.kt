@@ -4,7 +4,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
 import studio.hypertext.curfew.protocols.CallbackDefinition
 import studio.hypertext.curfew.sync.CurfewDebugTls
+import java.io.BufferedReader
 import java.io.Closeable
+import java.net.InetAddress
 import java.security.KeyStore
 import java.time.Instant
 import java.util.Base64
@@ -58,7 +60,7 @@ internal class LocalHttpsVerifier : Closeable {
         HttpsURLConnection.setDefaultSSLSocketFactory(tls.socketFactory)
         CurfewDebugTls.setDelegate(tls.socketFactory to verifierTrustManager)
         socket =
-            tls.serverSocketFactory.createServerSocket(0, 10, java.net.InetAddress.getByName("127.0.0.1")) as SSLServerSocket
+            tls.serverSocketFactory.createServerSocket(0, 10, InetAddress.getByName("127.0.0.1")) as SSLServerSocket
         executor.submit {
             while (!socket.isClosed) {
                 runCatching { (socket.accept() as SSLSocket).use(::respond) }
@@ -72,56 +74,14 @@ internal class LocalHttpsVerifier : Closeable {
         client.soTimeout = 5_000
         val reader = client.inputStream.bufferedReader()
         check(reader.readLine().startsWith("POST /wake "))
-        var length = 0
-        while (true) {
-            val header = reader.readLine() ?: error("No request body")
-            if (header.isEmpty()) break
-            if (header.startsWith("Content-Length:", ignoreCase = true)) {
-                length =
-                    header.substringAfter(':').trim().toInt()
-            }
-        }
-        require(length in 1..8192)
-        val chars = CharArray(length)
-        var offset = 0
-        while (offset < length) {
-            val count = reader.read(chars, offset, length - offset)
-            check(count > 0)
-            offset += count
-        }
-        val challenge = JSONObject(String(chars))
+        val challenge = JSONObject(readBody(reader))
         val configured = requireNotNull(definition)
         check(challenge.getString("callbackId") == configured.callbackId)
         val unsignedChallenge = JSONObject(challenge.toString()).apply { remove("mac") }
         check(sign(configured, "curfew-callback-request-v1", unsignedChallenge) == challenge.getString("mac"))
         requests.incrementAndGet()
-        val now = Instant.now()
         val responseMode = mode
-        val response =
-            JSONObject().apply {
-                put(
-                    "campaignId",
-                    if (responseMode == "wrong-occurrence") "another-alarm" else challenge.getString("campaignId"),
-                )
-                put("nonce", challenge.getString("nonce"))
-                put(
-                    "observedAt",
-                    when (responseMode) {
-                        "expired" -> Instant.parse(challenge.getString("challengedAt"))
-                        "future" -> now.plusSeconds(60)
-                        else -> now
-                    }.toString(),
-                )
-                put(
-                    "expiresAt",
-                    when (responseMode) {
-                        "expired" -> Instant.parse(challenge.getString("challengedAt")).plusNanos(1)
-                        "future" -> now.plusSeconds(90)
-                        else -> now.plusSeconds(30)
-                    }.toString(),
-                )
-                put("status", if (responseMode in setOf("pending", "replay-seed")) "pending" else "satisfied")
-            }
+        val response = unsignedResponse(challenge, responseMode)
         if (responseMode == "replay-seed") {
             replayApproval =
                 JSONObject(response.toString()).apply {
@@ -140,8 +100,67 @@ internal class LocalHttpsVerifier : Closeable {
                 "replayed-approval" -> requireNotNull(replayApproval).toString()
                 else -> response.toString()
             }
+        writeResponse(client, if (responseMode == "unavailable") "503 Service Unavailable" else "200 OK", body)
+    }
+
+    private fun readBody(reader: BufferedReader): String {
+        var length = 0
+        while (true) {
+            val header = reader.readLine() ?: error("No request body")
+            if (header.isEmpty()) break
+            if (header.startsWith("Content-Length:", ignoreCase = true)) {
+                length =
+                    header.substringAfter(':').trim().toInt()
+            }
+        }
+        require(length in 1..8192)
+        val chars = CharArray(length)
+        var offset = 0
+        while (offset < length) {
+            val count = reader.read(chars, offset, length - offset)
+            check(count > 0)
+            offset += count
+        }
+        return String(chars)
+    }
+
+    private fun unsignedResponse(
+        challenge: JSONObject,
+        responseMode: String,
+    ): JSONObject {
+        val now = Instant.now()
+        return JSONObject().apply {
+            put(
+                "campaignId",
+                if (responseMode == "wrong-occurrence") "another-alarm" else challenge.getString("campaignId"),
+            )
+            put("nonce", challenge.getString("nonce"))
+            put(
+                "observedAt",
+                when (responseMode) {
+                    "expired" -> Instant.parse(challenge.getString("challengedAt"))
+                    "future" -> now.plusSeconds(60)
+                    else -> now
+                }.toString(),
+            )
+            put(
+                "expiresAt",
+                when (responseMode) {
+                    "expired" -> Instant.parse(challenge.getString("challengedAt")).plusNanos(1)
+                    "future" -> now.plusSeconds(90)
+                    else -> now.plusSeconds(30)
+                }.toString(),
+            )
+            put("status", if (responseMode in setOf("pending", "replay-seed")) "pending" else "satisfied")
+        }
+    }
+
+    private fun writeResponse(
+        client: SSLSocket,
+        status: String,
+        body: String,
+    ) {
         val bytes = body.toByteArray()
-        val status = if (responseMode == "unavailable") "503 Service Unavailable" else "200 OK"
         client.outputStream
             .write(
                 "HTTP/1.1 $status\r\nContent-Type: application/json\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n"

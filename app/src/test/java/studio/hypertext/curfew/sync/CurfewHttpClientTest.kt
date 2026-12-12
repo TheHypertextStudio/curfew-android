@@ -132,7 +132,7 @@ class CurfewHttpClientTest {
         }
 
     @Test
-    fun retriesUnsignedGetAndChallengeOn429WithClampedRetryAfter() =
+    fun retriesUnsignedGetOn429WithClampedRetryAfter() =
         runBlocking {
             var attempts = 0
             val fixedNow = Instant.parse("2026-12-08T12:00:00Z")
@@ -160,7 +160,11 @@ class CurfewHttpClientTest {
             val response = client.get("https://sync.thecurfew.app/health")
             assertEquals(200, response.status.value)
             assertEquals(2, attempts)
+        }
 
+    @Test
+    fun neverRetriesASingleUseDeviceProofOn429() =
+        runBlocking {
             var dpop429Attempts = 0
             val dpopClient =
                 CurfewHttpClient.create(
@@ -177,7 +181,11 @@ class CurfewHttpClientTest {
                 }
             assertEquals(429, dpopResponse.status.value)
             assertEquals(1, dpop429Attempts)
+        }
 
+    @Test
+    fun retriesDeviceProofChallengeOn429() =
+        runBlocking {
             var challenge429Attempts = 0
             val challengeClient =
                 CurfewHttpClient.create(

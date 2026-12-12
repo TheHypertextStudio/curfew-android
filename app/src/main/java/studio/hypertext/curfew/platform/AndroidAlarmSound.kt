@@ -24,7 +24,7 @@ import java.io.IOException
 /** Both rehearsal and persistent playback own their audio track instead of delegating to SystemUI. */
 internal class AndroidAlarmSound(
     context: Context,
-    private val preferredUri: Uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+    preferredUri: Uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
 ) {
     private val context = context.applicationContext
     private val attributes =

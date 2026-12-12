@@ -72,7 +72,11 @@ internal fun rememberSettingsPreferenceItems(
         } ?: stringResource(R.string.daily_check_in_not_connected)
     val readinessDetail =
         stringResource(
-            if (state.readinessComplete) R.string.protection_status_ready else R.string.protection_status_needs_attention,
+            if (state.readinessComplete) {
+                R.string.protection_status_ready
+            } else {
+                R.string.protection_status_needs_attention
+            },
         )
     val primaryItems =
         listOf(

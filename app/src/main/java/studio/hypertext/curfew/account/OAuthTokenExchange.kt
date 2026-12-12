@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.publicvalue.multiplatform.oidc.DefaultOpenIdConnectClient
 import org.publicvalue.multiplatform.oidc.OpenIdConnectException
 import org.publicvalue.multiplatform.oidc.flows.Pkce
 import org.publicvalue.multiplatform.oidc.types.AuthCodeRequest
@@ -58,47 +59,13 @@ class OAuthTokenExchange(
             val clientId = OAuthDynamicClientRegistrar(context, httpClient).registeredClientId()
             val oidcClient = CurfewOidcClient.create(clientId = clientId, httpClient = httpClient)
             val pkce = Pkce(CodeChallengeMethod.S256, verifier)
-            val authEndpoint =
-                oidcClient.config.endpoints?.authorizationEndpoint
-                    ?: error("OAuth authorization endpoint is missing")
-            val authRequest =
-                AuthCodeRequest(
-                    url = Url(authEndpoint),
-                    config = oidcClient.config,
-                    pkce = pkce,
-                    state = state,
-                    nonce = null,
-                )
-            val tokenResponse =
-                try {
-                    oidcClient.exchangeToken(authRequest, code) {
-                        val existing = (body as? FormDataContent)?.formData
-                        setBody(
-                            FormDataContent(
-                                Parameters.build {
-                                    existing?.let(::appendAll)
-                                    append("resource", ProductionServices.SYNC_ORIGIN)
-                                },
-                            ),
-                        )
-                    }
-                } catch (unsuccessful: OpenIdConnectException.UnsuccessfulTokenRequest) {
-                    val status = unsuccessful.statusCode.value
-                    check(status !in 300..399) { "OAuth token redirects are rejected" }
-                    error("OAuth token exchange returned HTTP $status")
-                }
-            val tokenType = tokenResponse.token_type
-            require(tokenType.equals("Bearer", ignoreCase = true))
-            val accessToken =
-                tokenResponse.access_token.takeIf(String::isNotBlank)
-                    ?: error("OAuth token response omitted access_token")
-            val refreshToken =
-                tokenResponse.refresh_token?.takeIf(String::isNotBlank)
-                    ?: error("OAuth token response omitted refresh_token")
+            val tokens = requestTokens(oidcClient, pkce, state, code)
+            val accessToken = tokens.accessToken
+            val refreshToken = tokens.refreshToken
             val defaultLabel = context.getString(R.string.account_default_label)
             val parsedIdentity =
                 AccountIdentityParser.resolve(
-                    idToken = tokenResponse.id_token,
+                    idToken = tokens.idToken,
                     accessToken = accessToken,
                     defaultLabel = defaultLabel,
                     subjectLabel = { preview -> context.getString(R.string.account_subject_label, preview) },
@@ -126,6 +93,52 @@ class OAuthTokenExchange(
             }
             recoveryState
         }
+
+    private suspend fun requestTokens(
+        oidcClient: DefaultOpenIdConnectClient,
+        pkce: Pkce,
+        state: String,
+        code: String,
+    ): IssuedTokens {
+        val authEndpoint =
+            oidcClient.config.endpoints?.authorizationEndpoint
+                ?: error("OAuth authorization endpoint is missing")
+        val authRequest =
+            AuthCodeRequest(
+                url = Url(authEndpoint),
+                config = oidcClient.config,
+                pkce = pkce,
+                state = state,
+                nonce = null,
+            )
+        val tokenResponse =
+            try {
+                oidcClient.exchangeToken(authRequest, code) {
+                    val existing = (body as? FormDataContent)?.formData
+                    setBody(
+                        FormDataContent(
+                            Parameters.build {
+                                existing?.let(::appendAll)
+                                append("resource", ProductionServices.SYNC_ORIGIN)
+                            },
+                        ),
+                    )
+                }
+            } catch (unsuccessful: OpenIdConnectException.UnsuccessfulTokenRequest) {
+                val status = unsuccessful.statusCode.value
+                check(status !in 300..399) { "OAuth token redirects are rejected" }
+                error("OAuth token exchange returned HTTP $status")
+            }
+        val tokenType = tokenResponse.token_type
+        require(tokenType.equals("Bearer", ignoreCase = true))
+        val accessToken =
+            tokenResponse.access_token.takeIf(String::isNotBlank)
+                ?: error("OAuth token response omitted access_token")
+        val refreshToken =
+            tokenResponse.refresh_token?.takeIf(String::isNotBlank)
+                ?: error("OAuth token response omitted refresh_token")
+        return IssuedTokens(accessToken, refreshToken, tokenResponse.id_token)
+    }
 
     private suspend fun resolveWithUserInfoFallback(
         parsed: AccountIdentity,
@@ -158,3 +171,9 @@ class OAuthTokenExchange(
         }.getOrDefault(parsed)
     }
 }
+
+private class IssuedTokens(
+    val accessToken: String,
+    val refreshToken: String,
+    val idToken: String?,
+)

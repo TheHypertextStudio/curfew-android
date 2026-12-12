@@ -1,20 +1,37 @@
 package studio.hypertext.curfew.screenshots
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.account.AccountRecoveryState
-import studio.hypertext.curfew.alarm.*
-import studio.hypertext.curfew.checkin.*
-import studio.hypertext.curfew.enforcement.EnforcementPurpose
-import studio.hypertext.curfew.enforcement.EnforcementSession
-import studio.hypertext.curfew.enforcement.EnforcementSessionState
-import studio.hypertext.curfew.readiness.*
-import studio.hypertext.curfew.ui.*
+import studio.hypertext.curfew.checkin.PlaceDraft
+import studio.hypertext.curfew.checkin.PlaceEnrollment
+import studio.hypertext.curfew.readiness.AlarmPresentation
+import studio.hypertext.curfew.readiness.AlarmReadiness
+import studio.hypertext.curfew.readiness.AlarmSoundCheckState
+import studio.hypertext.curfew.ui.AlarmDatePicker
+import studio.hypertext.curfew.ui.AlarmReadinessScreen
+import studio.hypertext.curfew.ui.AlarmRecoveryScreen
+import studio.hypertext.curfew.ui.AlarmRingingScreen
+import studio.hypertext.curfew.ui.AlarmSetupReview
+import studio.hypertext.curfew.ui.AlarmSoundCheckDialog
+import studio.hypertext.curfew.ui.AlarmTimePicker
+import studio.hypertext.curfew.ui.BedtimeProtectionScreen
+import studio.hypertext.curfew.ui.CheckInScreen
+import studio.hypertext.curfew.ui.CheckInState
+import studio.hypertext.curfew.ui.CurfewAccountScreen
+import studio.hypertext.curfew.ui.CurfewSettingsScreen
+import studio.hypertext.curfew.ui.CurfewWelcomeScreen
+import studio.hypertext.curfew.ui.FirstUseLoadErrorScreen
+import studio.hypertext.curfew.ui.LocalTaskInitialScroll
+import studio.hypertext.curfew.ui.PlaceCheckInSetup
+import studio.hypertext.curfew.ui.SunriseDailyScreen
+import studio.hypertext.curfew.ui.SunriseScheduleEditor
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.time.*
 
 enum class CatalogState {
     PLACE_INTRO,
@@ -110,47 +127,6 @@ enum class CatalogState {
     BEDTIME_ACTIVE,
     BEDTIME_INTERRUPTED,
 }
-
-private val fixedDate = LocalDate.of(2030, 10, 23)
-private val fixedTime = LocalTime.of(7, 0)
-private val weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)
-
-private fun draft(weekly: Boolean) =
-    AlarmSetupDraft("example-alarm", fixedTime, if (weekly) null else fixedDate, if (weekly) weekdays else emptySet())
-
-private fun alarm(
-    weekly: Boolean = false,
-    enabled: Boolean = true,
-    complete: Boolean = false,
-) = SavedSunriseAlarm(
-    SunriseSchedule(
-        "example-alarm",
-        fixedTime,
-        if (weekly) null else fixedDate,
-        if (weekly) weekdays else emptySet(),
-        enabled,
-        "example-checkin",
-    ),
-    null,
-    if (complete) fixedDate else null,
-)
-
-/** Two catalog apps chosen for the bedtime fixtures; both are entries in the reviewed list. */
-private val chosenEntertainmentApps = setOf("com.zhiliaoapp.musically", "com.google.android.youtube")
-
-/** An active eight-hour bedtime session; the catalog never evaluates its expiry. */
-private val bedtimeSession =
-    EnforcementSession(
-        sessionId = "example-session",
-        purpose = EnforcementPurpose.BEDTIME,
-        startEpochMs = 0,
-        elapsedRealtimeStartMs = 0,
-        durationMinutes = 480,
-        wallClockExpiryEpochMs = 480L * 60 * 1000,
-        chosenAppPackages = chosenEntertainmentApps,
-        consentRevision = 1,
-        state = EnforcementSessionState.ACTIVE,
-    )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -296,17 +272,7 @@ fun CatalogFixture(
                     }
 
                     id.startsWith("readiness_") -> {
-                        val action =
-                            when (id) {
-                                "readiness_exact" -> ReadinessAction.GRANT_EXACT_ALARM_ACCESS
-                                "readiness_notifications" -> ReadinessAction.GRANT_NOTIFICATIONS
-                                "readiness_fullscreen" -> ReadinessAction.GRANT_FULL_SCREEN_ACCESS
-                                "readiness_channel" -> ReadinessAction.REPAIR_ALARM_CHANNEL
-                                "readiness_volume" -> ReadinessAction.RAISE_ALARM_VOLUME
-                                "readiness_sound", "readiness_sound_playing", "readiness_sound_heard", "readiness_sound_failed", "readiness_sound_saving", "readiness_sound_save_failed" -> ReadinessAction.PLAY_TEST_SOUND
-                                "readiness_limits" -> ReadinessAction.ACKNOWLEDGE_LIMITATIONS
-                                else -> null
-                            }
+                        val action = readinessAction(id)
                         AlarmReadinessScreen(
                             ready
                                 .copy(
@@ -322,15 +288,7 @@ fun CatalogFixture(
                             {},
                             inSetup = action != null,
                             initiallyShowLimits = id == "readiness_expanded_limits",
-                            soundState =
-                                when (id) {
-                                    "readiness_sound_playing" -> AlarmSoundCheckState.PLAYING
-                                    "readiness_sound_heard" -> AlarmSoundCheckState.AWAITING_CONFIRMATION
-                                    "readiness_sound_failed" -> AlarmSoundCheckState.FAILED
-                                    "readiness_sound_saving" -> AlarmSoundCheckState.SAVING
-                                    "readiness_sound_save_failed" -> AlarmSoundCheckState.SAVE_FAILED
-                                    else -> AlarmSoundCheckState.CLOSED
-                                },
+                            soundState = readinessSoundState(id),
                         )
                     }
 
@@ -481,9 +439,17 @@ fun CatalogFixture(
                             {},
                             initialReason =
                                 when (id) {
-                                    "recovery_reason_short" -> "My service is unavailable.";
-                                    "recovery_reason_ready", "recovery_busy", "recovery_error" -> "My check-in service is unavailable this morning, and I need to recover this alarm.";
-                                    else -> ""
+                                    "recovery_reason_short" -> {
+                                        "My service is unavailable."
+                                    }
+
+                                    "recovery_reason_ready", "recovery_busy", "recovery_error" -> {
+                                        "My check-in service is unavailable this morning, and I need to recover this alarm."
+                                    }
+
+                                    else -> {
+                                        ""
+                                    }
                                 },
                         )
                     }

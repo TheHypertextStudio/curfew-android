@@ -44,7 +44,7 @@ interface SyncStatusRepository {
  */
 internal class AndroidSystemSyncStatusRepository(
     context: Context,
-    private val preferences: CurfewPreferences,
+    preferences: CurfewPreferences,
     private val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : SyncStatusRepository {

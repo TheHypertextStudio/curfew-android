@@ -89,22 +89,8 @@ class WakeStatusPollWorker
             } ?: return Result.success()
             val deviceId = withContext(ioDispatcher) { proofAuthenticator.deviceId() }
 
-            val activeOverride =
-                suspendRunCatching {
-                    fetchWithRefresh<RemoteOverride>("remote-overrides/active", campaignId)
-                }.getOrNull()
-            if (activeOverride != null && deviceId in activeOverride.targetDeviceIds) {
-                val terminal =
-                    runCatching {
-                        WakeConvergenceReducer().overrideState(local, activeOverride)
-                    }.getOrNull()
-                if (terminal != null) {
-                    statusEtags.remove(campaignId)
-                    val nextVersion = runtime.statusVersion(campaignId) + 1
-                    runtime.save(terminal, writerCounter = nextVersion)
-                    return completeCampaign(campaignId)
-                }
-            }
+            val overrideResult = applyActiveOverride(local, campaignId, deviceId)
+            if (overrideResult != null) return overrideResult
 
             val status =
                 suspendRunCatching {
@@ -128,50 +114,7 @@ class WakeStatusPollWorker
                 return Result.success()
             }
 
-            val terminal =
-                suspendRunCatching {
-                    when (status.state) {
-                        WakeCampaignState.Satisfied -> {
-                            WakeConvergenceReducer()
-                                .apply(
-                                    local,
-                                    status,
-                                    runtime.statusVersion(campaignId),
-                                ).let {
-                                    AlarmCampaignEngine().satisfy(
-                                        local,
-                                        Instant.parse(status.updatedAt),
-                                        "Selected device condition",
-                                    )
-                                }
-                        }
-
-                        WakeCampaignState.Overridden -> {
-                            val override =
-                                fetchWithRefresh<RemoteOverride>(
-                                    "remote-overrides/active",
-                                    campaignId,
-                                )
-                            if (deviceId !in override.targetDeviceIds) {
-                                null
-                            } else {
-                                WakeConvergenceReducer().applyOverride(
-                                    local,
-                                    override,
-                                    status.statusVersion,
-                                )
-                                WakeConvergenceReducer().overrideState(local, override)
-                            }
-                        }
-
-                        WakeCampaignState.QuietInterval,
-                        WakeCampaignState.RingingAttempt,
-                        WakeCampaignState.Scheduled,
-                        -> {
-                            null
-                        }
-                    }
-                }.getOrNull()
+            val terminal = terminalFromStatus(local, status, campaignId, deviceId)
 
             if (terminal != null) {
                 statusEtags.remove(campaignId)
@@ -187,6 +130,76 @@ class WakeStatusPollWorker
             )
             return Result.success()
         }
+
+        private suspend fun applyActiveOverride(
+            local: AlarmCampaignState,
+            campaignId: String,
+            deviceId: String,
+        ): Result? {
+            val activeOverride =
+                suspendRunCatching {
+                    fetchWithRefresh<RemoteOverride>("remote-overrides/active", campaignId)
+                }.getOrNull()
+            if (activeOverride == null || deviceId !in activeOverride.targetDeviceIds) return null
+            val terminal =
+                runCatching {
+                    WakeConvergenceReducer().overrideState(local, activeOverride)
+                }.getOrNull() ?: return null
+            statusEtags.remove(campaignId)
+            val nextVersion = runtime.statusVersion(campaignId) + 1
+            runtime.save(terminal, writerCounter = nextVersion)
+            return completeCampaign(campaignId)
+        }
+
+        private suspend fun terminalFromStatus(
+            local: AlarmCampaignState,
+            status: WakeStatus,
+            campaignId: String,
+            deviceId: String,
+        ): AlarmCampaignState? =
+            suspendRunCatching {
+                when (status.state) {
+                    WakeCampaignState.Satisfied -> {
+                        WakeConvergenceReducer()
+                            .apply(
+                                local,
+                                status,
+                                runtime.statusVersion(campaignId),
+                            ).let {
+                                AlarmCampaignEngine().satisfy(
+                                    local,
+                                    Instant.parse(status.updatedAt),
+                                    "Selected device condition",
+                                )
+                            }
+                    }
+
+                    WakeCampaignState.Overridden -> {
+                        val override =
+                            fetchWithRefresh<RemoteOverride>(
+                                "remote-overrides/active",
+                                campaignId,
+                            )
+                        if (deviceId !in override.targetDeviceIds) {
+                            null
+                        } else {
+                            WakeConvergenceReducer().applyOverride(
+                                local,
+                                override,
+                                status.statusVersion,
+                            )
+                            WakeConvergenceReducer().overrideState(local, override)
+                        }
+                    }
+
+                    WakeCampaignState.QuietInterval,
+                    WakeCampaignState.RingingAttempt,
+                    WakeCampaignState.Scheduled,
+                    -> {
+                        null
+                    }
+                }
+            }.getOrNull()
 
         internal suspend fun completeCampaign(campaignId: String): Result {
             statusEtags.remove(campaignId)
