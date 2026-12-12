@@ -30,7 +30,7 @@ class EnforcementEmergencyReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 val preferences = EnforcementPreferences(context.applicationContext)
-                preferences.emergencyStop(reason = "emergency_receiver")
+                preferences.emergencyStop()
             } finally {
                 pendingResult.finish()
             }

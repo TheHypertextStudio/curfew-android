@@ -31,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.launch
-import studio.hypertext.curfew.R
 
 /**
  * Primary navigation for wide windows with enough height, built on Material 3 Expressive's
@@ -48,7 +47,12 @@ fun CurfewNavigationRail(
     val railState = rememberWideNavigationRailState(initialValue = WideNavigationRailValue.Collapsed)
     val expanded = railState.targetValue == WideNavigationRailValue.Expanded
     val headerStart by animateDpAsState(
-        targetValue = if (expanded) CurfewPaneRatios.RailHeaderExpandedStart else CurfewPaneRatios.RailHeaderCollapsedStart,
+        targetValue =
+            if (expanded) {
+                CurfewPaneRatios.RailHeaderExpandedStart
+            } else {
+                CurfewPaneRatios.RailHeaderCollapsedStart
+            },
         animationSpec = curfewSpatialSpec(),
         label = "rail_header_start",
     )

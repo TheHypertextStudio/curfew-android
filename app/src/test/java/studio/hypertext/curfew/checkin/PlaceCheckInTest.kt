@@ -41,7 +41,8 @@ class PlaceCheckInTest {
         val quiet =
             AlarmCampaignState.Quiet("morning", 1, now.plusSeconds(50), ringing.policy, ringing.selectedDeviceIds)
         assertTrue(
-            PlaceCheckIn.approve(draft.enrollment, draft.payload, "morning", quiet, now) is AlarmCampaignState.Satisfied,
+            PlaceCheckIn.approve(draft.enrollment, draft.payload, "morning", quiet, now) is
+                AlarmCampaignState.Satisfied,
         )
     }
 

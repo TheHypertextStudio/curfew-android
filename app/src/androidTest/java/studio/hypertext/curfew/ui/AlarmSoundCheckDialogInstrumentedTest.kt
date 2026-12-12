@@ -72,23 +72,7 @@ class AlarmSoundCheckDialogInstrumentedTest {
             )) {
                 compose.runOnIdle { frame.value = Frame(dark, state) }
                 compose.waitForIdle()
-                val texts = compose.onAllNodes(hasText("", substring = true), useUnmergedTree = true)
-                repeat(texts.fetchSemanticsNodes().size) { index ->
-                    val layouts = mutableListOf<TextLayoutResult>()
-                    texts[index].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-                    layouts.forEach { layout ->
-                        assertEquals(
-                            "Dialog density must match the device profile",
-                            scale,
-                            layout.layoutInput.density.fontScale,
-                            0.01f,
-                        )
-                        assertFalse(
-                            "Dialog text must not clip at scale=$scale state=$state text=${layout.layoutInput.text} size=${layout.size} constraints=${layout.layoutInput.constraints} width=${layout.didOverflowWidth} height=${layout.didOverflowHeight} lines=${layout.lineCount}",
-                            layout.hasVisualOverflow,
-                        )
-                    }
-                }
+                assertDialogTextFits(scale, state)
                 if (state == AlarmSoundCheckState.FAILED) compose.onNodeWithText("I heard it").assertDoesNotExist()
                 Thread.sleep(500)
                 val name = "${if (dark) "dark" else "light"}-${(scale * 100).toInt()}-${state.name.lowercase()}.png"
@@ -104,5 +88,28 @@ class AlarmSoundCheckDialogInstrumentedTest {
         compose.onNodeWithText("Not now").performClick()
         assertEquals(1, replayed)
         assertEquals(1, canceled)
+    }
+
+    private fun assertDialogTextFits(
+        scale: Float,
+        state: AlarmSoundCheckState,
+    ) {
+        val texts = compose.onAllNodes(hasText("", substring = true), useUnmergedTree = true)
+        repeat(texts.fetchSemanticsNodes().size) { index ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            texts[index].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            layouts.forEach { layout ->
+                assertEquals(
+                    "Dialog density must match the device profile",
+                    scale,
+                    layout.layoutInput.density.fontScale,
+                    0.01f,
+                )
+                assertFalse(
+                    "Dialog text must not clip at scale=$scale state=$state text=${layout.layoutInput.text} size=${layout.size} constraints=${layout.layoutInput.constraints} width=${layout.didOverflowWidth} height=${layout.didOverflowHeight} lines=${layout.lineCount}",
+                    layout.hasVisualOverflow,
+                )
+            }
+        }
     }
 }

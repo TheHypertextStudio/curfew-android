@@ -4,7 +4,6 @@ import androidx.compose.material3.adaptive.Posture
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.unit.dp
 import java.util.Locale
 
 /**

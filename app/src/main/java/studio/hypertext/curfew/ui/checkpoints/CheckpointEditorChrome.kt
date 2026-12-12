@@ -271,7 +271,11 @@ internal fun EditorErrorsBanner(errors: List<DraftError>) {
         exit = shrinkVertically(spatialIntSize) + fadeOut(effectsFloat),
     ) {
         val scheme = MaterialTheme.colorScheme
-        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(CurfewRadii.Banner), color = scheme.errorContainer) {
+        Surface(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(CurfewRadii.Banner),
+            color = scheme.errorContainer,
+        ) {
             Column(
                 Modifier.padding(horizontal = CurfewSpacing.ScreenMargin, vertical = CurfewSpacing.Compact),
                 verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tiny),

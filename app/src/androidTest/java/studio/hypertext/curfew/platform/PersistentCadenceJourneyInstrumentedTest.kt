@@ -152,22 +152,7 @@ class PersistentCadenceJourneyInstrumentedTest {
                         }
                     }
                 // The validated peer is now closed. It cannot supply any new approval.
-                val start = Instant.now().plusSeconds(4).atZone(ZoneOffset.UTC)
-                val scheduleId = "cadence-${UUID.randomUUID()}"
-                val saved =
-                    scheduler
-                        .save(
-                            SunriseSchedule(
-                                scheduleId,
-                                start.toLocalTime(),
-                                start.toLocalDate(),
-                                emptySet(),
-                                true,
-                                definition.callbackId,
-                            ),
-                            zone = ZoneOffset.UTC,
-                        )
-                val id = requireNotNull(saved.occurrence).campaignId
+                val (scheduleId, id) = scheduleCadenceAlarm(definition.callbackId)
                 campaignId = id
                 marker
                     .writeText(
@@ -177,42 +162,10 @@ class PersistentCadenceJourneyInstrumentedTest {
                             .put("callbackId", definition.callbackId)
                             .toString(),
                     )
-                await("first alarm-clock delivery and audio", 20_000) {
-                    runtime.load(id) is AlarmCampaignState.Ringing && audioActive()
-                }
-                val first = runtime.load(id) as AlarmCampaignState.Ringing
-                assertEquals(1, first.attempt)
-                assertEquals(Duration.ofMinutes(2), first.policy.ringDuration)
-                assertEquals(Duration.ofMinutes(1), first.policy.quietDuration)
-                record("first-ring", first)
-                TestListenableWorkerBuilder<CallbackPollWorker>(context)
-                    .setInputData(Data.Builder().putString(CallbackPollWorker.KEY_CAMPAIGN_ID, id).build())
-                    .build()
-                    .doWork()
-                assertTrue(
-                    "Unavailable verification must leave ringing active",
-                    runtime.load(id) is AlarmCampaignState.Ringing,
-                )
-                assertTrue(audioActive())
-                await("real two-minute boundary and quiet audio", 140_000) {
-                    runtime.load(id) is AlarmCampaignState.Quiet && !audioActive()
-                }
-                val quiet = runtime.load(id) as AlarmCampaignState.Quiet
-                assertEquals(1, quiet.completedAttempt)
-                assertEquals(first.ringEndsAt.plusSeconds(60), quiet.nextAttemptAt)
-                assertFalse("The ring must not end early", Instant.now() < first.ringEndsAt)
-                record("quiet", quiet)
-                Thread.sleep(5_000)
-                assertTrue("Quiet is still an active occurrence", runtime.load(id) is AlarmCampaignState.Quiet)
-                assertFalse(audioActive())
-                await("second alarm-clock delivery and audio", 75_000) {
-                    (runtime.load(id) as? AlarmCampaignState.Ringing)?.attempt == 2 && audioActive()
-                }
-                val second = runtime.load(id) as AlarmCampaignState.Ringing
-                assertEquals(first.campaignId, second.campaignId)
-                assertEquals(quiet.nextAttemptAt, second.ringStartedAt)
-                assertTrue("The phone must remain offline across the cadence", offline())
-                record("second-ring", second)
+                val first = awaitFirstRing(id)
+                assertUnavailableVerificationKeepsRinging(id)
+                val quiet = awaitQuietAfter(id, first)
+                assertQuietHoldsThenSecondRing(id, first, quiet)
             } finally {
                 cleanup(campaignId, callbackId)
             }
@@ -311,6 +264,82 @@ class PersistentCadenceJourneyInstrumentedTest {
             require(fixture.getString("scheduleId").startsWith("cadence-"))
             cleanup(fixture.getString("campaignId"), fixture.getString("callbackId"))
         }
+
+    private suspend fun scheduleCadenceAlarm(callbackId: String): Pair<String, String> {
+        val start = Instant.now().plusSeconds(4).atZone(ZoneOffset.UTC)
+        val scheduleId = "cadence-${UUID.randomUUID()}"
+        val saved =
+            scheduler
+                .save(
+                    SunriseSchedule(
+                        scheduleId,
+                        start.toLocalTime(),
+                        start.toLocalDate(),
+                        emptySet(),
+                        true,
+                        callbackId,
+                    ),
+                    zone = ZoneOffset.UTC,
+                )
+        return scheduleId to requireNotNull(saved.occurrence).campaignId
+    }
+
+    private suspend fun awaitFirstRing(id: String): AlarmCampaignState.Ringing {
+        await("first alarm-clock delivery and audio", 20_000) {
+            runtime.load(id) is AlarmCampaignState.Ringing && audioActive()
+        }
+        val first = runtime.load(id) as AlarmCampaignState.Ringing
+        assertEquals(1, first.attempt)
+        assertEquals(Duration.ofMinutes(2), first.policy.ringDuration)
+        assertEquals(Duration.ofMinutes(1), first.policy.quietDuration)
+        record("first-ring", first)
+        return first
+    }
+
+    private suspend fun assertUnavailableVerificationKeepsRinging(id: String) {
+        TestListenableWorkerBuilder<CallbackPollWorker>(context)
+            .setInputData(Data.Builder().putString(CallbackPollWorker.KEY_CAMPAIGN_ID, id).build())
+            .build()
+            .doWork()
+        assertTrue(
+            "Unavailable verification must leave ringing active",
+            runtime.load(id) is AlarmCampaignState.Ringing,
+        )
+        assertTrue(audioActive())
+    }
+
+    private suspend fun awaitQuietAfter(
+        id: String,
+        first: AlarmCampaignState.Ringing,
+    ): AlarmCampaignState.Quiet {
+        await("real two-minute boundary and quiet audio", 140_000) {
+            runtime.load(id) is AlarmCampaignState.Quiet && !audioActive()
+        }
+        val quiet = runtime.load(id) as AlarmCampaignState.Quiet
+        assertEquals(1, quiet.completedAttempt)
+        assertEquals(first.ringEndsAt.plusSeconds(60), quiet.nextAttemptAt)
+        assertFalse("The ring must not end early", Instant.now() < first.ringEndsAt)
+        record("quiet", quiet)
+        return quiet
+    }
+
+    private suspend fun assertQuietHoldsThenSecondRing(
+        id: String,
+        first: AlarmCampaignState.Ringing,
+        quiet: AlarmCampaignState.Quiet,
+    ) {
+        Thread.sleep(5_000)
+        assertTrue("Quiet is still an active occurrence", runtime.load(id) is AlarmCampaignState.Quiet)
+        assertFalse(audioActive())
+        await("second alarm-clock delivery and audio", 75_000) {
+            (runtime.load(id) as? AlarmCampaignState.Ringing)?.attempt == 2 && audioActive()
+        }
+        val second = runtime.load(id) as AlarmCampaignState.Ringing
+        assertEquals(first.campaignId, second.campaignId)
+        assertEquals(quiet.nextAttemptAt, second.ringStartedAt)
+        assertTrue("The phone must remain offline across the cadence", offline())
+        record("second-ring", second)
+    }
 
     private suspend fun cleanup(
         campaignId: String?,

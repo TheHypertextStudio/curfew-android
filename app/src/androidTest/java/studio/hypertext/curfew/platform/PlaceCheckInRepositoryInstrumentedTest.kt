@@ -14,7 +14,6 @@ import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.persistence.CurfewPreferences
-import studio.hypertext.curfew.platform.createAndroidPlaceCheckInRepository
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import java.time.Instant
 import java.util.UUID

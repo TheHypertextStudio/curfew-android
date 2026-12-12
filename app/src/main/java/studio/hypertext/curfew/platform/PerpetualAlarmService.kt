@@ -36,6 +36,7 @@ import studio.hypertext.curfew.alarm.AlarmPlaybackPlanner
 import studio.hypertext.curfew.callback.CallbackConfigurationRepository
 import studio.hypertext.curfew.callback.CallbackPollScheduler
 import studio.hypertext.curfew.config.ProductionServices
+import studio.hypertext.curfew.protocols.CallbackDefinition
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.sync.ForegroundWakeSocket
 import studio.hypertext.curfew.sync.WakeStatusPollScheduler
@@ -103,80 +104,105 @@ class PerpetualAlarmService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        playbackJob =
-            serviceScope.launch {
-                try {
-                    val repository = AlarmRuntimeRepository(this@PerpetualAlarmService)
-                    val state =
-                        SunriseScheduler.serialized {
-                            AlarmPlaybackPlanner()
-                                .restore(
-                                    requestedId,
-                                    repository.pendingSnapshots(),
-                                    Instant.now(),
-                                    SystemClock.elapsedRealtime(),
-                                    repository.currentBootId(),
-                                    previouslyRequestedIds,
-                                    previouslyRequestedStickyRecovery,
-                                )?.let { repository.save(it) }
+        val request =
+            PlaybackRequest(
+                requestedId = requestedId,
+                previouslyRequestedIds = previouslyRequestedIds,
+                previouslyRequestedStickyRecovery = previouslyRequestedStickyRecovery,
+                generation = generation,
+                startId = startId,
+            )
+        playbackJob = serviceScope.launch { restorePlayback(request) }
+        return START_STICKY
+    }
+
+    private suspend fun restorePlayback(request: PlaybackRequest) {
+        try {
+            val repository = AlarmRuntimeRepository(this@PerpetualAlarmService)
+            val state =
+                SunriseScheduler.serialized {
+                    AlarmPlaybackPlanner()
+                        .restore(
+                            request.requestedId,
+                            repository.pendingSnapshots(),
+                            Instant.now(),
+                            SystemClock.elapsedRealtime(),
+                            repository.currentBootId(),
+                            request.previouslyRequestedIds,
+                            request.previouslyRequestedStickyRecovery,
+                        )?.let { repository.save(it) }
+                }
+            scheduleNextTransition(repository, state)
+            if (state !is AlarmCampaignState.Ringing) {
+                stopIfCurrent(request)
+                return
+            }
+            val definition =
+                repository.callbackId(state.campaignId)?.let {
+                    CallbackConfigurationRepository(this@PerpetualAlarmService).find(it)
+                }
+            repository.observe(state.campaignId).collectLatest { current ->
+                withContext(Dispatchers.Main) {
+                    if (request.generation == playbackGeneration) {
+                        if (current is AlarmCampaignState.Ringing) {
+                            presentRinging(current, definition)
+                        } else {
+                            stopSelf(request.startId)
                         }
-                    val gateway = AndroidAlarmClockGateway(this@PerpetualAlarmService)
-                    val boundary = state?.let { repository.nextTransitionAt(it.campaignId) }
-                    if (state != null && boundary != null) {
-                        runCatching { gateway.setAlarmClock(state.campaignId, boundary) }
-                            .onFailure {
-                                android.util.Log.w("SunrisePlayback", "Next transition needs exact alarm access")
-                            }
-                    }
-                    if (state !is AlarmCampaignState.Ringing) {
-                        withContext(Dispatchers.Main) {
-                            if (generation == playbackGeneration) stopSelf(startId)
-                        }
-                        return@launch
-                    }
-                    val definition =
-                        repository.callbackId(state.campaignId)?.let {
-                            CallbackConfigurationRepository(this@PerpetualAlarmService).find(it)
-                        }
-                    repository.observe(state.campaignId).collectLatest { current ->
-                        withContext(Dispatchers.Main) {
-                            if (generation == playbackGeneration) {
-                                if (current is AlarmCampaignState.Ringing) {
-                                    // Full-screen launch is evaluated when a notification is added.
-                                    // Updating the silent startup entry does not present the alarm.
-                                    ServiceCompat.startForeground(
-                                        this@PerpetualAlarmService,
-                                        ALARM_NOTIFICATION_ID,
-                                        ringingNotification(
-                                            this@PerpetualAlarmService,
-                                            current.campaignId,
-                                            current.attempt,
-                                            definition?.displayLabel,
-                                            definition?.actionUrl,
-                                        ),
-                                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
-                                    )
-                                    getSystemService(NotificationManager::class.java).cancel(STARTUP_NOTIFICATION_ID)
-                                    requestedCampaignIds.add(current.campaignId)
-                                    stickyRecoveryRequested = false
-                                    beginAlarmSound()
-                                    if (syncCampaignId != current.campaignId) beginActiveSync(current.campaignId)
-                                } else {
-                                    stopSelf(startId)
-                                }
-                            }
-                        }
-                    }
-                } catch (failure: kotlinx.coroutines.CancellationException) {
-                    throw failure
-                } catch (failure: Exception) {
-                    android.util.Log.e("SunrisePlayback", "Could not restore the saved alarm")
-                    withContext(Dispatchers.Main) {
-                        if (generation == playbackGeneration) stopSelf(startId)
                     }
                 }
             }
-        return START_STICKY
+        } catch (failure: kotlinx.coroutines.CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            android.util.Log.e("SunrisePlayback", "Could not restore the saved alarm")
+            stopIfCurrent(request)
+        }
+    }
+
+    private suspend fun scheduleNextTransition(
+        repository: AlarmRuntimeRepository,
+        state: AlarmCampaignState?,
+    ) {
+        val gateway = AndroidAlarmClockGateway(this@PerpetualAlarmService)
+        val boundary = state?.let { repository.nextTransitionAt(it.campaignId) }
+        if (state != null && boundary != null) {
+            runCatching { gateway.setAlarmClock(state.campaignId, boundary) }
+                .onFailure {
+                    android.util.Log.w("SunrisePlayback", "Next transition needs exact alarm access")
+                }
+        }
+    }
+
+    private suspend fun stopIfCurrent(request: PlaybackRequest) {
+        withContext(Dispatchers.Main) {
+            if (request.generation == playbackGeneration) stopSelf(request.startId)
+        }
+    }
+
+    private suspend fun presentRinging(
+        current: AlarmCampaignState.Ringing,
+        definition: CallbackDefinition?,
+    ) {
+        // Full-screen launch is evaluated when a notification is added.
+        // Updating the silent startup entry does not present the alarm.
+        ServiceCompat.startForeground(
+            this@PerpetualAlarmService,
+            ALARM_NOTIFICATION_ID,
+            ringingNotification(
+                this@PerpetualAlarmService,
+                current.campaignId,
+                current.attempt,
+                definition?.displayLabel,
+                definition?.actionUrl,
+            ),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+        )
+        getSystemService(NotificationManager::class.java).cancel(STARTUP_NOTIFICATION_ID)
+        requestedCampaignIds.add(current.campaignId)
+        stickyRecoveryRequested = false
+        beginAlarmSound()
+        if (syncCampaignId != current.campaignId) beginActiveSync(current.campaignId)
     }
 
     override fun onDestroy() {
@@ -297,7 +323,6 @@ class PerpetualAlarmService : Service() {
         private const val LEGACY_ALARM_CHANNEL_ID = "curfew_perpetual_alarm"
         private const val STATUS_CHANNEL_ID = "curfew_wake_status"
         private const val ALARM_NOTIFICATION_ID = 4100
-        private const val MISSED_NOTIFICATION_ID = 4101
         private const val STARTUP_NOTIFICATION_ID = 4102
         private const val EXTRA_CAMPAIGN_ID = "campaign_id"
         private const val EXTRA_ATTEMPT = "attempt"
@@ -433,3 +458,12 @@ class PerpetualAlarmService : Service() {
         }
     }
 }
+
+/** Captures what one start command asked for, so a later start can supersede its playback. */
+private class PlaybackRequest(
+    val requestedId: String?,
+    val previouslyRequestedIds: Set<String>,
+    val previouslyRequestedStickyRecovery: Boolean,
+    val generation: Int,
+    val startId: Int,
+)

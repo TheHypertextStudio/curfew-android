@@ -2,6 +2,7 @@ package studio.hypertext.curfew.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -84,82 +85,7 @@ class CheckpointsFlowInstrumentedTest {
     @Test
     fun editorCreationFlowStepsAndOpensQuestionSheet() {
         var savedCount = 0
-        compose.setContent {
-            val stack = remember { mutableStateListOf(CurfewDestination.Daily, CurfewDestination.Checkpoints) }
-            val navigation = remember { CurfewNavigationState(stack) }
-            var editorState by remember {
-                mutableStateOf(
-                    CheckpointEditorUiState(
-                        draft = CheckpointDraft.blank("new-1"),
-                        isNew = true,
-                        step = 0,
-                    ),
-                )
-            }
-            CurfewTheme {
-                CurfewApp(
-                    navigation = navigation,
-                    onBack = { stack.removeLastOrNull() },
-                    onOpenSettings = {},
-                    topBar = { dest, showSettings ->
-                        if (dest != CurfewDestination.CheckpointHistory && dest != CurfewDestination.CheckpointEditor) {
-                            CurfewTopBar(
-                                dest,
-                                onBack = { stack.removeLastOrNull() },
-                                onOpenSettings = {},
-                                showSettingsAction = showSettings,
-                            )
-                        }
-                    },
-                ) { current, _ ->
-                    when (current) {
-                        CurfewDestination.Checkpoints -> {
-                            CheckpointsOverviewScreen(
-                                CheckpointsOverviewUiState(listOf(sampleDefinition)),
-                                CheckpointsOverviewActions(
-                                    onNew = {
-                                        editorState =
-                                            CheckpointEditorUiState(
-                                                CheckpointDraft.blank("new-1"),
-                                                isNew = true,
-                                                step = 0,
-                                            )
-                                        navigation.navigate(CurfewDestination.CheckpointEditor)
-                                    },
-                                ),
-                            )
-                        }
-
-                        CurfewDestination.CheckpointEditor -> {
-                            CheckpointEditorScreen(
-                                editorState,
-                                CheckpointEditorActions(
-                                    onClose = { stack.removeLastOrNull() },
-                                    onNextStep = {
-                                        editorState = editorState.copy(step = (editorState.step + 1).coerceAtMost(2))
-                                    },
-                                    onPreviousStep = {
-                                        editorState = editorState.copy(step = (editorState.step - 1).coerceAtLeast(0))
-                                    },
-                                    onSelectStep = { step -> editorState = editorState.copy(step = step) },
-                                    onChange = { transform ->
-                                        editorState = editorState.copy(draft = transform(editorState.draft))
-                                    },
-                                    onSave = {
-                                        savedCount++
-                                        stack.removeLastOrNull()
-                                    },
-                                ),
-                            )
-                        }
-
-                        else -> {
-                            Unit
-                        }
-                    }
-                }
-            }
-        }
+        compose.setContent { EditorFlowShell(onSaved = { savedCount++ }) }
 
         compose.onNodeWithText("New checkpoint").performClick()
         compose.onNodeWithText("Questions").assertIsDisplayed()
@@ -180,6 +106,84 @@ class CheckpointsFlowInstrumentedTest {
         compose.runOnIdle { assertEquals(1, savedCount) }
     }
 
+    @Composable
+    private fun EditorFlowShell(onSaved: () -> Unit) {
+        val stack = remember { mutableStateListOf(CurfewDestination.Daily, CurfewDestination.Checkpoints) }
+        val navigation = remember { CurfewNavigationState(stack) }
+        var editorState by remember {
+            mutableStateOf(
+                CheckpointEditorUiState(
+                    draft = CheckpointDraft.blank("new-1"),
+                    isNew = true,
+                    step = 0,
+                ),
+            )
+        }
+        CurfewTheme {
+            CurfewApp(
+                navigation = navigation,
+                onBack = { stack.removeLastOrNull() },
+                onOpenSettings = {},
+                topBar = { dest, showSettings ->
+                    if (dest != CurfewDestination.CheckpointHistory && dest != CurfewDestination.CheckpointEditor) {
+                        CurfewTopBar(
+                            dest,
+                            onBack = { stack.removeLastOrNull() },
+                            onOpenSettings = {},
+                            showSettingsAction = showSettings,
+                        )
+                    }
+                },
+            ) { current, _ ->
+                when (current) {
+                    CurfewDestination.Checkpoints -> {
+                        CheckpointsOverviewScreen(
+                            CheckpointsOverviewUiState(listOf(sampleDefinition)),
+                            CheckpointsOverviewActions(
+                                onNew = {
+                                    editorState =
+                                        CheckpointEditorUiState(
+                                            CheckpointDraft.blank("new-1"),
+                                            isNew = true,
+                                            step = 0,
+                                        )
+                                    navigation.navigate(CurfewDestination.CheckpointEditor)
+                                },
+                            ),
+                        )
+                    }
+
+                    CurfewDestination.CheckpointEditor -> {
+                        CheckpointEditorScreen(
+                            editorState,
+                            CheckpointEditorActions(
+                                onClose = { stack.removeLastOrNull() },
+                                onNextStep = {
+                                    editorState = editorState.copy(step = (editorState.step + 1).coerceAtMost(2))
+                                },
+                                onPreviousStep = {
+                                    editorState = editorState.copy(step = (editorState.step - 1).coerceAtLeast(0))
+                                },
+                                onSelectStep = { step -> editorState = editorState.copy(step = step) },
+                                onChange = { transform ->
+                                    editorState = editorState.copy(draft = transform(editorState.draft))
+                                },
+                                onSave = {
+                                    onSaved()
+                                    stack.removeLastOrNull()
+                                },
+                            ),
+                        )
+                    }
+
+                    else -> {
+                        Unit
+                    }
+                }
+            }
+        }
+    }
+
     /** Verifies History opens the multi-year jump picker, switches year, and filters search text. */
     @Test
     fun historySupportsYearJumpAndSearch() {
@@ -188,73 +192,12 @@ class CheckpointsFlowInstrumentedTest {
         var selectedMonth = currentMonth
         var searchQuery = ""
         compose.setContent {
-            val stack = remember { mutableStateListOf(CurfewDestination.Daily, CurfewDestination.CheckpointHistory) }
-            val navigation = remember { CurfewNavigationState(stack) }
-            var filter by remember {
-                mutableStateOf(
-                    HistoryFilterState(
-                        selectedMonth = currentMonth,
-                        availableYearRange = priorYear..currentMonth.year,
-                        availableCheckpoints = listOf(sampleDefinition.id to sampleDefinition.name),
-                    ),
-                )
-            }
-            val entry =
-                HistoryEntry(
-                    "r1",
-                    sampleDefinition.id,
-                    today,
-                    sampleDefinition.name,
-                    "3:00 PM",
-                    listOf(HistoryAnswerPreview("How is your day going?", "8")),
-                    "8 / 10",
-                    HistoryBadgeTone.RATING,
-                )
-            CurfewTheme {
-                CurfewApp(
-                    navigation = navigation,
-                    onBack = { stack.removeLastOrNull() },
-                    onOpenSettings = {},
-                    topBar = { dest, showSettings ->
-                        if (dest != CurfewDestination.CheckpointHistory && dest != CurfewDestination.CheckpointEditor) {
-                            CurfewTopBar(
-                                dest,
-                                onBack = { stack.removeLastOrNull() },
-                                onOpenSettings = {},
-                                showSettingsAction = showSettings,
-                            )
-                        }
-                    },
-                ) { current, _ ->
-                    if (current == CurfewDestination.CheckpointHistory) {
-                        CheckpointHistoryScreen(
-                            state =
-                                CheckpointHistoryUiState(
-                                    filter = filter,
-                                    summary =
-                                        HistoryMonthSummary(
-                                            dayActivity = mapOf(today to DayActivity.ANSWERED),
-                                            answeredCount = 1,
-                                            totalCount = 1,
-                                            hasAnyHistory = true,
-                                        ),
-                                    dayGroups = listOf(HistoryDayGroup(today, listOf(entry))),
-                                ),
-                            actions =
-                                CheckpointHistoryActions(
-                                    onSelectMonth = {
-                                        selectedMonth = it
-                                        filter = filter.copy(selectedMonth = it)
-                                    },
-                                    onSearch = {
-                                        searchQuery = it
-                                        filter = filter.copy(searchQuery = it)
-                                    },
-                                ),
-                        )
-                    }
-                }
-            }
+            HistoryFlowShell(
+                currentMonth = currentMonth,
+                priorYear = priorYear,
+                onMonthSelected = { selectedMonth = it },
+                onSearched = { searchQuery = it },
+            )
         }
 
         compose.onNodeWithText(currentMonth.year.toString(), substring = true).performClick()
@@ -266,6 +209,85 @@ class CheckpointsFlowInstrumentedTest {
         compose.onNodeWithText("Search answers").performTextInput("focused")
         compose.runOnIdle { assertEquals("focused", searchQuery) }
         compose.onNodeWithContentDescription("Clear search").assertIsDisplayed()
+    }
+
+    @Composable
+    private fun HistoryFlowShell(
+        currentMonth: YearMonth,
+        priorYear: Int,
+        onMonthSelected: (YearMonth) -> Unit,
+        onSearched: (String) -> Unit,
+    ) {
+        val stack = remember { mutableStateListOf(CurfewDestination.Daily, CurfewDestination.CheckpointHistory) }
+        val navigation = remember { CurfewNavigationState(stack) }
+        var filter by remember {
+            mutableStateOf(
+                HistoryFilterState(
+                    selectedMonth = currentMonth,
+                    availableYearRange = priorYear..currentMonth.year,
+                    availableCheckpoints = listOf(sampleDefinition.id to sampleDefinition.name),
+                ),
+            )
+        }
+        CurfewTheme {
+            CurfewApp(
+                navigation = navigation,
+                onBack = { stack.removeLastOrNull() },
+                onOpenSettings = {},
+                topBar = { dest, showSettings ->
+                    if (dest != CurfewDestination.CheckpointHistory && dest != CurfewDestination.CheckpointEditor) {
+                        CurfewTopBar(
+                            dest,
+                            onBack = { stack.removeLastOrNull() },
+                            onOpenSettings = {},
+                            showSettingsAction = showSettings,
+                        )
+                    }
+                },
+            ) { current, _ ->
+                if (current == CurfewDestination.CheckpointHistory) {
+                    CheckpointHistoryScreen(
+                        state = sampleHistoryState(filter),
+                        actions =
+                            CheckpointHistoryActions(
+                                onSelectMonth = {
+                                    onMonthSelected(it)
+                                    filter = filter.copy(selectedMonth = it)
+                                },
+                                onSearch = {
+                                    onSearched(it)
+                                    filter = filter.copy(searchQuery = it)
+                                },
+                            ),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun sampleHistoryState(filter: HistoryFilterState): CheckpointHistoryUiState {
+        val entry =
+            HistoryEntry(
+                "r1",
+                sampleDefinition.id,
+                today,
+                sampleDefinition.name,
+                "3:00 PM",
+                listOf(HistoryAnswerPreview("How is your day going?", "8")),
+                "8 / 10",
+                HistoryBadgeTone.RATING,
+            )
+        return CheckpointHistoryUiState(
+            filter = filter,
+            summary =
+                HistoryMonthSummary(
+                    dayActivity = mapOf(today to DayActivity.ANSWERED),
+                    answeredCount = 1,
+                    totalCount = 1,
+                    hasAnyHistory = true,
+                ),
+            dayGroups = listOf(HistoryDayGroup(today, listOf(entry))),
+        )
     }
 
     /** Resizes a live container across compact, medium, and expanded bounds and checks controls remain intact. */

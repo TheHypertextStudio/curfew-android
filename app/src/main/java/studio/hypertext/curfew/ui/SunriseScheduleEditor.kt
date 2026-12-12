@@ -204,7 +204,12 @@ internal fun SunriseScheduleEditor(
                 }
                 val time = LocalTime.parse(timeText)
                 val date = if (weekly) null else LocalDate.parse(dateText)
-                val days = if (weekly) DayOfWeek.entries.filter { weekdays and (1 shl it.ordinal) != 0 }.toSet() else emptySet()
+                val days =
+                    if (weekly) {
+                        DayOfWeek.entries.filter { weekdays and (1 shl it.ordinal) != 0 }.toSet()
+                    } else {
+                        emptySet()
+                    }
                 if (setupMode) {
                     onPrepare(AlarmSetupDraft(id, time, date, days))
                 } else {

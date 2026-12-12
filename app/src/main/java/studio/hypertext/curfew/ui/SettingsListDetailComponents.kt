@@ -75,7 +75,11 @@ internal fun rememberSettingsPreferenceItems(
         } ?: stringResource(R.string.daily_check_in_not_connected)
     val readinessDetail =
         stringResource(
-            if (state.readinessComplete) R.string.protection_status_ready else R.string.protection_status_needs_attention,
+            if (state.readinessComplete) {
+                R.string.protection_status_ready
+            } else {
+                R.string.protection_status_needs_attention
+            },
         )
     val primaryItems =
         listOf(
@@ -120,7 +124,11 @@ internal fun rememberSettingsPreferenceItems(
             title = stringResource(R.string.pane_account),
             detail =
                 stringResource(
-                    if (state.signedIn) R.string.settings_account_signed_in else R.string.settings_account_not_signed_in,
+                    if (state.signedIn) {
+                        R.string.settings_account_signed_in
+                    } else {
+                        R.string.settings_account_not_signed_in
+                    },
                 ),
             icon = R.drawable.ic_person_rounded,
             category = SettingsCategory.ACCOUNT,

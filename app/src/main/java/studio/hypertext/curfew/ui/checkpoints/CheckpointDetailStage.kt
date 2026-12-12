@@ -275,11 +275,25 @@ private fun DetailHeroStage(
     val timeLabel = describeHeroSchedule(selected.schedule)
     val timeStyle =
         when {
-            isCompactHero -> MaterialTheme.typography.headlineLargeEmphasized
-            isTallHero && selected.schedule is CheckpointSchedule.Fixed -> MaterialTheme.typography.displayLargeEmphasized
-            isTallHero -> MaterialTheme.typography.displayMediumEmphasized
-            selected.schedule is CheckpointSchedule.Fixed -> MaterialTheme.typography.displayMediumEmphasized
-            else -> MaterialTheme.typography.displaySmallEmphasized
+            isCompactHero -> {
+                MaterialTheme.typography.headlineLargeEmphasized
+            }
+
+            isTallHero && selected.schedule is CheckpointSchedule.Fixed -> {
+                MaterialTheme.typography.displayLargeEmphasized
+            }
+
+            isTallHero -> {
+                MaterialTheme.typography.displayMediumEmphasized
+            }
+
+            selected.schedule is CheckpointSchedule.Fixed -> {
+                MaterialTheme.typography.displayMediumEmphasized
+            }
+
+            else -> {
+                MaterialTheme.typography.displaySmallEmphasized
+            }
         }.copy(fontFeatureSettings = "tnum")
     val stageBrush =
         Brush.verticalGradient(
@@ -292,7 +306,12 @@ private fun DetailHeroStage(
         color = Color.Transparent,
     ) {
         val baseColumnModifier = Modifier.fillMaxWidth().background(stageBrush)
-        val scrolledModifier = if (scrollable) baseColumnModifier.verticalScroll(rememberScrollState()) else baseColumnModifier
+        val scrolledModifier =
+            if (scrollable) {
+                baseColumnModifier.verticalScroll(rememberScrollState())
+            } else {
+                baseColumnModifier
+            }
         Column(
             modifier = scrolledModifier.padding(horizontal = horizontalPadding, vertical = verticalPadding),
             verticalArrangement =

@@ -36,7 +36,6 @@ import studio.hypertext.curfew.checkpoint.ResponseStatus
 import studio.hypertext.curfew.checkpoint.fromSavedState
 import studio.hypertext.curfew.checkpoint.toSavedState
 import studio.hypertext.curfew.persistence.CheckpointRepository
-import studio.hypertext.curfew.persistence.CurfewPreferenceState
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.platform.CheckpointNotifier
 import studio.hypertext.curfew.ui.theme.AppearanceSettings

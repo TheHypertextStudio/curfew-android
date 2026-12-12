@@ -81,33 +81,13 @@ class CallbackPollWorker(
             }
 
         if (acceptance.receipt.status == ReceiptStatus.Satisfied) {
-            val observedAt = Instant.parse(acceptance.receipt.observedAt)
-            val terminal =
-                AlarmCampaignEngine().satisfy(
-                    state,
-                    observedAt,
-                    definition.displayLabel,
-                )
-            val committed = runtime.save(terminal)
-            if (committed != terminal) return Result.success()
-            val sunrise = SunriseScheduler(applicationContext)
-            val completion =
-                runCatching { sunrise.completeOccurrence(campaignId) }
-                    .onFailure { android.util.Log.w("SunriseRelease", "Next alarm needs attention") }
-            WakeStatusPublisher(applicationContext).publish(terminal, observedAt)
-            val deviceId = NativeDeviceProofAuthenticator(applicationContext).deviceId()
-            WakeOutboxPublisher(applicationContext).publish(
-                ProtocolWakeOutcome(
-                    campaignId = campaignId,
-                    releasedAt = observedAt.toString(),
-                    result = ProtocolResult.Satisfied,
-                    satisfyingDeviceId = deviceId,
-                ),
-                writerDeviceId = deviceId,
-                version = 1,
+            return releaseSatisfiedCampaign(
+                runtime = runtime,
+                state = state,
+                campaignId = campaignId,
+                observedAt = Instant.parse(acceptance.receipt.observedAt),
+                conditionLabel = definition.displayLabel,
             )
-            WakeSyncScheduler.accelerate(applicationContext)
-            return if (completion.isSuccess) Result.success() else Result.retry()
         }
 
         polling.continuePolling(
@@ -116,6 +96,41 @@ class CallbackPollWorker(
             failureCount = 0,
         )
         return Result.success()
+    }
+
+    private suspend fun releaseSatisfiedCampaign(
+        runtime: AlarmRuntimeRepository,
+        state: AlarmCampaignState,
+        campaignId: String,
+        observedAt: Instant,
+        conditionLabel: String,
+    ): Result {
+        val terminal =
+            AlarmCampaignEngine().satisfy(
+                state,
+                observedAt,
+                conditionLabel,
+            )
+        val committed = runtime.save(terminal)
+        if (committed != terminal) return Result.success()
+        val sunrise = SunriseScheduler(applicationContext)
+        val completion =
+            runCatching { sunrise.completeOccurrence(campaignId) }
+                .onFailure { android.util.Log.w("SunriseRelease", "Next alarm needs attention") }
+        WakeStatusPublisher(applicationContext).publish(terminal, observedAt)
+        val deviceId = NativeDeviceProofAuthenticator(applicationContext).deviceId()
+        WakeOutboxPublisher(applicationContext).publish(
+            ProtocolWakeOutcome(
+                campaignId = campaignId,
+                releasedAt = observedAt.toString(),
+                result = ProtocolResult.Satisfied,
+                satisfyingDeviceId = deviceId,
+            ),
+            writerDeviceId = deviceId,
+            version = 1,
+        )
+        WakeSyncScheduler.accelerate(applicationContext)
+        return if (completion.isSuccess) Result.success() else Result.retry()
     }
 
     companion object {

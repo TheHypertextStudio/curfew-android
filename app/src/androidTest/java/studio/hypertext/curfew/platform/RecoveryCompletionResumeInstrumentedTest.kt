@@ -1,7 +1,8 @@
 package studio.hypertext.curfew.platform
 
 import android.content.Context
-import android.content.Intent
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
@@ -34,7 +35,7 @@ class RecoveryCompletionResumeInstrumentedTest {
 
     private fun shell(command: String) {
         InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).use {
-            android.os.ParcelFileDescriptor
+            ParcelFileDescriptor
                 .AutoCloseInputStream(it)
                 .readBytes()
         }
@@ -73,22 +74,10 @@ class RecoveryCompletionResumeInstrumentedTest {
                 try {
                     val state = requireNotNull(runtime.load(id))
                     runtime.save(AlarmCampaignEngine().advanceTo(state, requireNotNull(saved.occurrence).startsAt))
-                    var elapsed = 0L
-                    val authorization = OwnerRecoveryAuthorization { elapsed }
-                    authorization.beginHold(id, "The controlled check-in is unavailable and I need to leave for work.")
-                    elapsed = 3_000
-                    val request = requireNotNull(authorization.requestConfirmation())
-                    val approval = requireNotNull(authorization.finishConfirmation(request.requestId, true))
-                    assertTrue(AlarmOwnerRecoveryRepository(context).recover(approval))
+                    recoverThroughOwnerHold(id)
                     // Only the atomic outcome survived. No completion callback or schedule cleanup ran.
                     context.sendBroadcast(AndroidAlarmClockGateway(context).transitionCommand(id))
-                    val deadline = android.os.SystemClock.elapsedRealtime() + 10_000
-                    do {
-                        val restored = scheduler.state.first()
-                        nextId = restored?.occurrence?.campaignId?.takeUnless { it == id }
-                        if (nextId != null) break
-                        Thread.sleep(100)
-                    } while (android.os.SystemClock.elapsedRealtime() < deadline)
+                    nextId = awaitNextOccurrence(id)
                     assertTrue(
                         "A committed recovery must not leave the saved alarm pointing at its terminal occurrence",
                         nextId != null,
@@ -103,15 +92,44 @@ class RecoveryCompletionResumeInstrumentedTest {
                             .size == 1,
                     )
                 } finally {
-                    scheduler.state.first()?.let { scheduler.save(it.schedule.copy(enabled = false)) }
-                    for (fixtureId in listOfNotNull(id, nextId)) {
-                        AndroidAlarmClockGateway(context).cancel(fixtureId)
-                        context.callbackPollScheduler().cancel(fixtureId)
-                        CurfewDatabase.open(context).alarmCampaignDao().delete(fixtureId)
-                        CurfewDatabase.open(context).alarmRecoveryAuditDao().deleteForCampaign(fixtureId)
-                    }
-                    CallbackConfigurationRepository(context).delete(definition.callbackId)
+                    cleanUp(listOfNotNull(id, nextId), definition.callbackId)
                 }
             }
         }
+
+    private suspend fun recoverThroughOwnerHold(id: String) {
+        var elapsed = 0L
+        val authorization = OwnerRecoveryAuthorization { elapsed }
+        authorization.beginHold(id, "The controlled check-in is unavailable and I need to leave for work.")
+        elapsed = 3_000
+        val request = requireNotNull(authorization.requestConfirmation())
+        val approval = requireNotNull(authorization.finishConfirmation(request.requestId, true))
+        assertTrue(AlarmOwnerRecoveryRepository(context).recover(approval))
+    }
+
+    private suspend fun awaitNextOccurrence(id: String): String? {
+        var nextId: String? = null
+        val deadline = SystemClock.elapsedRealtime() + 10_000
+        do {
+            val restored = scheduler.state.first()
+            nextId = restored?.occurrence?.campaignId?.takeUnless { it == id }
+            if (nextId != null) break
+            Thread.sleep(100)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        return nextId
+    }
+
+    private suspend fun cleanUp(
+        fixtureIds: List<String>,
+        callbackId: String,
+    ) {
+        scheduler.state.first()?.let { scheduler.save(it.schedule.copy(enabled = false)) }
+        for (fixtureId in fixtureIds) {
+            AndroidAlarmClockGateway(context).cancel(fixtureId)
+            context.callbackPollScheduler().cancel(fixtureId)
+            CurfewDatabase.open(context).alarmCampaignDao().delete(fixtureId)
+            CurfewDatabase.open(context).alarmRecoveryAuditDao().deleteForCampaign(fixtureId)
+        }
+        CallbackConfigurationRepository(context).delete(callbackId)
+    }
 }

@@ -25,7 +25,10 @@ internal fun FirstUseLoadErrorScreen(onRetry: () -> Unit) {
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { padding ->
         Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
             TaskContent {
-                Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
                     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                         Text(
                             "Couldn’t load setup",

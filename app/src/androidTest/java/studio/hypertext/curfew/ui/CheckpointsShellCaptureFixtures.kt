@@ -53,53 +53,7 @@ internal fun captureHistoryState(
         (1..today.dayOfMonth).associate { day ->
             month.atDay(day) to DayActivity.entries[day % DayActivity.entries.size]
         }
-    val entries =
-        listOf(
-            HistoryEntry(
-                "r1",
-                "afternoon",
-                today,
-                "Afternoon checkpoint",
-                "3:00 PM",
-                listOf(
-                    HistoryAnswerPreview("How is your day going?", "8 / 10"),
-                    HistoryAnswerPreview(
-                        "What is taking your attention?",
-                        "Wrapping up the release checklist before dinner.",
-                    ),
-                ),
-                "8 / 10",
-                HistoryBadgeTone.RATING,
-            ),
-            HistoryEntry(
-                "r2",
-                "evening",
-                today.minusDays(1),
-                "Evening checkpoint",
-                "7:42 PM",
-                listOf(HistoryAnswerPreview("Did you step away from work?", "Yes")),
-                "Answered",
-                HistoryBadgeTone.ANSWERED,
-            ),
-            HistoryEntry(
-                "r3",
-                "afternoon",
-                today.minusDays(1),
-                "Afternoon checkpoint",
-                "3:00 PM",
-                emptyList(),
-                "Skipped",
-                HistoryBadgeTone.MUTED,
-            ),
-        ).filter { entry ->
-            val needle = searchQuery.trim().lowercase()
-            needle.isEmpty() ||
-                entry.title.lowercase().contains(needle) ||
-                entry.answers.any { pair ->
-                    pair.prompt?.lowercase()?.contains(needle) == true ||
-                        pair.value.lowercase().contains(needle)
-                }
-        }
+    val entries = captureHistoryEntries(today, searchQuery)
     return CheckpointHistoryUiState(
         filter =
             HistoryFilterState(
@@ -112,6 +66,57 @@ internal fun captureHistoryState(
         dayGroups = entries.groupBy { it.date }.map { (date, rows) -> HistoryDayGroup(date, rows) },
     )
 }
+
+private fun captureHistoryEntries(
+    today: LocalDate,
+    searchQuery: String,
+): List<HistoryEntry> =
+    listOf(
+        HistoryEntry(
+            "r1",
+            "afternoon",
+            today,
+            "Afternoon checkpoint",
+            "3:00 PM",
+            listOf(
+                HistoryAnswerPreview("How is your day going?", "8 / 10"),
+                HistoryAnswerPreview(
+                    "What is taking your attention?",
+                    "Wrapping up the release checklist before dinner.",
+                ),
+            ),
+            "8 / 10",
+            HistoryBadgeTone.RATING,
+        ),
+        HistoryEntry(
+            "r2",
+            "evening",
+            today.minusDays(1),
+            "Evening checkpoint",
+            "7:42 PM",
+            listOf(HistoryAnswerPreview("Did you step away from work?", "Yes")),
+            "Answered",
+            HistoryBadgeTone.ANSWERED,
+        ),
+        HistoryEntry(
+            "r3",
+            "afternoon",
+            today.minusDays(1),
+            "Afternoon checkpoint",
+            "3:00 PM",
+            emptyList(),
+            "Skipped",
+            HistoryBadgeTone.MUTED,
+        ),
+    ).filter { entry ->
+        val needle = searchQuery.trim().lowercase()
+        needle.isEmpty() ||
+            entry.title.lowercase().contains(needle) ||
+            entry.answers.any { pair ->
+                pair.prompt?.lowercase()?.contains(needle) == true ||
+                    pair.value.lowercase().contains(needle)
+            }
+    }
 
 /** Deterministic sub-screens displayed in the Settings List-Detail right pane during visual captures. */
 @Composable

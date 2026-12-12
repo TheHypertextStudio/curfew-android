@@ -101,57 +101,9 @@ class CallbackAuthenticator(
         rejectUnless(challenge.callbackId == definition.callbackId, "callback does not match")
         rejectUnless(receipt.campaignId == challenge.campaignId, "campaign does not match")
         rejectUnless(receipt.nonce == challenge.nonce, "nonce does not match")
-        val expectedChallengeMac =
-            sign(
-                definition,
-                REQUEST_KEY_INFO,
-                canonicalObject(
-                    "callbackId" to challenge.callbackId,
-                    "campaignId" to challenge.campaignId,
-                    "campaignStartedAt" to challenge.campaignStartedAt,
-                    "challengedAt" to challenge.challengedAt,
-                    "expiresAt" to challenge.expiresAt,
-                    "nonce" to challenge.nonce,
-                ),
-            )
-        rejectUnless(
-            MessageDigest.isEqual(
-                expectedChallengeMac.toByteArray(StandardCharsets.US_ASCII),
-                challenge.mac.toByteArray(StandardCharsets.US_ASCII),
-            ),
-            "challenge MAC is invalid",
-        )
-
-        val challengedAt = parseInstant(challenge.challengedAt, "challenge time")
-        val challengeExpiry = parseInstant(challenge.expiresAt, "challenge expiry")
-        val observedAt = parseInstant(receipt.observedAt, "observation time")
-        val receiptExpiry = parseInstant(receipt.expiresAt, "receipt expiry")
-        rejectUnless(!now.isAfter(challengeExpiry), "challenge expired")
-        rejectUnless(!observedAt.isBefore(challengedAt), "observation predates challenge")
-        rejectUnless(!observedAt.isAfter(now.plusSeconds(5)), "observation is in the future")
-        rejectUnless(!now.isAfter(receiptExpiry), "receipt expired")
-        rejectUnless(receiptExpiry.isAfter(observedAt), "receipt expiry is invalid")
-        rejectUnless(
-            Duration.between(observedAt, receiptExpiry) <= Duration.ofMinutes(1),
-            "receipt expiry is too distant",
-        )
-
-        val canonical =
-            canonicalObject(
-                "campaignId" to receipt.campaignId,
-                "expiresAt" to receipt.expiresAt,
-                "nonce" to receipt.nonce,
-                "observedAt" to receipt.observedAt,
-                "status" to receipt.status.value,
-            )
-        val expectedMac = sign(definition, RESPONSE_KEY_INFO, canonical)
-        rejectUnless(
-            MessageDigest.isEqual(
-                expectedMac.toByteArray(StandardCharsets.US_ASCII),
-                receipt.mac.toByteArray(StandardCharsets.US_ASCII),
-            ),
-            "receipt MAC is invalid",
-        )
+        verifyChallengeMac(definition, challenge)
+        verifyTimestamps(challenge, receipt, now)
+        verifyReceiptMac(definition, receipt)
         rejectUnless(nonceLedger.consume(receipt.nonce), "nonce is missing or replayed")
 
         return CallbackReceiptAcceptance(
@@ -178,6 +130,74 @@ class CallbackAuthenticator(
         } catch (exception: IllegalArgumentException) {
             throw CallbackVerificationException("malformed callback receipt", exception)
         }
+
+    private fun verifyChallengeMac(
+        definition: CallbackDefinition,
+        challenge: CallbackChallenge,
+    ) {
+        val expectedChallengeMac =
+            sign(
+                definition,
+                REQUEST_KEY_INFO,
+                canonicalObject(
+                    "callbackId" to challenge.callbackId,
+                    "campaignId" to challenge.campaignId,
+                    "campaignStartedAt" to challenge.campaignStartedAt,
+                    "challengedAt" to challenge.challengedAt,
+                    "expiresAt" to challenge.expiresAt,
+                    "nonce" to challenge.nonce,
+                ),
+            )
+        rejectUnless(
+            MessageDigest.isEqual(
+                expectedChallengeMac.toByteArray(StandardCharsets.US_ASCII),
+                challenge.mac.toByteArray(StandardCharsets.US_ASCII),
+            ),
+            "challenge MAC is invalid",
+        )
+    }
+
+    private fun verifyTimestamps(
+        challenge: CallbackChallenge,
+        receipt: CallbackReceipt,
+        now: Instant,
+    ) {
+        val challengedAt = parseInstant(challenge.challengedAt, "challenge time")
+        val challengeExpiry = parseInstant(challenge.expiresAt, "challenge expiry")
+        val observedAt = parseInstant(receipt.observedAt, "observation time")
+        val receiptExpiry = parseInstant(receipt.expiresAt, "receipt expiry")
+        rejectUnless(!now.isAfter(challengeExpiry), "challenge expired")
+        rejectUnless(!observedAt.isBefore(challengedAt), "observation predates challenge")
+        rejectUnless(!observedAt.isAfter(now.plusSeconds(5)), "observation is in the future")
+        rejectUnless(!now.isAfter(receiptExpiry), "receipt expired")
+        rejectUnless(receiptExpiry.isAfter(observedAt), "receipt expiry is invalid")
+        rejectUnless(
+            Duration.between(observedAt, receiptExpiry) <= Duration.ofMinutes(1),
+            "receipt expiry is too distant",
+        )
+    }
+
+    private fun verifyReceiptMac(
+        definition: CallbackDefinition,
+        receipt: CallbackReceipt,
+    ) {
+        val canonical =
+            canonicalObject(
+                "campaignId" to receipt.campaignId,
+                "expiresAt" to receipt.expiresAt,
+                "nonce" to receipt.nonce,
+                "observedAt" to receipt.observedAt,
+                "status" to receipt.status.value,
+            )
+        val expectedMac = sign(definition, RESPONSE_KEY_INFO, canonical)
+        rejectUnless(
+            MessageDigest.isEqual(
+                expectedMac.toByteArray(StandardCharsets.US_ASCII),
+                receipt.mac.toByteArray(StandardCharsets.US_ASCII),
+            ),
+            "receipt MAC is invalid",
+        )
+    }
 
     private fun validateDefinition(definition: CallbackDefinition) {
         val endpoint = runCatching { java.net.URI(definition.endpoint) }.getOrNull()

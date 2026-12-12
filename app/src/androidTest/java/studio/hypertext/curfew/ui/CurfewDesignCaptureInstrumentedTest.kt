@@ -58,6 +58,7 @@ import studio.hypertext.curfew.readiness.AlarmPresentation
 import studio.hypertext.curfew.readiness.AlarmReadiness
 import studio.hypertext.curfew.readiness.ReadinessAction
 import studio.hypertext.curfew.ui.theme.CurfewTheme
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -161,75 +162,18 @@ class CurfewDesignCaptureInstrumentedTest {
         compose.setContent { Fixture(initialForm, required) }
         var generation = 0
         java.io.Closeable { closeKeyboard() }.use {
-            val frames =
-                keyboardFrame?.let { listOf(it) } ?: listOf(false, true).flatMap { dark ->
-                    listOf(320, 390).flatMap { width ->
-                        listOf(1f, 2f).map { scale -> Frame(dark = dark, width = width, scale = scale) }
-                    }
-                }
-            for (profile in frames) {
+            for (profile in captureFrames(keyboardFrame)) {
                 val (_, dark, width, scale) = profile
                 closeKeyboard()
                 compose.runOnIdle {
                     frame = Frame(++generation, dark, width, scale)
                 }
                 compose.waitForIdle()
-                if (scene == "editor") {
-                    compose.onNodeWithContentDescription("Edit alarm").performClick()
-                } else if (scene != "daily") {
-                    compose.onNodeWithContentDescription("Settings").performClick()
-                    val destination =
-                        when (scene) {
-                            "readiness" -> "Alarm setup"
-                            "account" -> "Account"
-                            else -> "Check-in"
-                        }
-                    compose.onNodeWithText(destination).performScrollTo().performClick()
-                }
+                openScene(scene)
                 if (initialForm) compose.onNodeWithText("I have a service").performScrollTo().performClick()
-                if (withKeyboard) {
-                    try {
-                        compose.waitUntil(5_000) { compose.runOnIdle { composeView?.hasWindowFocus() == true } }
-                        compose
-                            .onNodeWithText("Service address")
-                            .performScrollTo()
-                            .performTouchInput { click() }
-                            .assertIsFocused()
-                            .performTextInput("https://wake.example.test/check-in")
-                        // Showing the IME before Android connects the focused editor is best effort.
-                        compose.waitUntil(5_000) { compose.runOnIdle { inputReady() } }
-                        compose.runOnIdle { keyboard?.show() }
-                        compose.waitUntil(5_000) { platformImeVisible() && imeBottom.get() > 0 }
-                    } catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
-                        val state =
-                            compose.runOnIdle {
-                                val view = composeView
-                                val input = view?.context?.getSystemService(InputMethodManager::class.java)
-                                "windowFocus=${view?.hasWindowFocus()} viewFocus=${view?.hasFocus()} " +
-                                    "touchMode=${view?.isInTouchMode} active=${input?.isActive} acceptingText=${input?.isAcceptingText} " +
-                                    "visible=${platformImeVisible()} inset=${imeBottom.get()}"
-                            }
-                        throw AssertionError(
-                            "IME did not appear for dark=$dark width=$width scale=$scale; $state",
-                            failure,
-                        )
-                    }
-                }
+                if (withKeyboard) typeServiceAddressWithKeyboard(profile)
                 compose.waitForIdle()
-                val name = "$scene-${if (dark) "dark" else "light"}-$width-font${(scale * 100).toInt()}.png"
-                val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-                output.resolve(name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                manifest.put(
-                    JSONObject()
-                        .put("name", name)
-                        .put("contentWidthDp", width)
-                        .put("fontScale", scale)
-                        .put("dark", dark)
-                        .put("bitmapWidthPx", bitmap.width)
-                        .put("bitmapHeightPx", bitmap.height)
-                        .put("imeBottomPx", imeBottom.get())
-                        .put("syntheticFixture", true),
-                )
+                manifest.put(captureProfile(output, scene, profile))
             }
             val profileSuffix =
                 keyboardFrame
@@ -237,6 +181,79 @@ class CurfewDesignCaptureInstrumentedTest {
                     .orEmpty()
             output.resolve("$scene$profileSuffix-manifest.json").writeText(manifest.toString(2))
         }
+    }
+
+    private fun captureFrames(keyboardFrame: Frame?): List<Frame> =
+        keyboardFrame?.let { listOf(it) } ?: listOf(false, true).flatMap { dark ->
+            listOf(320, 390).flatMap { width ->
+                listOf(1f, 2f).map { scale -> Frame(dark = dark, width = width, scale = scale) }
+            }
+        }
+
+    private fun openScene(scene: String) {
+        if (scene == "editor") {
+            compose.onNodeWithContentDescription("Edit alarm").performClick()
+        } else if (scene != "daily") {
+            compose.onNodeWithContentDescription("Settings").performClick()
+            val destination =
+                when (scene) {
+                    "readiness" -> "Alarm setup"
+                    "account" -> "Account"
+                    else -> "Check-in"
+                }
+            compose.onNodeWithText(destination).performScrollTo().performClick()
+        }
+    }
+
+    private fun typeServiceAddressWithKeyboard(profile: Frame) {
+        val (_, dark, width, scale) = profile
+        try {
+            compose.waitUntil(5_000) { compose.runOnIdle { composeView?.hasWindowFocus() == true } }
+            compose
+                .onNodeWithText("Service address")
+                .performScrollTo()
+                .performTouchInput { click() }
+                .assertIsFocused()
+                .performTextInput("https://wake.example.test/check-in")
+            // Showing the IME before Android connects the focused editor is best effort.
+            compose.waitUntil(5_000) { compose.runOnIdle { inputReady() } }
+            compose.runOnIdle { keyboard?.show() }
+            compose.waitUntil(5_000) { platformImeVisible() && imeBottom.get() > 0 }
+        } catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
+            val state =
+                compose.runOnIdle {
+                    val view = composeView
+                    val input = view?.context?.getSystemService(InputMethodManager::class.java)
+                    "windowFocus=${view?.hasWindowFocus()} viewFocus=${view?.hasFocus()} " +
+                        "touchMode=${view?.isInTouchMode} active=${input?.isActive} " +
+                        "acceptingText=${input?.isAcceptingText} " +
+                        "visible=${platformImeVisible()} inset=${imeBottom.get()}"
+                }
+            throw AssertionError(
+                "IME did not appear for dark=$dark width=$width scale=$scale; $state",
+                failure,
+            )
+        }
+    }
+
+    private fun captureProfile(
+        output: File,
+        scene: String,
+        profile: Frame,
+    ): JSONObject {
+        val (_, dark, width, scale) = profile
+        val name = "$scene-${if (dark) "dark" else "light"}-$width-font${(scale * 100).toInt()}.png"
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        output.resolve(name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return JSONObject()
+            .put("name", name)
+            .put("contentWidthDp", width)
+            .put("fontScale", scale)
+            .put("dark", dark)
+            .put("bitmapWidthPx", bitmap.width)
+            .put("bitmapHeightPx", bitmap.height)
+            .put("imeBottomPx", imeBottom.get())
+            .put("syntheticFixture", true)
     }
 
     private fun platformImeVisible(): Boolean =

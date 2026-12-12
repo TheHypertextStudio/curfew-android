@@ -240,7 +240,21 @@ class AlarmRuntimeRepository
                     buildSet { repeat(array.length()) { add(array.getString(it)) } }
                 }
             val id = json.getString("campaignId")
-            return when (json.getString("kind")) {
+            return when (val kind = json.getString("kind")) {
+                "scheduled", "ringing", "quiet" -> decodePending(kind, json, id, policy, devices)
+                "satisfied", "overridden" -> decodeTerminal(kind, json, id, policy, devices)
+                else -> error("unsupported persisted alarm state")
+            }
+        }
+
+        private fun decodePending(
+            kind: String,
+            json: JSONObject,
+            id: String,
+            policy: AlarmRecurrencePolicy,
+            devices: Set<String>,
+        ): AlarmCampaignState =
+            when (kind) {
                 "scheduled" -> {
                     AlarmCampaignState.Scheduled(
                         id,
@@ -271,6 +285,19 @@ class AlarmRuntimeRepository
                     )
                 }
 
+                else -> {
+                    error("unsupported persisted alarm state")
+                }
+            }
+
+        private fun decodeTerminal(
+            kind: String,
+            json: JSONObject,
+            id: String,
+            policy: AlarmRecurrencePolicy,
+            devices: Set<String>,
+        ): AlarmCampaignState =
+            when (kind) {
                 "satisfied" -> {
                     AlarmCampaignState.Satisfied(
                         id,
@@ -297,7 +324,6 @@ class AlarmRuntimeRepository
                     error("unsupported persisted alarm state")
                 }
             }
-        }
 
         private fun AlarmCampaignState.storageName(): String =
             when (this) {

@@ -32,18 +32,7 @@ class CheckpointPromptScreenInstrumentedTest {
 
     @Test
     fun multiQuestionFlowHasNoDismissOrCountdownAndHidesHeaderWhenDone() {
-        val questions =
-            listOf(
-                CheckpointQuestion
-                    .Rating("r", "Focus level?", scaleMax = 10, lowLabel = "Scattered", highLabel = "Locked in"),
-                CheckpointQuestion.Choice(
-                    "c",
-                    "What describes the morning?",
-                    listOf("Deep uninterrupted work on the plan", "Back-to-back syncs"),
-                ),
-                CheckpointQuestion.Text("t", "What matters next?"),
-            )
-        var phase by mutableStateOf<PromptPhase>(PromptPhase.Asking(CheckpointSession(questions)))
+        var phase by mutableStateOf<PromptPhase>(PromptPhase.Asking(CheckpointSession(promptQuestions())))
         var secondsUntilSkip by mutableIntStateOf(20)
         var closed = false
 
@@ -74,16 +63,7 @@ class CheckpointPromptScreenInstrumentedTest {
             }
         }
 
-        // No dismiss, no snooze, no visible skip countdown, and no verbose "Question 1 of 3" label.
-        compose.onNodeWithText("Afternoon checkpoint").assertIsDisplayed()
-        compose.onNodeWithText("3:00 PM").assertIsDisplayed()
-        compose.onNodeWithText("1 / 3").assertIsDisplayed()
-        compose.onAllNodesWithText("Question 1 of 3", substring = true).assertCountEquals(0)
-        compose.onAllNodesWithText("Skip available in", substring = true).assertCountEquals(0)
-        compose.onAllNodesWithText("Skip").assertCountEquals(0)
-        compose.onAllNodesWithText("Dismiss").assertCountEquals(0)
-        compose.onAllNodesWithText("Snooze").assertCountEquals(0)
-        compose.onNodeWithText("Next").assertIsNotEnabled().assertHeightIsAtLeast(48.dp)
+        assertFirstQuestionHasNoEscapeControls()
 
         // Answer 10-point two-row rating and advance.
         compose.onNodeWithText("8").assertHeightIsAtLeast(48.dp).performClick()
@@ -109,5 +89,30 @@ class CheckpointPromptScreenInstrumentedTest {
         compose.onAllNodesWithText("3 / 3").assertCountEquals(0)
         compose.onNodeWithText("Close").assertIsEnabled().performClick()
         assertTrue(closed)
+    }
+
+    private fun promptQuestions(): List<CheckpointQuestion> =
+        listOf(
+            CheckpointQuestion
+                .Rating("r", "Focus level?", scaleMax = 10, lowLabel = "Scattered", highLabel = "Locked in"),
+            CheckpointQuestion.Choice(
+                "c",
+                "What describes the morning?",
+                listOf("Deep uninterrupted work on the plan", "Back-to-back syncs"),
+            ),
+            CheckpointQuestion.Text("t", "What matters next?"),
+        )
+
+    private fun assertFirstQuestionHasNoEscapeControls() {
+        // No dismiss, no snooze, no visible skip countdown, and no verbose "Question 1 of 3" label.
+        compose.onNodeWithText("Afternoon checkpoint").assertIsDisplayed()
+        compose.onNodeWithText("3:00 PM").assertIsDisplayed()
+        compose.onNodeWithText("1 / 3").assertIsDisplayed()
+        compose.onAllNodesWithText("Question 1 of 3", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("Skip available in", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("Skip").assertCountEquals(0)
+        compose.onAllNodesWithText("Dismiss").assertCountEquals(0)
+        compose.onAllNodesWithText("Snooze").assertCountEquals(0)
+        compose.onNodeWithText("Next").assertIsNotEnabled().assertHeightIsAtLeast(48.dp)
     }
 }

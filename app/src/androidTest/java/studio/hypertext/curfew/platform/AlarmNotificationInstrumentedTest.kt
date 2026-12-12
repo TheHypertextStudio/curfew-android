@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
@@ -31,16 +33,7 @@ class AlarmNotificationInstrumentedTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val runtime = AlarmRuntimeRepository(context)
             check(runtime.pending().isEmpty()) { "Fixture setup must not change another pending alarm" }
-            InstrumentationRegistry
-                .getInstrumentation()
-                .uiAutomation
-                .executeShellCommand(
-                    "pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS",
-                ).use {
-                    android.os.ParcelFileDescriptor
-                        .AutoCloseInputStream(it)
-                        .readBytes()
-                }
+            grantNotificationPermission(context)
             val callbacks = CallbackConfigurationRepository(context)
             val definition = callbacks.save("Morning stretch", "https://fixture.example.test/wake", null)
             val id = "notification-${UUID.randomUUID()}"
@@ -48,24 +41,7 @@ class AlarmNotificationInstrumentedTest {
             val manager = context.getSystemService(NotificationManager::class.java)
             PerpetualAlarmService.ensureChannels(context)
             val previousTag = "fixture-$id"
-            val previous =
-                PendingIntent.getActivity(
-                    context,
-                    0,
-                    Intent(context, MainActivity::class.java).setAction(previousTag),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                )
-            manager.notify(
-                previousTag,
-                0,
-                NotificationCompat
-                    .Builder(context, PerpetualAlarmService.ALARM_CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_launcher_foreground)
-                    .setContentTitle("Time to get up.")
-                    .setContentText("Waiting for your check-in")
-                    .setContentIntent(previous)
-                    .build(),
-            )
+            val previous = postPreviousAlarmNotification(context, manager, previousTag)
             val handler = Handler(Looper.getMainLooper())
             val start =
                 Runnable {
@@ -81,25 +57,7 @@ class AlarmNotificationInstrumentedTest {
                 )
                 // Hold the old notification long enough to expose selecting another occurrence.
                 handler.postDelayed(start, 250)
-                val deadline = android.os.SystemClock.elapsedRealtime() + 10_000
-                var notification: Notification? = null
-                do {
-                    val owner =
-                        PendingIntent.getActivity(
-                            context,
-                            id.hashCode(),
-                            Intent(context, MainActivity::class.java),
-                            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
-                        )
-                    notification =
-                        manager.activeNotifications
-                            .firstOrNull {
-                                owner != null && it.notification.channelId == PerpetualAlarmService.ALARM_CHANNEL_ID &&
-                                    it.notification.contentIntent == owner
-                            }?.notification
-                    if (notification != null) break
-                    Thread.sleep(100)
-                } while (android.os.SystemClock.elapsedRealtime() < deadline)
+                val notification = awaitOwnedAlarmNotification(context, manager, id)
                 assertTrue("The alarm notification did not appear", notification != null)
                 assertEquals(
                     "Time to get up.",
@@ -120,4 +78,70 @@ class AlarmNotificationInstrumentedTest {
                 }
             }
         }
+
+    private fun grantNotificationPermission(context: Context) {
+        InstrumentationRegistry
+            .getInstrumentation()
+            .uiAutomation
+            .executeShellCommand(
+                "pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS",
+            ).use {
+                ParcelFileDescriptor
+                    .AutoCloseInputStream(it)
+                    .readBytes()
+            }
+    }
+
+    private fun postPreviousAlarmNotification(
+        context: Context,
+        manager: NotificationManager,
+        previousTag: String,
+    ): PendingIntent {
+        val previous =
+            PendingIntent.getActivity(
+                context,
+                0,
+                Intent(context, MainActivity::class.java).setAction(previousTag),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        manager.notify(
+            previousTag,
+            0,
+            NotificationCompat
+                .Builder(context, PerpetualAlarmService.ALARM_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle("Time to get up.")
+                .setContentText("Waiting for your check-in")
+                .setContentIntent(previous)
+                .build(),
+        )
+        return previous
+    }
+
+    private fun awaitOwnedAlarmNotification(
+        context: Context,
+        manager: NotificationManager,
+        id: String,
+    ): Notification? {
+        val deadline = SystemClock.elapsedRealtime() + 10_000
+        var notification: Notification? = null
+        do {
+            val owner =
+                PendingIntent.getActivity(
+                    context,
+                    id.hashCode(),
+                    Intent(context, MainActivity::class.java),
+                    PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+                )
+            notification =
+                manager.activeNotifications
+                    .firstOrNull {
+                        owner != null && it.notification.channelId == PerpetualAlarmService.ALARM_CHANNEL_ID &&
+                            it.notification.contentIntent == owner
+                    }?.notification
+            if (notification != null) break
+            Thread.sleep(100)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        return notification
+    }
 }

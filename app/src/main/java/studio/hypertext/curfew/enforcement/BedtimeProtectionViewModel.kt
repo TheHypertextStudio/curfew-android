@@ -46,7 +46,7 @@ internal class BedtimeProtectionViewModel
     @Inject
     constructor(
         private val preferences: EnforcementPreferences,
-        private val accessibility: AccessibilityChecker,
+        accessibility: AccessibilityChecker,
         private val runtime: ProtectionRuntime,
     ) : ViewModel() {
         private val accessibilityRevision = MutableStateFlow(0)

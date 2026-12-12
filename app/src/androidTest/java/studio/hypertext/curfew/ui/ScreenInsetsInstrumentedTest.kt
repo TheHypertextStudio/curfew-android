@@ -4,6 +4,7 @@ import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
@@ -25,6 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import studio.hypertext.curfew.checkin.PlaceCheckIn
+import studio.hypertext.curfew.checkin.PlaceDraft
 import studio.hypertext.curfew.ui.theme.CurfewTheme
 
 /**
@@ -38,53 +40,7 @@ class ScreenInsetsInstrumentedTest {
         val scene = mutableStateOf("ringing")
         val draft = PlaceCheckIn.create("Bathroom")
         compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
-        compose.setContent {
-            CurfewTheme {
-                Surface {
-                    when (scene.value) {
-                        "ringing" -> {
-                            AlarmRingingScreen("07:00", "Bathroom", "Scan code", {}, {})
-                        }
-
-                        "recovery" -> {
-                            AlarmRecoveryScreen("Bathroom", false, false, null, {}, {}, {}, {}, {})
-                        }
-
-                        "scanner" -> {
-                            PlaceScanScreen("Bathroom", {}, {})
-                        }
-
-                        "welcome" -> {
-                            CurfewWelcomeScreen({}, motionEnabled = false)
-                        }
-
-                        "load-error" -> {
-                            FirstUseLoadErrorScreen({})
-                        }
-
-                        else -> {
-                            PlaceCheckInSetup(
-                                draft,
-                                null,
-                                false,
-                                null,
-                                {},
-                                {},
-                                {},
-                                {},
-                                {},
-                                {},
-                                {},
-                                {},
-                                {},
-                                null,
-                                true,
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        compose.setContent { StandaloneScene(scene.value, draft) }
         for ((screen, actions) in listOf(
             "ringing" to listOf("Scan code", "Alarm recovery"),
             "recovery" to listOf("Open security settings"),
@@ -112,39 +68,7 @@ class ScreenInsetsInstrumentedTest {
 
     @Test fun appNavigationConsumesSafeInsetsOnceAcrossDestinations() {
         compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
-        compose.setContent {
-            CurfewTheme {
-                CurfewAppFixture(
-                    readiness =
-                        studio.hypertext.curfew.readiness.AlarmReadiness(
-                            false,
-                            setOf(studio.hypertext.curfew.readiness.ReadinessAction.GRANT_FULL_SCREEN_ACCESS),
-                            emptySet(),
-                            studio.hypertext.curfew.readiness.AlarmPresentation.FULL_SCREEN,
-                        ),
-                    accountEnrolled = false,
-                    accountSignedIn = false,
-                    accountRecoveryState = null,
-                    onGrantExactAlarm = {},
-                    onGrantNotifications = {},
-                    onRepairAlarmChannel = {},
-                    onPlayTestSound = {},
-                    onAcknowledgeLimitations = {},
-                    onOpenAccount = {},
-                    onEnrollAccount = {},
-                    onRestoreRecoveryKey = {},
-                    onAcknowledgeRecoveryKey = {},
-                    onSaveCallback = { _, _, _ -> "unused" },
-                    sunriseAlarm = null,
-                    callbackId = null,
-                    conditionLabel = null,
-                    alarmBusy = false,
-                    alarmError = null,
-                    onSaveAlarm = {},
-                    onToggleAlarm = {},
-                )
-            }
-        }
+        compose.setContent { InsetsAppFixture() }
         injectInsets()
         safe(compose.onNodeWithContentDescription("Settings"), "Settings")
         safe(compose.onNodeWithContentDescription("Edit alarm"), "Edit alarm")
@@ -176,6 +100,93 @@ class ScreenInsetsInstrumentedTest {
         compose.onNodeWithText("Alarm setup").performScrollTo().performClick()
         injectInsets()
         safe(compose.onNodeWithText("Allow alarm screen").performScrollTo(), "Alarm setup")
+    }
+
+    @Composable
+    private fun StandaloneScene(
+        scene: String,
+        draft: PlaceDraft,
+    ) {
+        CurfewTheme {
+            Surface {
+                when (scene) {
+                    "ringing" -> {
+                        AlarmRingingScreen("07:00", "Bathroom", "Scan code", {}, {})
+                    }
+
+                    "recovery" -> {
+                        AlarmRecoveryScreen("Bathroom", false, false, null, {}, {}, {}, {}, {})
+                    }
+
+                    "scanner" -> {
+                        PlaceScanScreen("Bathroom", {}, {})
+                    }
+
+                    "welcome" -> {
+                        CurfewWelcomeScreen({}, motionEnabled = false)
+                    }
+
+                    "load-error" -> {
+                        FirstUseLoadErrorScreen({})
+                    }
+
+                    else -> {
+                        PlaceCheckInSetup(
+                            draft,
+                            null,
+                            false,
+                            null,
+                            {},
+                            {},
+                            {},
+                            {},
+                            {},
+                            {},
+                            {},
+                            {},
+                            {},
+                            null,
+                            true,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun InsetsAppFixture() {
+        CurfewTheme {
+            CurfewAppFixture(
+                readiness =
+                    studio.hypertext.curfew.readiness.AlarmReadiness(
+                        false,
+                        setOf(studio.hypertext.curfew.readiness.ReadinessAction.GRANT_FULL_SCREEN_ACCESS),
+                        emptySet(),
+                        studio.hypertext.curfew.readiness.AlarmPresentation.FULL_SCREEN,
+                    ),
+                accountEnrolled = false,
+                accountSignedIn = false,
+                accountRecoveryState = null,
+                onGrantExactAlarm = {},
+                onGrantNotifications = {},
+                onRepairAlarmChannel = {},
+                onPlayTestSound = {},
+                onAcknowledgeLimitations = {},
+                onOpenAccount = {},
+                onEnrollAccount = {},
+                onRestoreRecoveryKey = {},
+                onAcknowledgeRecoveryKey = {},
+                onSaveCallback = { _, _, _ -> "unused" },
+                sunriseAlarm = null,
+                callbackId = null,
+                conditionLabel = null,
+                alarmBusy = false,
+                alarmError = null,
+                onSaveAlarm = {},
+                onToggleAlarm = {},
+            )
+        }
     }
 
     @Test fun alarmBackgroundStillDrawsBehindSystemInsets() {

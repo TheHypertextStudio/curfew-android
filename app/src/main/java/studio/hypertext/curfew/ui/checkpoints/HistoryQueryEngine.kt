@@ -142,75 +142,15 @@ internal fun toHistoryEntry(
     val timeLabel = formatTimeFor(fired.toLocalTime(), use24Hour, locale)
     val firstEntry = response.answers.entries.firstOrNull()
     val firstRating = firstEntry?.value as? Answer.Rating
-    val (badge, tone) =
-        when (response.status) {
-            ResponseStatus.ANSWERED -> {
-                if (firstRating != null) {
-                    val scale = record.scaleMax[firstEntry.key]
-                    val label =
-                        if (scale != null) {
-                            resolveString.text(R.string.checkpoint_rating_fraction, firstRating.value, scale)
-                        } else {
-                            resolveString.text(R.string.checkpoint_rating_value, firstRating.value)
-                        }
-                    label to HistoryBadgeTone.RATING
-                } else {
-                    resolveString.text(R.string.checkpoint_status_answered) to HistoryBadgeTone.ANSWERED
-                }
-            }
-
-            ResponseStatus.SKIPPED -> {
-                resolveString.text(R.string.checkpoint_status_skipped) to HistoryBadgeTone.MUTED
-            }
-
-            ResponseStatus.MISSED -> {
-                resolveString.text(R.string.checkpoint_status_no_answer) to HistoryBadgeTone.MUTED
-            }
-
-            ResponseStatus.OPEN -> {
-                resolveString.text(R.string.checkpoint_status_waiting) to HistoryBadgeTone.WAITING
-            }
-        }
     val leadRatingId = if (firstRating != null) firstEntry.key else null
-    val answers =
-        response.answers.entries
-            .mapNotNull { (id, answer) ->
-                val prompt = record.prompts[id] ?: id
-                when (answer) {
-                    is Answer.Text -> {
-                        HistoryAnswerPreview(prompt, answer.value)
-                    }
-
-                    is Answer.YesNo -> {
-                        HistoryAnswerPreview(
-                            prompt,
-                            resolveString
-                                .text(
-                                    if (answer.value) R.string.checkpoint_answer_yes else R.string.checkpoint_answer_no,
-                                ),
-                        )
-                    }
-
-                    is Answer.Choice -> {
-                        record.optionLabels[id]?.getOrNull(answer.index)?.let { HistoryAnswerPreview(prompt, it) }
-                    }
-
-                    is Answer.Rating -> {
-                        if (id == leadRatingId) {
-                            null
-                        } else {
-                            val scale = record.scaleMax[id]
-                            val formatted =
-                                if (scale != null) {
-                                    resolveString.text(R.string.checkpoint_rating_fraction, answer.value, scale)
-                                } else {
-                                    resolveString.text(R.string.checkpoint_rating_value, answer.value)
-                                }
-                            HistoryAnswerPreview(prompt, formatted)
-                        }
-                    }
-                }
-            }
+    val (badge, tone) =
+        historyBadge(
+            status = response.status,
+            firstRating = firstRating,
+            firstRatingScale = leadRatingId?.let { record.scaleMax[it] },
+            resolveString = resolveString,
+        )
+    val answers = answerPreviews(record, leadRatingId, resolveString)
     return HistoryEntry(
         responseId = response.id,
         checkpointId = response.checkpointId,
@@ -222,6 +162,87 @@ internal fun toHistoryEntry(
         tone = tone,
     )
 }
+
+/** Chooses the History row's outcome badge, preferring the lead rating when one was answered. */
+private fun historyBadge(
+    status: ResponseStatus,
+    firstRating: Answer.Rating?,
+    firstRatingScale: Int?,
+    resolveString: (Int, Array<out Any>) -> String,
+): Pair<String, HistoryBadgeTone> =
+    when (status) {
+        ResponseStatus.ANSWERED -> {
+            if (firstRating != null) {
+                val scale = firstRatingScale
+                val label =
+                    if (scale != null) {
+                        resolveString.text(R.string.checkpoint_rating_fraction, firstRating.value, scale)
+                    } else {
+                        resolveString.text(R.string.checkpoint_rating_value, firstRating.value)
+                    }
+                label to HistoryBadgeTone.RATING
+            } else {
+                resolveString.text(R.string.checkpoint_status_answered) to HistoryBadgeTone.ANSWERED
+            }
+        }
+
+        ResponseStatus.SKIPPED -> {
+            resolveString.text(R.string.checkpoint_status_skipped) to HistoryBadgeTone.MUTED
+        }
+
+        ResponseStatus.MISSED -> {
+            resolveString.text(R.string.checkpoint_status_no_answer) to HistoryBadgeTone.MUTED
+        }
+
+        ResponseStatus.OPEN -> {
+            resolveString.text(R.string.checkpoint_status_waiting) to HistoryBadgeTone.WAITING
+        }
+    }
+
+/** Formats every answer except the lead rating, which the badge already shows. */
+private fun answerPreviews(
+    record: HistoryRecord,
+    leadRatingId: String?,
+    resolveString: (Int, Array<out Any>) -> String,
+): List<HistoryAnswerPreview> =
+    record.response.answers.entries
+        .mapNotNull { (id, answer) ->
+            val prompt = record.prompts[id] ?: id
+            when (answer) {
+                is Answer.Text -> {
+                    HistoryAnswerPreview(prompt, answer.value)
+                }
+
+                is Answer.YesNo -> {
+                    HistoryAnswerPreview(
+                        prompt,
+                        resolveString
+                            .text(
+                                if (answer.value) R.string.checkpoint_answer_yes else R.string.checkpoint_answer_no,
+                            ),
+                    )
+                }
+
+                is Answer.Choice -> {
+                    record.optionLabels[id]?.getOrNull(answer.index)?.let { HistoryAnswerPreview(prompt, it) }
+                }
+
+                is Answer.Rating -> {
+                    if (id == leadRatingId) {
+                        null
+                    } else {
+                        val scale = record.scaleMax[id]
+                        val formatted =
+                            if (scale != null) {
+                                resolveString.text(R.string.checkpoint_rating_fraction, answer.value, scale)
+                            } else {
+                                resolveString.text(R.string.checkpoint_rating_value, answer.value)
+                            }
+                        HistoryAnswerPreview(prompt, formatted)
+                    }
+                }
+            }
+        }
 
 /** Invokes a localized resource resolver with varargs for readability inside [toHistoryEntry]. */
 private fun ((Int, Array<out Any>) -> String).text(

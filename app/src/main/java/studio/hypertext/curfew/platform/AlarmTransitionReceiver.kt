@@ -14,7 +14,6 @@ import studio.hypertext.curfew.alarm.LocalAlarmTransition
 import studio.hypertext.curfew.callback.CallbackConfigurationRepository
 import studio.hypertext.curfew.callback.CallbackPollScheduler
 import studio.hypertext.curfew.sync.WakeStatusPublisher
-import studio.hypertext.curfew.sync.WakeSyncScheduler
 import java.time.Instant
 import javax.inject.Inject
 
