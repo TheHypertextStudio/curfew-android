@@ -84,7 +84,7 @@ internal fun BedtimeEntry(
             model.noteAccessibilitySettingsOpened()
             systemSettings.openAccessibilitySettings()
         },
-        onOpenAdvancedProtection = systemSettings::openAdvancedProtectionSettings,
+        onAllowSlowerMode = systemSettings::openSlowerModeAccess,
         onStartSession = { purpose, minutes ->
             // Focus sessions are work blocks: allow-list mode with the default apps.
             if (purpose ==
@@ -116,7 +116,7 @@ internal fun BedtimeRoute(
     interceptedPackage: String?,
     onDismissInterception: () -> Unit,
     workBlocks: @Composable ColumnScope.() -> Unit = {},
-    onOpenAdvancedProtection: () -> Unit = {},
+    onAllowSlowerMode: () -> Unit = {},
 ) {
     BedtimeProtectionScreen(
         isAccessibilityReady = state.accessibilityEnabled,
@@ -125,7 +125,7 @@ internal fun BedtimeRoute(
         chosenApps = state.chosenApps,
         onToggleChosenApp = onToggleChosenApp,
         onOpenAccessibilitySettings = onOpenAccessibilitySettings,
-        onOpenAdvancedProtection = onOpenAdvancedProtection,
+        onAllowSlowerMode = onAllowSlowerMode,
         onStartSession = onStartSession,
         onEmergencyStop = onEmergencyStop,
         interceptedPackage = interceptedPackage,

@@ -1,5 +1,6 @@
 package studio.hypertext.curfew.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -152,13 +153,14 @@ private fun WorkBlockDialogs(
 /** Says, inside the sources card, that none of these will start a block while protection is refused. */
 @Composable
 private fun UnavailableLine(availability: ProtectionAvailability) {
-    if (availability == ProtectionAvailability.READY || availability == ProtectionAvailability.NEEDS_ACCESS) return
-    val copy = protectionNoticeCopy(availability) ?: return
-    Text(
-        "${copy.body} None of these will start a block until that changes.",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-    )
+    AnimatedVisibility(visible = !availability.canBlock && availability != ProtectionAvailability.NEEDS_ACCESS) {
+        Text(
+            "Android won’t let Curfew block apps yet. None of these will start a block until you turn on " +
+                "slower mode above.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
 }
 
 @Composable

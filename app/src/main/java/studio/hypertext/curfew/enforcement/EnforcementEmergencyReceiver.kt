@@ -20,7 +20,7 @@ class EnforcementEmergencyReceiver : BroadcastReceiver() {
         if (intent.action != ACTION_EMERGENCY_STOP) return
 
         // 1. Immediately disarm in-memory actuator to prevent any further interception
-        CurfewAccessibilityService.disarmActiveSession()
+        EnforcementHost.disarmAll()
 
         // 2. Dismiss notification
         EnforcementNotificationHelper.dismissNotification(context)

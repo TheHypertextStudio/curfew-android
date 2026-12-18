@@ -43,7 +43,7 @@ internal fun BedtimeProtectionScreen(
     workBlocks: @Composable ColumnScope.() -> Unit = {},
     availability: ProtectionAvailability =
         if (isAccessibilityReady) ProtectionAvailability.READY else ProtectionAvailability.NEEDS_ACCESS,
-    onOpenAdvancedProtection: () -> Unit = {},
+    onAllowSlowerMode: () -> Unit = {},
 ) {
     TaskContent {
         if (interceptedPackage != null) {
@@ -87,14 +87,14 @@ internal fun BedtimeProtectionScreen(
             }
         }
 
-        val ready = availability == ProtectionAvailability.READY
+        val ready = availability.canBlock
         val isSessionActive = activeSession != null && activeSession.state == EnforcementSessionState.ACTIVE
         ProtectionAvailabilityNotice(
             availability = availability,
             onOpenAccessibility = onOpenAccessibilitySettings,
-            onOpenAdvancedProtection = onOpenAdvancedProtection,
+            onAllowSlowerMode = onAllowSlowerMode,
             // A stored session that cannot enforce must not read as active anywhere on screen.
-            heading = if (isSessionActive) "This session isn’t blocking any apps" else null,
+            heading = if (isSessionActive && !ready) "This session isn’t blocking any apps" else null,
         )
         if (isSessionActive && !ready) {
             OutlinedButton(onClick = onEmergencyStop, modifier = Modifier.fillMaxWidth()) { Text("End this session") }
