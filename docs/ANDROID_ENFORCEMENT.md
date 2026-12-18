@@ -18,6 +18,29 @@ from Usage access, and falls back to Home. A small "End this block" link is the
 way out. Bedtime keeps the block-list behavior described below, and an active
 bedtime block takes precedence over work claims.
 
+## Ending a work block early
+
+"End this block" does not end the block at once. It asks "Why do you need to
+stop?", and "End in 10 minutes" stays off until the answer contains a letter or
+a digit. Curfew keeps blocking for the next ten minutes while the block screen
+counts down, and "Keep the block" cancels the exit. When the wait runs out the
+block ends, its occurrences are suppressed so the schedule, calendar or Docket
+cannot restart it, and the exit is logged with its reason (the newest 60 exits
+are kept) for the day's look back.
+
+The request is stored in `EnforcementPreferences` under
+`work_block_exit_request` and is tied to one session id, so it survives the app
+being killed, a force-stop and a reboot. Whichever runs next, the service tick
+(`WorkBlockCoordinator.tick`) or the open block screen, ends the block through
+`completeExitIfReady`. The wait checks both the wall clock and elapsed time:
+moving the clock forward cannot skip it, and moving it back restarts it. After a
+reboot elapsed time restarts, so the wall clock alone decides.
+
+During a work block the notification's button reads "End early" and opens the
+same question, and so does the stop button inside Curfew. The bedtime stop
+receiver ignores work blocks. Bedtime keeps its instant stop, and a work block
+that Curfew cannot enforce (access turned off) still ends at once from the app.
+
 Covering an app does not stop its picture-in-picture window. YouTube shrinks
 into picture-in-picture when the block screen covers it, and only an
 accessibility service can close that window. The block screen therefore holds
