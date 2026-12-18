@@ -183,7 +183,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/WorkBlockScreen.kt": "79d8e16ae5e3be3e8a8a2bab1248b8ae63e32b6bd4be5673b2671e591ababee4",
     "app/src/main/java/studio/hypertext/curfew/ui/WorkBlockScreenState.kt": "4146b1c34956ea6c5b9d163e823cc3e5dbc7388abb76397c43f730fb9b9d5c05",
     "app/src/main/java/studio/hypertext/curfew/ui/WorkBlockWindowDialog.kt": "a5512b1d567a35d9fe2cd2bb38dc9688254a6c7b6416efe9d9842beca4797d22",
-    "app/src/main/java/studio/hypertext/curfew/ui/WorkBlocksSection.kt": "9cfbd71e152c04bf3c87a8bff2784ff1fd15d2d7184b40fcb84226d218ebdb2c",
+    "app/src/main/java/studio/hypertext/curfew/ui/WorkBlocksSection.kt": "6e084aeb52b921b9f2b560a47c3bd85401989c5a3a83c05ff466c83b4f787e55",
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/CheckpointAlertStep.kt": "2ef8f64f82347758b051d75d75aed43dcafa14ceac5ee498ad737a19f03e3db4",
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/CheckpointDetailStage.kt": "9df21cde02a5d8e3ecd45fd75a5dbf8fdda6ed886e78c04f18e25157ac057173",
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/CheckpointEditorChrome.kt": "66740abd9d6d9519dcac1081489f2479ad8268489c4ac8447b72c6c4bb2ab05c",
