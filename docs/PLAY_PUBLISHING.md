@@ -4,10 +4,11 @@ Curfew ships its `gms` distribution to Google Play. The `plain` distribution nev
 
 ## What `studio.yaml` declares
 
-The `app` component declares three facts:
+The `app` component declares four facts:
 
 - `distribution: play` makes every push to `main` build a Play candidate.
 - `release_variant: gmsRelease` makes that candidate run `bundleGmsRelease` and take the one bundle under `app/build/outputs/bundle/gmsRelease`.
+- `sideload_variant: plainRelease` makes the same candidate also build the `plain` APK, signed with the upload key and carrying the same version, for people who install Curfew directly. It is saved with the candidate and never goes to Play.
 - `hold: true` keeps the candidate away from Play. The candidate still builds the bundle and records it, but the pipeline uploads nothing to the internal track and skips the app on promotion.
 
 While the upload key does not exist, the held candidate builds an unsigned bundle and records it with `signed: false`, so `main` stays green.
