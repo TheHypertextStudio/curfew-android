@@ -137,7 +137,7 @@ class ScreenInsetsInstrumentedTest {
                             false,
                             null,
                             {},
-                            {},
+                            { true },
                             {},
                             {},
                             {},

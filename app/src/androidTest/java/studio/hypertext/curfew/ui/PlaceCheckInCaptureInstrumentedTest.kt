@@ -100,7 +100,7 @@ class PlaceCheckInCaptureInstrumentedTest {
                                 scene == "place-error"
                             },
                         onCreate = {},
-                        onExport = {},
+                        onExport = { true },
                         onPrint = {},
                         onScan = {},
                         onCancel = {},
