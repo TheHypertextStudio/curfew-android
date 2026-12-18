@@ -1,5 +1,6 @@
 package studio.hypertext.curfew.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -74,6 +75,7 @@ internal fun ColumnScope.WorkBlocksSection(
 ) {
     var dialog by rememberSaveable(stateSaver = workBlockDialogSaver) { mutableStateOf<WorkBlockDialog?>(null) }
     WorkBlockCard(
+        R.drawable.ic_event_upcoming_rounded,
         "When work blocks start",
         "Curfew starts a block on its own from any of these. Overlapping blocks merge.",
     ) {
@@ -83,6 +85,7 @@ internal fun ColumnScope.WorkBlocksSection(
         DocketRows(state, actions)
     }
     WorkBlockCard(
+        R.drawable.ic_apps_rounded,
         "Allowed during work blocks",
         "Everything else goes Home. Calls, messages, contacts, maps, Settings and your keyboard always work.",
     ) {
@@ -261,6 +264,7 @@ private fun NewProfileRow(onCreate: (String) -> Unit) {
 
 @Composable
 private fun WorkBlockCard(
+    @DrawableRes icon: Int,
     title: String,
     body: String,
     content: @Composable ColumnScope.() -> Unit,
@@ -273,7 +277,7 @@ private fun WorkBlockCard(
                     .fillMaxWidth()
                     .padding(CurfewSpacing.SheetPadding),
         ) {
-            SettingsCardHeading(text = title)
+            SettingsCardHeading(text = title, icon = icon)
             BodyText(body)
             content()
         }

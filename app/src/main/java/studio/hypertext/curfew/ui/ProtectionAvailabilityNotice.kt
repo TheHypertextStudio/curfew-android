@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import studio.hypertext.curfew.R
 import studio.hypertext.curfew.enforcement.ProtectionAvailability
 
 /**
@@ -114,7 +115,16 @@ internal fun ProtectionAvailabilityNotice(
                     .fillMaxWidth()
                     .padding(CurfewSpacing.SheetPadding),
         ) {
-            SettingsCardHeading(text = heading ?: copy.title, color = LocalContentColor.current)
+            SettingsCardHeading(
+                text = heading ?: copy.title,
+                color = LocalContentColor.current,
+                icon =
+                    when {
+                        refused -> R.drawable.ic_warning_24
+                        availability == ProtectionAvailability.READY_SLOWER -> R.drawable.ic_hourglass_top_rounded
+                        else -> R.drawable.ic_shield_lock_rounded
+                    },
+            )
             Text(copy.body, style = MaterialTheme.typography.bodyMedium)
             NoticeAction(
                 label = copy.action,
