@@ -91,12 +91,16 @@
     "bedtime_access_required",
     "bedtime_ready",
     "bedtime_active",
-    "bedtime_interrupted"
+    "bedtime_interrupted",
+    "work_block_screen",
+    "work_blocks_settings",
+    "work_blocks_unavailable"
   ],
   "reviewedSources": {
-    "app/src/main/AndroidManifest.xml": "0ba16b0e4751c99fc931d200cebd0328b47fa6fea9efe84a0f8ff852114f2146",
-    "app/src/main/java/studio/hypertext/curfew/MainActivity.kt": "d48e0908e773de6e4cf3afb6f5f4baa31c08f2efe64fe39d90d81f0e0cd74fd1",
+    "app/src/main/AndroidManifest.xml": "9decf5b64b4f02482d16c6b8d02aa185be943f1337f7cca06ab0228c41d54e4b",
+    "app/src/main/java/studio/hypertext/curfew/MainActivity.kt": "80e60408a319005eecb148fbf28e31a89a16afdf03c21de9d868af2d2066fdbd",
     "app/src/main/java/studio/hypertext/curfew/account/AccountRecoveryCoordinator.kt": "65983598a39ed827aa703b8d6a772e0b291b59897d148b989a30ef2f938c7eac",
+    "app/src/main/java/studio/hypertext/curfew/enforcement/WorkBlockActivity.kt": "52712ab320a0086b9a158bd72bfa354f805a7cd0a0eef8c32e635a501df580b7",
     "app/src/main/java/studio/hypertext/curfew/platform/CheckpointHistoryShare.kt": "33bde80969943500a3990e4c2c329b2c7d83957700fc4dd371ac51702c0bbe5f",
     "app/src/main/java/studio/hypertext/curfew/platform/OwnerRecoveryEffect.kt": "9b0f03f5700f08dda8edeceacdddac3cfae64767f390049933693a3af207bd54",
     "app/src/main/java/studio/hypertext/curfew/platform/VerifierSetupExport.kt": "9a4f3030bbdaa132cc7856b09f6c214e79ea247b049f4f58b3712d8cbb5396cb",
@@ -114,10 +118,11 @@
     "app/src/main/java/studio/hypertext/curfew/ui/AlarmSetupJourney.kt": "24d679c48f3a592f133dcf86359b007225688192a24c328b2fb92c4cb950b36e",
     "app/src/main/java/studio/hypertext/curfew/ui/AlarmSetupReview.kt": "a0d69981aa22d9e27a171c823e3f0830d7fecab5e41bfdbe796422cf5b0f2697",
     "app/src/main/java/studio/hypertext/curfew/ui/AlarmSoundCheckDialog.kt": "f5c752aae30bf1a324aeeb83603ae5f36ffb250292b0e00f1296e20cc463dd1e",
+    "app/src/main/java/studio/hypertext/curfew/ui/AppPickerDialog.kt": "de0331f6decacee041a8c80697525ad3c453310511af4c3f424bca7e0e3c9c26",
     "app/src/main/java/studio/hypertext/curfew/ui/AppearanceSettingsSection.kt": "bc0f9c1d091ebecbc2131a027bd9a6519c27219ef66af9347e7ffee9849ecf36",
     "app/src/main/java/studio/hypertext/curfew/ui/AppearanceViewModel.kt": "704299ffa9f2b3d4326b333684164dc68967adcbda74a9cf42016a85fab30929",
-    "app/src/main/java/studio/hypertext/curfew/ui/BedtimeNavRoutes.kt": "ae11879143f9662f0d1171e97ef195d12969511ce1d9022d75d823c16ae20104",
-    "app/src/main/java/studio/hypertext/curfew/ui/BedtimeProtectionScreen.kt": "05faa65bf5be319886df466090f92654bb04dc1e1c2c4f9ffbe3dfdd9477c647",
+    "app/src/main/java/studio/hypertext/curfew/ui/BedtimeNavRoutes.kt": "64c95d460d157edf49d65d634e80c421dbfdbda2dab7e2dd4770982a3ced3cdd",
+    "app/src/main/java/studio/hypertext/curfew/ui/BedtimeProtectionScreen.kt": "25c877f07ff6be98972d570a23699f593a813a406d2480b1c2f83f5447a433ac",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckInNavRoutes.kt": "02bc972c5619bc3b969048e68dfcf39d8c37b8851efc1fd24419196078a3327e",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckInScreen.kt": "817733367c9e94f63cc6e3005eedae47549ecea53a2a71db6d0cb396fb4b2fd4",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckInSummary.kt": "44890b9eddfbfa3bc507b04824524c453dfa73934f68ae080f4453c574f98186",
@@ -130,7 +135,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewDestination.kt": "e199f6e34b532af1906cf31b8eb4659243635eb1741e6be75f56c470f2c1bc0b",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewJourney.kt": "217382f629d19c30a0d807fea4b252641a600d42d984fbaaddd23b23b73ac219",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewLayoutMode.kt": "4e7f7313ec35eb77813d0dbcc8fde17c0e22c61f0810ad4bdb61f9015ddfe95a",
-    "app/src/main/java/studio/hypertext/curfew/ui/CurfewMetrics.kt": "e8b3888d407bb475513f67922895950507f206eaac78878f7020b11ec7d08aa3",
+    "app/src/main/java/studio/hypertext/curfew/ui/CurfewMetrics.kt": "8cb6dc6ddbf413092b6269e4a62849c38577124479665835fa5d69a06849f9dc",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewModifiers.kt": "5829c15ff29b2d981bb1e45220b69a809811ed1170bf4f3e19ca1994d294c93e",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewMotion.kt": "9e77605f0546578f26dc4758555d110451bcbd3099a12b568846f81fb7c48cd0",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewNavGraph.kt": "a869e77932ccde744f157f875e75ffc2da4f054a7ae080e579becd52e68baa59",
@@ -150,6 +155,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/PlaceCheckInHost.kt": "0871da68043b25913930bafc467b45916368ff52e1bae353a35ab5c0efd4b9df",
     "app/src/main/java/studio/hypertext/curfew/ui/PlaceCheckInSetup.kt": "d80e850390c417f0adb5e3d0415a184fdf6c75af13bbc58f10059ee13c7f6d9f",
     "app/src/main/java/studio/hypertext/curfew/ui/PlaceScanScreen.kt": "8fb8a066737df5d3e54213ea9dce4d69fb6832e4363af4a11594b66595575d09",
+    "app/src/main/java/studio/hypertext/curfew/ui/ProtectionAvailabilityNotice.kt": "8fefcffeaf4bfc694ee55dd933ce37c00785c93b47680a3bc648b785aba5b10a",
     "app/src/main/java/studio/hypertext/curfew/ui/ReadinessEntry.kt": "10b8873cde15204f4aacd9052a562e257926aec3d7da2fedada257c51e08014e",
     "app/src/main/java/studio/hypertext/curfew/ui/RequestNotificationsEffect.kt": "323f2143a2311f222cdcf60ac621fcb10a28d220b3057cf188a380158c614b9f",
     "app/src/main/java/studio/hypertext/curfew/ui/RestoreOnResumeEffect.kt": "7195f3794b0a475136ad96db8b91a41fd3706aaea424dece5c97ddcdeb2a23d2",
@@ -166,6 +172,9 @@
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseDailyScreen.kt": "7b666b61917cb7498dc20d1fc863d92f5e8352317d7d56ae9552f4c3ca524eaa",
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseScheduleEditor.kt": "70d7ffa584ed5f738ce3df46c1832fb331c9a4ced658966c8985a3b58b53d1af",
     "app/src/main/java/studio/hypertext/curfew/ui/WelcomeNavRoutes.kt": "7fac66339d13f6bd88773f0b536b84b8d371728556e56c9186fd0c5048a363cd",
+    "app/src/main/java/studio/hypertext/curfew/ui/WorkBlockScreen.kt": "3d8de1ffa02099e8b5d10751d0211c1bc1852a9e9e9206a72d7c0f650236a6f9",
+    "app/src/main/java/studio/hypertext/curfew/ui/WorkBlockWindowDialog.kt": "a991e46ef0604ea1e1d110512364bee7099d4489c39dec1c09791231b0f94a9c",
+    "app/src/main/java/studio/hypertext/curfew/ui/WorkBlocksSection.kt": "273f206b190d0dfb4c55f74217d823ab2cf4e646d12a6055f57f3a26cb5be498",
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/CheckpointAlertStep.kt": "2ef8f64f82347758b051d75d75aed43dcafa14ceac5ee498ad737a19f03e3db4",
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/CheckpointDetailStage.kt": "9df21cde02a5d8e3ecd45fd75a5dbf8fdda6ed886e78c04f18e25157ac057173",
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/CheckpointEditorChrome.kt": "66740abd9d6d9519dcac1081489f2479ad8268489c4ac8447b72c6c4bb2ab05c",
@@ -192,8 +201,8 @@
     "app/src/main/java/studio/hypertext/curfew/ui/theme/CurfewAppearance.kt": "c022b33214b27246589dd7bf587a114840e76f397f49942c9e84738e6d4cfce2",
     "app/src/main/java/studio/hypertext/curfew/ui/theme/Theme.kt": "84b569f3e9350a3f33227b5900e306553f931c3f3804ea0fde1bc1cc11e9b641",
     "app/src/main/java/studio/hypertext/curfew/ui/theme/Type.kt": "d777de48b9eb016992bebc1a0e9981e12bb32ebf81ed614d98169dbdfd39141b",
-    "app/src/main/res/values/strings.xml": "54025ba303efa7a900e9bfaca401da00395829e3b92e2e84101091cc74a9dc6e",
-    "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogFixtures.kt": "27f0dd901dbcfad0023df5721ba16fb6ec2519bd6d76339c8bf8ed7322d3d7c0"
+    "app/src/main/res/values/strings.xml": "7dce43fcfc4aea5d36e7128a40b9eb32a0b54104ba8eaf5238ac7dc0b6d55584",
+    "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogFixtures.kt": "475ab93619f376e794f1434cb34a629304bca398af7299d16605d84d35ab7884"
   },
   "notes": [
     "PR #18 screen content uses production composables; app navigation and IME are covered by native capture scripts.",
@@ -203,6 +212,7 @@
     "MainActivity hides a stale recovery state when signed out; account_local represents the resulting signed-out content. Signed-in recovery_empty, recovery_entered and recovery_save fixtures preserve recovery content. These direct composable fixtures do not exercise the activity's signed-out/stale-recovery transition; installed account-navigation acceptance remains missing.",
     "CurfewSettingsScreens routes Sign in (account_local) and Continue setup (account_pending: signed in, unenrolled) to native enrollment; account_enrolled retains Manage account. Existing recovery_empty/recovery_entered/recovery_save fixtures cover the other account branches. The process-recreation AccountSessionPreferences regression covers needsEnrollment state, but screenshot fixtures use empty callbacks and do not prove actual click routing or native account recovery.",
     "These fingerprints record source and fixture review only. Fresh complete screenshot and native CI matrices remain required for this source/coverage version; prior mismatched captures must not be reused. Python coverage-contract checks do not establish rendered appearance, native sign-in, installed behavior or device acceptance.",
-    "Bedtime protection is represented by bedtime_access_required, bedtime_ready, bedtime_active and bedtime_interrupted through the production composable with direct state. A protected-work session differs from bedtime_active only in its heading. The navigation rail, landscape navigation bar and top bar are app chrome around these screens and are not screen-content fixtures; their phone, tablet and foldable capture remains outstanding. Route, ViewModel, effect and host files moved out of MainActivity without adding screen states, and their fingerprints record that review only."
+    "Bedtime protection is represented by bedtime_access_required, bedtime_ready, bedtime_active and bedtime_interrupted through the production composable with direct state. A protected-work session differs from bedtime_active only in its heading. The navigation rail, landscape navigation bar and top bar are app chrome around these screens and are not screen-content fixtures; their phone, tablet and foldable capture remains outstanding. Route, ViewModel, effect and host files moved out of MainActivity without adding screen states, and their fingerprints record that review only.",
+    "Work blocks are represented by work_block_screen (the block screen after a blocked app is sent Home), work_blocks_settings (sources card while a block runs) and work_blocks_unavailable (Advanced Protection refuses the accessibility service) through production composables in WorkBlockCatalogFixtures.kt. The weekly-window editor and app picker are dialogs whose rendering and the From/To time buttons are checked on the physical Pixel; WorkBlockActivity is an activity host around WorkBlockScreen and adds no screen state."
   ]
 }
