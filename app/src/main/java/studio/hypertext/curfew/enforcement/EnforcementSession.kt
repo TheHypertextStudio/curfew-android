@@ -23,6 +23,11 @@ enum class EnforcementSessionState {
 /**
  * A time-bounded protection session with a snapshot of the selected apps and consent revision.
  * Wall time and elapsed time both constrain expiry.
+ *
+ * Bedtime sessions intercept only [chosenAppPackages]. Protected work sessions run in allow-list
+ * mode: they intercept every package outside [allowedAppPackages] and the safety set. [label]
+ * names the block on the block screen, and [claims] records which sources keep a work block
+ * running so the reconciler can merge and extend it without ever shortening it.
  */
 data class EnforcementSession(
     val sessionId: String,
@@ -34,6 +39,9 @@ data class EnforcementSession(
     val chosenAppPackages: Set<String>,
     val consentRevision: Int,
     val state: EnforcementSessionState,
+    val label: String = "",
+    val allowedAppPackages: Set<String> = emptySet(),
+    val claims: List<WorkBlockClaim> = emptyList(),
 ) {
     val durationMs: Long get() = durationMinutes * 60 * 1000L
 

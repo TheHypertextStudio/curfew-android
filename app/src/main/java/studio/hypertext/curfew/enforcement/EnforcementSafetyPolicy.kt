@@ -12,6 +12,8 @@ enum class InterceptionDecision {
 /**
  * Snapshot of platform facts relevant to safe interception, such as the active call, launcher,
  * dialer, or navigation app. The pure policy reads it without asking Android directly.
+ * [SafetyContextResolver] fills it from role holders and `<queries>`-scoped intent resolution;
+ * [ownerAlwaysAllowedPackages] holds the authenticator and banking apps the owner picked.
  */
 data class SafetyContext(
     val curfewPackage: String,
@@ -21,11 +23,17 @@ data class SafetyContext(
     val activeNavigationPackages: Set<String> = emptySet(),
     val autofillServicePackages: Set<String> = emptySet(),
     val isInCall: Boolean = false,
+    val contactsPackages: Set<String> = emptySet(),
+    val mapsPackages: Set<String> = emptySet(),
+    val settingsPackages: Set<String> = emptySet(),
+    val inputMethodPackages: Set<String> = emptySet(),
+    val ownerAlwaysAllowedPackages: Set<String> = emptySet(),
 )
 
 /**
- * Decides whether a bounded active session may intercept an explicitly selected package.
- * Exempt system apps, calls, expired sessions, and unknown packages are always allowed.
+ * Decides whether a bounded active session may intercept a foreground package. Exempt system
+ * apps, calls, and expired sessions are always allowed. Bedtime intercepts only its chosen
+ * apps; protected work intercepts everything outside its allowed set and the safety set.
  */
 object EnforcementSafetyPolicy {
     /**
@@ -42,6 +50,8 @@ object EnforcementSafetyPolicy {
             "com.android.server.telecom",
             "com.android.emergency",
             "com.google.android.apps.safetyhub",
+            "com.google.android.permissioncontroller",
+            "com.android.permissioncontroller",
         )
 
     fun isPackageExempt(
@@ -56,6 +66,11 @@ object EnforcementSafetyPolicy {
         if (packageName in safetyContext.homePackages) return true
         if (packageName in safetyContext.activeNavigationPackages) return true
         if (packageName in safetyContext.autofillServicePackages) return true
+        if (packageName in safetyContext.contactsPackages) return true
+        if (packageName in safetyContext.mapsPackages) return true
+        if (packageName in safetyContext.settingsPackages) return true
+        if (packageName in safetyContext.inputMethodPackages) return true
+        if (packageName in safetyContext.ownerAlwaysAllowedPackages) return true
         return false
     }
 
@@ -85,11 +100,13 @@ object EnforcementSafetyPolicy {
             return InterceptionDecision.ALLOW
         }
 
-        // Only explicitly chosen entertainment apps are intercepted; unknown packages are allowed
-        if (packageName !in session.chosenAppPackages) {
-            return InterceptionDecision.ALLOW
-        }
+        val intercept =
+            when (session.purpose) {
+                // Bedtime stays a block list: unknown packages remain available.
+                EnforcementPurpose.BEDTIME -> packageName in session.chosenAppPackages
 
-        return InterceptionDecision.INTERCEPT
+                EnforcementPurpose.PROTECTED_WORK -> packageName !in session.allowedAppPackages
+            }
+        return if (intercept) InterceptionDecision.INTERCEPT else InterceptionDecision.ALLOW
     }
 }
