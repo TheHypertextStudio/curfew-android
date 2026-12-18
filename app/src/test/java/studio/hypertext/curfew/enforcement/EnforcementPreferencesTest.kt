@@ -87,12 +87,12 @@ class EnforcementPreferencesTest {
         }
 
     @Test
-    fun `disarmOnReboot transitions active session to disarmed`() =
+    fun `reboot recovery transitions active bedtime session to disarmed`() =
         runBlocking {
             val file = File(directory.root, "reboot.preferences_pb")
             withStore(file) { store ->
                 store.saveSession(session)
-                store.disarmOnReboot()
+                store.recoverAfterReboot(session.startEpochMs + 60_000L, 5_000L)
                 val loaded = store.readSession()
                 assertNotNull(loaded)
                 assertEquals(EnforcementSessionState.DISARMED_AFTER_REBOOT, loaded?.state)
