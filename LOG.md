@@ -21,3 +21,7 @@
 - 044: render, Bedtime apps after the feedback pass: pill search, "Blocked at bedtime · 4" first, "Streaming" tags, then category rows with each category's apps.
 - 045: Pixel, the Bedtime picker after the feedback pass, with real app icons.
 - 046: Pixel, "All streaming apps" chosen: Google TV and YouTube carry a "Streaming" tag. The Social media row shows Meet and Watch, because those apps declare that category.
+
+## android-047 · picker categories with the dashed + slot (render, PR 65 a702edf)
+
+The explanatory paragraphs are gone. Each category ends with a dashed + for apps installed later; long-press shows the tooltip. Meet and watch apps no longer count as Social media.
