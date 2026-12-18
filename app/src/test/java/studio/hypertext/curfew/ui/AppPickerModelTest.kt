@@ -101,4 +101,13 @@ class AppPickerModelTest {
         assertEquals(true, AppSelection.matches(bedtime, "com.new.video", AppCategory.VIDEO))
         assertEquals(false, AppSelection.matches(bedtime, "com.notes", null))
     }
+
+    @Test
+    fun usageLineShowsThisWeeksScreenTime() {
+        assertEquals("45 min this week", AppPickerModel.usageLine(45))
+        assertEquals("2 h this week", AppPickerModel.usageLine(120))
+        assertEquals("3 h 12 min this week", AppPickerModel.usageLine(192))
+        assertEquals(null, AppPickerModel.usageLine(0))
+        assertEquals(null, AppPickerModel.usageLine(null))
+    }
 }

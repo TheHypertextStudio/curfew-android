@@ -25,6 +25,23 @@ internal object AppPickerModel {
     /** How many apps "Most used this week" shows at most. */
     const val MOST_USED_LIMIT = 5
 
+    /**
+     * "3 h 12 min this week", "2 h this week", "45 min this week": the screen time a picker row
+     * shows under the app's name. Null when the app was not used or usage is unknown.
+     */
+    fun usageLine(minutes: Long?): String? {
+        if (minutes == null || minutes <= 0) return null
+        val hours = minutes / 60
+        val rest = minutes % 60
+        val amount =
+            when {
+                hours == 0L -> "$rest min"
+                rest == 0L -> "$hours h"
+                else -> "$hours h $rest min"
+            }
+        return "$amount this week"
+    }
+
     /** How many names a summary line spells out before "and N more". */
     const val SUMMARY_NAMES = 3
 
