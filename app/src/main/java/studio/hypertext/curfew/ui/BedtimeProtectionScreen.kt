@@ -2,6 +2,7 @@ package studio.hypertext.curfew.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,6 +23,7 @@ import studio.hypertext.curfew.enforcement.CuratedEntertainmentApps
 import studio.hypertext.curfew.enforcement.EnforcementPurpose
 import studio.hypertext.curfew.enforcement.EnforcementSession
 import studio.hypertext.curfew.enforcement.EnforcementSessionState
+import studio.hypertext.curfew.enforcement.ProtectionAvailability
 
 /**
  * Displays opt-in protection, chosen apps, and the active session. It uses the supplied
@@ -38,6 +40,10 @@ internal fun BedtimeProtectionScreen(
     onEmergencyStop: () -> Unit,
     interceptedPackage: String? = null,
     onDismissInterceptionBanner: () -> Unit = {},
+    workBlocks: @Composable ColumnScope.() -> Unit = {},
+    availability: ProtectionAvailability =
+        if (isAccessibilityReady) ProtectionAvailability.READY else ProtectionAvailability.NEEDS_ACCESS,
+    onOpenAdvancedProtection: () -> Unit = {},
 ) {
     TaskContent {
         if (interceptedPackage != null) {
@@ -81,44 +87,20 @@ internal fun BedtimeProtectionScreen(
             }
         }
 
-        if (!isAccessibilityReady) {
-            Surface(
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-            ) {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(CurfewSpacing.SheetPadding),
-                    verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
-                ) {
-                    SettingsCardHeading(text = "Accessibility service required")
-                    Text(
-                        text =
-                            "Curfew can interrupt launches of apps you choose during bedtime or focus hours. " +
-                                "To do this without administrative control, " +
-                                "Android requires Accessibility service access." +
-                                "\n\nCurfew only checks the identity of apps opening " +
-                                "while an active session is running; " +
-                                "it never reads your screen text, captures typing, collects browsing history, " +
-                                "or sends your activity anywhere.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Button(
-                        onClick = onOpenAccessibilitySettings,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Open Accessibility Settings")
-                    }
-                }
-            }
+        val ready = availability == ProtectionAvailability.READY
+        val isSessionActive = activeSession != null && activeSession.state == EnforcementSessionState.ACTIVE
+        ProtectionAvailabilityNotice(
+            availability = availability,
+            onOpenAccessibility = onOpenAccessibilitySettings,
+            onOpenAdvancedProtection = onOpenAdvancedProtection,
+            // A stored session that cannot enforce must not read as active anywhere on screen.
+            heading = if (isSessionActive) "This session isn’t blocking any apps" else null,
+        )
+        if (isSessionActive && !ready) {
+            OutlinedButton(onClick = onEmergencyStop, modifier = Modifier.fillMaxWidth()) { Text("End this session") }
         }
 
-        val isSessionActive = activeSession != null && activeSession.state == EnforcementSessionState.ACTIVE
-
-        if (isSessionActive) {
+        if (isSessionActive && ready) {
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.primaryContainer,
@@ -132,17 +114,20 @@ internal fun BedtimeProtectionScreen(
                 ) {
                     val purposeName =
                         when (activeSession.purpose) {
-                            EnforcementPurpose.BEDTIME -> "Bedtime protection"
-                            EnforcementPurpose.PROTECTED_WORK -> "Protected work"
+                            EnforcementPurpose.BEDTIME -> {
+                                "Bedtime protection"
+                            }
+
+                            EnforcementPurpose.PROTECTED_WORK -> {
+                                "Work block “${activeSession.label.ifBlank { "Focus" }}”"
+                            }
                         }
                     SettingsCardHeading(
                         text = "$purposeName is active",
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                     Text(
-                        text = "Runs for ${sessionLengthLabel(
-                            activeSession.durationMinutes,
-                        )}. Curfew interrupts your chosen apps until it ends.",
+                        text = activeSessionDetail(activeSession),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
@@ -159,7 +144,7 @@ internal fun BedtimeProtectionScreen(
                     }
                 }
             }
-        } else {
+        } else if (!isSessionActive) {
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -174,8 +159,8 @@ internal fun BedtimeProtectionScreen(
                     SettingsCardHeading(text = "Start protection session")
                     Text(
                         text =
-                            "Start a bedtime boundary or focused work session. " +
-                                "You can stop anytime with the emergency stop.",
+                            "Bedtime interrupts the apps you pick below. A focus block allows only your " +
+                                "default work apps. You can stop either anytime.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -186,14 +171,14 @@ internal fun BedtimeProtectionScreen(
                         Button(
                             onClick = { onStartSession(EnforcementPurpose.BEDTIME, 480) },
                             modifier = Modifier.weight(1f),
-                            enabled = isAccessibilityReady,
+                            enabled = ready,
                         ) {
                             Text("Bedtime (8h)")
                         }
                         OutlinedButton(
                             onClick = { onStartSession(EnforcementPurpose.PROTECTED_WORK, 60) },
                             modifier = Modifier.weight(1f),
-                            enabled = isAccessibilityReady,
+                            enabled = ready,
                         ) {
                             Text("Focus (1h)")
                         }
@@ -213,10 +198,10 @@ internal fun BedtimeProtectionScreen(
                         .padding(CurfewSpacing.SheetPadding),
                 verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
             ) {
-                SettingsCardHeading(text = "Chosen entertainment apps")
+                SettingsCardHeading(text = "Bedtime: apps to interrupt")
                 Text(
                     text =
-                        "Only the apps you turn on below are interrupted. " +
+                        "At bedtime only the apps you turn on below are interrupted. " +
                             "Phone calls, messages, maps, authenticators, " +
                             "banking, and system settings always remain accessible.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -248,6 +233,8 @@ internal fun BedtimeProtectionScreen(
                 }
             }
         }
+
+        workBlocks()
     }
 }
 
@@ -258,6 +245,21 @@ internal fun BedtimeProtectionScreen(
  */
 private fun chosenAppName(packageName: String): String =
     CuratedEntertainmentApps.ALL.firstOrNull { it.packageName == packageName }?.displayName ?: "a chosen app"
+
+/**
+ * Describes what an active session is doing: a bedtime length, or a work block's allow-list
+ * rule.
+ */
+private fun activeSessionDetail(session: EnforcementSession): String =
+    when (session.purpose) {
+        EnforcementPurpose.BEDTIME -> {
+            "Runs for ${sessionLengthLabel(session.durationMinutes)}. Curfew interrupts your chosen apps until it ends."
+        }
+
+        EnforcementPurpose.PROTECTED_WORK -> {
+            "Only allowed apps open until it ends. Calls, messages, maps and Settings still work."
+        }
+    }
 
 /**
  * Describes a session length in whole hours when it divides evenly, as the start buttons

@@ -1,11 +1,18 @@
 package studio.hypertext.curfew.ui
 
+import android.Manifest
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -15,6 +22,7 @@ import studio.hypertext.curfew.LaunchRequest
 import studio.hypertext.curfew.enforcement.BedtimeProtectionUiState
 import studio.hypertext.curfew.enforcement.BedtimeProtectionViewModel
 import studio.hypertext.curfew.enforcement.EnforcementPurpose
+import studio.hypertext.curfew.enforcement.WorkBlocksViewModel
 import studio.hypertext.curfew.platform.SystemSettingsLauncher
 
 /**
@@ -29,7 +37,21 @@ internal fun BedtimeEntry(
     onEntryConsumed: (LaunchRequest.Enforcement) -> Unit,
 ) {
     val model: BedtimeProtectionViewModel = hiltViewModel()
+    val workModel: WorkBlocksViewModel = hiltViewModel()
     val state by model.state.collectAsStateWithLifecycle()
+    val workState by workModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val calendarAccess =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { workModel.refresh() }
+    LaunchedEffect(workModel) {
+        workModel.docketBrowserRequests.collect { url ->
+            CustomTabsIntent
+                .Builder()
+                .setShowTitle(true)
+                .build()
+                .launchUrl(context, Uri.parse(url))
+        }
+    }
     val entry by entries.collectAsStateWithLifecycle()
     var interceptedPackage by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(entry) {
@@ -38,15 +60,45 @@ internal fun BedtimeEntry(
             onEntryConsumed(it)
         }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.refreshAccessibility() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        model.refreshAccessibility()
+        workModel.refresh()
+    }
+    val workActions =
+        WorkBlocksActions(
+            onSaveWindow = workModel::saveWindow,
+            onRemoveWindow = workModel::removeWindow,
+            onSetDefaultApps = workModel::setDefaultApps,
+            onSetAlwaysAllowed = workModel::setAlwaysAllowed,
+            onSaveProfile = workModel::saveProfile,
+            onRemoveProfile = workModel::removeProfile,
+            onChooseCalendar = workModel::chooseCalendar,
+            onRequestCalendarAccess = { calendarAccess.launch(Manifest.permission.READ_CALENDAR) },
+            onConnectDocket = workModel::connectDocket,
+            onDisconnectDocket = workModel::disconnectDocket,
+        )
     BedtimeRoute(
         state = state,
         onToggleChosenApp = model::toggleChosenApp,
-        onOpenAccessibilitySettings = systemSettings::openAccessibilitySettings,
-        onStartSession = model::startSession,
+        onOpenAccessibilitySettings = {
+            model.noteAccessibilitySettingsOpened()
+            systemSettings.openAccessibilitySettings()
+        },
+        onOpenAdvancedProtection = systemSettings::openAdvancedProtectionSettings,
+        onStartSession = { purpose, minutes ->
+            // Focus sessions are work blocks: allow-list mode with the default apps.
+            if (purpose ==
+                EnforcementPurpose.PROTECTED_WORK
+            ) {
+                workModel.startManualBlock(minutes)
+            } else {
+                model.startSession(purpose, minutes)
+            }
+        },
         onEmergencyStop = model::emergencyStop,
         interceptedPackage = interceptedPackage,
         onDismissInterception = { interceptedPackage = null },
+        workBlocks = { WorkBlocksSection(workState, workActions, state.availability) },
     )
 }
 
@@ -63,16 +115,21 @@ internal fun BedtimeRoute(
     onEmergencyStop: () -> Unit,
     interceptedPackage: String?,
     onDismissInterception: () -> Unit,
+    workBlocks: @Composable ColumnScope.() -> Unit = {},
+    onOpenAdvancedProtection: () -> Unit = {},
 ) {
     BedtimeProtectionScreen(
         isAccessibilityReady = state.accessibilityEnabled,
+        availability = state.availability,
         activeSession = state.session,
         chosenApps = state.chosenApps,
         onToggleChosenApp = onToggleChosenApp,
         onOpenAccessibilitySettings = onOpenAccessibilitySettings,
+        onOpenAdvancedProtection = onOpenAdvancedProtection,
         onStartSession = onStartSession,
         onEmergencyStop = onEmergencyStop,
         interceptedPackage = interceptedPackage,
         onDismissInterceptionBanner = onDismissInterception,
+        workBlocks = workBlocks,
     )
 }

@@ -1,10 +1,88 @@
 # Android bedtime and protected work time
 
-Status: initial opt-in implementation added. Local app-interruption service,
-safety policy allowlist, in-memory & ongoing notification emergency stops,
-elapsed duration bounds, reboot disarming, and disclosure UI are implemented.
-Until physical-device testing matrix is complete, the launch claim remains
+Status: opt-in implementation. Bedtime sessions interrupt a chosen block list.
+Protected work blocks run in allow-list mode and start on their own from a
+weekly schedule, one Android calendar, or the running Docket task. Until the
+physical-device testing matrix is complete, the launch claim remains
 "Sunrise alarm companion; Android app interruption experimental/opt-in."
+
+## Work blocks
+
+A protected work block intercepts every foreground app that is neither on the
+block's allow list nor in the safety set. Curfew requests Home and then opens
+its block screen, which names the block, says when it ends, lists the allowed
+apps, and offers the way out. Bedtime keeps the block-list behavior described
+below, and an active bedtime session takes precedence over work claims.
+
+The safety set always passes. It holds the default dialer and SMS app, every
+app that answers dial, SMS, contacts, maps and navigation intents, the HOME
+activities, system UI, Settings, enabled input methods, the permission
+controller, Curfew itself, and the authenticator and banking apps the owner
+adds under "Authenticator and banking". An active call (audio mode in call,
+in communication, ringing or call screening) suspends interception entirely.
+`SafetyContextResolver` reads these through `<queries>`-scoped intent
+resolution, TelecomManager and Telephony. RoleManager only reports holders of
+other packages' roles to privileged callers, so Curfew reads the dialer, SMS
+and HOME roles through those public holder APIs instead. Curfew never requests
+QUERY_ALL_PACKAGES; the allow-list picker lists launchable apps through a
+`MAIN`/`LAUNCHER` query.
+
+Three sources produce claims, and `WorkBlockReconciler` merges them into one
+session on each tick of the accessibility service's loop:
+
+1. The weekly schedule edited in the app. Each window covers chosen days and a
+   start and end time, and may name a profile.
+2. Events on one Android calendar the owner chooses (READ_CALENDAR). Every
+   non-all-day event is a block. An event whose title matches a saved profile
+   name, ignoring case, uses that profile; any other event uses the default
+   profile.
+3. The active Docket task. Curfew connects with OAuth (PKCE, `work:read` and
+   `offline_access`, dynamic client registration), reads
+   `docket://hub/active-work` over MCP every 30 seconds when idle and every 5
+   seconds during a block, and treats a running, unfinished task as an
+   open-ended claim. A failed poll reuses the last answer for ten minutes.
+
+Overlapping claims merge their allow lists. A fixed claim holds the block until
+its recorded end, so a calendar edit or a deleted event never shortens a
+running block; a later end extends it. A Docket claim lasts only while Docket
+reports the task running, so completing the task ends the block unless another
+source still holds it. Open-ended blocks are capped at 12 hours. Ending a block
+early suppresses every occurrence that held it, so its source cannot restart it
+on the next tick.
+
+A reboot resumes a work block that is still inside its wall-clock window, with
+its elapsed-time anchor moved into the new boot. A clock rollback or a passed
+window expires it. Bedtime still disarms after a reboot.
+
+### Distribution and Play policy risk
+
+Decision D9: this build is Willie's own sideloaded debug build, installed over
+ADB. Allow-list interception through an AccessibilityService that is not an
+accessibility tool is the riskiest use under Play's Accessibility API policy,
+and Curfew does not declare `isAccessibilityTool`. Before any Play release,
+the feature needs a policy review, the prominent disclosure and consent flow,
+the declaration form, and a review video. Android Advanced Protection blocks
+non-tool accessibility services outright, so the feature cannot run on a phone
+with Advanced Protection on.
+
+### Advanced Protection
+
+Android 17 Advanced Protection refuses every accessibility service that is not
+an accessibility tool, and revokes one that was already on. Curfew reads
+`AdvancedProtectionManager.isAdvancedProtectionEnabled()` (API 36 and later,
+normal permission `QUERY_ADVANCED_PROTECTION_MODE`). It also reads the
+`no_non_tool_accessibility_service` user restriction, and it remembers that the
+owner opened Accessibility settings from Curfew, so a service that stays off
+afterwards is reported as refused even when the reason is unknown. The pure
+decision lives in `ProtectionAvailability.resolve`.
+
+When protection cannot run, the Bedtime & focus screen opens with one sentence,
+"Advanced Protection is on, so Android won't let Curfew block apps on this
+phone", and a button that opens the Advanced Protection page. That card is the
+Android access step; the Android onboarding covers alarms only and has no
+blocking step. The work-block sources card repeats the sentence. A stored
+session that cannot enforce is shown as "This session isn't blocking any apps"
+with a button to end it, and never as active. Start buttons stay disabled.
 
 ## Supported scope
 
@@ -12,8 +90,8 @@ Current Android implements saved Sunrise schedules, place-code or authenticated
 HTTPS check-ins, persistent ring/quiet campaigns, readiness, and credential-gated
 local owner recovery. Accounts and encrypted coordination have source clients;
 changing their destination does not prove a real enrolled cross-device journey.
-There is no bedtime or protected-work schedule actuator, installed-app selection,
-blocking service, or blocking-permission onboarding. The macOS daemon and Chrome
+Bedtime sessions and protected work blocks run through the opt-in
+accessibility service described above. The macOS daemon and Chrome
 extension cannot control arbitrary apps on this phone.
 
 The smallest useful personal-phone implementation is an explicitly enabled,
@@ -49,10 +127,10 @@ approval. Recheck policy and target-device restrictions before adding the servic
    with an explicit start/end instant, purpose (bedtime or work), chosen app
    identifiers, protected apps, consent revision, and a cancelled/expired state.
    A session never starts merely because a desktop schedule arrived.
-2. Offer only a narrowly reviewed set of entertainment apps initially. Do not
-   expose a broad installed-app inventory or request QUERY_ALL_PACKAGES. Avoid
-   generic-browser blocking: the browser may carry tickets, banking, emergency
-   information or authentication. Unknown packages remain available.
+2. Bedtime offers only a narrowly reviewed set of entertainment apps, and
+   unknown packages remain available. Protected work blocks are the exception:
+   they block every package outside the allow list and the safety set. Never
+   request QUERY_ALL_PACKAGES.
 3. Keep phone/emergency dialing, messages, contacts, maps/navigation, transport
    and ticket apps, banking/payment apps, authenticators/password managers,
    Settings, system UI, launcher and Curfew available. Never intercept these
@@ -80,7 +158,8 @@ approval. Recheck policy and target-device restrictions before adding the servic
 7. Use elapsed-time bounds for a running session and a conservative wall-clock
    expiry for persistence. Clock rollback, stale restore, missing consent,
    revoked access, app upgrade or unresolved state must not silently prolong or
-   re-arm it. Reboot resumes disarmed until a deliberate local confirmation.
+   re-arm it. Bedtime resumes disarmed after a reboot until a deliberate local
+   confirmation; a work block inside its window resumes.
 8. Keep all decisions local. No activity-history log, package-event upload,
    remote permission grants, hidden monitoring or remote lock command. Any later
    shared schedule/actuation schema must go through curfew-protocols first,

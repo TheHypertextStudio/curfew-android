@@ -69,6 +69,10 @@
     <string name="enforcement_channel_description">Ongoing status and emergency stop for active bedtime and focus protection sessions</string>
     <string name="enforcement_notification_bedtime_title">Bedtime protection active</string>
     <string name="enforcement_notification_work_title">Protected work active</string>
+    <string name="enforcement_notification_work_block_title">Work block: %1$s</string>
+    <string name="enforcement_notification_work_until_time">Only allowed apps until %1$s. Calls, messages and maps still work.</string>
+    <string name="enforcement_notification_work_until_task">Only allowed apps until you finish “%1$s”.</string>
+    <string name="enforcement_notification_work_until_time_and_task">Only allowed apps until %1$s, and longer while “%2$s” is running.</string>
     <string name="enforcement_notification_body">Chosen apps are interrupted. Emergency stop is always available.</string>
     <string name="enforcement_emergency_stop">Emergency stop</string>
     <string name="enforcement_notification_action_stop">Stop protection</string>

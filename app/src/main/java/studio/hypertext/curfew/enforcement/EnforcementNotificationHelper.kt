@@ -5,9 +5,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.text.format.DateFormat
 import androidx.core.app.NotificationCompat
 import studio.hypertext.curfew.MainActivity
 import studio.hypertext.curfew.R
+import java.util.Date
 
 /**
  * Builds the ongoing protection notification, including its route back to Curfew and the
@@ -40,8 +42,19 @@ object EnforcementNotificationHelper {
 
         val title =
             when (session.purpose) {
-                EnforcementPurpose.BEDTIME -> context.getString(R.string.enforcement_notification_bedtime_title)
-                EnforcementPurpose.PROTECTED_WORK -> context.getString(R.string.enforcement_notification_work_title)
+                EnforcementPurpose.BEDTIME -> {
+                    context.getString(R.string.enforcement_notification_bedtime_title)
+                }
+
+                EnforcementPurpose.PROTECTED_WORK -> {
+                    context
+                        .getString(R.string.enforcement_notification_work_block_title, session.label.ifBlank { "Work" })
+                }
+            }
+        val body =
+            when (session.purpose) {
+                EnforcementPurpose.BEDTIME -> context.getString(R.string.enforcement_notification_body)
+                EnforcementPurpose.PROTECTED_WORK -> workBlockBody(context, session)
             }
 
         val contentIntent =
@@ -70,7 +83,7 @@ object EnforcementNotificationHelper {
                 .Builder(context, ENFORCEMENT_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_lock_rounded)
                 .setContentTitle(title)
-                .setContentText(context.getString(R.string.enforcement_notification_body))
+                .setContentText(body)
                 .setOngoing(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setContentIntent(contentIntent)
@@ -81,6 +94,33 @@ object EnforcementNotificationHelper {
                 ).build()
 
         manager.notify(ENFORCEMENT_NOTIFICATION_ID, notification)
+    }
+
+    /** Names when the block ends: a time, the Docket task holding it, or both. */
+    private fun workBlockBody(
+        context: Context,
+        session: EnforcementSession,
+    ): String {
+        val end = session.claims.latestFixedEnd()?.let { DateFormat.getTimeFormat(context).format(Date(it)) }
+        val task = session.claims.openEndedLabel()
+        return when {
+            end != null && task != null -> {
+                context
+                    .getString(R.string.enforcement_notification_work_until_time_and_task, end, task)
+            }
+
+            task != null -> {
+                context.getString(R.string.enforcement_notification_work_until_task, task)
+            }
+
+            end != null -> {
+                context.getString(R.string.enforcement_notification_work_until_time, end)
+            }
+
+            else -> {
+                context.getString(R.string.enforcement_notification_body)
+            }
+        }
     }
 
     fun dismissNotification(context: Context) {

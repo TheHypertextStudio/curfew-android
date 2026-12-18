@@ -7,6 +7,10 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import studio.hypertext.curfew.BuildConfig
+import studio.hypertext.curfew.docket.DocketConnection
+import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
+import studio.hypertext.curfew.sync.CurfewHttpClient
 import javax.inject.Singleton
 
 /**
@@ -27,6 +31,25 @@ object EnforcementModule {
     fun provideAccessibilityChecker(
         @ApplicationContext context: Context,
     ): AccessibilityChecker = AccessibilityChecker { AccessibilityServiceStatus.isEnabled(context) }
+
+    @Provides
+    @Singleton
+    fun provideProtectionAvailabilityChecker(
+        @ApplicationContext context: Context,
+    ): ProtectionAvailabilityChecker =
+        ProtectionAvailabilityChecker { asked -> ProtectionAvailabilityReader.read(context, asked) }
+
+    /** One Docket connection per process, shared by settings and the OAuth callback. */
+    @Provides
+    @Singleton
+    fun provideDocketConnection(
+        @ApplicationContext context: Context,
+    ): DocketConnection =
+        DocketConnection(
+            AndroidKeystoreSecretStore(context),
+            CurfewHttpClient.shared,
+            BuildConfig.OAUTH_REDIRECT_SCHEME,
+        )
 
     @Provides
     internal fun provideProtectionRuntime(): ProtectionRuntime =

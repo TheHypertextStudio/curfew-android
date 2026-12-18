@@ -16,6 +16,10 @@
     <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
     <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
     <uses-permission android:name="android.permission.READ_SYNC_STATS" />
+    <!-- Work blocks start from events on one calendar the owner chooses. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Advanced Protection blocks the accessibility service; Curfew reads it to say so. -->
+    <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_MODE" />
 
     <queries>
         <intent>
@@ -24,6 +28,46 @@
         </intent>
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+        <!-- Work-block allow lists are picked from launchable apps, and the safety set is
+             resolved from the apps that answer these intents. This replaces QUERY_ALL_PACKAGES. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="smsto" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="google.navigation" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="vnd.android.cursor.dir/contact" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_CONTACTS" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_MAPS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.view.InputMethod" />
         </intent>
     </queries>
 
@@ -59,6 +103,15 @@
                     android:scheme="${oauthRedirectScheme}" />
             </intent-filter>
             <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="docket-oauth"
+                    android:path="/callback"
+                    android:scheme="${oauthRedirectScheme}" />
+            </intent-filter>
+            <intent-filter>
                 <action android:name="${actionSystemAddAccount}" />
                 <action android:name="${actionOpenAccountSettings}" />
                 <action android:name="${actionOpenRecoveryKey}" />
@@ -75,6 +128,14 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Curfew"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".enforcement.WorkBlockActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Curfew" />
 
         <receiver
             android:name=".platform.CheckpointReceiver"

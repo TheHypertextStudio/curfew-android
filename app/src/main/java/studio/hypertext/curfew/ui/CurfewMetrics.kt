@@ -133,6 +133,15 @@ internal object CurfewPaneRatios {
 
     /** Readable line-length cap for the full-screen checkpoint prompt column. */
     val MaxPromptColumnWidth = 580.dp
+
+    /** Readable width cap for the work-block screen's centered column. */
+    val MaxBlockColumnWidth = 480.dp
+
+    /** Tallest app list in the allow-list picker, so its buttons stay on screen on a phone. */
+    val AppPickerListMaxHeight = 360.dp
+
+    /** Diameter of the tonal badge that heads the work-block screen. */
+    val BlockBadgeSize = 64.dp
 }
 
 /**

@@ -1,6 +1,7 @@
 package studio.hypertext.curfew
 
 import studio.hypertext.curfew.account.AccountOAuthRedirect
+import studio.hypertext.curfew.docket.DocketAuthorization
 import java.net.URI
 import java.net.URISyntaxException
 
@@ -53,13 +54,20 @@ internal sealed interface LaunchRequest {
         val mode: AccountLaunchMode,
     ) : LaunchRequest
 
+    /** Carries Docket's browser return. Only the Docket connection should read [url]. */
+    class DocketCallback(
+        val url: String,
+    ) : LaunchRequest {
+        override fun toString() = "DocketCallback"
+    }
+
     /** Ordinary launches or inputs that do not identify a supported command. */
     data object None : LaunchRequest
 }
 
 /**
  * Validates launch inputs without Android dependencies. An exact OAuth redirect takes
- * priority, followed by an explicitly requested alarm, a protection entry, then an account action.
+ * priority, then a Docket connection return, followed by an explicitly requested alarm, a protection entry, then an account action.
  * Unknown or incomplete inputs produce [LaunchRequest.None].
  */
 internal fun parseLaunchRequest(
@@ -79,6 +87,10 @@ internal fun parseLaunchRequest(
     return when {
         uri != null && AccountOAuthRedirect.matches(uri) -> {
             LaunchRequest.OAuthCallback(requireNotNull(data))
+        }
+
+        data != null && DocketAuthorization.isCallback(data, BuildConfig.OAUTH_REDIRECT_SCHEME) -> {
+            LaunchRequest.DocketCallback(data)
         }
 
         showAlarm && !campaignId.isNullOrBlank() -> {

@@ -34,6 +34,8 @@ internal data class BedtimeProtectionUiState(
     val session: EnforcementSession? = null,
     val chosenApps: Set<String> = emptySet(),
     val accessibilityEnabled: Boolean = false,
+    val availability: ProtectionAvailability =
+        if (accessibilityEnabled) ProtectionAvailability.READY else ProtectionAvailability.NEEDS_ACCESS,
 )
 
 /**
@@ -47,6 +49,7 @@ internal class BedtimeProtectionViewModel
     constructor(
         private val preferences: EnforcementPreferences,
         accessibility: AccessibilityChecker,
+        availability: ProtectionAvailabilityChecker,
         private val runtime: ProtectionRuntime,
     ) : ViewModel() {
         private val accessibilityRevision = MutableStateFlow(0)
@@ -55,13 +58,19 @@ internal class BedtimeProtectionViewModel
             combine(
                 preferences.sessionFlow,
                 preferences.chosenAppsFlow,
+                preferences.accessibilityEnableRequestedFlow,
                 accessibilityRevision,
-            ) { session, apps, _ ->
-                BedtimeProtectionUiState(session, apps, accessibility.isEnabled())
+            ) { session, apps, asked, _ ->
+                BedtimeProtectionUiState(session, apps, accessibility.isEnabled(), availability.read(asked))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BedtimeProtectionUiState())
 
         fun refreshAccessibility() {
             accessibilityRevision.update { it + 1 }
+        }
+
+        /** Records that the owner is leaving to turn the service on, so a refusal is detected on return. */
+        fun noteAccessibilitySettingsOpened() {
+            viewModelScope.launch { preferences.markAccessibilityEnableRequested() }
         }
 
         fun toggleChosenApp(
