@@ -129,6 +129,12 @@ internal fun BedtimeProtectionScreen(
                     SettingsCardHeading(
                         text = "$purposeName is active",
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        icon =
+                            if (activeSession.purpose == EnforcementPurpose.BEDTIME) {
+                                R.drawable.ic_bedtime_rounded
+                            } else {
+                                R.drawable.ic_focus_rounded
+                            },
                     )
                     Text(
                         text = activeSessionDetail(activeSession),
@@ -144,6 +150,7 @@ internal fun BedtimeProtectionScreen(
                             ),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
+                        ButtonLeadingIcon(R.drawable.ic_stop_circle_rounded)
                         Text("Emergency stop")
                     }
                 }
@@ -160,7 +167,7 @@ internal fun BedtimeProtectionScreen(
                             .padding(CurfewSpacing.SheetPadding),
                     verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
                 ) {
-                    SettingsCardHeading(text = "Start now")
+                    SettingsCardHeading(text = "Start now", icon = R.drawable.ic_bolt_rounded)
                     Text(
                         text =
                             "Bedtime blocks the apps you pick. Focus allows only your work apps.",
@@ -202,7 +209,7 @@ internal fun BedtimeProtectionScreen(
                         .padding(CurfewSpacing.SheetPadding),
                 verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
             ) {
-                SettingsCardHeading(text = "Bedtime: apps to interrupt")
+                SettingsCardHeading(text = "Bedtime: apps to interrupt", icon = R.drawable.ic_bedtime_rounded)
                 Text(
                     text =
                         "At bedtime only the apps you turn on below are interrupted. " +
@@ -222,10 +229,11 @@ internal fun BedtimeProtectionScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        AppIcon(app.packageName, app.displayName)
                         SettingsRowTitle(
                             text = app.displayName,
                             maxLines = 1,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).padding(start = CurfewSpacing.Compact),
                         )
                         Switch(
                             checked = isChecked,

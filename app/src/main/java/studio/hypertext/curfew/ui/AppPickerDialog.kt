@@ -64,6 +64,7 @@ internal fun AppPickerDialog(
                                     }.padding(vertical = CurfewSpacing.Tiny),
                         ) {
                             Checkbox(checked = checked, onCheckedChange = null)
+                            AppIcon(app.packageName, app.name, modifier = Modifier.padding(start = CurfewSpacing.Tight))
                             SettingsRowTitle(
                                 text = app.name,
                                 maxLines = 1,
