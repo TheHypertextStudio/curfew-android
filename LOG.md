@@ -3,3 +3,4 @@
 - 010–012: Compose renders from the PR 61 screenshot catalog (not the Pixel): block screen, work-block sources, Advanced Protection card.
 - 013–015: Pixel 8 Pro, PR 61 build, Advanced Protection on: protection card, work-block sources, add-window dialog with one-line Starts/Ends buttons.
 - 016–019: Pixel, slower-mode build, Advanced Protection on: slower-mode card; YouTube covered by the block screen; 14 s recording (YouTube then Chrome blocked, Phone/Maps/Settings open); 5 fps frame strip showing YouTube visible ~0.4 s and Chrome ~0.6 s before the block screen.
+- 020–022: Pixel reboot test in slower mode: YouTube blocked before reboot; after `adb reboot` the boot receiver restarted the service (~70 s after boot) and YouTube is still blocked; block notification back in the shade.
