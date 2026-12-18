@@ -10,3 +10,4 @@
 - 032: Pixel, "Start now" card with the new wording.
 - 033: Pixel, the new block screen over YouTube (dark, real app icons). YouTube's picture-in-picture window keeps playing over it, a known gap that slower mode cannot close yet.
 - 034: Pixel after "Back to work" with no allowed app used recently: Home.
+- 035–036: Pixel, the block screen with the audio-focus change. YouTube's media session reads STOPPED and no picture-in-picture window appears (14 s recording).
