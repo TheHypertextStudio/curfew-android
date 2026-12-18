@@ -1,8 +1,5 @@
 package studio.hypertext.curfew.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,21 +36,15 @@ import androidx.compose.material3.adaptive.layout.SupportingPaneScaffold
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldValue
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -63,12 +54,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -81,10 +68,10 @@ internal fun CurfewWelcomeScreen(
     val actualPosture = posture ?: adaptiveInfo.windowPosture
     val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current
-    val brandMotion = rememberWelcomeMotion(motionEnabled, 0)
-    val copyMotion = rememberWelcomeMotion(motionEnabled, 45)
-    val sunMotion = rememberWelcomeMotion(motionEnabled, 80)
-    val actionMotion = rememberWelcomeMotion(motionEnabled, 120)
+    val brandMotion = rememberSunriseMotion(motionEnabled, 0)
+    val copyMotion = rememberSunriseMotion(motionEnabled, 45)
+    val sunMotion = rememberSunriseMotion(motionEnabled, 80)
+    val actionMotion = rememberSunriseMotion(motionEnabled, 120)
     var windowOrigin by remember { mutableStateOf(Offset.Zero) }
     BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { windowOrigin = it.positionInWindow() }) {
         val horizontalHinge =
@@ -93,7 +80,7 @@ internal fun CurfewWelcomeScreen(
             (maxWidth > maxHeight && maxWidth / density.fontScale.coerceAtLeast(1f) >= 600.dp) ||
                 actualPosture.hingeList.any { it.isVertical && (it.isSeparating || it.isOccluding) }
         if (paired || horizontalHinge != null) {
-            WelcomeLandscape(sunMotion, Modifier.matchParentSize(), ambient = true)
+            SunriseLandscape(sunMotion, Modifier.matchParentSize(), ambient = true)
             if (horizontalHinge != null) {
                 val heightPx = with(density) { maxHeight.toPx() }
                 val above = (horizontalHinge.bounds.top - windowOrigin.y).coerceIn(0f, heightPx)
@@ -177,7 +164,7 @@ internal fun CurfewWelcomeScreen(
                     content = {
                         WelcomeIntroduction(brandMotion, copyMotion, Modifier.fillMaxWidth())
                         Column {
-                            WelcomeLandscape(sunMotion, Modifier.fillMaxWidth().height(landscapeHeight))
+                            SunriseLandscape(sunMotion, Modifier.fillMaxWidth().height(landscapeHeight))
                             WelcomeActions(
                                 onContinue,
                                 copyMotion,
@@ -207,8 +194,8 @@ internal fun CurfewWelcomeScreen(
 
 @Composable
 private fun WelcomeIntroduction(
-    brandMotion: WelcomeMotion,
-    copyMotion: WelcomeMotion,
+    brandMotion: SunriseMotion,
+    copyMotion: SunriseMotion,
     modifier: Modifier,
     centered: Boolean = false,
 ) {
@@ -260,7 +247,7 @@ private fun WelcomeIntroduction(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(
-                Modifier.entrance(brandMotion, 6.dp),
+                Modifier.sunriseEntrance(brandMotion, 6.dp),
                 horizontalArrangement = Arrangement.spacedBy((10 + 4 * brandGrowth).dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -283,7 +270,7 @@ private fun WelcomeIntroduction(
                 )
             }
             Column(
-                Modifier.entrance(copyMotion, 16.dp),
+                Modifier.sunriseEntrance(copyMotion, 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -306,8 +293,8 @@ private fun WelcomeIntroduction(
 @Composable
 private fun WelcomeActions(
     onContinue: () -> Unit,
-    copyMotion: WelcomeMotion,
-    motion: WelcomeMotion,
+    copyMotion: SunriseMotion,
+    motion: SunriseMotion,
     modifier: Modifier,
     centered: Boolean = false,
 ) {
@@ -345,100 +332,12 @@ private fun WelcomeActions(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).entrance(copyMotion, 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).sunriseEntrance(copyMotion, 16.dp),
             )
             Button(
                 onClick = onContinue,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).entrance(motion, 8.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).sunriseEntrance(motion, 8.dp),
             ) { Text("Get started") }
         }
     }
 }
-
-@Composable
-private fun WelcomeLandscape(
-    motion: WelcomeMotion,
-    modifier: Modifier = Modifier,
-    ambient: Boolean = false,
-) {
-    val ground = MaterialTheme.colorScheme.secondaryContainer
-    val distant = lerp(ground, MaterialTheme.colorScheme.secondary, .28f)
-    Canvas(modifier.clipToBounds()) {
-        val sunRadius =
-            if (ambient) {
-                minOf(size.width * .12f, size.height * .14f)
-            } else {
-                minOf(
-                    size.width * .21f,
-                    size.height * .43f,
-                )
-            }
-        val horizon = if (ambient) .94f else .64f
-        val sunY = if (ambient) .84f else .46f
-        drawCircle(
-            Color(0xFFEE9157),
-            sunRadius,
-            Offset(
-                size.width * (if (ambient) .90f else .78f),
-                size.height * sunY + (1f - motion.position.value) * sunRadius * 1.4f,
-            ),
-        )
-        val farHorizon =
-            Path().apply {
-                moveTo(0f, size.height)
-                cubicTo(
-                    size.width * .35f,
-                    size.height * .98f,
-                    size.width * .64f,
-                    size.height * (horizon - .16f),
-                    size.width,
-                    size.height * (horizon - .09f),
-                )
-                lineTo(size.width, size.height)
-                close()
-            }
-        drawPath(farHorizon, distant)
-        drawOval(
-            ground,
-            topLeft = Offset(-size.width * .65f, size.height * horizon),
-            size = Size(size.width * 2.3f, size.height * 1.45f),
-        )
-    }
-}
-
-private class WelcomeMotion(
-    val position: Animatable<Float, AnimationVector1D>,
-    val opacity: Animatable<Float, AnimationVector1D>,
-)
-
-@Composable
-private fun rememberWelcomeMotion(
-    enabled: Boolean,
-    delayMillis: Long,
-): WelcomeMotion {
-    val motion =
-        remember(enabled) {
-            WelcomeMotion(Animatable(if (enabled) 0f else 1f), Animatable(if (enabled) 0f else 1f))
-        }
-    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    LaunchedEffect(enabled) {
-        if (enabled) {
-            delay(delayMillis)
-            coroutineScope {
-                launch { motion.position.animateTo(1f, spatial) }
-                launch { motion.opacity.animateTo(1f, effects) }
-            }
-        }
-    }
-    return motion
-}
-
-private fun Modifier.entrance(
-    motion: WelcomeMotion,
-    distance: Dp,
-): Modifier =
-    graphicsLayer {
-        alpha = motion.opacity.value.coerceIn(0f, 1f)
-        translationY = (1f - motion.position.value) * distance.toPx()
-    }

@@ -140,8 +140,23 @@ internal object CurfewPaneRatios {
     /** Tallest app list in the allow-list picker, so its buttons stay on screen on a phone. */
     val AppPickerListMaxHeight = 360.dp
 
-    /** Diameter of the tonal badge that heads the work-block screen. */
-    val BlockBadgeSize = 64.dp
+    /** Shortest sky the stacked block screen keeps before it scrolls instead. */
+    val BlockMinSkyHeight = 300.dp
+
+    /** Space kept under the block screen's hero so the text clears the hills. */
+    val BlockHorizonClearance = 72.dp
+
+    /** Width of the block screen's time-left arc; its height is half this. */
+    val BlockArcWidth = 200.dp
+
+    /** Height of the block screen's primary button, sized for a thumb. */
+    val BlockPrimaryButtonHeight = 56.dp
+
+    /** Narrowest cell in the block screen's allowed-app grid; sets how many columns fit. */
+    val BlockAppCellWidth = 76.dp
+
+    /** Launcher icon size in the block screen's allowed-app grid. */
+    val BlockAppIconSize = 48.dp
 }
 
 /**

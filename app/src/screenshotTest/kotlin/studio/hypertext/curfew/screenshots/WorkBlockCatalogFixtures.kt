@@ -11,6 +11,7 @@ import studio.hypertext.curfew.enforcement.WorkBlockSettings
 import studio.hypertext.curfew.enforcement.WorkBlocksUiState
 import studio.hypertext.curfew.ui.AllowedAppEntry
 import studio.hypertext.curfew.ui.BedtimeProtectionScreen
+import studio.hypertext.curfew.ui.BlockTimeLeft
 import studio.hypertext.curfew.ui.WorkBlockScreen
 import studio.hypertext.curfew.ui.WorkBlockScreenActions
 import studio.hypertext.curfew.ui.WorkBlockScreenState
@@ -23,6 +24,21 @@ private val workApps =
         PickableApp("com.google.android.gm", "Gmail"),
         PickableApp("com.google.android.apps.docs", "Drive"),
         PickableApp("com.slack", "Slack"),
+    )
+
+/** Ten allowed apps, enough to fill the block screen's two rows and spill into "more". */
+private val blockScreenApps =
+    listOf(
+        "com.google.android.calendar" to "Calendar",
+        "com.google.android.apps.docs" to "Drive",
+        "com.google.android.gm" to "Gmail",
+        "com.google.android.apps.docs.editors.docs" to "Docs",
+        "com.slack" to "Slack",
+        "com.figma.mirror" to "Figma",
+        "app.linear" to "Linear",
+        "notion.id" to "Notion",
+        "com.google.android.keep" to "Keep",
+        "com.google.android.calculator" to "Calculator",
     )
 
 /** Weekday mornings plus one profile, the common shape of a saved work schedule. */
@@ -48,7 +64,7 @@ private val noWorkBlockActions =
 
 /**
  * Renders the work-block catalog states owned by `config/screenshots/matrix.json`:
- * `work_block_screen` (the screen shown after a blocked app is sent Home),
+ * `work_block_screen` (the screen shown over a blocked app),
  * `work_blocks_settings` (the sources card on a ready phone) and `work_blocks_unavailable` (the
  * same card when Advanced Protection refuses Curfew's accessibility service) and
  * `work_blocks_slower` (a block running in slower mode). [CatalogFixture]
@@ -61,11 +77,13 @@ internal fun WorkBlockCatalogFixture(id: String) {
             WorkBlockScreen(
                 WorkBlockScreenState(
                     label = "Deep work",
-                    untilText = "Until 12:00 PM",
-                    blockedAppName = "YouTube",
-                    allowedApps = workApps.take(2).map { AllowedAppEntry(it.packageName, it.name) },
+                    taskTitle = "Draft the Q1 plan",
+                    timeLeft = BlockTimeLeft(fraction = .78f, text = "47 minutes left · until 1:02 PM"),
+                    blockedLine = "YouTube can wait until 1:02.",
+                    allowedApps = blockScreenApps.map { (pkg, name) -> AllowedAppEntry(pkg, name) },
                 ),
                 WorkBlockScreenActions({}, {}, {}),
+                motionEnabled = false,
             )
         }
 
