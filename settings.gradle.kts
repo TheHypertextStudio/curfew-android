@@ -7,8 +7,11 @@ pluginManagement {
                 includeGroupByRegex("androidx.*")
             }
         }
-        mavenCentral()
+        // The plugin portal serves the same plugin artifacts as Maven Central. Central answers
+        // CI runners with HTTP 429 under load, and Gradle stops at that answer instead of trying
+        // the next repository, so the portal goes first.
         gradlePluginPortal()
+        mavenCentral()
     }
 }
 dependencyResolutionManagement {
