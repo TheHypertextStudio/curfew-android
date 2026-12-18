@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,13 +28,18 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,9 +47,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -148,6 +160,12 @@ internal fun AppPickerContent(
     val selection = selected.toSet()
     val sections =
         AppPickerModel.sections(source.apps, selection, source.usageMinutes, query, source.alwaysWorks)
+    val alwaysOpen =
+        if (query.isBlank()) {
+            source.apps.filter { it.packageName in source.alwaysWorks }.sortedBy { it.name.lowercase() }
+        } else {
+            emptyList()
+        }
     val categories =
         if (showCategories) {
             AppPickerModel.categoryOptions(source.apps, source.usageMinutes, source.alwaysWorks)
@@ -197,29 +215,6 @@ internal fun AppPickerContent(
                             selected = AppPickerModel.toggle(selection, option.category.token).toList()
                         }
                     }
-                    item(key = "category-source") {
-                        Text(
-                            "Each app’s maker sets its category in Google Play. A category also covers apps you " +
-                                "install later.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier =
-                                Modifier
-                                    .padding(horizontal = CurfewSpacing.SheetPadding, vertical = CurfewSpacing.Tiny),
-                        )
-                    }
-                }
-                if (source.alwaysWorks.isNotEmpty()) {
-                    item(key = "always") {
-                        Text(
-                            "Calls, messages, maps, your alarm clock, authenticators, Settings and apps you always allow stay open, so they aren’t listed.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier =
-                                Modifier
-                                    .padding(horizontal = CurfewSpacing.SheetPadding, vertical = CurfewSpacing.Tight),
-                        )
-                    }
                 }
                 appGroup("Most used this week", sections.mostUsed, selection) {
                     selected = toggleApp(selection, it).toList()
@@ -229,6 +224,7 @@ internal fun AppPickerContent(
                     sections.rest,
                     selection,
                 ) { selected = toggleApp(selection, it).toList() }
+                alwaysOpenGroup(alwaysOpen)
                 if (sections.chosen.isEmpty() && sections.mostUsed.isEmpty() && sections.rest.isEmpty()) {
                     item(key = "empty") {
                         Text(
@@ -325,6 +321,8 @@ private fun CategoryRow(
     }
 }
 
+// The dashed "+" after a category's apps stands for the apps installed later, which the
+// category also covers. Its meaning lives in its description and long-press tooltip.
 @Composable
 private fun StackedAppIcons(apps: List<PickableApp>) {
     val ring = MaterialTheme.colorScheme.surface
@@ -339,6 +337,80 @@ private fun StackedAppIcons(apps: List<PickableApp>) {
                         .offset(x = CurfewPaneRatios.PickerStackStep * index)
                         .border(CurfewPaneRatios.PickerStackRing, ring, CircleShape),
             )
+        }
+        FutureAppsSlot(Modifier.offset(x = CurfewPaneRatios.PickerStackStep * apps.size))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FutureAppsSlot(modifier: Modifier = Modifier) {
+    val meaning = "Also covers apps you install later in this category"
+    val outline = MaterialTheme.colorScheme.outline
+    val fill = MaterialTheme.colorScheme.surface
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(meaning) } },
+        state = rememberTooltipState(),
+        modifier = modifier,
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier
+                    .size(CurfewPaneRatios.PickerStackIconSize)
+                    .semantics { contentDescription = meaning }
+                    .drawBehind {
+                        val stroke = CurfewPaneRatios.PickerStackRing.toPx()
+                        drawCircle(fill)
+                        drawCircle(
+                            outline,
+                            radius = size.minDimension / 2 - stroke / 2,
+                            style =
+                                Stroke(
+                                    width = stroke,
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(stroke * 2, stroke * 1.5f)),
+                                ),
+                        )
+                    },
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_add_24),
+                contentDescription = null,
+                tint = outline,
+                modifier = Modifier.size(CurfewPaneRatios.PickerFutureIconSize),
+            )
+        }
+    }
+}
+
+/**
+ * The apps every block leaves open, shown rather than described: each with its icon and a lock
+ * where a checkbox would be, so the owner sees they cannot be blocked.
+ */
+private fun LazyListScope.alwaysOpenGroup(apps: List<PickableApp>) {
+    if (apps.isEmpty()) return
+    groupHeading("Always open")
+    items(apps, key = { "always:${it.packageName}" }) { app ->
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = CurfewPaneRatios.PickerRowHeight)
+                    .padding(horizontal = CurfewSpacing.SheetPadding)
+                    .semantics(mergeDescendants = true) { stateDescription = "Always open" },
+        ) {
+            AppIcon(app.packageName, app.name, size = CurfewPaneRatios.PickerAppIconSize)
+            SettingsRowTitle(text = app.name, maxLines = 1, modifier = Modifier.weight(1f))
+            Box(Modifier.widthIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    painterResource(R.drawable.ic_lock_rounded),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

@@ -88,7 +88,7 @@ internal fun ColumnScope.WorkBlocksSection(
     WorkBlockCard(
         R.drawable.ic_apps_rounded,
         "Allowed during work blocks",
-        "Everything else goes Home. Calls, messages, maps, your alarm clock, authenticators, Settings and your keyboard always work.",
+        "Everything else goes Home.",
     ) {
         val apps = state.platform.apps
         AppChoiceRow("Work apps", AppPickerModel.summary("Allowing", state.settings.defaultPackages, apps)) {
@@ -373,8 +373,6 @@ private val workBlockDialogSaver =
             }
         },
     )
-
-/** The picker's view of the platform facts. */
 
 /**
  * The picker's apps. [alsoOpen] adds the owner's always-allowed apps to the hidden set, since
