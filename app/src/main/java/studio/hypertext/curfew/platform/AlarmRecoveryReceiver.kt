@@ -38,10 +38,11 @@ class AlarmRecoveryReceiver : BroadcastReceiver() {
         val isBootCompleted = intent.action == Intent.ACTION_BOOT_COMPLETED
         goAsyncBounded(applicationScope, ioDispatcher) {
             if (isBootCompleted) {
+                // Bedtime disarms after a reboot; an in-progress work block resumes.
                 suspendRunCatching {
                     studio.hypertext.curfew.enforcement
                         .EnforcementPreferences(appContext)
-                        .disarmOnReboot()
+                        .recoverAfterReboot(System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime())
                 }
             }
             // A checkpoint failure must not stop the wake alarm from being restored, so it runs first and alone.

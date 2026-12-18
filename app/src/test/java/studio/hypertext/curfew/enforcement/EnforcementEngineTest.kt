@@ -97,6 +97,16 @@ class EnforcementEngineTest {
     }
 
     @Test
+    fun `a different app opened within the cooldown is still intercepted`() {
+        val engine = EnforcementEngine(cooldownMs = 1500L)
+        var interceptCount = 0
+        listOf("com.zhiliaoapp.musically" to 20_000L, "com.instagram.android" to 20_300L).forEach { (pkg, at) ->
+            engine.processEvent(pkg, activeSession, safetyContext, 1_100_000L, at) { interceptCount++ }
+        }
+        assertEquals(2, interceptCount)
+    }
+
+    @Test
     fun `in-memory emergency disarm immediately stops interception`() {
         val engine = EnforcementEngine()
         var interceptCount = 0

@@ -2,6 +2,7 @@ package studio.hypertext.curfew.enforcement
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -12,6 +13,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 
 /**
  * The single DataStore delegate for protection preferences in this process. All readers and
@@ -20,8 +23,10 @@ import kotlinx.coroutines.flow.map
 val Context.enforcementDataStore by preferencesDataStore(name = "curfew_enforcement")
 
 /**
- * Stores the protection session and the list of apps selected for future sessions. Session
- * state and the next session's configuration are separate keys.
+ * Stores the protection session, the list of apps selected for future bedtime sessions, the
+ * work-block settings, and the work-block occurrences the owner ended. Session state and the
+ * next session's configuration are separate keys. The key names are persisted on the phone,
+ * so renaming one silently drops what an older build saved.
  */
 class EnforcementPreferences(
     private val dataStore: DataStore<Preferences>,
@@ -32,37 +37,94 @@ class EnforcementPreferences(
     val chosenAppsFlow: Flow<Set<String>> = dataStore.data.map { it[CONFIG_CHOSEN_APPS] ?: emptySet() }
     val consentRevisionFlow: Flow<Int> = dataStore.data.map { it[CONFIG_CONSENT_REVISION] ?: 0 }
 
+    val workBlockSettingsFlow: Flow<WorkBlockSettings> =
+        dataStore.data.map { prefs -> prefs[WORK_BLOCK_SETTINGS]?.let(::decodeSettings) ?: WorkBlockSettings() }
+
     suspend fun readSession(): EnforcementSession? = sessionFlow.first()
 
-    suspend fun saveSession(session: EnforcementSession) {
+    /** Reads the owner's schedule, profiles, calendar choice and always-allowed apps. */
+    suspend fun readWorkBlockSettings(): WorkBlockSettings = workBlockSettingsFlow.first()
+
+    /** Replaces the work-block settings in one write. */
+    suspend fun saveWorkBlockSettings(settings: WorkBlockSettings) {
+        dataStore.edit { it[WORK_BLOCK_SETTINGS] = json.encodeToString(WorkBlockSettings.serializer(), settings) }
+    }
+
+    /** Applies [transform] to the stored work-block settings atomically. */
+    suspend fun updateWorkBlockSettings(transform: (WorkBlockSettings) -> WorkBlockSettings) {
         dataStore.edit { prefs ->
-            prefs[SESSION_ID] = session.sessionId
-            prefs[PURPOSE] = session.purpose.name
-            prefs[START_EPOCH_MS] = session.startEpochMs
-            prefs[ELAPSED_START_MS] = session.elapsedRealtimeStartMs
-            prefs[DURATION_MINUTES] = session.durationMinutes
-            prefs[WALL_CLOCK_EXPIRY_MS] = session.wallClockExpiryEpochMs
-            prefs[CHOSEN_APPS] = session.chosenAppPackages
-            prefs[SESSION_CONSENT_REVISION] = session.consentRevision
-            prefs[SESSION_STATE] = session.state.name
+            val current = prefs[WORK_BLOCK_SETTINGS]?.let(::decodeSettings) ?: WorkBlockSettings()
+            prefs[WORK_BLOCK_SETTINGS] = json.encodeToString(WorkBlockSettings.serializer(), transform(current))
         }
     }
 
+    /** Occurrence keys the owner ended; the reconciler will not restart them. */
+    suspend fun readSuppressedClaimKeys(): Set<String> = dataStore.data.first()[SUPPRESSED_CLAIM_KEYS].orEmpty()
+
+    /**
+     * Persists one reconciler result: the session and the pruned suppressed keys in a single
+     * write, so a crash cannot keep one without the other.
+     */
+    suspend fun saveReconciliation(
+        session: EnforcementSession?,
+        suppressedKeys: Set<String>,
+    ) {
+        dataStore.edit { prefs ->
+            session?.let { writeSession(prefs, it) }
+            prefs[SUPPRESSED_CLAIM_KEYS] = suppressedKeys
+        }
+    }
+
+    /** Writes [session] over the stored one. */
+    suspend fun saveSession(session: EnforcementSession) {
+        dataStore.edit { prefs -> writeSession(prefs, session) }
+    }
+
+    /** Writes every session field into [prefs] inside the caller's edit transaction. */
+    private fun writeSession(
+        prefs: MutablePreferences,
+        session: EnforcementSession,
+    ) {
+        prefs[SESSION_ID] = session.sessionId
+        prefs[PURPOSE] = session.purpose.name
+        prefs[START_EPOCH_MS] = session.startEpochMs
+        prefs[ELAPSED_START_MS] = session.elapsedRealtimeStartMs
+        prefs[DURATION_MINUTES] = session.durationMinutes
+        prefs[WALL_CLOCK_EXPIRY_MS] = session.wallClockExpiryEpochMs
+        prefs[CHOSEN_APPS] = session.chosenAppPackages
+        prefs[SESSION_CONSENT_REVISION] = session.consentRevision
+        prefs[SESSION_STATE] = session.state.name
+        prefs[SESSION_LABEL] = session.label
+        prefs[ALLOWED_APPS] = session.allowedAppPackages
+        prefs[CLAIMS] = json.encodeToString(claimsSerializer, session.claims)
+    }
+
+    /**
+     * Ends the active session now. For a work block it also suppresses every occurrence that
+     * held the block, so the schedule, calendar or Docket cannot restart it on the next tick.
+     */
     suspend fun emergencyStop() {
         dataStore.edit { prefs ->
             val currentState = prefs[SESSION_STATE]
             if (currentState == EnforcementSessionState.ACTIVE.name) {
                 prefs[SESSION_STATE] = EnforcementSessionState.CANCELLED_EMERGENCY.name
+                val keys = prefs[CLAIMS]?.let(::decodeClaims).orEmpty().map { it.key }
+                prefs[SUPPRESSED_CLAIM_KEYS] = prefs[SUPPRESSED_CLAIM_KEYS].orEmpty() + keys
             }
         }
     }
 
-    suspend fun disarmOnReboot() {
+    /**
+     * Runs once after BOOT_COMPLETED. Bedtime disarms, and an in-progress work block resumes
+     * with its elapsed anchor moved into the new boot (see [EnforcementSession.resumedAfterReboot]).
+     */
+    suspend fun recoverAfterReboot(
+        nowEpochMs: Long,
+        nowElapsedMs: Long,
+    ) {
         dataStore.edit { prefs ->
-            val currentState = prefs[SESSION_STATE]
-            if (currentState == EnforcementSessionState.ACTIVE.name) {
-                prefs[SESSION_STATE] = EnforcementSessionState.DISARMED_AFTER_REBOOT.name
-            }
+            val session = decodeSession(prefs) ?: return@edit
+            writeSession(prefs, session.resumedAfterReboot(nowEpochMs, nowElapsedMs))
         }
     }
 
@@ -112,8 +174,17 @@ class EnforcementPreferences(
             chosenAppPackages = apps,
             consentRevision = consent,
             state = state,
+            label = prefs[SESSION_LABEL].orEmpty(),
+            allowedAppPackages = prefs[ALLOWED_APPS].orEmpty(),
+            claims = prefs[CLAIMS]?.let(::decodeClaims).orEmpty(),
         )
     }
+
+    private fun decodeClaims(text: String): List<WorkBlockClaim> =
+        runCatching { json.decodeFromString(claimsSerializer, text) }.getOrDefault(emptyList())
+
+    private fun decodeSettings(text: String): WorkBlockSettings? =
+        runCatching { json.decodeFromString(WorkBlockSettings.serializer(), text) }.getOrNull()
 
     companion object {
         private val SESSION_ID = stringPreferencesKey("session_id")
@@ -125,6 +196,14 @@ class EnforcementPreferences(
         private val CHOSEN_APPS = stringSetPreferencesKey("chosen_apps")
         private val SESSION_CONSENT_REVISION = intPreferencesKey("session_consent_revision")
         private val SESSION_STATE = stringPreferencesKey("session_state")
+
+        private val SESSION_LABEL = stringPreferencesKey("session_label")
+        private val ALLOWED_APPS = stringSetPreferencesKey("allowed_apps")
+        private val CLAIMS = stringPreferencesKey("session_claims")
+        private val SUPPRESSED_CLAIM_KEYS = stringSetPreferencesKey("suppressed_claim_keys")
+        private val WORK_BLOCK_SETTINGS = stringPreferencesKey("work_block_settings")
+        private val json = Json { ignoreUnknownKeys = true }
+        private val claimsSerializer = ListSerializer(WorkBlockClaim.serializer())
 
         private val CONFIG_CHOSEN_APPS = stringSetPreferencesKey("config_chosen_apps")
         private val CONFIG_CONSENT_REVISION = intPreferencesKey("config_consent_revision")

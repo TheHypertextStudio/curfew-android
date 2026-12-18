@@ -11,6 +11,7 @@ class EnforcementEngine(
         private set
 
     private var lastInterceptElapsedRealtimeMs: Long = 0L
+    private var lastInterceptedPackage: String? = null
 
     fun emergencyDisarmInMemory() {
         isDisarmedInMemory = true
@@ -45,13 +46,17 @@ class EnforcementEngine(
             return InterceptionDecision.ALLOW
         }
 
-        // Check debounce cooldown to prevent rapid UI loops
+        // One launch emits several window events, so repeats of the same package inside the
+        // cooldown are one interception. A different package is a new launch: letting it through
+        // would hand a work block a free second app every time the first one is sent Home.
         val timeSinceLastIntercept = currentElapsedRealtimeMs - lastInterceptElapsedRealtimeMs
-        if (lastInterceptElapsedRealtimeMs > 0 && timeSinceLastIntercept in 0 until cooldownMs) {
+        val samePackage = packageName == lastInterceptedPackage
+        if (samePackage && lastInterceptElapsedRealtimeMs > 0 && timeSinceLastIntercept in 0 until cooldownMs) {
             return InterceptionDecision.ALLOW
         }
 
         lastInterceptElapsedRealtimeMs = currentElapsedRealtimeMs
+        lastInterceptedPackage = packageName
         onIntercept()
         return InterceptionDecision.INTERCEPT
     }
