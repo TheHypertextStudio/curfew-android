@@ -22,6 +22,7 @@ import studio.hypertext.curfew.LaunchRequest
 import studio.hypertext.curfew.enforcement.BedtimeProtectionUiState
 import studio.hypertext.curfew.enforcement.BedtimeProtectionViewModel
 import studio.hypertext.curfew.enforcement.EnforcementPurpose
+import studio.hypertext.curfew.enforcement.WorkBlockActivity
 import studio.hypertext.curfew.enforcement.WorkBlocksViewModel
 import studio.hypertext.curfew.platform.SystemSettingsLauncher
 
@@ -95,7 +96,15 @@ internal fun BedtimeEntry(
                 model.startSession(purpose, minutes)
             }
         },
-        onEmergencyStop = model::emergencyStop,
+        onEmergencyStop = {
+            // An enforcing work block ends only after its wait, so ask on the block screen.
+            val session = state.session
+            if (session?.purpose == EnforcementPurpose.PROTECTED_WORK && state.availability.canBlock) {
+                context.startActivity(WorkBlockActivity.exitIntent(context))
+            } else {
+                model.emergencyStop()
+            }
+        },
         interceptedPackage = interceptedPackage,
         onDismissInterception = { interceptedPackage = null },
         workBlocks = { WorkBlocksSection(workState, workActions, state.availability) },

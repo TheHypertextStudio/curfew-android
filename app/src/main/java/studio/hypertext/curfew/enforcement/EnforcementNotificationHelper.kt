@@ -68,15 +68,7 @@ object EnforcementNotificationHelper {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
 
-        val emergencyStopIntent =
-            PendingIntent.getBroadcast(
-                context,
-                1,
-                Intent(context, EnforcementEmergencyReceiver::class.java).apply {
-                    action = EnforcementEmergencyReceiver.ACTION_EMERGENCY_STOP
-                },
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
+        val stopAction = stopAction(context, session.purpose)
 
         val notification =
             NotificationCompat
@@ -87,14 +79,44 @@ object EnforcementNotificationHelper {
                 .setOngoing(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setContentIntent(contentIntent)
-                .addAction(
-                    0,
-                    context.getString(R.string.enforcement_notification_action_stop),
-                    emergencyStopIntent,
-                ).build()
+                .addAction(0, stopAction.first, stopAction.second)
+                .build()
 
         manager.notify(ENFORCEMENT_NOTIFICATION_ID, notification)
     }
+
+    /**
+     * The notification's stop button. Bedtime stops at once through [EnforcementEmergencyReceiver].
+     * A work block opens the block screen's exit question instead, so the notification is not a
+     * way around the ten-minute wait ([WorkBlockExitPolicy]).
+     */
+    private fun stopAction(
+        context: Context,
+        purpose: EnforcementPurpose,
+    ): Pair<String, PendingIntent> =
+        when (purpose) {
+            EnforcementPurpose.BEDTIME -> {
+                context.getString(R.string.enforcement_notification_action_stop) to
+                    PendingIntent.getBroadcast(
+                        context,
+                        1,
+                        Intent(context, EnforcementEmergencyReceiver::class.java).apply {
+                            action = EnforcementEmergencyReceiver.ACTION_EMERGENCY_STOP
+                        },
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    )
+            }
+
+            EnforcementPurpose.PROTECTED_WORK -> {
+                context.getString(R.string.enforcement_notification_action_end_early) to
+                    PendingIntent.getActivity(
+                        context,
+                        2,
+                        WorkBlockActivity.exitIntent(context),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    )
+            }
+        }
 
     /** Names when the block ends: a time, the Docket task holding it, or both. */
     private fun workBlockBody(
