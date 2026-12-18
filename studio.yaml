@@ -31,6 +31,8 @@ components:
     application_id: studio.hypertext.curfew
     distribution: play
     release_variant: gmsRelease
+    # The plain APK people install directly, signed with the same upload key.
+    sideload_variant: plainRelease
     hold: true
     emulator:
       api_levels: [33, 34, 35, 36]
