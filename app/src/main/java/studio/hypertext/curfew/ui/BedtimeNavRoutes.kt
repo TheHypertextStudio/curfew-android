@@ -99,7 +99,7 @@ internal fun BedtimeEntry(
         interceptedPackage = interceptedPackage,
         onDismissInterception = { interceptedPackage = null },
         workBlocks = { WorkBlocksSection(workState, workActions, state.availability) },
-        pickerSource = workState.platform.pickerSource(),
+        pickerSource = workState.platform.pickerSource(workState.settings.alwaysAllowedPackages),
     )
 }
 

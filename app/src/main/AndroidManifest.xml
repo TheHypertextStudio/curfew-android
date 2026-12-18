@@ -44,6 +44,19 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
         <intent>
+            <action android:name="android.intent.action.SHOW_ALARMS" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SET_ALARM" />
+        </intent>
+        <!-- Calling apps and watch companions are kept out of category choices. -->
+        <intent>
+            <action android:name="android.telecom.ConnectionService" />
+        </intent>
+        <intent>
+            <action android:name="android.companion.CompanionDeviceService" />
+        </intent>
+        <intent>
             <action android:name="android.intent.action.DIAL" />
             <data android:scheme="tel" />
         </intent>

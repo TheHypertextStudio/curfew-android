@@ -229,7 +229,7 @@ internal fun BedtimeProtectionScreen(
             ) {
                 SettingsCardHeading(text = "Bedtime", icon = R.drawable.ic_bedtime_rounded)
                 Text(
-                    text = "Calls, messages, maps and Settings always work at bedtime.",
+                    text = "Calls, messages, maps, your alarm clock, authenticators and Settings always work at bedtime.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

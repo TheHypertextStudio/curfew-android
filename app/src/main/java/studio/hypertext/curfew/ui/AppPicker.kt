@@ -212,7 +212,7 @@ internal fun AppPickerContent(
                 if (source.alwaysWorks.isNotEmpty()) {
                     item(key = "always") {
                         Text(
-                            "Calls, messages, maps, your keyboard and Settings always work, so they aren’t listed.",
+                            "Calls, messages, maps, your alarm clock, authenticators, Settings and apps you always allow stay open, so they aren’t listed.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier =

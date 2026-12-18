@@ -1,6 +1,9 @@
 package studio.hypertext.curfew.enforcement
 
+import android.content.pm.ApplicationInfo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -253,6 +256,46 @@ class EnforcementSafetyPolicyTest {
             InterceptionDecision.INTERCEPT,
             EnforcementSafetyPolicy
                 .evaluate("com.tiktok", session, safetyContext, 1_100_000L, 110_000L, AppCategory.SOCIAL),
+        )
+    }
+
+    @Test
+    fun alarmClockAndAuthenticatorsAlwaysStayOpen() {
+        val context =
+            SafetyContext(
+                curfewPackage = "studio.hypertext.curfew",
+                alarmClockPackages = setOf("com.google.android.deskclock"),
+            )
+        assertTrue(EnforcementSafetyPolicy.isPackageExempt("com.google.android.deskclock", context))
+        assertTrue(EnforcementSafetyPolicy.isPackageExempt("com.google.android.apps.authenticator2", context))
+        assertTrue(EnforcementSafetyPolicy.isPackageExempt("com.azure.authenticator", context))
+        assertFalse(EnforcementSafetyPolicy.isPackageExempt("com.google.android.youtube", context))
+    }
+
+    @Test
+    fun callingAppsAndCompanionsNeverCountUnderACategory() {
+        val communication =
+            setOf("com.google.android.apps.tachyon", "com.google.android.apps.wearables.maestro.companion")
+        assertEquals(
+            null,
+            AppCategory.classify("com.google.android.apps.tachyon", ApplicationInfo.CATEGORY_SOCIAL, communication),
+        )
+        assertEquals(
+            null,
+            AppCategory
+                .classify(
+                    "com.google.android.apps.wearables.maestro.companion",
+                    ApplicationInfo.CATEGORY_SOCIAL,
+                    communication,
+                ),
+        )
+        assertEquals(
+            AppCategory.SOCIAL,
+            AppCategory.classify("com.reddit.frontpage", ApplicationInfo.CATEGORY_SOCIAL, communication),
+        )
+        assertEquals(
+            AppCategory.VIDEO,
+            AppCategory.classify("com.google.android.youtube", ApplicationInfo.CATEGORY_VIDEO, communication),
         )
     }
 }
