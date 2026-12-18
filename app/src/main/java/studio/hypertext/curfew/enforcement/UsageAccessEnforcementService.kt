@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import studio.hypertext.curfew.MainActivity
 import studio.hypertext.curfew.R
+import studio.hypertext.curfew.platform.UserUnlock
 
 /**
  * The enforcement backend for phones where Android refuses Curfew's accessibility service,
@@ -47,8 +48,13 @@ class UsageAccessEnforcementService : Service() {
         promote()
         tracker = ForegroundAppTracker(UsageStatsResumedEventSource(this))
         host = EnforcementHost(this, scope, ::onSessionChanged)
-        host.start()
-        scope.launch { watchBackend() }
+        // Started at LOCKED_BOOT_COMPLETED, this waits only for the unlock, which lands well
+        // before the BOOT_COMPLETED broadcast; session state lives in credential storage.
+        scope.launch {
+            UserUnlock.awaitUnlocked(this@UsageAccessEnforcementService)
+            host.start()
+            watchBackend()
+        }
     }
 
     override fun onStartCommand(
@@ -99,7 +105,7 @@ class UsageAccessEnforcementService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
-        host.stop()
+        if (::host.isInitialized) host.stop()
         super.onDestroy()
     }
 

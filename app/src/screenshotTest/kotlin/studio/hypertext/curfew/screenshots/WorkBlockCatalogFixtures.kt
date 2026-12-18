@@ -50,7 +50,8 @@ private val noWorkBlockActions =
  * Renders the work-block catalog states owned by `config/screenshots/matrix.json`:
  * `work_block_screen` (the screen shown after a blocked app is sent Home),
  * `work_blocks_settings` (the sources card on a ready phone) and `work_blocks_unavailable` (the
- * same card when Advanced Protection refuses Curfew's accessibility service). [CatalogFixture]
+ * same card when Advanced Protection refuses Curfew's accessibility service) and
+ * `work_blocks_slower` (a block running in slower mode). [CatalogFixture]
  * routes every `work_` ID here.
  */
 @Composable
@@ -71,10 +72,10 @@ internal fun WorkBlockCatalogFixture(id: String) {
         else -> {
             WorkBlocksCatalogScreen(
                 availability =
-                    if (id == "work_blocks_unavailable") {
-                        ProtectionAvailability.BLOCKED_BY_ADVANCED_PROTECTION
-                    } else {
-                        ProtectionAvailability.READY
+                    when (id) {
+                        "work_blocks_unavailable" -> ProtectionAvailability.BLOCKED_BY_ADVANCED_PROTECTION
+                        "work_blocks_slower" -> ProtectionAvailability.READY_SLOWER
+                        else -> ProtectionAvailability.READY
                     },
             )
         }
@@ -87,11 +88,11 @@ private fun WorkBlocksCatalogScreen(availability: ProtectionAvailability) {
     val state =
         WorkBlocksUiState(
             settings = workSettings,
-            session = workSession.takeIf { availability == ProtectionAvailability.READY },
+            session = workSession.takeIf { availability.canBlock },
             platform = WorkBlockPlatformState(apps = workApps),
         )
     BedtimeProtectionScreen(
-        isAccessibilityReady = availability == ProtectionAvailability.READY,
+        isAccessibilityReady = availability.canBlock,
         activeSession = state.session,
         chosenApps = chosenEntertainmentApps,
         onToggleChosenApp = { _, _ -> },

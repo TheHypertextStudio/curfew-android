@@ -129,6 +129,7 @@ enum class CatalogState {
     WORK_BLOCK_SCREEN,
     WORK_BLOCKS_SETTINGS,
     WORK_BLOCKS_UNAVAILABLE,
+    WORK_BLOCKS_SLOWER,
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
