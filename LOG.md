@@ -16,3 +16,5 @@
 - 039: render, card titles with icons and app rows with icons. Renders show the first-letter fallback because the renderer has no installed apps. The Pixel shows real launcher icons.
 - 040: render, the full-screen app picker with search, category chips, chosen apps pinned, then "Most used this week", then all apps.
 - 041: render, the Bedtime picker with "All video apps" chosen. Netflix, Twitch and YouTube are covered by the category.
+- 042: Pixel, Bedtime & focus with the new one-line "Apps to interrupt" row (app picker branch, PR 65).
+- 043: Pixel, the full-screen picker with real launcher icons and "Most used this week" from real usage.
