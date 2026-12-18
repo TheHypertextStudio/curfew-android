@@ -152,8 +152,11 @@ internal object CurfewPaneRatios {
     /** How far each overlapping category icon sits from the last. */
     val PickerStackStep = 16.dp
 
-    /** Width of a category row's overlapping icons: three icons with two steps between them. */
-    val PickerStackWidth = 60.dp
+    /** Width of a category row's icons: three apps and the dashed "+" slot, three steps apart. */
+    val PickerStackWidth = 76.dp
+
+    /** The "+" inside the slot that stands for apps installed later. */
+    val PickerFutureIconSize = 16.dp
 
     /** Vertical padding inside a picker row's category tag. */
     val PickerTagVerticalPadding = 2.dp

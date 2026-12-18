@@ -228,11 +228,6 @@ internal fun BedtimeProtectionScreen(
                 verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
             ) {
                 SettingsCardHeading(text = "Bedtime", icon = R.drawable.ic_bedtime_rounded)
-                Text(
-                    text = "Calls, messages, maps, your alarm clock, authenticators and Settings always work at bedtime.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 AppChoiceRow(
                     title = "Apps to interrupt",
                     summary = AppPickerModel.summary("Interrupting", chosenApps, pickerSource.apps),
