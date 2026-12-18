@@ -6,3 +6,7 @@
 - 020–022: Pixel reboot test in slower mode: YouTube blocked before reboot; after `adb reboot` the boot receiver restarted the service (~70 s after boot) and YouTube is still blocked; block notification back in the shade.
 - 023: Pixel after the second reboot test (12:27 PT). The block came back 70 s after unlock through `BOOT_COMPLETED`, because the early direct-boot start crashed in Hilt injection. The fix is committed, and the next reboot will measure unlock-to-block again.
 - 024–026: Catalog renders from the slower-mode branch, made while the Pixel was locked to another thread: the "Start now" card in the new wording, bedtime active in plain words (dark), and the work-block list in slower mode.
+- 027–031: Catalog renders of the redesigned block screen: phone portrait light and dark, phone landscape dark, tablet portrait light, tablet landscape light.
+- 032: Pixel, "Start now" card with the new wording.
+- 033: Pixel, the new block screen over YouTube (dark, real app icons). YouTube's picture-in-picture window keeps playing over it, a known gap that slower mode cannot close yet.
+- 034: Pixel after "Back to work" with no allowed app used recently: Home.
