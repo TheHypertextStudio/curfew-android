@@ -88,7 +88,7 @@ internal fun ColumnScope.WorkBlocksSection(
     WorkBlockCard(
         R.drawable.ic_apps_rounded,
         "Allowed during work blocks",
-        "Everything else goes Home. Calls, messages, contacts, maps, Settings and your keyboard always work.",
+        "Everything else goes Home. Calls, messages, maps, your alarm clock, authenticators, Settings and your keyboard always work.",
     ) {
         val apps = state.platform.apps
         AppChoiceRow("Work apps", AppPickerModel.summary("Allowing", state.settings.defaultPackages, apps)) {
@@ -104,8 +104,8 @@ internal fun ColumnScope.WorkBlocksSection(
         }
         NewProfileRow { name -> dialog = WorkBlockDialog.Profile(name) }
         AppChoiceRow(
-            "Authenticator and banking",
-            AppPickerModel.summary("Always allowing", state.settings.alwaysAllowedPackages, apps),
+            "Always allowed",
+            AppPickerModel.summary("Allowing", state.settings.alwaysAllowedPackages, apps),
         ) { dialog = WorkBlockDialog.AlwaysAllowed }
     }
     WorkBlockDialogs(dialog, state, actions) { dialog = null }
@@ -118,7 +118,7 @@ private fun WorkBlockDialogs(
     actions: WorkBlocksActions,
     close: () -> Unit,
 ) {
-    val source = state.platform.pickerSource()
+    val source = state.platform.pickerSource(state.settings.alwaysAllowedPackages)
     when (dialog) {
         null -> {
             Unit
@@ -141,7 +141,7 @@ private fun WorkBlockDialogs(
         WorkBlockDialog.AlwaysAllowed -> {
             AppPicker(
                 AppPickerTitles.ALWAYS,
-                source,
+                state.platform.pickerSource(),
                 state.settings.alwaysAllowedPackages,
                 close,
                 chosenHeading = "Allowed",
@@ -375,4 +375,11 @@ private val workBlockDialogSaver =
     )
 
 /** The picker's view of the platform facts. */
-internal fun WorkBlockPlatformState.pickerSource() = AppPickerSource(apps, usageMinutes, alwaysWorks)
+
+/**
+ * The picker's apps. [alsoOpen] adds the owner's always-allowed apps to the hidden set, since
+ * every block leaves them open too; the always-allowed picker itself passes none so they stay
+ * listed there.
+ */
+internal fun WorkBlockPlatformState.pickerSource(alsoOpen: Set<String> = emptySet()) =
+    AppPickerSource(apps, usageMinutes, alwaysWorks + alsoOpen)

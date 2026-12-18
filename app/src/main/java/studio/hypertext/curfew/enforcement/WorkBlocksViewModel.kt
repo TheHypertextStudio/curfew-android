@@ -176,6 +176,7 @@ internal class WorkBlocksViewModel
 
         private fun launchableApps(): List<PickableApp> {
             val pm = context.packageManager
+            val categories = AppCategoryResolver(context)
             return pm
                 .queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
                 .mapNotNull { info ->
@@ -184,7 +185,11 @@ internal class WorkBlocksViewModel
                         null
                     } else {
                         val category = info.activityInfo?.applicationInfo?.category
-                        PickableApp(pkg, info.loadLabel(pm).toString(), category?.let(AppCategory::fromAndroid))
+                        PickableApp(
+                            pkg,
+                            info.loadLabel(pm).toString(),
+                            category?.let { categories.categoryOf(pkg, it) },
+                        )
                     }
                 }.distinctBy { it.packageName }
                 .sortedBy { it.name.lowercase() }

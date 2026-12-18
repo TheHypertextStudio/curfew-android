@@ -25,6 +25,17 @@ enum class AppCategory(
         /** The category Android reports for an app, or null when Curfew offers no chip for it. */
         fun fromAndroid(category: Int): AppCategory? = entries.firstOrNull { it.androidCategory == category }
 
+        /**
+         * The category Curfew counts an app under. Calling apps and device companions are left
+         * out even when their makers file them as social, so "Social media" means feeds and
+         * not Meet or a watch's app.
+         */
+        fun classify(
+            packageName: String,
+            androidCategory: Int,
+            communicationPackages: Set<String>,
+        ): AppCategory? = if (packageName in communicationPackages) null else fromAndroid(androidCategory)
+
         /** The categories chosen in [selection]. */
         fun chosenIn(selection: Set<String>): List<AppCategory> = entries.filter { it.token in selection }
 

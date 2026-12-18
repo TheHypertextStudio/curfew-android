@@ -38,6 +38,7 @@ class EnforcementHost(
     private var alwaysAllowed: Set<String> = emptySet()
     private var lastForegroundPackage: String? = null
     private val categories = mutableMapOf<String, AppCategory?>()
+    private val categoryResolver by lazy { AppCategoryResolver(service) }
 
     /** Stored settings and session, readable by the host. */
     val preferences = EnforcementPreferences(service)
@@ -111,7 +112,8 @@ class EnforcementHost(
     private fun categoryOf(packageName: String): AppCategory? =
         categories.getOrPut(packageName) {
             try {
-                AppCategory.fromAndroid(service.packageManager.getApplicationInfo(packageName, 0).category)
+                categoryResolver
+                    .categoryOf(packageName, service.packageManager.getApplicationInfo(packageName, 0).category)
             } catch (_: PackageManager.NameNotFoundException) {
                 null
             }

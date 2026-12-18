@@ -27,6 +27,7 @@ data class SafetyContext(
     val mapsPackages: Set<String> = emptySet(),
     val settingsPackages: Set<String> = emptySet(),
     val inputMethodPackages: Set<String> = emptySet(),
+    val alarmClockPackages: Set<String> = emptySet(),
     val ownerAlwaysAllowedPackages: Set<String> = emptySet(),
 )
 
@@ -54,6 +55,26 @@ object EnforcementSafetyPolicy {
             "com.android.permissioncontroller",
         )
 
+    /**
+     * Authenticator apps. Android has no role that names them, and locking one out at bedtime or
+     * in a work block can lock the owner out of a sign-in, so these are always open.
+     */
+    val AUTHENTICATOR_PACKAGES =
+        setOf(
+            "com.google.android.apps.authenticator2",
+            "com.azure.authenticator",
+            "com.authy.authy",
+            "com.duosecurity.duomobile",
+            "com.okta.android.auth",
+            "com.beemdevelopment.aegis",
+            "com.twofasapp",
+            "com.bitwarden.authenticator",
+            "me.proton.android.authenticator",
+            "com.yubico.yubioath",
+            "com.lastpass.authenticator",
+            "org.fedorahosted.freeotp",
+        )
+
     fun isPackageExempt(
         packageName: String,
         safetyContext: SafetyContext,
@@ -70,6 +91,8 @@ object EnforcementSafetyPolicy {
         if (packageName in safetyContext.mapsPackages) return true
         if (packageName in safetyContext.settingsPackages) return true
         if (packageName in safetyContext.inputMethodPackages) return true
+        if (packageName in safetyContext.alarmClockPackages) return true
+        if (packageName in AUTHENTICATOR_PACKAGES) return true
         if (packageName in safetyContext.ownerAlwaysAllowedPackages) return true
         return false
     }

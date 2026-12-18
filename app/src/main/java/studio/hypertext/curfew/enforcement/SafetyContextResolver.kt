@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.net.Uri
+import android.provider.AlarmClock
 import android.provider.ContactsContract
 import android.provider.Settings
 import android.provider.Telephony
@@ -70,6 +71,8 @@ class SafetyContextResolver(
                     ?.enabledInputMethodList
                     ?.mapTo(mutableSetOf()) { it.packageName }
                     .orEmpty(),
+            alarmClockPackages =
+                handlers(pm, Intent(AlarmClock.ACTION_SHOW_ALARMS)) + handlers(pm, Intent(AlarmClock.ACTION_SET_ALARM)),
         )
     }
 
