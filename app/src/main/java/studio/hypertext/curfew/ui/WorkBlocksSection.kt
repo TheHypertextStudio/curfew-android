@@ -189,7 +189,7 @@ private fun ScheduleRows(
     state.settings.schedule.sortedBy { it.startMinute }.forEach { window ->
         ListRow(
             title = "${dayLabel(window.days)} · ${minuteLabel(window.startMinute)}–${minuteLabel(window.endMinute)}",
-            detail = window.profileName ?: "Default apps",
+            detail = window.profileName ?: "Work apps",
             onRemove = { actions.onRemoveWindow(window.id) },
         )
     }
