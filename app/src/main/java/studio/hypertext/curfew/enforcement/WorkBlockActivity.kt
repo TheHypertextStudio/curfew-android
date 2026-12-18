@@ -10,6 +10,7 @@ import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -70,24 +71,15 @@ class WorkBlockActivity : ComponentActivity() {
                     it.state == EnforcementSessionState.ACTIVE && it.purpose == EnforcementPurpose.PROTECTED_WORK
                 }
             LaunchedEffect(loaded) { if (loaded != null && active == null) finish() }
-            val exitRequest by preferences.exitRequestFlow.collectAsStateWithLifecycle(initialValue = null)
-            val pendingExit = exitRequest?.takeIf { it.sessionId == active?.sessionId }
             var asking by rememberSaveable { mutableStateOf(intent.getBooleanExtra(EXTRA_ASK_EXIT, false)) }
             LaunchedEffect(askRequests) { if (askRequests > 0) asking = true }
-            val now by produceState(System.currentTimeMillis(), pendingExit != null) {
-                // Tick every second while an exit counts down, so the block ends on time.
-                val tick = if (pendingExit != null) EXIT_TICK_MS else CLOCK_TICK_MS
+            val exitWait = rememberExitWait(preferences, active?.sessionId)
+            val now by produceState(System.currentTimeMillis()) {
                 while (true) {
+                    delay(CLOCK_TICK_MS)
                     value = System.currentTimeMillis()
-                    delay(tick)
                 }
             }
-            val exitWait =
-                pendingExit?.let { request ->
-                    val remaining = request.remainingMs(now, SystemClock.elapsedRealtime())
-                    if (remaining == 0L) LaunchedEffect(request) { completeExit(preferences) }
-                    BlockExitWait(WorkBlockCopy.exitCountdown(remaining), request.reason)
-                }
             val screen by produceState<WorkBlockScreenState?>(
                 null,
                 active,
@@ -109,23 +101,52 @@ class WorkBlockActivity : ComponentActivity() {
                 if (block != null && state != null) {
                     WorkBlockScreen(
                         state = state.copy(asking = asking, exitWait = exitWait),
-                        actions =
-                            WorkBlockScreenActions(
-                                onBackToWork = { backToWork(block, settings.alwaysAllowedPackages) },
-                                onOpenApp = ::openApp,
-                                onEndBlock = { asking = true },
-                                onRequestExit = { reason ->
-                                    asking = false
-                                    requestExit(preferences, reason)
-                                },
-                                onNeverMind = { asking = false },
-                                onKeepBlock = { lifecycleScope.launch { preferences.cancelExit() } },
-                            ),
+                        actions = actionsFor(block, settings, preferences) { asking = it },
                     )
                 }
             }
         }
     }
+
+    /**
+     * The pending early exit for the block [sessionId], counted down once a second, or null.
+     * When the countdown reaches zero it ends the block; the service tick may get there first.
+     */
+    @Composable
+    private fun rememberExitWait(
+        preferences: EnforcementPreferences,
+        sessionId: String?,
+    ): BlockExitWait? {
+        val exitRequest by preferences.exitRequestFlow.collectAsStateWithLifecycle(initialValue = null)
+        val request = exitRequest?.takeIf { it.sessionId == sessionId } ?: return null
+        val remainingNow = { request.remainingMs(System.currentTimeMillis(), SystemClock.elapsedRealtime()) }
+        val remaining by produceState(remainingNow(), request) {
+            while (value > 0L) {
+                delay(EXIT_TICK_MS)
+                value = remainingNow()
+            }
+        }
+        if (remaining == 0L) LaunchedEffect(request) { completeExit(preferences) }
+        return BlockExitWait(WorkBlockCopy.exitCountdown(remaining), request.reason)
+    }
+
+    /** The block screen's callbacks for [block]; [setAsking] shows or hides the exit question. */
+    private fun actionsFor(
+        block: EnforcementSession,
+        settings: WorkBlockSettings,
+        preferences: EnforcementPreferences,
+        setAsking: (Boolean) -> Unit,
+    ) = WorkBlockScreenActions(
+        onBackToWork = { backToWork(block, settings.alwaysAllowedPackages) },
+        onOpenApp = ::openApp,
+        onEndBlock = { setAsking(true) },
+        onRequestExit = { reason ->
+            setAsking(false)
+            requestExit(preferences, reason)
+        },
+        onNeverMind = { setAsking(false) },
+        onKeepBlock = { lifecycleScope.launch { preferences.cancelExit() } },
+    )
 
     // Covering a video app can push it into picture-in-picture, where it keeps playing over this
     // screen and only an accessibility service could close it. Taking audio focus makes players
