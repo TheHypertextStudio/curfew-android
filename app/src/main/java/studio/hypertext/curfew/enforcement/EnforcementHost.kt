@@ -2,6 +2,7 @@ package studio.hypertext.curfew.enforcement
 
 import android.app.Service
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,7 @@ class EnforcementHost(
     private val safetyResolver = SafetyContextResolver(service)
     private var alwaysAllowed: Set<String> = emptySet()
     private var lastForegroundPackage: String? = null
+    private val categories = mutableMapOf<String, AppCategory?>()
 
     /** Stored settings and session, readable by the host. */
     val preferences = EnforcementPreferences(service)
@@ -96,12 +98,24 @@ class EnforcementHost(
             safetyContext = safetyResolver.resolve(nowElapsed, alwaysAllowed),
             currentEpochMs = System.currentTimeMillis(),
             currentElapsedRealtimeMs = nowElapsed,
+            category = categoryOf(packageName),
             onIntercept = {
                 sendHome()
                 service.startActivity(blockScreenIntent(session, packageName))
             },
         )
     }
+
+    // A category choice ("All video apps") is matched by the category Android reports. Apps do
+    // not change category while installed, so one lookup per package is enough.
+    private fun categoryOf(packageName: String): AppCategory? =
+        categories.getOrPut(packageName) {
+            try {
+                AppCategory.fromAndroid(service.packageManager.getApplicationInfo(packageName, 0).category)
+            } catch (_: PackageManager.NameNotFoundException) {
+                null
+            }
+        }
 
     private fun blockScreenIntent(
         session: EnforcementSession,

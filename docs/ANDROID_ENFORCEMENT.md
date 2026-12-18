@@ -35,8 +35,17 @@ in communication, ringing or call screening) suspends interception entirely.
 resolution, TelecomManager and Telephony. RoleManager only reports holders of
 other packages' roles to privileged callers, so Curfew reads the dialer, SMS
 and HOME roles through those public holder APIs instead. Curfew never requests
-QUERY_ALL_PACKAGES; the allow-list picker lists launchable apps through a
+QUERY_ALL_PACKAGES; the app picker lists launchable apps through a
 `MAIN`/`LAUNCHER` query.
+
+Bedtime and every work-block list share one full-screen picker. The picker
+hides apps that the safety set always leaves open, and it orders the rest by
+weekly foreground time when Usage access is granted. A Social, Video or Games
+chip stores a `category:` token in the same package set as single apps. The
+enforcement host reads `ApplicationInfo.category` for each foreground package,
+so a chosen category also covers apps installed after it was chosen. Android
+assigns categories from the developer's manifest, so an app that declares no
+category is matched only when it is chosen by name.
 
 Three sources produce claims, and `WorkBlockReconciler` merges them into one
 session on each tick of the enforcement host's loop:

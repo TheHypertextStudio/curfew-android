@@ -133,6 +133,8 @@ enum class CatalogState {
     WORK_BLOCKS_SETTINGS,
     WORK_BLOCKS_UNAVAILABLE,
     WORK_BLOCKS_SLOWER,
+    WORK_APP_PICKER,
+    WORK_APP_PICKER_CATEGORY,
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -482,11 +484,12 @@ fun CatalogFixture(
                                     id in setOf("bedtime_active", "bedtime_interrupted")
                                 },
                             chosenApps = chosenEntertainmentApps,
-                            onToggleChosenApp = { _, _ -> },
+                            onSetChosenApps = {},
                             onOpenAccessibilitySettings = {},
                             onStartSession = { _, _ -> },
                             onEmergencyStop = {},
                             interceptedPackage = "com.zhiliaoapp.musically".takeIf { id == "bedtime_interrupted" },
+                            pickerSource = catalogPickerSource,
                         )
                     }
                 }

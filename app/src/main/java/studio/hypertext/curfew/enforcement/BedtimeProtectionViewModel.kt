@@ -73,11 +73,8 @@ internal class BedtimeProtectionViewModel
             viewModelScope.launch { preferences.markAccessibilityEnableRequested() }
         }
 
-        fun toggleChosenApp(
-            packageName: String,
-            enabled: Boolean,
-        ) {
-            viewModelScope.launch { preferences.setChosenAppEnabled(packageName, enabled) }
+        fun setChosenApps(apps: Set<String>) {
+            viewModelScope.launch { preferences.setChosenApps(apps) }
         }
 
         fun startSession(

@@ -155,7 +155,7 @@ internal fun CaptureSettingsDetailContent(category: SettingsCategory) {
                 isAccessibilityReady = true,
                 activeSession = null,
                 chosenApps = emptySet(),
-                onToggleChosenApp = { _, _ -> },
+                onSetChosenApps = {},
                 onOpenAccessibilitySettings = {},
                 onStartSession = { _, _ -> },
                 onEmergencyStop = {},

@@ -31,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.enforcement.ProtectionAvailability
 import studio.hypertext.curfew.enforcement.WeeklyWorkWindow
+import studio.hypertext.curfew.enforcement.WorkBlockPlatformState
 import studio.hypertext.curfew.enforcement.WorkBlocksUiState
 import java.time.DayOfWeek
 import java.time.format.TextStyle
@@ -89,18 +90,23 @@ internal fun ColumnScope.WorkBlocksSection(
         "Allowed during work blocks",
         "Everything else goes Home. Calls, messages, contacts, maps, Settings and your keyboard always work.",
     ) {
-        ListRow("Default apps", appCount(state.settings.defaultPackages.size)) { dialog = WorkBlockDialog.DefaultApps }
+        val apps = state.platform.apps
+        AppChoiceRow("Default apps", AppPickerModel.summary("Allowing", state.settings.defaultPackages, apps)) {
+            dialog = WorkBlockDialog.DefaultApps
+        }
         state.settings.profiles.forEach { profile ->
-            ListRow(
+            AppChoiceRow(
                 title = profile.name,
-                detail = appCount(profile.packages.size),
+                summary = AppPickerModel.summary("Allowing", profile.packages, apps),
                 onRemove = { actions.onRemoveProfile(profile.name) },
-            ) { dialog = WorkBlockDialog.Profile(profile.name) }
+                onEdit = { dialog = WorkBlockDialog.Profile(profile.name) },
+            )
         }
         NewProfileRow { name -> dialog = WorkBlockDialog.Profile(name) }
-        ListRow("Authenticator and banking", appCount(state.settings.alwaysAllowedPackages.size)) {
-            dialog = WorkBlockDialog.AlwaysAllowed
-        }
+        AppChoiceRow(
+            "Authenticator and banking",
+            AppPickerModel.summary("Always allowing", state.settings.alwaysAllowedPackages, apps),
+        ) { dialog = WorkBlockDialog.AlwaysAllowed }
     }
     WorkBlockDialogs(dialog, state, actions) { dialog = null }
 }
@@ -112,7 +118,7 @@ private fun WorkBlockDialogs(
     actions: WorkBlocksActions,
     close: () -> Unit,
 ) {
-    val apps = state.platform.apps
+    val source = state.platform.pickerSource()
     when (dialog) {
         null -> {
             Unit
@@ -126,14 +132,14 @@ private fun WorkBlockDialogs(
         }
 
         WorkBlockDialog.DefaultApps -> {
-            AppPickerDialog("Default apps", apps, state.settings.defaultPackages, close) {
+            AppPicker("Default apps", source, state.settings.defaultPackages, close) {
                 actions.onSetDefaultApps(it)
                 close()
             }
         }
 
         WorkBlockDialog.AlwaysAllowed -> {
-            AppPickerDialog("Always available", apps, state.settings.alwaysAllowedPackages, close) {
+            AppPicker("Always available", source, state.settings.alwaysAllowedPackages, close, showCategories = false) {
                 actions.onSetAlwaysAllowed(it)
                 close()
             }
@@ -145,7 +151,7 @@ private fun WorkBlockDialogs(
                     .firstOrNull { it.name == dialog.name }
                     ?.packages
                     .orEmpty()
-            AppPickerDialog("“${dialog.name}” apps", apps, existing, close) {
+            AppPicker("“${dialog.name}” apps", source, existing, close) {
                 actions.onSaveProfile(dialog.name, it)
                 close()
             }
@@ -320,8 +326,6 @@ private fun BodyText(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-private fun appCount(count: Int) = if (count == 1) "1 app" else "$count apps"
-
 /** Names a day set compactly: "Weekdays", "Every day", or short day names. */
 private fun dayLabel(days: Set<Int>): String =
     when (days) {
@@ -362,3 +366,6 @@ private val workBlockDialogSaver =
             }
         },
     )
+
+/** The picker's view of the platform facts. */
+internal fun WorkBlockPlatformState.pickerSource() = AppPickerSource(apps, usageMinutes, alwaysWorks)

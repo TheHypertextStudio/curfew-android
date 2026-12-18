@@ -583,6 +583,18 @@
       "title": "Work block running in slower mode",
       "screen": "Bedtime protection",
       "positions": ["top", "bottom"]
+    },
+    {
+      "id": "work_app_picker",
+      "title": "App picker with chosen apps pinned and most used this week",
+      "screen": "App picker",
+      "positions": ["top", "bottom"]
+    },
+    {
+      "id": "work_app_picker_category",
+      "title": "App picker with all video apps chosen",
+      "screen": "App picker",
+      "positions": ["top"]
     }
   ],
   "devices": [

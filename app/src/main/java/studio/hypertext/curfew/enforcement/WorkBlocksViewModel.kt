@@ -1,5 +1,6 @@
 package studio.hypertext.curfew.enforcement
 
+import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import androidx.lifecycle.ViewModel
@@ -24,6 +25,7 @@ import javax.inject.Inject
 data class PickableApp(
     val packageName: String,
     val name: String,
+    val category: AppCategory? = null,
 )
 
 /**
@@ -33,6 +35,8 @@ data class PickableApp(
  */
 internal data class WorkBlockPlatformState(
     val apps: List<PickableApp> = emptyList(),
+    val usageMinutes: Map<String, Long> = emptyMap(),
+    val alwaysWorks: Set<String> = emptySet(),
     val calendarPermission: Boolean = false,
     val calendars: List<CalendarChoice> = emptyList(),
     val docketConnected: Boolean = false,
@@ -78,8 +82,11 @@ internal class WorkBlocksViewModel
             viewModelScope.launch {
                 val facts =
                     withContext(Dispatchers.IO) {
+                        val apps = launchableApps()
                         WorkBlockPlatformState(
-                            apps = launchableApps(),
+                            apps = apps,
+                            usageMinutes = weeklyUsageMinutes(),
+                            alwaysWorks = alwaysWorking(apps),
                             calendarPermission = calendar.hasPermission(),
                             calendars = calendar.calendars(),
                             docketConnected = docket.isConnected(),
@@ -173,12 +180,46 @@ internal class WorkBlocksViewModel
                 .queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
                 .mapNotNull { info ->
                     val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
-                    if (pkg == context.packageName) null else PickableApp(pkg, info.loadLabel(pm).toString())
+                    if (pkg == context.packageName) {
+                        null
+                    } else {
+                        val category = info.activityInfo?.applicationInfo?.category
+                        PickableApp(pkg, info.loadLabel(pm).toString(), category?.let(AppCategory::fromAndroid))
+                    }
                 }.distinctBy { it.packageName }
                 .sortedBy { it.name.lowercase() }
         }
 
+        /**
+         * Foreground minutes per app over the last week, for the picker's "Most used" group. Empty
+         * when Usage access is off, and the picker then lists apps alphabetically.
+         */
+        private fun weeklyUsageMinutes(): Map<String, Long> {
+            val usage = context.getSystemService(UsageStatsManager::class.java) ?: return emptyMap()
+            val now = System.currentTimeMillis()
+            val stats =
+                try {
+                    usage.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - WEEK_MS, now)
+                } catch (_: SecurityException) {
+                    null
+                }
+            return stats
+                .orEmpty()
+                .groupBy { it.packageName }
+                .mapValues { (_, days) -> days.sumOf { it.totalTimeInForeground } / MS_PER_MINUTE }
+                .filterValues { it > 0 }
+        }
+
+        /** The listed apps that every block leaves open, such as the phone, messages and maps. */
+        private fun alwaysWorking(apps: List<PickableApp>): Set<String> {
+            val safety = SafetyContextResolver(context).resolve(runtime.elapsedRealtimeMillis(), emptySet())
+            return apps.map { it.packageName }.filterTo(mutableSetOf()) {
+                EnforcementSafetyPolicy.isPackageExempt(it, safety)
+            }
+        }
+
         private companion object {
+            const val WEEK_MS = 7L * 24 * 60 * 60 * 1000
             const val MS_PER_MINUTE = 60_000L
         }
     }

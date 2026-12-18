@@ -96,7 +96,9 @@
     "work_block_screen",
     "work_blocks_settings",
     "work_blocks_unavailable",
-    "work_blocks_slower"
+    "work_blocks_slower",
+    "work_app_picker",
+    "work_app_picker_category"
   ],
   "reviewedSources": {
     "app/src/main/AndroidManifest.xml": "546750af1539a08e6aa8fa158422ea7923d777c18ceef78b8679158183965c06",
@@ -122,11 +124,12 @@
     "app/src/main/java/studio/hypertext/curfew/ui/AlarmSetupReview.kt": "a0d69981aa22d9e27a171c823e3f0830d7fecab5e41bfdbe796422cf5b0f2697",
     "app/src/main/java/studio/hypertext/curfew/ui/AlarmSoundCheckDialog.kt": "f5c752aae30bf1a324aeeb83603ae5f36ffb250292b0e00f1296e20cc463dd1e",
     "app/src/main/java/studio/hypertext/curfew/ui/AppIcons.kt": "24741304aeeb56e773021fd638b6a9688d18b40fe1f24ce9ce9c473efe21e6a6",
-    "app/src/main/java/studio/hypertext/curfew/ui/AppPickerDialog.kt": "ba1236cee41febc42b98b8fd45e920f633dedc2295e89e4d08844580960e21f7",
+    "app/src/main/java/studio/hypertext/curfew/ui/AppPicker.kt": "f0ba5156ba7fd5f73306b9d390ed530b85141a68971e8894158c5fa61c414612",
+    "app/src/main/java/studio/hypertext/curfew/ui/AppPickerModel.kt": "445a416af2b4ea4b0befe5d52add4836bb9a3db318ae71a66be63bed9d7b8a9a",
     "app/src/main/java/studio/hypertext/curfew/ui/AppearanceSettingsSection.kt": "bc0f9c1d091ebecbc2131a027bd9a6519c27219ef66af9347e7ffee9849ecf36",
     "app/src/main/java/studio/hypertext/curfew/ui/AppearanceViewModel.kt": "704299ffa9f2b3d4326b333684164dc68967adcbda74a9cf42016a85fab30929",
-    "app/src/main/java/studio/hypertext/curfew/ui/BedtimeNavRoutes.kt": "0f9e5145de136e788fd79226612dedf043f4a2b417a63f5bcdb43c18b33ae971",
-    "app/src/main/java/studio/hypertext/curfew/ui/BedtimeProtectionScreen.kt": "828f8505d734282f23845be677abd6ec18fcec2efe3e8252852ddb9f04a161a8",
+    "app/src/main/java/studio/hypertext/curfew/ui/BedtimeNavRoutes.kt": "ae2e4ee5fb52c42ab2b47276b1b5aa852d8eb1da039c4775be02de711d260a0e",
+    "app/src/main/java/studio/hypertext/curfew/ui/BedtimeProtectionScreen.kt": "bdfa25504a97f9b8c3f1026944979b8412540a7c4555b2a9aa1fac78627f7872",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckInNavRoutes.kt": "02bc972c5619bc3b969048e68dfcf39d8c37b8851efc1fd24419196078a3327e",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckInScreen.kt": "0e3bdaa28024554033918a0d5928427f30a980760d5331210c77e134c38799a6",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckInSummary.kt": "44890b9eddfbfa3bc507b04824524c453dfa73934f68ae080f4453c574f98186",
@@ -139,7 +142,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewDestination.kt": "e199f6e34b532af1906cf31b8eb4659243635eb1741e6be75f56c470f2c1bc0b",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewJourney.kt": "217382f629d19c30a0d807fea4b252641a600d42d984fbaaddd23b23b73ac219",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewLayoutMode.kt": "4e7f7313ec35eb77813d0dbcc8fde17c0e22c61f0810ad4bdb61f9015ddfe95a",
-    "app/src/main/java/studio/hypertext/curfew/ui/CurfewMetrics.kt": "d6612ebaa93616f6c74f863f248473d9e2867130792b445a16e25b2fcf900028",
+    "app/src/main/java/studio/hypertext/curfew/ui/CurfewMetrics.kt": "dd9d0ac5c9c1c43956fbfb716ca0a5ce1aa3cdf2f1a282215af4c4a37e43529e",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewModifiers.kt": "5829c15ff29b2d981bb1e45220b69a809811ed1170bf4f3e19ca1994d294c93e",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewMotion.kt": "9e77605f0546578f26dc4758555d110451bcbd3099a12b568846f81fb7c48cd0",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewNavGraph.kt": "a869e77932ccde744f157f875e75ffc2da4f054a7ae080e579becd52e68baa59",
@@ -180,7 +183,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/WorkBlockScreen.kt": "79d8e16ae5e3be3e8a8a2bab1248b8ae63e32b6bd4be5673b2671e591ababee4",
     "app/src/main/java/studio/hypertext/curfew/ui/WorkBlockScreenState.kt": "4146b1c34956ea6c5b9d163e823cc3e5dbc7388abb76397c43f730fb9b9d5c05",
     "app/src/main/java/studio/hypertext/curfew/ui/WorkBlockWindowDialog.kt": "a991e46ef0604ea1e1d110512364bee7099d4489c39dec1c09791231b0f94a9c",
-    "app/src/main/java/studio/hypertext/curfew/ui/WorkBlocksSection.kt": "159bf564e2fd1c51434b5e56fa94b2b3060b7d00f720cebd6ea3e2b87ce8e3c3",
+    "app/src/main/java/studio/hypertext/curfew/ui/WorkBlocksSection.kt": "a831d53e8153bd3598fa590aaea3a22ceb260b961cb1d1b246df6fcc32abfd4f",
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/CheckpointAlertStep.kt": "2ef8f64f82347758b051d75d75aed43dcafa14ceac5ee498ad737a19f03e3db4",
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/CheckpointDetailStage.kt": "9df21cde02a5d8e3ecd45fd75a5dbf8fdda6ed886e78c04f18e25157ac057173",
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/CheckpointEditorChrome.kt": "66740abd9d6d9519dcac1081489f2479ad8268489c4ac8447b72c6c4bb2ab05c",
@@ -208,7 +211,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/theme/Theme.kt": "84b569f3e9350a3f33227b5900e306553f931c3f3804ea0fde1bc1cc11e9b641",
     "app/src/main/java/studio/hypertext/curfew/ui/theme/Type.kt": "d777de48b9eb016992bebc1a0e9981e12bb32ebf81ed614d98169dbdfd39141b",
     "app/src/main/res/values/strings.xml": "6432d762b67434437f3c4f9e3b581e7d8010a54172ab5317a08ca86f3375516e",
-    "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogFixtures.kt": "76b444e8e257e16da2f3994d46f1d67a8336fefdb41224e10d588e5513f581e3"
+    "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogFixtures.kt": "2118287f70bfb4d80687191c1a4bddd9455e1dafb427c25401717a57c9dd40c3"
   },
   "notes": [
     "PR #18 screen content uses production composables; app navigation and IME are covered by native capture scripts.",
@@ -219,6 +222,6 @@
     "CurfewSettingsScreens routes Sign in (account_local) and Continue setup (account_pending: signed in, unenrolled) to native enrollment; account_enrolled retains Manage account. Existing recovery_empty/recovery_entered/recovery_save fixtures cover the other account branches. The process-recreation AccountSessionPreferences regression covers needsEnrollment state, but screenshot fixtures use empty callbacks and do not prove actual click routing or native account recovery.",
     "These fingerprints record source and fixture review only. Fresh complete screenshot and native CI matrices remain required for this source/coverage version; prior mismatched captures must not be reused. Python coverage-contract checks do not establish rendered appearance, native sign-in, installed behavior or device acceptance.",
     "Bedtime protection is represented by bedtime_access_required, bedtime_ready, bedtime_active and bedtime_interrupted through the production composable with direct state. A protected-work session differs from bedtime_active only in its heading. The navigation rail, landscape navigation bar and top bar are app chrome around these screens and are not screen-content fixtures; their phone, tablet and foldable capture remains outstanding. Route, ViewModel, effect and host files moved out of MainActivity without adding screen states, and their fingerprints record that review only.",
-    "Work blocks are represented by work_block_screen (the block screen over a blocked app), work_blocks_settings (sources card while a block runs), work_blocks_unavailable (Advanced Protection refuses the accessibility service and slower mode is not granted) and work_blocks_slower (a block running through the Usage access fallback) through production composables in WorkBlockCatalogFixtures.kt. The weekly-window editor and app picker are dialogs whose rendering and the From/To time buttons are checked on the physical Pixel; WorkBlockActivity is an activity host around WorkBlockScreen and adds no screen state."
+    "Work blocks are represented by work_block_screen (the block screen over a blocked app), work_blocks_settings (sources card while a block runs), work_blocks_unavailable (Advanced Protection refuses the accessibility service and slower mode is not granted) and work_blocks_slower (a block running through the Usage access fallback) through production composables in WorkBlockCatalogFixtures.kt. The full-screen app picker is represented by work_app_picker and work_app_picker_category through AppPickerContent, the picker page without its dialog window. The weekly-window editor is a dialog whose rendering and From/To time buttons are checked on the physical Pixel; WorkBlockActivity is an activity host around WorkBlockScreen and adds no screen state."
   ]
 }

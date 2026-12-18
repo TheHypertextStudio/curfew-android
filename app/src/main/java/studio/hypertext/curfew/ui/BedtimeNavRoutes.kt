@@ -79,7 +79,7 @@ internal fun BedtimeEntry(
         )
     BedtimeRoute(
         state = state,
-        onToggleChosenApp = model::toggleChosenApp,
+        onSetChosenApps = model::setChosenApps,
         onOpenAccessibilitySettings = {
             model.noteAccessibilitySettingsOpened()
             systemSettings.openAccessibilitySettings()
@@ -99,6 +99,7 @@ internal fun BedtimeEntry(
         interceptedPackage = interceptedPackage,
         onDismissInterception = { interceptedPackage = null },
         workBlocks = { WorkBlocksSection(workState, workActions, state.availability) },
+        pickerSource = workState.platform.pickerSource(),
     )
 }
 
@@ -109,7 +110,7 @@ internal fun BedtimeEntry(
 @Composable
 internal fun BedtimeRoute(
     state: BedtimeProtectionUiState,
-    onToggleChosenApp: (String, Boolean) -> Unit,
+    onSetChosenApps: (Set<String>) -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onStartSession: (EnforcementPurpose, Int) -> Unit,
     onEmergencyStop: () -> Unit,
@@ -117,13 +118,14 @@ internal fun BedtimeRoute(
     onDismissInterception: () -> Unit,
     workBlocks: @Composable ColumnScope.() -> Unit = {},
     onAllowSlowerMode: () -> Unit = {},
+    pickerSource: AppPickerSource = AppPickerSource(emptyList()),
 ) {
     BedtimeProtectionScreen(
         isAccessibilityReady = state.accessibilityEnabled,
         availability = state.availability,
         activeSession = state.session,
         chosenApps = state.chosenApps,
-        onToggleChosenApp = onToggleChosenApp,
+        onSetChosenApps = onSetChosenApps,
         onOpenAccessibilitySettings = onOpenAccessibilitySettings,
         onAllowSlowerMode = onAllowSlowerMode,
         onStartSession = onStartSession,
@@ -131,5 +133,6 @@ internal fun BedtimeRoute(
         interceptedPackage = interceptedPackage,
         onDismissInterceptionBanner = onDismissInterception,
         workBlocks = workBlocks,
+        pickerSource = pickerSource,
     )
 }

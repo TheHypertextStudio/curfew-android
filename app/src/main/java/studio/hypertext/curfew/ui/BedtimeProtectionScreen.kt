@@ -13,17 +13,20 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.enforcement.CuratedEntertainmentApps
 import studio.hypertext.curfew.enforcement.EnforcementPurpose
 import studio.hypertext.curfew.enforcement.EnforcementSession
 import studio.hypertext.curfew.enforcement.EnforcementSessionState
+import studio.hypertext.curfew.enforcement.PickableApp
 import studio.hypertext.curfew.enforcement.ProtectionAvailability
 
 /**
@@ -35,7 +38,7 @@ internal fun BedtimeProtectionScreen(
     isAccessibilityReady: Boolean,
     activeSession: EnforcementSession?,
     chosenApps: Set<String>,
-    onToggleChosenApp: (String, Boolean) -> Unit,
+    onSetChosenApps: (Set<String>) -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onStartSession: (EnforcementPurpose, Int) -> Unit,
     onEmergencyStop: () -> Unit,
@@ -45,7 +48,15 @@ internal fun BedtimeProtectionScreen(
     availability: ProtectionAvailability =
         if (isAccessibilityReady) ProtectionAvailability.READY else ProtectionAvailability.NEEDS_ACCESS,
     onAllowSlowerMode: () -> Unit = {},
+    pickerSource: AppPickerSource = AppPickerSource(emptyList()),
 ) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    if (picking) {
+        AppPicker("Bedtime apps", pickerSource, chosenApps, { picking = false }) {
+            onSetChosenApps(it)
+            picking = false
+        }
+    }
     TaskContent {
         if (interceptedPackage != null) {
             Card(
@@ -70,6 +81,7 @@ internal fun BedtimeProtectionScreen(
                     Text(
                         text = "Curfew sent you to the Home screen when ${chosenAppName(
                             interceptedPackage,
+                            pickerSource.apps,
                         )} opened during bedtime or focus.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -119,15 +131,15 @@ internal fun BedtimeProtectionScreen(
                     val purposeName =
                         when (activeSession.purpose) {
                             EnforcementPurpose.BEDTIME -> {
-                                "Bedtime protection"
+                                "Bedtime"
                             }
 
                             EnforcementPurpose.PROTECTED_WORK -> {
-                                "Work block “${activeSession.label.ifBlank { "Focus" }}”"
+                                "“${activeSession.label.ifBlank { "Focus" }}”"
                             }
                         }
                     SettingsCardHeading(
-                        text = "$purposeName is active",
+                        text = "$purposeName is on",
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         icon =
                             if (activeSession.purpose == EnforcementPurpose.BEDTIME) {
@@ -209,40 +221,17 @@ internal fun BedtimeProtectionScreen(
                         .padding(CurfewSpacing.SheetPadding),
                 verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
             ) {
-                SettingsCardHeading(text = "Bedtime: apps to interrupt", icon = R.drawable.ic_bedtime_rounded)
+                SettingsCardHeading(text = "Bedtime", icon = R.drawable.ic_bedtime_rounded)
                 Text(
-                    text =
-                        "At bedtime only the apps you turn on below are interrupted. " +
-                            "Phone calls, messages, maps, authenticators, " +
-                            "banking, and system settings always remain accessible.",
+                    text = "Calls, messages, maps and Settings always work at bedtime.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-
-                CuratedEntertainmentApps.ALL.forEach { app ->
-                    val isChecked = app.packageName in chosenApps
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = CurfewSpacing.Tiny),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        AppIcon(app.packageName, app.displayName)
-                        SettingsRowTitle(
-                            text = app.displayName,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f).padding(start = CurfewSpacing.Compact),
-                        )
-                        Switch(
-                            checked = isChecked,
-                            onCheckedChange = { checked ->
-                                onToggleChosenApp(app.packageName, checked)
-                            },
-                        )
-                    }
-                }
+                AppChoiceRow(
+                    title = "Apps to interrupt",
+                    summary = AppPickerModel.summary("Interrupting", chosenApps, pickerSource.apps),
+                    onEdit = { picking = true },
+                )
             }
         }
 
@@ -255,8 +244,13 @@ internal fun BedtimeProtectionScreen(
  * from the reviewed list, so an unknown package means stale state and gets a generic name
  * rather than its raw package identifier.
  */
-private fun chosenAppName(packageName: String): String =
-    CuratedEntertainmentApps.ALL.firstOrNull { it.packageName == packageName }?.displayName ?: "a chosen app"
+private fun chosenAppName(
+    packageName: String,
+    apps: List<PickableApp>,
+): String =
+    apps.firstOrNull { it.packageName == packageName }?.name
+        ?: CuratedEntertainmentApps.ALL.firstOrNull { it.packageName == packageName }?.displayName
+        ?: "a chosen app"
 
 /**
  * Describes what an active session is doing: a bedtime length, or a work block's allow-list
