@@ -33,8 +33,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -48,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
@@ -69,7 +66,8 @@ import studio.hypertext.curfew.enforcement.PickableApp
  * `TopBarTitleFitInstrumentedTest` checks them.
  */
 internal object AppPickerTitles {
-    const val BEDTIME = "Bedtime apps"
+    // Not "Bedtime apps", which reads as the apps you use at bedtime.
+    const val BEDTIME = "Block at bedtime"
     const val WORK = "Work apps"
     const val ALWAYS = "Always allowed"
 
@@ -205,7 +203,7 @@ internal fun AppPickerContent(
                             Modifier.padding(horizontal = CurfewSpacing.SheetPadding, vertical = CurfewSpacing.Tight),
                     )
                 }
-                appGroup("$chosenHeading · ${sections.chosen.size}", sections.chosen, selection) {
+                appGroup("$chosenHeading · ${sections.chosen.size}", sections.chosen, selection, source.usageMinutes) {
                     selected = toggleApp(selection, it).toList()
                 }
                 if (categories.isNotEmpty() && query.isBlank()) {
@@ -216,13 +214,14 @@ internal fun AppPickerContent(
                         }
                     }
                 }
-                appGroup("Most used this week", sections.mostUsed, selection) {
+                appGroup("Most used this week", sections.mostUsed, selection, source.usageMinutes) {
                     selected = toggleApp(selection, it).toList()
                 }
                 appGroup(
                     if (sections.chosen.isEmpty() && sections.mostUsed.isEmpty()) "All apps" else "Everything else",
                     sections.rest,
                     selection,
+                    source.usageMinutes,
                 ) { selected = toggleApp(selection, it).toList() }
                 alwaysOpenGroup(alwaysOpen)
                 if (sections.chosen.isEmpty() && sections.mostUsed.isEmpty() && sections.rest.isEmpty()) {
@@ -253,47 +252,6 @@ private fun toggleApp(
     } else {
         AppPickerModel.toggle(selection, app.packageName)
     }
-}
-
-/** A filled pill search field, the same tonal surface as the app's top-bar buttons. */
-@Composable
-private fun PickerSearchBar(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = MaterialTheme.colorScheme
-    TextField(
-        value = query,
-        onValueChange = onQueryChange,
-        placeholder = { Text("Search apps") },
-        leadingIcon = { Icon(painterResource(R.drawable.ic_search_24), contentDescription = null) },
-        trailingIcon =
-            if (query.isNotEmpty()) {
-                {
-                    IconButton(onClick = { onQueryChange("") }) {
-                        Icon(painterResource(R.drawable.ic_close_24), contentDescription = "Clear search")
-                    }
-                }
-            } else {
-                null
-            },
-        singleLine = true,
-        shape = CircleShape,
-        textStyle = MaterialTheme.typography.bodyLarge,
-        colors =
-            TextFieldDefaults.colors(
-                focusedContainerColor = scheme.surfaceContainerHigh,
-                unfocusedContainerColor = scheme.surfaceContainerHigh,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
-            ),
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .heightIn(min = CurfewPaneRatios.PickerSearchHeight),
-    )
 }
 
 /**
@@ -470,6 +428,7 @@ private fun LazyListScope.appGroup(
     heading: String,
     apps: List<PickableApp>,
     selection: Set<String>,
+    usageMinutes: Map<String, Long>,
     onToggle: (PickableApp) -> Unit,
 ) {
     if (apps.isEmpty()) return
@@ -478,15 +437,22 @@ private fun LazyListScope.appGroup(
         val checked = AppSelection.matches(selection, app.packageName, app.category)
         PickerRow(checked = checked, onToggle = { onToggle(app) }) {
             AppIcon(app.packageName, app.name, size = CurfewPaneRatios.PickerAppIconSize)
-            Row(
-                Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
-            ) {
-                SettingsRowTitle(text = app.name, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
-                val category = app.category
-                if (category != null && app.packageName !in selection && checked) CategoryTag(category.label)
+            Column(Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
+                ) {
+                    SettingsRowTitle(text = app.name, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                    val category = app.category
+                    if (category != null && app.packageName !in selection && checked) CategoryTag(category.label)
+                }
+                AppPickerModel.usageLine(usageMinutes[app.packageName])?.let { UsageLine(it) }
             }
         }
     }
 }
+
+/** The app's screen time this week under its name, so "Most used" shows how much. */
+@Composable
+private fun UsageLine(text: String) =
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
