@@ -18,3 +18,4 @@
 - 041: render, the Bedtime picker with "All video apps" chosen. Netflix, Twitch and YouTube are covered by the category.
 - 042: Pixel, Bedtime & focus with the new one-line "Apps to interrupt" row (app picker branch, PR 65).
 - 043: Pixel, the full-screen picker with real launcher icons and "Most used this week" from real usage.
+- 044: render, Bedtime apps after the feedback pass: pill search, "Blocked at bedtime · 4" first, "Streaming" tags, then category rows with each category's apps.
