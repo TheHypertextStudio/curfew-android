@@ -1,5 +1,10 @@
 package studio.hypertext.curfew.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -54,11 +59,18 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Callbacks for the block screen; the activity owns navigation and the stop write. */
+/**
+ * Callbacks for the block screen; the activity owns navigation and the exit writes.
+ * [onEndBlock] opens the question, [onRequestExit] starts the ten-minute wait with the typed
+ * reason, [onNeverMind] closes the question, and [onKeepBlock] cancels a pending exit.
+ */
 internal data class WorkBlockScreenActions(
     val onBackToWork: () -> Unit,
     val onOpenApp: (String) -> Unit,
     val onEndBlock: () -> Unit,
+    val onRequestExit: (String) -> Unit = {},
+    val onNeverMind: () -> Unit = {},
+    val onKeepBlock: () -> Unit = {},
 )
 
 /**
@@ -270,19 +282,64 @@ private fun BlockPanel(
                     ).padding(CurfewSpacing.SheetPadding)
                     .sunriseEntrance(motion, 8.dp),
         ) {
-            Text(
-                state.blockedLine,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-            if (state.allowedApps.isNotEmpty()) AllowedAppGrid(state.allowedApps, actions.onOpenApp)
-            Button(
-                onClick = actions.onBackToWork,
-                modifier = Modifier.fillMaxWidth().heightIn(min = CurfewPaneRatios.BlockPrimaryButtonHeight),
-            ) { Text("Back to work") }
-            TextButton(onClick = actions.onEndBlock, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("End this block", style = MaterialTheme.typography.labelMedium)
+            val effects = curfewEffectsSpec<Float>()
+            AnimatedContent(
+                targetState = state.panelMode to state.exitWait,
+                contentKey = { it.first },
+                transitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) },
+                modifier = Modifier.fillMaxWidth().animateContentSize(curfewSpatialSpec()),
+                label = "block_panel_mode",
+            ) { (mode, wait) ->
+                when (mode) {
+                    BlockPanelMode.ASKING -> {
+                        BlockExitQuestion(actions.onRequestExit, actions.onNeverMind)
+                    }
+
+                    BlockPanelMode.MAIN, BlockPanelMode.WAITING -> {
+                        BlockPanelMain(state, actions, wait)
+                    }
+                }
             }
+        }
+    }
+}
+
+/**
+ * The panel's usual content: the blocked-app line, the apps that still open, then either the
+ * way back to work with "End this block", or the exit countdown when [wait] is set.
+ */
+@Composable
+private fun BlockPanelMain(
+    state: WorkBlockScreenState,
+    actions: WorkBlockScreenActions,
+    wait: BlockExitWait?,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact)) {
+        Text(
+            state.blockedLine,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+        if (state.allowedApps.isNotEmpty()) AllowedAppGrid(state.allowedApps, actions.onOpenApp)
+        // The panel's AnimatedContent keys MAIN and WAITING apart, so this swap is animated.
+        if (wait != null) {
+            BlockExitCountdown(wait, actions.onBackToWork, actions.onKeepBlock)
+        } else {
+            BlockBackToWork(actions)
+        }
+    }
+}
+
+/** "Back to work" with the small "End this block" under it. */
+@Composable
+private fun BlockBackToWork(actions: WorkBlockScreenActions) {
+    Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact)) {
+        Button(
+            onClick = actions.onBackToWork,
+            modifier = Modifier.fillMaxWidth().heightIn(min = CurfewPaneRatios.BlockPrimaryButtonHeight),
+        ) { Text("Back to work") }
+        TextButton(onClick = actions.onEndBlock, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text("End this block", style = MaterialTheme.typography.labelMedium)
         }
     }
 }

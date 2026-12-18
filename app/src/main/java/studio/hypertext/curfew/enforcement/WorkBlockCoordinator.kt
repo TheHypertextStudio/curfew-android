@@ -56,7 +56,8 @@ class DocketObservationCache(
  * Runs one reconciliation pass over every work-block source and persists the result. The
  * accessibility service calls [tick] in a loop and waits the returned delay: 5 seconds during a
  * block and 30 seconds when idle (the macOS Docket client's cadence), shortened so a schedule
- * boundary or calendar event start is never more than a few seconds late.
+ * boundary or calendar event start is never more than a few seconds late. Each pass first ends
+ * a block whose early-exit wait has passed (see [EnforcementPreferences.completeExitIfReady]).
  */
 class WorkBlockCoordinator(
     private val preferences: EnforcementPreferences,
@@ -71,6 +72,8 @@ class WorkBlockCoordinator(
     /** Reconciles once and returns how long to wait before the next pass. */
     suspend fun tick(): Long {
         val now = wallClock()
+        // Finish a waited-out exit first, so this pass cannot extend the block it ends.
+        preferences.completeExitIfReady(now, elapsedClock())
         val settings = preferences.readWorkBlockSettings()
         val events =
             settings.calendarId
@@ -91,7 +94,7 @@ class WorkBlockCoordinator(
                 newSessionId = { UUID.randomUUID().toString() },
             )
         if (result.changed) preferences.saveReconciliation(result.session, result.suppressedKeys)
-        return nextDelay(settings, events, result.session, now)
+        return nextDelay(settings, events, result.session, now, preferences.readExitRequest()?.readyEpochMs)
     }
 
     private suspend fun pollDocket(now: Long): DocketActiveWork? {
@@ -111,6 +114,7 @@ class WorkBlockCoordinator(
         events: List<CalendarEventInstance>,
         session: EnforcementSession?,
         now: Long,
+        exitReadyEpochMs: Long?,
     ): Long {
         val inBlock =
             session?.state == EnforcementSessionState.ACTIVE && session.purpose == EnforcementPurpose.PROTECTED_WORK
@@ -120,6 +124,7 @@ class WorkBlockCoordinator(
                 ScheduleWorkSource.nextBoundaryAfter(settings, now, zone()),
                 events.map { it.beginEpochMs }.filter { it > now }.minOrNull(),
                 session?.wallClockExpiryEpochMs?.takeIf { inBlock && it > now },
+                exitReadyEpochMs?.takeIf { inBlock && it > now },
             )
         val untilBoundary = boundaries.minOrNull()?.let { it - now }
         return (untilBoundary?.coerceAtMost(base) ?: base).coerceAtLeast(MIN_DELAY_MS)

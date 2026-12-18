@@ -88,6 +88,7 @@
     <string name="enforcement_notification_body">Chosen apps are interrupted. Emergency stop is always available.</string>
     <string name="enforcement_emergency_stop">Emergency stop</string>
     <string name="enforcement_notification_action_stop">Stop now</string>
+    <string name="enforcement_notification_action_end_early">End early</string>
     <string name="settings_appearance_title">Appearance</string>
     <string name="settings_appearance_palette_heading">Color palette</string>
     <string name="settings_appearance_subtitle">Follows your device’s light and dark theme.</string>
