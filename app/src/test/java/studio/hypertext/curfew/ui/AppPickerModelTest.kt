@@ -61,14 +61,38 @@ class AppPickerModelTest {
             AppPickerModel.summary("Allowing", setOf("docs", "chess"), apps),
         )
         assertEquals(
-            "Interrupting all video apps and 1 app · TikTok",
+            "Interrupting all streaming apps (YouTube) and 1 app · TikTok",
             AppPickerModel.summary("Interrupting", setOf(AppCategory.VIDEO.token, "tiktok"), apps),
         )
         assertEquals(
-            "Interrupting all games",
+            "Interrupting all games (Chess)",
             AppPickerModel.summary("Interrupting", setOf(AppCategory.GAMES.token), apps),
         )
         assertEquals("No apps chosen yet", AppPickerModel.summary("Allowing", emptySet(), apps))
+    }
+
+    @Test
+    fun categoriesListOnlyInstalledMembersAndHideEmptyOnes() {
+        val options =
+            AppPickerModel.categoryOptions(
+                apps + PickableApp("secret", "Hidden game", AppCategory.GAMES),
+                usageMinutes = mapOf("reddit" to 90L),
+                hidden = setOf("secret"),
+            )
+        assertEquals(listOf(AppCategory.VIDEO, AppCategory.SOCIAL, AppCategory.GAMES), options.map { it.category })
+        assertEquals(listOf("Reddit", "TikTok", "X"), options[1].members.map { it.name })
+        assertEquals(listOf("Chess"), options[2].members.map { it.name })
+
+        val noGames =
+            AppPickerModel.categoryOptions(apps.filter { it.category != AppCategory.GAMES }, emptyMap(), emptySet())
+        assertEquals(listOf(AppCategory.VIDEO, AppCategory.SOCIAL), noGames.map { it.category })
+    }
+
+    @Test
+    fun memberLineNamesThreeThenCounts() {
+        val social = apps.filter { it.category == AppCategory.SOCIAL }
+        assertEquals("TikTok, X, Reddit", AppPickerModel.memberLine(social))
+        assertEquals("TikTok +2", AppPickerModel.memberLine(social, limit = 1))
     }
 
     @Test

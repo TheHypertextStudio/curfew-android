@@ -47,6 +47,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -105,7 +106,7 @@ internal fun PlaceScanScreen(
             TopAppBar(
                 windowInsets =
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                title = { Text("Scan code") },
+                title = { Text(stringResource(R.string.pane_scan_code)) },
                 navigationIcon = { TextButton(onClick = onCancel, enabled = !busy) { Text("Back") } },
             )
         },

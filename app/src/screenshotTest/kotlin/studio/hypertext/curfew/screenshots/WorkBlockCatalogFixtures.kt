@@ -13,6 +13,7 @@ import studio.hypertext.curfew.enforcement.WorkBlocksUiState
 import studio.hypertext.curfew.ui.AllowedAppEntry
 import studio.hypertext.curfew.ui.AppPickerContent
 import studio.hypertext.curfew.ui.AppPickerSource
+import studio.hypertext.curfew.ui.AppPickerTitles
 import studio.hypertext.curfew.ui.BedtimeProtectionScreen
 import studio.hypertext.curfew.ui.BlockTimeLeft
 import studio.hypertext.curfew.ui.WorkBlockScreen
@@ -113,21 +114,23 @@ internal fun WorkBlockCatalogFixture(id: String) {
     when (id) {
         "work_app_picker" -> {
             AppPickerContent(
-                title = "Default apps",
+                title = AppPickerTitles.WORK,
                 source = catalogPickerSource,
                 initial = setOf("com.google.android.gm", "com.slack", "com.google.android.calendar"),
                 onDismiss = {},
                 onSave = {},
+                chosenHeading = "Allowed",
             )
         }
 
         "work_app_picker_category" -> {
             AppPickerContent(
-                title = "Bedtime apps",
+                title = AppPickerTitles.BEDTIME,
                 source = catalogPickerSource,
                 initial = setOf(AppCategory.VIDEO.token, "com.zhiliaoapp.musically"),
                 onDismiss = {},
                 onSave = {},
+                chosenHeading = "Blocked at bedtime",
             )
         }
 

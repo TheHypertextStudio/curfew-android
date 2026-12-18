@@ -98,7 +98,7 @@
     <string name="checkpoint_history_all_checkpoints">All checkpoints</string>
     <string name="checkpoint_history_prev_month">Previous month</string>
     <string name="checkpoint_history_next_month">Next month</string>
-    <string name="checkpoint_history_pick_period">Choose month and year</string>
+    <string name="checkpoint_history_pick_period">Jump to month</string>
     <string name="checkpoint_history_day_clear">All days</string>
     <string name="checkpoint_history_month_answered">%1$d of %2$d answered</string>
     <string name="checkpoint_history_empty">No answers yet.</string>

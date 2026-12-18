@@ -91,7 +91,7 @@ internal fun ColumnScope.WorkBlocksSection(
         "Everything else goes Home. Calls, messages, contacts, maps, Settings and your keyboard always work.",
     ) {
         val apps = state.platform.apps
-        AppChoiceRow("Default apps", AppPickerModel.summary("Allowing", state.settings.defaultPackages, apps)) {
+        AppChoiceRow("Work apps", AppPickerModel.summary("Allowing", state.settings.defaultPackages, apps)) {
             dialog = WorkBlockDialog.DefaultApps
         }
         state.settings.profiles.forEach { profile ->
@@ -132,14 +132,21 @@ private fun WorkBlockDialogs(
         }
 
         WorkBlockDialog.DefaultApps -> {
-            AppPicker("Default apps", source, state.settings.defaultPackages, close) {
+            AppPicker(AppPickerTitles.WORK, source, state.settings.defaultPackages, close, chosenHeading = "Allowed") {
                 actions.onSetDefaultApps(it)
                 close()
             }
         }
 
         WorkBlockDialog.AlwaysAllowed -> {
-            AppPicker("Always available", source, state.settings.alwaysAllowedPackages, close, showCategories = false) {
+            AppPicker(
+                AppPickerTitles.ALWAYS,
+                source,
+                state.settings.alwaysAllowedPackages,
+                close,
+                chosenHeading = "Allowed",
+                showCategories = false,
+            ) {
                 actions.onSetAlwaysAllowed(it)
                 close()
             }
@@ -151,7 +158,7 @@ private fun WorkBlockDialogs(
                     .firstOrNull { it.name == dialog.name }
                     ?.packages
                     .orEmpty()
-            AppPicker("“${dialog.name}” apps", source, existing, close) {
+            AppPicker(AppPickerTitles.forBlock(dialog.name), source, existing, close, chosenHeading = "Allowed") {
                 actions.onSaveProfile(dialog.name, it)
                 close()
             }
