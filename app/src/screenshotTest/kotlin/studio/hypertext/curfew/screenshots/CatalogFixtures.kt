@@ -126,6 +126,9 @@ enum class CatalogState {
     BEDTIME_READY,
     BEDTIME_ACTIVE,
     BEDTIME_INTERRUPTED,
+    WORK_BLOCK_SCREEN,
+    WORK_BLOCKS_SETTINGS,
+    WORK_BLOCKS_UNAVAILABLE,
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -456,6 +459,10 @@ fun CatalogFixture(
 
                     id == "load_error" -> {
                         FirstUseLoadErrorScreen({})
+                    }
+
+                    id.startsWith("work_") -> {
+                        WorkBlockCatalogFixture(id)
                     }
 
                     id.startsWith("bedtime_") -> {

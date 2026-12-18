@@ -553,6 +553,24 @@
       "title": "Chosen app interrupted",
       "screen": "Bedtime protection",
       "positions": ["top", "bottom"]
+    },
+    {
+      "id": "work_block_screen",
+      "title": "App blocked during a work block",
+      "screen": "Work block",
+      "positions": ["top", "bottom"]
+    },
+    {
+      "id": "work_blocks_settings",
+      "title": "Work-block sources while a block runs",
+      "screen": "Bedtime protection",
+      "positions": ["top", "bottom"]
+    },
+    {
+      "id": "work_blocks_unavailable",
+      "title": "Advanced Protection refuses blocking",
+      "screen": "Bedtime protection",
+      "positions": ["top", "bottom"]
     }
   ],
   "devices": [
