@@ -24,21 +24,18 @@ object UserUnlock {
         context: Context,
         block: () -> Unit,
     ) {
-        if (isUnlocked(context)) return block()
         val app = context.applicationContext
-        val receiver =
-            object : BroadcastReceiver() {
-                override fun onReceive(
-                    receiverContext: Context,
-                    intent: Intent,
-                ) {
-                    app.unregisterReceiver(this)
-                    block()
+        UnlockGate(isUnlocked = { isUnlocked(app) }) { onUnlock ->
+            val receiver =
+                object : BroadcastReceiver() {
+                    override fun onReceive(
+                        receiverContext: Context,
+                        intent: Intent,
+                    ) = onUnlock()
                 }
-            }
-        app.registerReceiver(receiver, IntentFilter(Intent.ACTION_USER_UNLOCKED), Context.RECEIVER_NOT_EXPORTED)
-        // The unlock may land between the check and the registration.
-        if (isUnlocked(app)) receiver.onReceive(app, Intent(Intent.ACTION_USER_UNLOCKED))
+            app.registerReceiver(receiver, IntentFilter(Intent.ACTION_USER_UNLOCKED), Context.RECEIVER_NOT_EXPORTED)
+            return@UnlockGate { app.unregisterReceiver(receiver) }
+        }.run(block)
     }
 
     /** Suspends until the phone is unlocked. */
