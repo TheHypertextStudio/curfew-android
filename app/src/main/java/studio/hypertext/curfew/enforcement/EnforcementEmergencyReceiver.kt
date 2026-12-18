@@ -9,8 +9,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Handles the notification's emergency stop action. It disarms in memory and persists the stop
- * without requiring the app's screens to be open.
+ * Handles bedtime's notification stop action. It disarms in memory and persists the stop
+ * without requiring the app's screens to be open. Work blocks never end here; their
+ * notification opens the exit question on the block screen.
  */
 class EnforcementEmergencyReceiver : BroadcastReceiver() {
     override fun onReceive(
@@ -18,18 +19,15 @@ class EnforcementEmergencyReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         if (intent.action != ACTION_EMERGENCY_STOP) return
-
-        // 1. Immediately disarm in-memory actuator to prevent any further interception
-        EnforcementHost.disarmAll()
-
-        // 2. Dismiss notification
-        EnforcementNotificationHelper.dismissNotification(context)
-
-        // 3. Persist cancellation
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 val preferences = EnforcementPreferences(context.applicationContext)
+                // A notification posted by an older build can still carry this action during a
+                // work block; work blocks end only after their wait, so it does nothing then.
+                if (preferences.readSession()?.purpose == EnforcementPurpose.PROTECTED_WORK) return@launch
+                EnforcementHost.disarmAll()
+                EnforcementNotificationHelper.dismissNotification(context)
                 preferences.emergencyStop()
             } finally {
                 pendingResult.finish()

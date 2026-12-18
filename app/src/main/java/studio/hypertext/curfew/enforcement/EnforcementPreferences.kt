@@ -25,7 +25,8 @@ val Context.enforcementDataStore by preferencesDataStore(name = "curfew_enforcem
 
 /**
  * Stores the protection session, the list of apps selected for future bedtime sessions, the
- * work-block settings, and the work-block occurrences the owner ended. Session state and the
+ * work-block settings, the work-block occurrences the owner ended, a pending request to leave a
+ * work block early and the log of early exits. Session state and the
  * next session's configuration are separate keys. The key names are persisted on the phone,
  * so renaming one silently drops what an older build saved.
  */
@@ -103,16 +104,112 @@ class EnforcementPreferences(
     /**
      * Ends the active session now. For a work block it also suppresses every occurrence that
      * held the block, so the schedule, calendar or Docket cannot restart it on the next tick.
+     * Bedtime's stop and a block that cannot enforce use this directly; an enforcing work block
+     * ends through [requestExit] and [completeExitIfReady] instead, which add the wait.
      */
     suspend fun emergencyStop() {
+        dataStore.edit { endActiveSession(it) }
+    }
+
+    /** Marks an active session cancelled and suppresses its claims, inside the caller's edit. */
+    private fun endActiveSession(prefs: MutablePreferences) {
+        if (prefs[SESSION_STATE] == EnforcementSessionState.ACTIVE.name) {
+            prefs[SESSION_STATE] = EnforcementSessionState.CANCELLED_EMERGENCY.name
+            val keys = prefs[CLAIMS]?.let(::decodeClaims).orEmpty().map { it.key }
+            prefs[SUPPRESSED_CLAIM_KEYS] = prefs[SUPPRESSED_CLAIM_KEYS].orEmpty() + keys
+        }
+        prefs.remove(EXIT_REQUEST)
+    }
+
+    /** The pending request to leave the current work block, or null. */
+    val exitRequestFlow: Flow<WorkBlockExitRequest?> = dataStore.data.map { it[EXIT_REQUEST]?.let(::decodeExit) }
+
+    /** Reads the pending exit request once. */
+    suspend fun readExitRequest(): WorkBlockExitRequest? = exitRequestFlow.first()
+
+    /** Work blocks the owner ended early, oldest first, bounded by [WorkBlockExitPolicy.HISTORY_LIMIT]. */
+    val exitHistoryFlow: Flow<List<WorkBlockExitRecord>> =
+        dataStore.data.map { prefs -> prefs[EXIT_HISTORY]?.let(::decodeHistory).orEmpty() }
+
+    /**
+     * Starts the wait to leave the active work block with [reason]. Returns false, and writes
+     * nothing, when no work block is active or the reason is empty. A second request keeps the
+     * first one's start time, so asking again never restarts or shortens the wait.
+     */
+    suspend fun requestExit(
+        reason: String,
+        nowEpochMs: Long,
+        nowElapsedMs: Long,
+    ): Boolean {
+        if (!WorkBlockExitPolicy.isValidReason(reason)) return false
+        var accepted = false
         dataStore.edit { prefs ->
-            val currentState = prefs[SESSION_STATE]
-            if (currentState == EnforcementSessionState.ACTIVE.name) {
-                prefs[SESSION_STATE] = EnforcementSessionState.CANCELLED_EMERGENCY.name
-                val keys = prefs[CLAIMS]?.let(::decodeClaims).orEmpty().map { it.key }
-                prefs[SUPPRESSED_CLAIM_KEYS] = prefs[SUPPRESSED_CLAIM_KEYS].orEmpty() + keys
+            val session =
+                decodeSession(prefs)?.takeIf {
+                    it.state == EnforcementSessionState.ACTIVE && it.purpose == EnforcementPurpose.PROTECTED_WORK
+                } ?: return@edit
+            val existing = prefs[EXIT_REQUEST]?.let(::decodeExit)?.takeIf { it.sessionId == session.sessionId }
+            val request =
+                existing?.copy(reason = WorkBlockExitPolicy.normalizeReason(reason))
+                    ?: WorkBlockExitRequest(
+                        sessionId = session.sessionId,
+                        reason = WorkBlockExitPolicy.normalizeReason(reason),
+                        requestedEpochMs = nowEpochMs,
+                        requestedElapsedMs = nowElapsedMs,
+                    )
+            prefs[EXIT_REQUEST] = json.encodeToString(WorkBlockExitRequest.serializer(), request)
+            accepted = true
+        }
+        return accepted
+    }
+
+    /** Keeps the block: drops the pending exit request. */
+    suspend fun cancelExit() {
+        dataStore.edit { it.remove(EXIT_REQUEST) }
+    }
+
+    /**
+     * Ends the work block when its exit request has waited long enough, logs the exit, and
+     * returns true. Drops a request whose block already ended or was replaced. Safe to call on
+     * every service tick and from the block screen; only one caller can end the block.
+     */
+    suspend fun completeExitIfReady(
+        nowEpochMs: Long,
+        nowElapsedMs: Long,
+    ): Boolean {
+        var ended = false
+        dataStore.edit { prefs ->
+            val request = prefs[EXIT_REQUEST]?.let(::decodeExit) ?: return@edit
+            val session = decodeSession(prefs)
+            val live =
+                session?.takeIf {
+                    it.sessionId == request.sessionId &&
+                        it.state == EnforcementSessionState.ACTIVE &&
+                        it.purpose == EnforcementPurpose.PROTECTED_WORK
+                }
+            when {
+                live == null -> {
+                    prefs.remove(EXIT_REQUEST)
+                }
+
+                request.isReady(nowEpochMs, nowElapsedMs) -> {
+                    val record =
+                        WorkBlockExitRecord(
+                            sessionId = live.sessionId,
+                            label = live.label,
+                            reason = request.reason,
+                            requestedEpochMs = request.requestedEpochMs,
+                            endedEpochMs = nowEpochMs,
+                        )
+                    val history = prefs[EXIT_HISTORY]?.let(::decodeHistory).orEmpty()
+                    prefs[EXIT_HISTORY] =
+                        json.encodeToString(historySerializer, WorkBlockExitPolicy.appendRecord(history, record))
+                    endActiveSession(prefs)
+                    ended = true
+                }
             }
         }
+        return ended
     }
 
     /**
@@ -183,6 +280,12 @@ class EnforcementPreferences(
     private fun decodeClaims(text: String): List<WorkBlockClaim> =
         runCatching { json.decodeFromString(claimsSerializer, text) }.getOrDefault(emptyList())
 
+    private fun decodeExit(text: String): WorkBlockExitRequest? =
+        runCatching { json.decodeFromString(WorkBlockExitRequest.serializer(), text) }.getOrNull()
+
+    private fun decodeHistory(text: String): List<WorkBlockExitRecord> =
+        runCatching { json.decodeFromString(historySerializer, text) }.getOrDefault(emptyList())
+
     private fun decodeSettings(text: String): WorkBlockSettings? =
         runCatching { json.decodeFromString(WorkBlockSettings.serializer(), text) }.getOrNull()
 
@@ -205,6 +308,9 @@ class EnforcementPreferences(
         private val ACCESSIBILITY_ENABLE_REQUESTED = booleanPreferencesKey("accessibility_enable_requested")
         private val json = Json { ignoreUnknownKeys = true }
         private val claimsSerializer = ListSerializer(WorkBlockClaim.serializer())
+        private val historySerializer = ListSerializer(WorkBlockExitRecord.serializer())
+        private val EXIT_REQUEST = stringPreferencesKey("work_block_exit_request")
+        private val EXIT_HISTORY = stringPreferencesKey("work_block_exit_history")
 
         private val CONFIG_CHOSEN_APPS = stringSetPreferencesKey("config_chosen_apps")
         private val CONFIG_CONSENT_REVISION = intPreferencesKey("config_consent_revision")
