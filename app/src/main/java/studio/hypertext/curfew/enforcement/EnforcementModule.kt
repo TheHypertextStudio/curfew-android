@@ -58,6 +58,6 @@ object EnforcementModule {
 
             override fun elapsedRealtimeMillis() = SystemClock.elapsedRealtime()
 
-            override fun disarm() = CurfewAccessibilityService.disarmActiveSession()
+            override fun disarm() = EnforcementHost.disarmAll()
         }
 }

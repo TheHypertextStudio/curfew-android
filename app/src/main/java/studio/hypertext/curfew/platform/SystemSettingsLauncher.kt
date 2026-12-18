@@ -14,6 +14,7 @@ import studio.hypertext.curfew.R
 import studio.hypertext.curfew.account.BrowserOAuthEnrollment
 import studio.hypertext.curfew.account.system.SystemAccountConfig
 import studio.hypertext.curfew.config.ProductionServices
+import studio.hypertext.curfew.enforcement.EnforcementBackendReader
 import javax.inject.Inject
 
 /**
@@ -50,6 +51,19 @@ internal class SystemSettingsLauncher
         fun openAccessibilitySettings() = open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
 
         fun openSecuritySettings() = open(Intent(Settings.ACTION_SECURITY_SETTINGS))
+
+        /**
+         * Opens the next grant slower mode still needs: Usage access first, then display over
+         * apps. The owner returns to Curfew between the two, and the notice re-reads them on
+         * resume, so one button walks through both.
+         */
+        fun openSlowerModeAccess() {
+            if (!EnforcementBackendReader.usageAccessGranted(activity)) {
+                open(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, packageUri))
+            } else {
+                open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri))
+            }
+        }
 
         /**
          * Opens the Advanced Protection page. Android has no public action for it, so this tries

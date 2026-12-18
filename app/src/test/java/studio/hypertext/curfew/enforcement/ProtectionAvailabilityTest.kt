@@ -10,7 +10,8 @@ class ProtectionAvailabilityTest {
         ap: Boolean? = false,
         restriction: Boolean = false,
         asked: Boolean = false,
-    ) = ProtectionAvailability.resolve(enabled, ap, restriction, asked)
+        fallback: Boolean = false,
+    ) = ProtectionAvailability.resolve(enabled, ap, restriction, asked, fallback)
 
     @Test
     fun `an enabled service is ready even if Advanced Protection reports on`() {
@@ -36,5 +37,22 @@ class ProtectionAvailabilityTest {
     @Test
     fun `a fresh install only needs access`() {
         assertEquals(ProtectionAvailability.NEEDS_ACCESS, resolve(ap = null))
+    }
+
+    @Test
+    fun `the Usage access fallback makes Advanced Protection phones ready in slower mode`() {
+        assertEquals(ProtectionAvailability.READY_SLOWER, resolve(ap = true, fallback = true))
+        assertEquals(ProtectionAvailability.READY_SLOWER, resolve(asked = true, fallback = true))
+    }
+
+    @Test
+    fun `the accessibility service still wins over the fallback`() {
+        assertEquals(ProtectionAvailability.READY, resolve(enabled = true, fallback = true))
+    }
+
+    @Test
+    fun `only the ready states can block`() {
+        val blocking = ProtectionAvailability.entries.filter { it.canBlock }
+        assertEquals(listOf(ProtectionAvailability.READY, ProtectionAvailability.READY_SLOWER), blocking)
     }
 }

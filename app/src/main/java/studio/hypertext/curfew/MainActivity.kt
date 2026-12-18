@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import studio.hypertext.curfew.account.AccountViewModel
 import studio.hypertext.curfew.account.system.PendingAuthenticatorResponseHolder
 import studio.hypertext.curfew.docket.DocketConnection
+import studio.hypertext.curfew.enforcement.UsageAccessEnforcementService
 import studio.hypertext.curfew.platform.SystemSettingsLauncher
 import studio.hypertext.curfew.ui.CurfewRoot
 import studio.hypertext.curfew.ui.RingingAlarmViewModel
@@ -57,6 +58,13 @@ class MainActivity : ComponentActivity() {
                 onAccountEntryConsumed = { mode -> accountEntry.compareAndSet(mode, null) },
             )
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The owner may have just granted or revoked Usage access or display over apps in
+        // Settings; Curfew is in front here, so Android allows the foreground-service start.
+        UsageAccessEnforcementService.sync(this)
     }
 
     override fun onNewIntent(intent: Intent) {

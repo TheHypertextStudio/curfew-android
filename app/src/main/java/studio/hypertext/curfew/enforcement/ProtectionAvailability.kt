@@ -13,6 +13,12 @@ enum class ProtectionAvailability {
     /** The accessibility service is on and interception works. */
     READY,
 
+    /**
+     * The accessibility service is off, but the Usage access fallback is granted, so Curfew
+     * blocks apps within about a second instead of instantly.
+     */
+    READY_SLOWER,
+
     /** The owner has not turned the service on yet. */
     NEEDS_ACCESS,
 
@@ -23,6 +29,9 @@ enum class ProtectionAvailability {
     REFUSED_BY_ANDROID,
     ;
 
+    /** True when some backend can block apps now, so sessions may start and read as active. */
+    val canBlock: Boolean get() = this == READY || this == READY_SLOWER
+
     /** Pure decision so every combination is tested without a device. */
     companion object {
         /**
@@ -30,15 +39,18 @@ enum class ProtectionAvailability {
          * is unavailable. [nonToolRestriction] is the user restriction Advanced Protection sets,
          * read as a backstop. [ownerAskedToEnable] records that the owner opened Accessibility
          * settings from Curfew, so a service that is still off afterwards was refused.
+         * [fallbackGranted] means Usage access and display over apps are both granted.
          */
         fun resolve(
             serviceEnabled: Boolean,
             advancedProtectionOn: Boolean?,
             nonToolRestriction: Boolean,
             ownerAskedToEnable: Boolean,
+            fallbackGranted: Boolean = false,
         ): ProtectionAvailability =
             when {
                 serviceEnabled -> READY
+                fallbackGranted -> READY_SLOWER
                 advancedProtectionOn == true -> BLOCKED_BY_ADVANCED_PROTECTION
                 nonToolRestriction && advancedProtectionOn == null -> BLOCKED_BY_ADVANCED_PROTECTION
                 nonToolRestriction || ownerAskedToEnable -> REFUSED_BY_ANDROID
@@ -82,5 +94,6 @@ object ProtectionAvailabilityReader {
             advancedProtectionOn = advancedProtectionOn(context),
             nonToolRestriction = nonToolRestriction(context),
             ownerAskedToEnable = ownerAskedToEnable,
+            fallbackGranted = EnforcementBackendReader.fallbackGranted(context),
         )
 }

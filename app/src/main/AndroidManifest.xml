@@ -20,6 +20,14 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Advanced Protection blocks the accessibility service; Curfew reads it to say so. -->
     <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_MODE" />
+    <!-- The Advanced Protection fallback: usage events show the foreground app, display over
+         apps lets the background service open the block screen, and a special-use foreground
+         service keeps the work-block loop running. appops grants revert without these. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <queries>
         <intent>
@@ -178,6 +186,24 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config" />
         </service>
+
+        <service
+            android:name=".enforcement.UsageAccessEnforcementService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Watches which app is open during an owner-scheduled focus block so Curfew can cover blocked apps, on phones where Android refuses its accessibility service." />
+        </service>
+
+        <receiver
+            android:name=".enforcement.EnforcementBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".enforcement.EnforcementEmergencyReceiver"

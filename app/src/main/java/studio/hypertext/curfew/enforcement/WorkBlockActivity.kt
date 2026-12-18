@@ -87,7 +87,7 @@ class WorkBlockActivity : ComponentActivity() {
     }
 
     private fun endBlock(preferences: EnforcementPreferences) {
-        CurfewAccessibilityService.disarmActiveSession()
+        EnforcementHost.disarmAll()
         lifecycleScope.launch {
             preferences.emergencyStop()
             finish()
