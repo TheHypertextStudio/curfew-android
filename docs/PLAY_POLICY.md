@@ -52,3 +52,13 @@ background camera use. Denial leaves the alarm active and the existing deliberat
 owner recovery available. Camera hardware is optional for installation; arming
 a place-code alarm requires camera capability and permission. A compatible HTTPS
 service remains an advanced alternative.
+
+## App interruption and Advanced Protection
+
+Store copy must not promise app blocking on every phone. Bedtime and work-block
+interruption use a non-tool AccessibilityService, which Android Advanced
+Protection refuses, and Curfew tells the owner so in the app. The listing should
+say that app interruption is optional and is unavailable when Advanced
+Protection is on. Work blocks also need the Accessibility declaration, the
+prominent disclosure, and a review video before any Play release; see
+[ANDROID_ENFORCEMENT.md](ANDROID_ENFORCEMENT.md).

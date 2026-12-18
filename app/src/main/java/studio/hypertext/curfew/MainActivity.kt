@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import studio.hypertext.curfew.account.AccountViewModel
 import studio.hypertext.curfew.account.system.PendingAuthenticatorResponseHolder
+import studio.hypertext.curfew.docket.DocketConnection
 import studio.hypertext.curfew.platform.SystemSettingsLauncher
 import studio.hypertext.curfew.ui.CurfewRoot
 import studio.hypertext.curfew.ui.RingingAlarmViewModel
@@ -31,6 +32,8 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject internal lateinit var systemSettings: SystemSettingsLauncher
+
+    @Inject internal lateinit var docket: DocketConnection
 
     @Inject internal lateinit var authenticatorResponseHolder: PendingAuthenticatorResponseHolder
 
@@ -93,12 +96,17 @@ class MainActivity : ComponentActivity() {
         // Consumed callbacks and one-shot route requests should not replay on recreation.
         val clearIntent =
             request is LaunchRequest.OAuthCallback ||
+                request is LaunchRequest.DocketCallback ||
                 request is LaunchRequest.Enforcement ||
                 request is LaunchRequest.AccountAction
         setIntent(if (clearIntent) Intent() else intent)
         when (request) {
             is LaunchRequest.OAuthCallback -> {
                 if (allowOAuth) account.completeSignIn(request.url)
+            }
+
+            is LaunchRequest.DocketCallback -> {
+                if (allowOAuth) completeDocketConnect(request.url)
             }
 
             is LaunchRequest.ShowAlarm -> {
@@ -116,6 +124,15 @@ class MainActivity : ComponentActivity() {
             LaunchRequest.None -> {
                 Unit
             }
+        }
+    }
+
+    /** Finishes the Docket sign-in, then opens protection settings so the owner sees the result. */
+    private fun completeDocketConnect(url: String) {
+        lifecycleScope.launch {
+            runCatching { docket.completeConnect(url) }
+                .onFailure { android.util.Log.w("DocketConnect", "Docket sign-in did not complete") }
+            protectionEntry.value = LaunchRequest.Enforcement(null)
         }
     }
 

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -128,6 +129,15 @@ class EnforcementPreferences(
         }
     }
 
+    /** True once the owner opened Accessibility settings from Curfew; see [ProtectionAvailability]. */
+    val accessibilityEnableRequestedFlow: Flow<Boolean> =
+        dataStore.data.map { it[ACCESSIBILITY_ENABLE_REQUESTED] ?: false }
+
+    /** Records that the owner went to turn the service on. */
+    suspend fun markAccessibilityEnableRequested() {
+        dataStore.edit { it[ACCESSIBILITY_ENABLE_REQUESTED] = true }
+    }
+
     suspend fun readConsentRevision(): Int = consentRevisionFlow.first()
 
     suspend fun setConsentRevision(revision: Int) {
@@ -202,6 +212,7 @@ class EnforcementPreferences(
         private val CLAIMS = stringPreferencesKey("session_claims")
         private val SUPPRESSED_CLAIM_KEYS = stringSetPreferencesKey("suppressed_claim_keys")
         private val WORK_BLOCK_SETTINGS = stringPreferencesKey("work_block_settings")
+        private val ACCESSIBILITY_ENABLE_REQUESTED = booleanPreferencesKey("accessibility_enable_requested")
         private val json = Json { ignoreUnknownKeys = true }
         private val claimsSerializer = ListSerializer(WorkBlockClaim.serializer())
 

@@ -53,7 +53,8 @@ class DocketConnectionTest {
     }
 
     private val activeWork =
-        """{"schemaVersion":"active-work/1","observedAt":"2026-12-16T15:00:00Z","tracking":"running","recordId":"r1",""" +
+        """{"schemaVersion":"active-work/1","observedAt":"2026-12-16T15:00:00Z",""" +
+            """"tracking":"running","recordId":"r1",""" +
             """"task":{"id":"t1","organizationId":"o1","title":"Write the launch post","description":null,""" +
             """"stateType":"started","workspace":{"id":"w","name":"W"},"project":null,"labels":[],"references":[]}}"""
 

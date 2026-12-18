@@ -51,6 +51,20 @@ internal class SystemSettingsLauncher
 
         fun openSecuritySettings() = open(Intent(Settings.ACTION_SECURITY_SETTINGS))
 
+        /**
+         * Opens the Advanced Protection page. Android has no public action for it, so this tries
+         * the Google Play services page Pixel uses and falls back to Security settings.
+         */
+        fun openAdvancedProtectionSettings() {
+            try {
+                activity.startActivity(Intent(ADVANCED_PROTECTION_SETTINGS))
+            } catch (_: ActivityNotFoundException) {
+                openSecuritySettings()
+            } catch (_: SecurityException) {
+                openSecuritySettings()
+            }
+        }
+
         /** Opens Android's Accounts & Sync settings filtered to Curfew's wake sync authority when supported. */
         fun openAndroidSyncSettings() {
             val authority = SystemAccountConfig.from(activity).wakeAuthority
@@ -87,6 +101,10 @@ internal class SystemSettingsLauncher
             } catch (_: SecurityException) {
                 showUnavailable(failure)
             }
+        }
+
+        private companion object {
+            const val ADVANCED_PROTECTION_SETTINGS = "com.google.android.gms.settings.ADVANCED_PROTECTION"
         }
 
         private fun showUnavailable(
