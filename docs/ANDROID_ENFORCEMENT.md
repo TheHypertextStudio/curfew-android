@@ -10,9 +10,20 @@ physical-device testing matrix is complete, the launch claim remains
 
 A protected work block intercepts every foreground app that is neither on the
 block's allow list nor in the safety set. Curfew requests Home and then opens
-its block screen, which names the block, says when it ends, lists the allowed
-apps, and offers the way out. Bedtime keeps the block-list behavior described
-below, and an active bedtime session takes precedence over work claims.
+its block screen. The screen sets the block's name, its Docket task and a
+time-left arc over the Sunrise sky. Below the sky, one line names the blocked
+app and says when it can open again. The allowed apps appear as launcher icons,
+two rows at most. "Back to work" opens the allowed app used most recently, read
+from Usage access, and falls back to Home. A small "End this block" link is the
+way out. Bedtime keeps the block-list behavior described below, and an active
+bedtime block takes precedence over work claims.
+
+Covering an app does not stop its picture-in-picture window. YouTube shrinks
+into picture-in-picture when the block screen covers it, and only an
+accessibility service can close that window. The block screen therefore holds
+media audio focus while it is shown, and players pause when they lose focus.
+The small window can stay on screen, but the video stops. Tapping the window
+opens YouTube full screen, and Curfew blocks it again.
 
 The safety set always passes. It holds the default dialer and SMS app, every
 app that answers dial, SMS, contacts, maps and navigation intents, the HOME
