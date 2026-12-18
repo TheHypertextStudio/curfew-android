@@ -69,7 +69,7 @@ internal fun BedtimeProtectionScreen(
                     Text(
                         text = "Curfew sent you to the Home screen when ${chosenAppName(
                             interceptedPackage,
-                        )} opened because a protection session is running.",
+                        )} opened during bedtime or focus.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Row(
@@ -94,10 +94,10 @@ internal fun BedtimeProtectionScreen(
             onOpenAccessibility = onOpenAccessibilitySettings,
             onAllowSlowerMode = onAllowSlowerMode,
             // A stored session that cannot enforce must not read as active anywhere on screen.
-            heading = if (isSessionActive && !ready) "This session isn’t blocking any apps" else null,
+            heading = if (isSessionActive && !ready) "Curfew can’t block apps right now" else null,
         )
         if (isSessionActive && !ready) {
-            OutlinedButton(onClick = onEmergencyStop, modifier = Modifier.fillMaxWidth()) { Text("End this session") }
+            OutlinedButton(onClick = onEmergencyStop, modifier = Modifier.fillMaxWidth()) { Text("End it now") }
         }
 
         if (isSessionActive && ready) {
@@ -156,11 +156,10 @@ internal fun BedtimeProtectionScreen(
                             .padding(CurfewSpacing.SheetPadding),
                     verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
                 ) {
-                    SettingsCardHeading(text = "Start protection session")
+                    SettingsCardHeading(text = "Start now")
                     Text(
                         text =
-                            "Bedtime interrupts the apps you pick below. A focus block allows only your " +
-                                "default work apps. You can stop either anytime.",
+                            "Bedtime blocks the apps you pick. Focus allows only your work apps.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -178,7 +178,7 @@ private fun WorkBlockExplanation(
                     .padding(CurfewSpacing.SheetPadding),
         ) {
             Text(
-                text = "${state.blockedAppName ?: "That app"} isn’t on this block’s list, so Curfew sent you Home.",
+                text = "${state.blockedAppName ?: "That app"} isn’t on this block’s list, so Curfew blocked it.",
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(

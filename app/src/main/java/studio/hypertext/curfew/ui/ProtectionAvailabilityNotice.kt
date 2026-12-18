@@ -52,7 +52,7 @@ internal fun protectionNoticeCopy(availability: ProtectionAvailability): Protect
                 title = "Turn on Curfew in Accessibility",
                 body =
                     "Curfew needs its Accessibility service to send blocked apps Home. It only sees which app " +
-                        "opens during a session. It never reads your screen or typing, and nothing leaves the phone.",
+                        "opens during bedtime or focus. It never reads your screen or typing, and nothing leaves the phone.",
                 action = "Open Accessibility settings",
             )
         }

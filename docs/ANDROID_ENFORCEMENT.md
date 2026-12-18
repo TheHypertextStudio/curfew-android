@@ -88,9 +88,31 @@ between sessions. An intercepted app is covered by the block screen rather than
 sent Home, because only an accessibility service can press Home. Android lets a
 background service open that screen because display over apps is granted.
 
-The service starts when Curfew comes to the front, after `BOOT_COMPLETED`, and
-after an update (`EnforcementBootReceiver`), so a block that is still inside its
-window resumes after a reboot. It stops itself when the accessibility service
+The service starts when Curfew comes to the front, at `LOCKED_BOOT_COMPLETED`,
+after `BOOT_COMPLETED`, and after an update (`EnforcementBootReceiver`), so a
+block that is still inside its window resumes after a reboot.
+
+#### Reboot gap and direct boot
+
+`BOOT_COMPLETED` reaches Curfew about 70 s after the owner unlocks a Pixel 8 Pro,
+because Android delivers it to every app in turn. Curfew's service and boot
+receiver are therefore `directBootAware`. They start at `LOCKED_BOOT_COMPLETED`,
+which arrives seconds after boot and before the unlock. The service then waits
+for `ACTION_USER_UNLOCKED` through a runtime receiver (`UserUnlock`) and resumes
+the block as soon as the phone unlocks. Session state lives in
+credential-encrypted storage, so nothing can enforce before the first unlock.
+That first unlock is Android's floor.
+
+Hilt injects `CurfewApplication` the moment that early process starts. Every
+field it injects must therefore avoid credential-encrypted storage, and any
+other dependency comes in through `dagger.Lazy`.
+`CurfewApplicationDirectBootTest` checks this. The application's own startup
+work runs through `UserUnlock.runWhenUnlocked`.
+
+Measured on the Pixel 8 Pro with Advanced Protection on, 18 Dec 2026, before
+the lazy injection: `LOCKED_BOOT_COMPLETED` started the process 5 s after boot,
+and the process crashed opening the keystore secret store. The unlock came 25 s
+later, and the block returned through `BOOT_COMPLETED` 70 s after the unlock. It stops itself when the accessibility service
 comes on, and the accessibility service stops it on bind, so two hosts never
 tick the work-block loop at once. Emergency stop reaches whichever host runs
 through `EnforcementHost.disarmAll`.
