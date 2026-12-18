@@ -13,6 +13,7 @@ import studio.hypertext.curfew.checkin.PlaceEnrollment
 import studio.hypertext.curfew.readiness.AlarmPresentation
 import studio.hypertext.curfew.readiness.AlarmReadiness
 import studio.hypertext.curfew.readiness.AlarmSoundCheckState
+import studio.hypertext.curfew.ui.ActionButtonPhase
 import studio.hypertext.curfew.ui.AlarmDatePicker
 import studio.hypertext.curfew.ui.AlarmReadinessScreen
 import studio.hypertext.curfew.ui.AlarmRecoveryScreen
@@ -27,6 +28,7 @@ import studio.hypertext.curfew.ui.CurfewAccountScreen
 import studio.hypertext.curfew.ui.CurfewSettingsScreen
 import studio.hypertext.curfew.ui.CurfewWelcomeScreen
 import studio.hypertext.curfew.ui.FirstUseLoadErrorScreen
+import studio.hypertext.curfew.ui.LocalActionButtonPreviewPhase
 import studio.hypertext.curfew.ui.LocalTaskInitialScroll
 import studio.hypertext.curfew.ui.PlaceCheckInSetup
 import studio.hypertext.curfew.ui.SunriseDailyScreen
@@ -36,6 +38,7 @@ import studio.hypertext.curfew.ui.theme.CurfewTheme
 enum class CatalogState {
     PLACE_INTRO,
     PLACE_CODE,
+    PLACE_CODE_SAVED,
     PLACE_READY,
     PLACE_ERROR,
     PLACE_BUSY,
@@ -170,29 +173,34 @@ fun CatalogFixture(
                                 PlaceEnrollment("00000000-0000-4000-8000-000000000001", "Bathroom", "A".repeat(43)),
                                 "EXAMPLE-NOT-A-REAL-CODE",
                             )
-                        PlaceCheckInSetup(
-                            draft = example.takeIf { id in setOf("place_code", "place_error") },
-                            enrollment =
-                                example.enrollment.takeIf {
-                                    id in setOf("place_ready", "place_camera_required")
-                                },
-                            busy = id == "place_busy",
-                            error =
-                                "Couldn’t save the code. Choose another location and try again.".takeIf {
-                                    id == "place_error"
-                                },
-                            onCreate = {},
-                            onExport = {},
-                            onPrint = {},
-                            onScan = {},
-                            onCancel = {},
-                            onReplace = {},
-                            onRemove = {},
-                            onAdvanced = {},
-                            onDone = {},
-                            onUseForAlarm = null,
-                            cameraReady = id != "place_camera_required",
-                        )
+                        CompositionLocalProvider(
+                            LocalActionButtonPreviewPhase provides
+                                ActionButtonPhase.Done.takeIf { id == "place_code_saved" },
+                        ) {
+                            PlaceCheckInSetup(
+                                draft = example.takeIf { id in setOf("place_code", "place_code_saved", "place_error") },
+                                enrollment =
+                                    example.enrollment.takeIf {
+                                        id in setOf("place_ready", "place_camera_required")
+                                    },
+                                busy = id == "place_busy",
+                                error =
+                                    "Couldn’t save the code. Choose another location and try again.".takeIf {
+                                        id == "place_error"
+                                    },
+                                onCreate = {},
+                                onExport = { true },
+                                onPrint = {},
+                                onScan = {},
+                                onCancel = {},
+                                onReplace = {},
+                                onRemove = {},
+                                onAdvanced = {},
+                                onDone = {},
+                                onUseForAlarm = null,
+                                cameraReady = id != "place_camera_required",
+                            )
+                        }
                     }
 
                     id.startsWith("checkin_") -> {

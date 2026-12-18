@@ -329,12 +329,18 @@ internal fun CheckInScreen(
                             onClick = onExport,
                             enabled = !working,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                        ) { Text("Save setup file") }
+                        ) {
+                            ButtonLeadingIcon(R.drawable.ic_download_rounded)
+                            Text("Save setup file")
+                        }
                         OutlinedButton(
                             onClick = onVerify,
                             enabled = !working,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                        ) { Text("Test connection") }
+                        ) {
+                            ButtonLeadingIcon(R.drawable.ic_network_check_rounded)
+                            Text("Test connection")
+                        }
                     }
                     TextButton(onClick = {
                         state.editing = true

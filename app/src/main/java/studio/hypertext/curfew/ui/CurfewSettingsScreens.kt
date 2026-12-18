@@ -318,6 +318,7 @@ internal fun AlarmSoundTestContent(
 
                     actionState == AlarmSoundCheckState.PLAYING -> {
                         OutlinedButton(onClick = onStop, modifier = Modifier.fullWidthPrimaryAction()) {
+                            ButtonLeadingIcon(R.drawable.ic_stop_rounded)
                             Text("Stop preview")
                         }
                     }
@@ -325,12 +326,14 @@ internal fun AlarmSoundTestContent(
                     actionState == AlarmSoundCheckState.AWAITING_CONFIRMATION ||
                         actionState == AlarmSoundCheckState.SAVE_FAILED -> {
                         OutlinedButton(onClick = onPlay, modifier = Modifier.fullWidthPrimaryAction()) {
+                            ButtonLeadingIcon(R.drawable.ic_replay_rounded)
                             Text("Play again")
                         }
                     }
 
                     else -> {
                         Button(onClick = onPlay, modifier = Modifier.fullWidthHeroAction()) {
+                            ButtonLeadingIcon(R.drawable.ic_play_arrow_rounded)
                             Text("Play alarm preview")
                         }
                     }
