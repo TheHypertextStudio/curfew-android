@@ -68,6 +68,10 @@ internal val catalogPickerSource =
                 PickableApp("com.google.android.keep", "Keep Notes"),
                 PickableApp("com.spotify.music", "Spotify"),
                 PickableApp("com.google.android.dialer", "Phone"),
+                PickableApp("com.google.android.apps.messaging", "Messages"),
+                PickableApp("com.google.android.apps.maps", "Maps"),
+                PickableApp("com.google.android.deskclock", "Clock"),
+                PickableApp("com.google.android.apps.authenticator2", "Authenticator"),
             ),
         usageMinutes =
             mapOf(
@@ -77,7 +81,14 @@ internal val catalogPickerSource =
                 "com.spotify.music" to 220L,
                 "com.google.android.gm" to 95L,
             ),
-        alwaysWorks = setOf("com.google.android.dialer"),
+        alwaysWorks =
+            setOf(
+                "com.google.android.dialer",
+                "com.google.android.apps.messaging",
+                "com.google.android.apps.maps",
+                "com.google.android.deskclock",
+                "com.google.android.apps.authenticator2",
+            ),
     )
 
 /** Weekday mornings plus one profile, the common shape of a saved work schedule. */
