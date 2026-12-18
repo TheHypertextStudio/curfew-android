@@ -4,3 +4,4 @@
 - 013–015: Pixel 8 Pro, PR 61 build, Advanced Protection on: protection card, work-block sources, add-window dialog with one-line Starts/Ends buttons.
 - 016–019: Pixel, slower-mode build, Advanced Protection on: slower-mode card; YouTube covered by the block screen; 14 s recording (YouTube then Chrome blocked, Phone/Maps/Settings open); 5 fps frame strip showing YouTube visible ~0.4 s and Chrome ~0.6 s before the block screen.
 - 020–022: Pixel reboot test in slower mode: YouTube blocked before reboot; after `adb reboot` the boot receiver restarted the service (~70 s after boot) and YouTube is still blocked; block notification back in the shade.
+- 023: Pixel after the second reboot test (12:27 PT). The block came back 70 s after unlock through `BOOT_COMPLETED`, because the early direct-boot start crashed in Hilt injection. The fix is committed, and the next reboot will measure unlock-to-block again.
