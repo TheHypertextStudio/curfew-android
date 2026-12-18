@@ -80,6 +80,7 @@ object EnforcementSafetyPolicy {
         safetyContext: SafetyContext,
         currentEpochMs: Long,
         currentElapsedRealtimeMs: Long,
+        category: AppCategory? = null,
     ): InterceptionDecision {
         if (session == null || session.state != EnforcementSessionState.ACTIVE) {
             return InterceptionDecision.ALLOW
@@ -103,9 +104,13 @@ object EnforcementSafetyPolicy {
         val intercept =
             when (session.purpose) {
                 // Bedtime stays a block list: unknown packages remain available.
-                EnforcementPurpose.BEDTIME -> packageName in session.chosenAppPackages
+                EnforcementPurpose.BEDTIME -> {
+                    AppSelection.matches(session.chosenAppPackages, packageName, category)
+                }
 
-                EnforcementPurpose.PROTECTED_WORK -> packageName !in session.allowedAppPackages
+                EnforcementPurpose.PROTECTED_WORK -> {
+                    !AppSelection.matches(session.allowedAppPackages, packageName, category)
+                }
             }
         return if (intercept) InterceptionDecision.INTERCEPT else InterceptionDecision.ALLOW
     }

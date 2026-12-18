@@ -137,9 +137,6 @@ internal object CurfewPaneRatios {
     /** Readable width cap for the work-block screen's centered column. */
     val MaxBlockColumnWidth = 480.dp
 
-    /** Tallest app list in the allow-list picker, so its buttons stay on screen on a phone. */
-    val AppPickerListMaxHeight = 360.dp
-
     /** Shortest sky the stacked block screen keeps before it scrolls instead. */
     val BlockMinSkyHeight = 300.dp
 

@@ -1,0 +1,102 @@
+package studio.hypertext.curfew.ui
+
+import studio.hypertext.curfew.enforcement.AppCategory
+import studio.hypertext.curfew.enforcement.AppSelection
+import studio.hypertext.curfew.enforcement.PickableApp
+
+/** The picker's three groups, in the order the list shows them. */
+internal data class AppPickerSections(
+    val chosen: List<PickableApp>,
+    val mostUsed: List<PickableApp>,
+    val rest: List<PickableApp>,
+)
+
+/**
+ * Grouping, search and summary rules shared by every app list (Bedtime, default work apps, work
+ * profiles, always available), kept apart from Compose so they are unit tested.
+ */
+internal object AppPickerModel {
+    /** How many apps "Most used this week" shows at most. */
+    const val MOST_USED_LIMIT = 5
+
+    /** How many names a summary line spells out before "and N more". */
+    const val SUMMARY_NAMES = 3
+
+    /**
+     * Groups [apps] for the picker. [hidden] apps (the ones every block leaves open) never show.
+     * Chosen apps come first so the owner sees the current choice, then the apps used most this
+     * week, then everything else alphabetically. [query] filters every group by name.
+     */
+    fun sections(
+        apps: List<PickableApp>,
+        selection: Set<String>,
+        usageMinutes: Map<String, Long>,
+        query: String,
+        hidden: Set<String>,
+    ): AppPickerSections {
+        val needle = query.trim()
+        val visible =
+            apps.filter {
+                it.packageName !in hidden && (needle.isEmpty() || it.name.contains(needle, ignoreCase = true))
+            }
+        val (chosen, others) = visible.partition { AppSelection.matches(selection, it.packageName, it.category) }
+        val mostUsed =
+            others
+                .filter { (usageMinutes[it.packageName] ?: 0) > 0 }
+                .sortedByDescending { usageMinutes[it.packageName] }
+                .take(MOST_USED_LIMIT)
+        val used = mostUsed.mapTo(mutableSetOf()) { it.packageName }
+        return AppPickerSections(
+            chosen = chosen.sortedBy { it.name.lowercase() },
+            mostUsed = mostUsed,
+            rest = others.filter { it.packageName !in used }.sortedBy { it.name.lowercase() },
+        )
+    }
+
+    /** [selection] with [packageName] added or removed. */
+    fun toggle(
+        selection: Set<String>,
+        packageName: String,
+    ): Set<String> = if (packageName in selection) selection - packageName else selection + packageName
+
+    /**
+     * One line naming a choice, such as "Interrupting 4 apps · TikTok, YouTube, X and 1 more" or
+     * "Allowing all games and 2 apps · Docs, Slack". [verb] is "Interrupting" or "Allowing".
+     * Packages that are not installed still count, under their package name only when no
+     * installed app supplies a name.
+     */
+    fun summary(
+        verb: String,
+        selection: Set<String>,
+        apps: List<PickableApp>,
+    ): String {
+        val categories = AppCategory.chosenIn(selection)
+        val names = apps.associate { it.packageName to it.name }
+        val chosenApps =
+            selection
+                .filterNot(AppCategory::isToken)
+                .map { names[it] ?: it.substringAfterLast('.').replaceFirstChar(Char::uppercase) }
+                .sortedBy { it.lowercase() }
+        if (categories.isEmpty() && chosenApps.isEmpty()) return "No apps chosen yet"
+        val counts =
+            buildList {
+                categories.forEach { add(it.wholeLabel.replaceFirstChar(Char::lowercase)) }
+                if (chosenApps.isNotEmpty()) add(appCount(chosenApps.size))
+            }
+        val head = "$verb ${joinWithAnd(counts)}"
+        if (chosenApps.isEmpty()) return head
+        val shown = chosenApps.take(SUMMARY_NAMES)
+        val more = chosenApps.size - shown.size
+        val list = if (more > 0) shown.joinToString(", ") + " and $more more" else joinWithAnd(shown)
+        return "$head · $list"
+    }
+
+    private fun appCount(count: Int) = if (count == 1) "1 app" else "$count apps"
+
+    private fun joinWithAnd(items: List<String>): String =
+        when (items.size) {
+            0 -> ""
+            1 -> items[0]
+            else -> items.dropLast(1).joinToString(", ") + " and " + items.last()
+        }
+}

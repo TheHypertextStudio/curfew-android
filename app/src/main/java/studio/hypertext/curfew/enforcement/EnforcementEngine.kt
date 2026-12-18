@@ -27,6 +27,7 @@ class EnforcementEngine(
         safetyContext: SafetyContext,
         currentEpochMs: Long,
         currentElapsedRealtimeMs: Long,
+        category: AppCategory? = null,
         onIntercept: () -> Unit,
     ): InterceptionDecision {
         if (isDisarmedInMemory) {
@@ -40,6 +41,7 @@ class EnforcementEngine(
                 safetyContext = safetyContext,
                 currentEpochMs = currentEpochMs,
                 currentElapsedRealtimeMs = currentElapsedRealtimeMs,
+                category = category,
             )
 
         if (policyDecision != InterceptionDecision.INTERCEPT) {

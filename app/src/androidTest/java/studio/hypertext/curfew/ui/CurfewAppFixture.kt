@@ -70,7 +70,7 @@ internal fun CurfewAppFixture(
     enforcementSession: EnforcementSession? = null,
     enforcementChosenApps: Set<String> = emptySet(),
     isAccessibilityReady: Boolean = false,
-    onToggleChosenApp: (String, Boolean) -> Unit = { _, _ -> },
+    onSetChosenApps: (Set<String>) -> Unit = {},
     onOpenAccessibilitySettings: () -> Unit = {},
     onStartEnforcementSession: (EnforcementPurpose, Int) -> Unit = { _, _ -> },
     onEmergencyStopEnforcement: () -> Unit = {},
@@ -205,7 +205,7 @@ internal fun CurfewAppFixture(
                                     enforcementChosenApps,
                                     isAccessibilityReady,
                                 ),
-                                onToggleChosenApp,
+                                onSetChosenApps,
                                 onOpenAccessibilitySettings,
                                 onStartEnforcementSession,
                                 onEmergencyStopEnforcement,
@@ -266,7 +266,7 @@ internal fun CurfewAppFixture(
             CurfewDestination.Enforcement -> {
                 BedtimeRoute(
                     BedtimeProtectionUiState(enforcementSession, enforcementChosenApps, isAccessibilityReady),
-                    onToggleChosenApp,
+                    onSetChosenApps,
                     onOpenAccessibilitySettings,
                     onStartEnforcementSession,
                     onEmergencyStopEnforcement,

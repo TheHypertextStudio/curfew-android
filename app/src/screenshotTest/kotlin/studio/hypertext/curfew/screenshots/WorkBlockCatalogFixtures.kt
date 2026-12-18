@@ -1,6 +1,7 @@
 package studio.hypertext.curfew.screenshots
 
 import androidx.compose.runtime.Composable
+import studio.hypertext.curfew.enforcement.AppCategory
 import studio.hypertext.curfew.enforcement.EnforcementPurpose
 import studio.hypertext.curfew.enforcement.EnforcementSessionState
 import studio.hypertext.curfew.enforcement.PickableApp
@@ -10,6 +11,8 @@ import studio.hypertext.curfew.enforcement.WorkBlockPlatformState
 import studio.hypertext.curfew.enforcement.WorkBlockSettings
 import studio.hypertext.curfew.enforcement.WorkBlocksUiState
 import studio.hypertext.curfew.ui.AllowedAppEntry
+import studio.hypertext.curfew.ui.AppPickerContent
+import studio.hypertext.curfew.ui.AppPickerSource
 import studio.hypertext.curfew.ui.BedtimeProtectionScreen
 import studio.hypertext.curfew.ui.BlockTimeLeft
 import studio.hypertext.curfew.ui.WorkBlockScreen
@@ -39,6 +42,41 @@ private val blockScreenApps =
         "notion.id" to "Notion",
         "com.google.android.keep" to "Keep",
         "com.google.android.calculator" to "Calculator",
+    )
+
+/**
+ * A phone's worth of launchable apps for the picker fixtures: enough to need search, with
+ * categories so the chips have something to cover.
+ */
+internal val catalogPickerSource =
+    AppPickerSource(
+        apps =
+            listOf(
+                PickableApp("com.zhiliaoapp.musically", "TikTok", AppCategory.SOCIAL),
+                PickableApp("com.instagram.android", "Instagram", AppCategory.SOCIAL),
+                PickableApp("com.google.android.youtube", "YouTube", AppCategory.VIDEO),
+                PickableApp("com.netflix.mediaclient", "Netflix", AppCategory.VIDEO),
+                PickableApp("tv.twitch.android.app", "Twitch", AppCategory.VIDEO),
+                PickableApp("com.twitter.android", "X", AppCategory.SOCIAL),
+                PickableApp("com.reddit.frontpage", "Reddit", AppCategory.SOCIAL),
+                PickableApp("com.chess", "Chess", AppCategory.GAMES),
+                PickableApp("com.google.android.gm", "Gmail"),
+                PickableApp("com.google.android.apps.docs", "Drive"),
+                PickableApp("com.slack", "Slack"),
+                PickableApp("com.google.android.calendar", "Calendar"),
+                PickableApp("com.google.android.keep", "Keep Notes"),
+                PickableApp("com.spotify.music", "Spotify"),
+                PickableApp("com.google.android.dialer", "Phone"),
+            ),
+        usageMinutes =
+            mapOf(
+                "com.google.android.youtube" to 610L,
+                "com.reddit.frontpage" to 340L,
+                "com.slack" to 300L,
+                "com.spotify.music" to 220L,
+                "com.google.android.gm" to 95L,
+            ),
+        alwaysWorks = setOf("com.google.android.dialer"),
     )
 
 /** Weekday mornings plus one profile, the common shape of a saved work schedule. */
@@ -73,6 +111,26 @@ private val noWorkBlockActions =
 @Composable
 internal fun WorkBlockCatalogFixture(id: String) {
     when (id) {
+        "work_app_picker" -> {
+            AppPickerContent(
+                title = "Default apps",
+                source = catalogPickerSource,
+                initial = setOf("com.google.android.gm", "com.slack", "com.google.android.calendar"),
+                onDismiss = {},
+                onSave = {},
+            )
+        }
+
+        "work_app_picker_category" -> {
+            AppPickerContent(
+                title = "Bedtime apps",
+                source = catalogPickerSource,
+                initial = setOf(AppCategory.VIDEO.token, "com.zhiliaoapp.musically"),
+                onDismiss = {},
+                onSave = {},
+            )
+        }
+
         "work_block_screen" -> {
             WorkBlockScreen(
                 WorkBlockScreenState(
@@ -110,10 +168,11 @@ private fun WorkBlocksCatalogScreen(availability: ProtectionAvailability) {
             platform = WorkBlockPlatformState(apps = workApps),
         )
     BedtimeProtectionScreen(
+        pickerSource = catalogPickerSource,
         isAccessibilityReady = availability.canBlock,
         activeSession = state.session,
         chosenApps = chosenEntertainmentApps,
-        onToggleChosenApp = { _, _ -> },
+        onSetChosenApps = {},
         onOpenAccessibilitySettings = {},
         onStartSession = { _, _ -> },
         onEmergencyStop = {},

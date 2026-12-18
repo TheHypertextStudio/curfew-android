@@ -222,4 +222,37 @@ class EnforcementSafetyPolicyTest {
             )
         assertEquals(InterceptionDecision.ALLOW, decision)
     }
+
+    @Test
+    fun `a chosen category intercepts apps installed after it was chosen but never safety apps`() {
+        val session = activeSession.copy(chosenAppPackages = setOf(AppCategory.VIDEO.token))
+
+        fun decide(
+            pkg: String,
+            category: AppCategory?,
+        ) = EnforcementSafetyPolicy.evaluate(pkg, session, safetyContext, 1_100_000L, 110_000L, category)
+        assertEquals(InterceptionDecision.INTERCEPT, decide("com.new.video.app", AppCategory.VIDEO))
+        assertEquals(InterceptionDecision.ALLOW, decide("com.new.social.app", AppCategory.SOCIAL))
+        assertEquals(InterceptionDecision.ALLOW, decide("com.google.android.apps.maps", AppCategory.VIDEO))
+    }
+
+    @Test
+    fun `a work block allows every app in an allowed category`() {
+        val session =
+            activeSession.copy(
+                purpose = EnforcementPurpose.PROTECTED_WORK,
+                chosenAppPackages = emptySet(),
+                allowedAppPackages = setOf(AppCategory.GAMES.token),
+            )
+        assertEquals(
+            InterceptionDecision.ALLOW,
+            EnforcementSafetyPolicy
+                .evaluate("com.chess", session, safetyContext, 1_100_000L, 110_000L, AppCategory.GAMES),
+        )
+        assertEquals(
+            InterceptionDecision.INTERCEPT,
+            EnforcementSafetyPolicy
+                .evaluate("com.tiktok", session, safetyContext, 1_100_000L, 110_000L, AppCategory.SOCIAL),
+        )
+    }
 }
