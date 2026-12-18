@@ -48,7 +48,7 @@ internal fun WorkBlockWindowDialog(
     val draft = WeeklyWorkWindow(UUID.randomUUID().toString(), days.toSet(), start, end, profile)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add a work window") },
+        title = { Text("New work window") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tiny)) {

@@ -46,6 +46,8 @@
     <string name="pane_settings">Settings</string>
     <string name="pane_account">Account</string>
     <string name="pane_protection">Bedtime &amp; focus</string>
+    <string name="pane_scan_code">Scan code</string>
+    <string name="pane_alarm_recovery">Alarm recovery</string>
     <string name="pane_welcome">Welcome to Curfew</string>
     <string name="brand_name">Curfew</string>
     <string name="nav_back">Back</string>
@@ -137,7 +139,7 @@
     <string name="account_manage_web_cta">Manage account</string>
     <string name="account_sign_out_cta">Sign out</string>
     <string name="account_signed_out_toast">Signed out and cleared local keys.</string>
-    <string name="account_sign_out_dialog_title">Sign out of Curfew?</string>
+    <string name="account_sign_out_dialog_title">Sign out?</string>
     <string name="account_sign_out_dialog_body">Signing out removes this account from Android settings and erases OAuth tokens, sync queue items, and device keys from this phone. Your local alarms and schedules stay untouched.</string>
     <string name="account_sign_out_confirm">Sign out</string>
     <string name="account_cancel">Cancel</string>

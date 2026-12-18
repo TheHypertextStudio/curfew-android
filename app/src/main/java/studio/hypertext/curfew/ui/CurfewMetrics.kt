@@ -137,6 +137,30 @@ internal object CurfewPaneRatios {
     /** Readable width cap for the work-block screen's centered column. */
     val MaxBlockColumnWidth = 480.dp
 
+    /** Height of the app picker's pill search field. */
+    val PickerSearchHeight = 56.dp
+
+    /** Shortest app picker row; fits a 36 dp icon with room to tap. */
+    val PickerRowHeight = 60.dp
+
+    /** Launcher icon size in app picker rows. */
+    val PickerAppIconSize = 36.dp
+
+    /** Size of each overlapping icon in a category row. */
+    val PickerStackIconSize = 28.dp
+
+    /** How far each overlapping category icon sits from the last. */
+    val PickerStackStep = 16.dp
+
+    /** Width of a category row's overlapping icons: three icons with two steps between them. */
+    val PickerStackWidth = 60.dp
+
+    /** Vertical padding inside a picker row's category tag. */
+    val PickerTagVerticalPadding = 2.dp
+
+    /** Surface-colored ring that separates overlapping category icons. */
+    val PickerStackRing = 2.dp
+
     /** Shortest sky the stacked block screen keeps before it scrolls instead. */
     val BlockMinSkyHeight = 300.dp
 

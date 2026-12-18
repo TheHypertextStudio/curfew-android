@@ -8,11 +8,11 @@ import android.content.pm.ApplicationInfo
  */
 enum class AppCategory(
     val androidCategory: Int,
-    val chipLabel: String,
+    val label: String,
     val wholeLabel: String,
 ) {
-    SOCIAL(ApplicationInfo.CATEGORY_SOCIAL, "Social", "All social apps"),
-    VIDEO(ApplicationInfo.CATEGORY_VIDEO, "Video", "All video apps"),
+    VIDEO(ApplicationInfo.CATEGORY_VIDEO, "Streaming", "All streaming apps"),
+    SOCIAL(ApplicationInfo.CATEGORY_SOCIAL, "Social media", "All social media apps"),
     GAMES(ApplicationInfo.CATEGORY_GAME, "Games", "All games"),
     ;
 

@@ -34,7 +34,7 @@ internal fun AlarmSoundCheckDialog(
                     AlarmSoundCheckState.SAVE_FAILED -> "Couldn’t save confirmation"
                     AlarmSoundCheckState.PLAYING -> "Alarm sound"
                     AlarmSoundCheckState.SAVING -> "Saving…"
-                    else -> "Did you hear the alarm?"
+                    else -> "Heard the alarm?"
                 },
                 modifier = Modifier.fillMaxWidth(),
             )

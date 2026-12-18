@@ -11,6 +11,12 @@ internal data class AppPickerSections(
     val rest: List<PickableApp>,
 )
 
+/** A category the picker offers, with the installed apps it covers, most used first. */
+internal data class CategoryOption(
+    val category: AppCategory,
+    val members: List<PickableApp>,
+)
+
 /**
  * Grouping, search and summary rules shared by every app list (Bedtime, default work apps, work
  * profiles, always available), kept apart from Compose so they are unit tested.
@@ -53,6 +59,40 @@ internal object AppPickerModel {
         )
     }
 
+    /** How many member names a category line spells out before "+N". */
+    const val MEMBER_NAMES = 3
+
+    /**
+     * The categories worth offering: each with the installed apps it covers, used most first, and
+     * none with no installed apps, since an empty category would be a choice that does nothing
+     * today. [hidden] apps never count as members.
+     */
+    fun categoryOptions(
+        apps: List<PickableApp>,
+        usageMinutes: Map<String, Long>,
+        hidden: Set<String>,
+    ): List<CategoryOption> =
+        AppCategory.entries.mapNotNull { category ->
+            val members =
+                apps
+                    .filter { it.category == category && it.packageName !in hidden }
+                    .sortedWith(
+                        compareByDescending<PickableApp> { usageMinutes[it.packageName] ?: 0L }
+                            .thenBy { it.name.lowercase() },
+                    )
+            if (members.isEmpty()) null else CategoryOption(category, members)
+        }
+
+    /** Names a category's members, such as "YouTube, Netflix, Twitch +2". */
+    fun memberLine(
+        members: List<PickableApp>,
+        limit: Int = MEMBER_NAMES,
+    ): String {
+        val shown = members.take(limit).joinToString(", ") { it.name }
+        val more = members.size - limit
+        return if (more > 0) "$shown +$more" else shown
+    }
+
     /** [selection] with [packageName] added or removed. */
     fun toggle(
         selection: Set<String>,
@@ -61,7 +101,9 @@ internal object AppPickerModel {
 
     /**
      * One line naming a choice, such as "Interrupting 4 apps · TikTok, YouTube, X and 1 more" or
-     * "Allowing all games and 2 apps · Docs, Slack". [verb] is "Interrupting" or "Allowing".
+     * "Allowing all games (Chess) and 2 apps · Docs, Slack". A chosen category names the installed
+     * apps it covers, so the owner sees what "all streaming apps" means on this phone. [verb] is
+     * "Interrupting" or "Allowing".
      * Packages that are not installed still count, under their package name only when no
      * installed app supplies a name.
      */
@@ -80,7 +122,11 @@ internal object AppPickerModel {
         if (categories.isEmpty() && chosenApps.isEmpty()) return "No apps chosen yet"
         val counts =
             buildList {
-                categories.forEach { add(it.wholeLabel.replaceFirstChar(Char::lowercase)) }
+                categories.forEach { category ->
+                    val whole = category.wholeLabel.replaceFirstChar(Char::lowercase)
+                    val members = apps.filter { it.category == category }.sortedBy { it.name.lowercase() }
+                    add(if (members.isEmpty()) whole else "$whole (${memberLine(members)})")
+                }
                 if (chosenApps.isNotEmpty()) add(appCount(chosenApps.size))
             }
         val head = "$verb ${joinWithAnd(counts)}"

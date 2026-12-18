@@ -52,7 +52,13 @@ internal fun BedtimeProtectionScreen(
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
     if (picking) {
-        AppPicker("Bedtime apps", pickerSource, chosenApps, { picking = false }) {
+        AppPicker(
+            AppPickerTitles.BEDTIME,
+            pickerSource,
+            chosenApps,
+            { picking = false },
+            chosenHeading = "Blocked at bedtime",
+        ) {
             onSetChosenApps(it)
             picking = false
         }
