@@ -28,7 +28,7 @@ QUERY_ALL_PACKAGES; the allow-list picker lists launchable apps through a
 `MAIN`/`LAUNCHER` query.
 
 Three sources produce claims, and `WorkBlockReconciler` merges them into one
-session on each tick of the accessibility service's loop:
+session on each tick of the enforcement host's loop:
 
 1. The weekly schedule edited in the app. Each window covers chosen days and a
    start and end time, and may name a profile.
@@ -62,27 +62,68 @@ accessibility tool is the riskiest use under Play's Accessibility API policy,
 and Curfew does not declare `isAccessibilityTool`. Before any Play release,
 the feature needs a policy review, the prominent disclosure and consent flow,
 the declaration form, and a review video. Android Advanced Protection blocks
-non-tool accessibility services outright, so the feature cannot run on a phone
-with Advanced Protection on.
+non-tool accessibility services outright, so on those phones Curfew falls back
+to slower mode, described below. Slower mode adds Usage access, display over
+apps and a `specialUse` foreground service, and each of those needs its own
+Play declaration.
 
-### Advanced Protection
+### Advanced Protection and slower mode
 
 Android 17 Advanced Protection refuses every accessibility service that is not
-an accessibility tool, and revokes one that was already on. Curfew reads
-`AdvancedProtectionManager.isAdvancedProtectionEnabled()` (API 36 and later,
-normal permission `QUERY_ADVANCED_PROTECTION_MODE`). It also reads the
-`no_non_tool_accessibility_service` user restriction, and it remembers that the
-owner opened Accessibility settings from Curfew, so a service that stays off
-afterwards is reported as refused even when the reason is unknown. The pure
-decision lives in `ProtectionAvailability.resolve`.
+an accessibility tool, and revokes one that was already on. It does not
+restrict Usage access (`PACKAGE_USAGE_STATS`) or display over apps
+(`SYSTEM_ALERT_WINDOW`), so Curfew has a second enforcement backend for those
+phones, called slower mode.
 
-When protection cannot run, the Bedtime & focus screen opens with one sentence,
-"Advanced Protection is on, so Android won't let Curfew block apps on this
-phone", and a button that opens the Advanced Protection page. That card is the
-Android access step; the Android onboarding covers alarms only and has no
-blocking step. The work-block sources card repeats the sentence. A stored
-session that cannot enforce is shown as "This session isn't blocking any apps"
-with a button to end it, and never as active. Start buttons stay disabled.
+`EnforcementBackend.select` picks the backend. The accessibility service wins
+whenever Android lets it run. Otherwise, when the owner has granted both Usage
+access and display over apps, `UsageAccessEnforcementService` runs. It is a
+`specialUse` foreground service with a minimum-importance notification, and it
+hosts the same `EnforcementHost` the accessibility service hosts: the session
+and allow-list state, `EnforcementEngine`, the safety policy, and the
+work-block reconciliation loop. Only the source of foreground events differs.
+During an active session the service polls `UsageStatsManager.queryEvents` for
+`ACTIVITY_RESUMED` every 500 ms (`ForegroundAppTracker`) and stops polling
+between sessions. An intercepted app is covered by the block screen rather than
+sent Home, because only an accessibility service can press Home. Android lets a
+background service open that screen because display over apps is granted.
+
+The service starts when Curfew comes to the front, after `BOOT_COMPLETED`, and
+after an update (`EnforcementBootReceiver`), so a block that is still inside its
+window resumes after a reboot. It stops itself when the accessibility service
+comes on, and the accessibility service stops it on bind, so two hosts never
+tick the work-block loop at once. Emergency stop reaches whichever host runs
+through `EnforcementHost.disarmAll`.
+
+Curfew reads `AdvancedProtectionManager.isAdvancedProtectionEnabled()` (API 36
+and later, normal permission `QUERY_ADVANCED_PROTECTION_MODE`). It also reads
+the `no_non_tool_accessibility_service` user restriction, and it remembers that
+the owner opened Accessibility settings from Curfew, so a service that stays
+off afterwards is reported as refused even when the reason is unknown. The pure
+decision lives in `ProtectionAvailability.resolve`. `READY_SLOWER` means slower
+mode is granted and blocks work.
+
+When accessibility is refused and slower mode is not granted, the Bedtime &
+focus screen shows a red card that explains slower mode (blocks land within
+about a second instead of instantly) with one "Turn on slower mode" button. The
+button opens Usage access settings, then display over apps on the next press.
+Once both are granted the card turns into a neutral "Curfew is in slower mode"
+note. A stored session that cannot enforce is shown as "This session isn't
+blocking any apps" with a button to end it, and never as active. Start buttons
+stay disabled until some backend can block.
+
+On a test phone the two grants can also be set over ADB:
+
+```bash
+adb shell appops set studio.hypertext.curfew GET_USAGE_STATS allow
+```
+
+```bash
+adb shell appops set studio.hypertext.curfew SYSTEM_ALERT_WINDOW allow
+```
+
+The manifest declares both permissions; without the declarations Android
+reverts these grants.
 
 ## Supported scope
 

@@ -57,8 +57,10 @@ service remains an advanced alternative.
 
 Store copy must not promise app blocking on every phone. Bedtime and work-block
 interruption use a non-tool AccessibilityService, which Android Advanced
-Protection refuses, and Curfew tells the owner so in the app. The listing should
-say that app interruption is optional and is unavailable when Advanced
-Protection is on. Work blocks also need the Accessibility declaration, the
+Protection refuses. On those phones Curfew offers slower mode, which needs Usage
+access (`PACKAGE_USAGE_STATS`), display over apps (`SYSTEM_ALERT_WINDOW`) and a
+`specialUse` foreground service, each with its own Play declaration. The
+listing should say that app interruption is optional, and that with Advanced
+Protection on it takes about a second to cover a blocked app. Work blocks also need the Accessibility declaration, the
 prominent disclosure, and a review video before any Play release; see
 [ANDROID_ENFORCEMENT.md](ANDROID_ENFORCEMENT.md).
