@@ -43,7 +43,7 @@ internal fun PlaceCheckInDestination(
     refresh: Int,
     externalBusy: Boolean = false,
     externalError: String? = null,
-    onExport: (PlaceDraft) -> Unit,
+    onExport: suspend (PlaceDraft) -> Boolean,
     onPrint: (PlaceDraft) -> Unit,
     onScan: (PlaceDraft?, PlaceEnrollment?) -> Unit,
     onAdvanced: () -> Unit,
@@ -107,7 +107,7 @@ internal fun PlaceCheckInDestination(
         busy || externalBusy,
         error ?: externalError,
         onCreate = { name -> action { draft = repository.begin(name) } },
-        onExport = { draft?.let(onExport) },
+        onExport = { draft?.let { onExport(it) } ?: false },
         onPrint = { draft?.let(onPrint) },
         onScan = { onScan(draft, enrollment) },
         onCancel = { action { repository.cancelDraft() } },
@@ -162,7 +162,7 @@ internal fun PlaceCheckInSetup(
     busy: Boolean,
     error: String?,
     onCreate: (String) -> Unit,
-    onExport: () -> Unit,
+    onExport: suspend () -> Boolean,
     onPrint: () -> Unit,
     onScan: () -> Unit,
     onCancel: () -> Unit,
@@ -211,20 +211,28 @@ internal fun PlaceCheckInSetup(
                 Column(Modifier.fillMaxWidth().bringIntoViewRequester(retryRegion)) {
                     error?.let { TaskMessage(it, error = true) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(
-                            onClick = onExport,
+                        ActionButton(
+                            label = "Save code",
+                            doneLabel = "Saved",
+                            doneMessage = "Check-in code saved.",
+                            onAction = onExport,
+                            style = ActionButtonStyle.Outlined,
+                            icon = R.drawable.ic_download_rounded,
                             enabled = !busy,
                             modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                        ) { Text("Save code") }
+                        )
                         OutlinedButton(
                             onClick = onPrint,
                             enabled = !busy,
                             modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                        ) { Text("Print code") }
+                        ) {
+                            ButtonLeadingIcon(R.drawable.ic_print_rounded)
+                            Text("Print code")
+                        }
                     }
                 }
-                if (draft.exported) Text("Code saved.", style = MaterialTheme.typography.bodyMedium)
                 Button(onClick = onScan, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    ButtonLeadingIcon(R.drawable.ic_qr_code_scanner_rounded)
                     Text("Scan code")
                 }
                 TextButton(onClick = onCancel, enabled = !busy) { Text("Cancel code setup") }

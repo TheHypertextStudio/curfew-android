@@ -19,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import studio.hypertext.curfew.R
 import studio.hypertext.curfew.enforcement.CuratedEntertainmentApps
 import studio.hypertext.curfew.enforcement.EnforcementPurpose
 import studio.hypertext.curfew.enforcement.EnforcementSession
@@ -97,7 +98,10 @@ internal fun BedtimeProtectionScreen(
             heading = if (isSessionActive && !ready) "Curfew can’t block apps right now" else null,
         )
         if (isSessionActive && !ready) {
-            OutlinedButton(onClick = onEmergencyStop, modifier = Modifier.fillMaxWidth()) { Text("End it now") }
+            OutlinedButton(onClick = onEmergencyStop, modifier = Modifier.fillMaxWidth()) {
+                ButtonLeadingIcon(R.drawable.ic_stop_circle_rounded)
+                Text("End it now")
+            }
         }
 
         if (isSessionActive && ready) {
@@ -163,23 +167,24 @@ internal fun BedtimeProtectionScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
-                    ) {
+                    // Stacked full width so the icon and the duration fit on one line on a
+                    // 360dp phone; side by side, "Bedtime (8h)" wrapped.
+                    Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight)) {
                         Button(
                             onClick = { onStartSession(EnforcementPurpose.BEDTIME, 480) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                             enabled = ready,
                         ) {
-                            Text("Bedtime (8h)")
+                            ButtonLeadingIcon(R.drawable.ic_bedtime_rounded)
+                            Text("Start bedtime · 8 hours")
                         }
                         OutlinedButton(
                             onClick = { onStartSession(EnforcementPurpose.PROTECTED_WORK, 60) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                             enabled = ready,
                         ) {
-                            Text("Focus (1h)")
+                            ButtonLeadingIcon(R.drawable.ic_focus_rounded)
+                            Text("Start focus · 1 hour")
                         }
                     }
                 }

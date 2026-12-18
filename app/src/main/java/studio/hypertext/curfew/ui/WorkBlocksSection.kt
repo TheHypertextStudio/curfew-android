@@ -189,7 +189,10 @@ private fun CalendarRows(
     SubHeading("Calendar")
     if (!state.platform.calendarPermission) {
         BodyText("Every timed event on one calendar becomes a block. An event named after a profile uses its apps.")
-        OutlinedButton(onClick = actions.onRequestCalendarAccess) { Text("Allow calendar access") }
+        OutlinedButton(onClick = actions.onRequestCalendarAccess) {
+            ButtonLeadingIcon(R.drawable.ic_calendar_month_24)
+            Text("Allow calendar access")
+        }
         return
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tiny)) {
@@ -228,7 +231,10 @@ private fun DocketRows(
     if (connected) {
         OutlinedButton(onClick = actions.onDisconnectDocket) { Text("Disconnect Docket") }
     } else {
-        Button(onClick = actions.onConnectDocket) { Text("Connect Docket") }
+        Button(onClick = actions.onConnectDocket) {
+            ButtonLeadingIcon(R.drawable.ic_link_rounded)
+            Text("Connect Docket")
+        }
     }
 }
 

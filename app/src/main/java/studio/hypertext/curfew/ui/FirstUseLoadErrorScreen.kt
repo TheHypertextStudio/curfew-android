@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import studio.hypertext.curfew.R
 
 @Composable
 internal fun FirstUseLoadErrorScreen(onRetry: () -> Unit) {
@@ -36,6 +37,7 @@ internal fun FirstUseLoadErrorScreen(onRetry: () -> Unit) {
                             modifier = Modifier.semantics { heading() },
                         )
                         Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                            ButtonLeadingIcon(R.drawable.ic_replay_rounded)
                             Text("Try again")
                         }
                     }

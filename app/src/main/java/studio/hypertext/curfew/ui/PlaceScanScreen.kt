@@ -56,6 +56,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.launch
+import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkin.PlaceQr
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -127,7 +128,10 @@ internal fun PlaceScanScreen(
                 Text("Allow camera access to scan your saved code.")
                 Button(onClick = {
                     request.launch(Manifest.permission.CAMERA)
-                }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Allow camera") }
+                }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    ButtonLeadingIcon(R.drawable.ic_photo_camera_rounded)
+                    Text("Allow camera")
+                }
                 TextButton(onClick = {
                     context
                         .startActivity(
@@ -170,7 +174,10 @@ internal fun PlaceScanScreen(
                 Button(onClick = {
                     error = null
                     attempt++
-                }, enabled = !busy) { Text("Try again") }
+                }, enabled = !busy) {
+                    ButtonLeadingIcon(R.drawable.ic_replay_rounded)
+                    Text("Try again")
+                }
             }
             if (busy) Text("Checking code…")
             TextButton(onClick = onCancel, enabled = !busy) { Text("Cancel scan") }

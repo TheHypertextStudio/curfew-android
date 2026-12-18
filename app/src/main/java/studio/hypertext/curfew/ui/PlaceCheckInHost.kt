@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -59,6 +60,7 @@ internal fun PlaceCheckInHost(
     var exportBusy by remember { mutableStateOf(false) }
     var exportError by remember { mutableStateOf<String?>(null) }
     var pendingExportDraft by remember { mutableStateOf<PlaceDraft?>(null) }
+    var pendingExportResult by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
     var activeScanTarget by remember { mutableStateOf<PlaceScanTarget?>(null) }
     var refreshEpoch by remember { mutableIntStateOf(0) }
 
@@ -67,9 +69,12 @@ internal fun PlaceCheckInHost(
             ActivityResultContracts.CreateDocument("image/png"),
         ) { uri ->
             val draft = pendingExportDraft
+            val result = pendingExportResult
             pendingExportDraft = null
+            pendingExportResult = null
             if (uri == null || draft == null) {
                 exportBusy = false
+                result?.complete(false)
             } else {
                 scope.launch {
                     try {
@@ -85,10 +90,13 @@ internal fun PlaceCheckInHost(
                             places.markExported(draft.enrollment.id)
                         }
                         refreshEpoch++
+                        result?.complete(true)
                     } catch (cancelled: CancellationException) {
+                        result?.complete(false)
                         throw cancelled
                     } catch (_: Exception) {
                         exportError = "Couldn’t save the code. Choose another location and try again."
+                        result?.complete(false)
                     } finally {
                         exportBusy = false
                     }
@@ -130,11 +138,16 @@ internal fun PlaceCheckInHost(
             externalBusy = exportBusy,
             externalError = exportError,
             onExport = { draft ->
-                if (!exportBusy) {
+                if (exportBusy) {
+                    false
+                } else {
                     exportError = null
                     pendingExportDraft = draft
                     exportBusy = true
+                    val result = CompletableDeferred<Boolean>()
+                    pendingExportResult = result
                     exportLauncher.launch("curfew-check-in-code.png")
+                    result.await()
                 }
             },
             onPrint = { draft ->

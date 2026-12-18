@@ -507,6 +507,12 @@
       "positions": ["top", "bottom"]
     },
     {
+      "id": "place_code_saved",
+      "title": "Code saved, shown on the Save button",
+      "screen": "Printed-code check-in",
+      "positions": ["top", "bottom"]
+    },
+    {
       "id": "place_ready",
       "title": "Code enrolled",
       "screen": "Printed-code check-in",
