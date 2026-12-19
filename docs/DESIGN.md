@@ -200,6 +200,14 @@ so a two-item bottom bar or rail adds structure without useful navigation.
 Do not invent a third destination. Keep Navigation 3, shared transitions,
 system Back, the established brand, and adaptive content layouts.
 
+Phones in portrait keep Settings and Checkpoints as top bar actions. Short
+landscape windows show Material 3 Expressive's short navigation bar
+(`ShortNavigationBar`), never the older `NavigationBar`, with labels beside
+their icons and the items centered. Tall wide windows use the wide rail. The
+bar slides away while the person scrolls toward the end of a page and returns
+when they scroll back, pull past the end, or open another destination. It also
+steps aside while the keyboard is open.
+
 The navigation regression checks the Settings action above the alarm content,
 the absence of the former Alarm tab, and return without saving editor changes.
 The responsive run captures daily, Settings, editor, and account screens.

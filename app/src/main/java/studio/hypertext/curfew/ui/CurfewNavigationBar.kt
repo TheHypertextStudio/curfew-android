@@ -7,9 +7,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationItemIconPosition
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarArrangement
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,8 +20,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
 /**
- * Primary navigation for short landscape windows. It shares destination labels and selection
- * behavior with the rail.
+ * Primary navigation for short landscape windows, such as a phone turned sideways, built on
+ * Material 3 Expressive's [ShortNavigationBar]. It shares destination labels and selection
+ * behavior with the rail. Labels sit beside their icons and the items are centered, which is the
+ * short bar's arrangement for wide windows.
  */
 @Composable
 fun CurfewNavigationBar(
@@ -28,17 +31,16 @@ fun CurfewNavigationBar(
     onNavigate: (CurfewDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    NavigationBar(
+    ShortNavigationBar(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+        arrangement = ShortNavigationBarArrangement.Centered,
     ) {
         PrimaryNavItems.forEach { item ->
             val label = stringResource(item.labelRes)
-            val isSelected = currentDestination.belongsTo(item.destination)
-
-            NavigationBarItem(
-                selected = isSelected,
+            ShortNavigationBarItem(
+                selected = currentDestination.belongsTo(item.destination),
                 onClick = { onNavigate(item.destination) },
                 icon = {
                     Icon(
@@ -47,24 +49,9 @@ fun CurfewNavigationBar(
                         modifier = Modifier.size(CurfewControls.NavIconSize),
                     )
                 },
-                label = {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                },
-                colors =
-                    NavigationBarItemDefaults.colors(
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                modifier =
-                    Modifier.semantics {
-                        contentDescription = label
-                    },
+                label = { Text(text = label, maxLines = 1) },
+                iconPosition = NavigationItemIconPosition.Start,
+                modifier = Modifier.semantics { contentDescription = label },
             )
         }
     }
