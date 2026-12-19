@@ -2,13 +2,11 @@ package studio.hypertext.curfew.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -24,8 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
@@ -38,7 +34,6 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.time.format.TextStyle
 import java.util.UUID
 
 /**
@@ -112,6 +107,64 @@ internal fun SunriseScheduleEditor(
         !busy && (callbackId ?: saved?.callbackId) != null && (canArm || saved?.enabled == false) &&
             (!weekly || weekdays != 0)
     SetupTaskContent(
+        bottomBar = {
+            Button(
+                onClick = {
+                    if (!setupMode && !canArm && saved?.enabled != false) {
+                        onFinishSetup()
+                        return@Button
+                    }
+                    val time = LocalTime.parse(timeText)
+                    val date = if (weekly) null else LocalDate.parse(dateText)
+                    val days =
+                        if (weekly) {
+                            DayOfWeek.entries.filter { weekdays and (1 shl it.ordinal) != 0 }.toSet()
+                        } else {
+                            emptySet()
+                        }
+                    if (setupMode) {
+                        onPrepare(AlarmSetupDraft(id, time, date, days))
+                    } else {
+                        val snapshot =
+                            SunriseSchedule(
+                                id,
+                                time,
+                                date,
+                                days,
+                                saved?.enabled ?: true,
+                                requireNotNull(callbackId ?: saved?.callbackId),
+                            )
+                        submitted = snapshot
+                        onSave(snapshot)
+                    }
+                },
+                enabled =
+                    if (setupMode) {
+                        !busy && (!weekly || weekdays != 0)
+                    } else if (!canArm &&
+                        saved?.enabled != false
+                    ) {
+                        !busy
+                    } else {
+                        canSave
+                    },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) {
+                Text(
+                    if (busy) {
+                        "Saving…"
+                    } else if (setupMode) {
+                        "Continue"
+                    } else if (!canArm &&
+                        saved?.enabled != false
+                    ) {
+                        "Continue alarm setup"
+                    } else {
+                        "Save alarm"
+                    },
+                )
+            }
+        },
         introduction = {
             SetupIntroduction(
                 studio.hypertext.curfew.R.drawable.ic_alarm_rounded,
@@ -149,40 +202,12 @@ internal fun SunriseScheduleEditor(
                 }
             }
             if (weekly) {
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val dayWidth = maxWidth
-                    val daysPerRow =
-                        if (maxWidth >= 72.dp * 7 + 8.dp * 6) {
-                            7
-                        } else if (maxWidth >= 72.dp * 4 + 8.dp * 3) {
-                            4
-                        } else {
-                            3
-                        }
-                    FlowRow(
-                        maxItemsInEachRow = daysPerRow,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        DayOfWeek.entries.forEach { day ->
-                            val bit = 1 shl day.ordinal
-                            FilterChip(
-                                selected = weekdays and bit != 0,
-                                onClick = { weekdays = toggleWakeDay(weekdays, day) },
-                                label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
-                                enabled = !busy || !setupMode,
-                                modifier =
-                                    Modifier
-                                        .width((dayWidth - 8.dp * (daysPerRow - 1)) / daysPerRow)
-                                        .heightIn(min = 52.dp)
-                                        .semantics {
-                                            contentDescription =
-                                                "Repeat on ${day.getDisplayName(TextStyle.FULL, locale)}"
-                                        },
-                            )
-                        }
-                    }
-                }
+                WakeDayToggles(
+                    mask = weekdays,
+                    enabled = !busy || !setupMode,
+                    locale = locale,
+                    onToggle = { day -> weekdays = toggleWakeDay(weekdays, day) },
+                )
             } else {
                 OutlinedButton(
                     onClick = { choosingDate = true },
@@ -204,62 +229,6 @@ internal fun SunriseScheduleEditor(
         }
         if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         if (error != null) TaskMessage(error, error = true)
-        Button(
-            onClick = {
-                if (!setupMode && !canArm && saved?.enabled != false) {
-                    onFinishSetup()
-                    return@Button
-                }
-                val time = LocalTime.parse(timeText)
-                val date = if (weekly) null else LocalDate.parse(dateText)
-                val days =
-                    if (weekly) {
-                        DayOfWeek.entries.filter { weekdays and (1 shl it.ordinal) != 0 }.toSet()
-                    } else {
-                        emptySet()
-                    }
-                if (setupMode) {
-                    onPrepare(AlarmSetupDraft(id, time, date, days))
-                } else {
-                    val snapshot =
-                        SunriseSchedule(
-                            id,
-                            time,
-                            date,
-                            days,
-                            saved?.enabled ?: true,
-                            requireNotNull(callbackId ?: saved?.callbackId),
-                        )
-                    submitted = snapshot
-                    onSave(snapshot)
-                }
-            },
-            enabled =
-                if (setupMode) {
-                    !busy && (!weekly || weekdays != 0)
-                } else if (!canArm &&
-                    saved?.enabled != false
-                ) {
-                    !busy
-                } else {
-                    canSave
-                },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) {
-            Text(
-                if (busy) {
-                    "Saving…"
-                } else if (setupMode) {
-                    "Continue"
-                } else if (!canArm &&
-                    saved?.enabled != false
-                ) {
-                    "Continue alarm setup"
-                } else {
-                    "Save alarm"
-                },
-            )
-        }
     }
     if (choosingTime) {
         AlarmTimePicker(LocalTime.parse(timeText), onCancel = { choosingTime = false }, onDone = { time ->
