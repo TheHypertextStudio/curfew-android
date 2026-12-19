@@ -142,7 +142,8 @@ class PlaceCodePrinter(
             val name = fitPlaceName(namePaint, area.width() - 2 * SIDE_INSET)
             val instructionPaint = textPaint(R.font.hanken_grotesk, Typeface.NORMAL, INK_SOFT_COLOR, INSTRUCTION_SIZE)
             val fixedHeight =
-                MARK_HEIGHT + BRAND_GAP + lineHeight(namePaint) + NAME_GAP + INSTRUCTION_GAP + lineHeight(instructionPaint)
+                MARK_HEIGHT + BRAND_GAP + lineHeight(namePaint) + NAME_GAP + INSTRUCTION_GAP +
+                    lineHeight(instructionPaint)
             val codeSize = minOf(area.width() - 2 * SIDE_INSET, area.height() - fixedHeight)
             require(codeSize >= MIN_CODE_SIZE) { "Choose larger paper or save the code as an image." }
             val page = document.startPage(0)

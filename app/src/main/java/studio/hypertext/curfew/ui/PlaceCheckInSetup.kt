@@ -196,7 +196,11 @@ internal fun PlaceCheckInSetup(
             }
 
             else -> {
-                Button(onClick = onMakeCode, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Button(
+                    onClick = onMakeCode,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                ) {
                     Text(CodeIntroCopy.ACTION)
                 }
             }
