@@ -36,7 +36,6 @@ import studio.hypertext.curfew.readiness.AlarmPresentation
 import studio.hypertext.curfew.readiness.AlarmReadiness
 import studio.hypertext.curfew.readiness.ReadinessAction
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.io.IOException
 
 /**
  * Captures the setup journey with deterministic state and actions so visual differences are
