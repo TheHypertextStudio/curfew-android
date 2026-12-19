@@ -44,11 +44,24 @@ class CurfewWakeSyncAdapter(
             }.getOrElse {
                 CurfewSyncCoordinator.shared(context)
             }
-        val outcome = runBlocking { syncCoordinator.syncWake(manual = manual) }
+        val outcome = syncUnlessCanceled { syncCoordinator.syncWake(manual = manual) } ?: return
         applySyncOutcome(outcome, syncResult)
     }
 
     internal companion object {
+        /**
+         * Runs one sync, or returns null when Android cancels it. `SyncManager` cancels a sync by
+         * interrupting its thread, for example when the account is removed mid-sync, and an
+         * uncaught InterruptedException from runBlocking would crash the whole app.
+         */
+        fun syncUnlessCanceled(sync: suspend () -> SyncExecutionResult): SyncExecutionResult? =
+            try {
+                runBlocking { sync() }
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                null
+            }
+
         /** Maps a [SyncExecutionResult] onto Android [SyncResult] statistics counters. */
         fun applySyncOutcome(
             outcome: SyncExecutionResult,
