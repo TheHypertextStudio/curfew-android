@@ -121,6 +121,14 @@ android {
         }
     }
 
+    packaging {
+        jniLibs {
+            // llama.cpp picks the CPU build for this phone by listing the app's native library
+            // folder, which Android leaves empty unless it extracts the libraries at install.
+            useLegacyPackaging = true
+        }
+    }
+
     flavorDimensions += "distribution"
     productFlavors {
         create("plain") {
@@ -207,6 +215,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":llm"))
     "screenshotTestImplementation"(libs.screenshot.validation.api)
     "screenshotTestImplementation"(libs.androidx.compose.ui.tooling)
     constraints {

@@ -4,10 +4,10 @@ import android.content.Context
 
 /**
  * The on-device models the plain build can use. Gemini Nano needs Google Play services, which the
- * plain build never ships, so it has none and judges work blocks against their list only.
+ * plain build never ships, so the floor model is its only model.
  */
 object OnDeviceWorkBlockModels {
     /** The models in the order the judge tries them. */
-    @Suppress("UNUSED_PARAMETER")
-    fun create(context: Context): List<WorkBlockModelJudge> = emptyList()
+    fun create(context: Context): List<WorkBlockModelJudge> =
+        listOf(FloorWorkBlockModelJudge(context.applicationContext))
 }

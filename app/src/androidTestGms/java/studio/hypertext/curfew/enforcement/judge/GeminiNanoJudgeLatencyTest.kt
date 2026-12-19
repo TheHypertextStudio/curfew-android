@@ -12,7 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Times the real judge on 30 app and task pairs on a device. It needs a physical phone and
+ * Times the real judge, with every model this build has, on 30 app and task pairs on a device. It needs a physical phone and
  * AICore, so it runs only when asked: `-e measureJudge true`. Results go to logcat under
  * `CurfewMeasure`, one line per pair, then a summary line.
  */
@@ -34,6 +34,9 @@ class GeminiNanoJudgeLatencyTest {
             Log.i(TAG, "aicore $status")
 
             val judge = WorkBlockJudge(OnDeviceWorkBlockModels.create(context))
+            val loadStarted = SystemClock.elapsedRealtime()
+            judge.prepareModels()
+            Log.i(TAG, "prepared models in ms=${SystemClock.elapsedRealtime() - loadStarted}")
             val timings = mutableListOf<Long>()
             PAIRS.forEachIndexed { index, (task, app) ->
                 val input =
