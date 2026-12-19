@@ -160,7 +160,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/ExpressiveControls.kt": "3392c1680728f924b3deaa6ed0bd1aba48417877fab3ff4ef25dab1c438835dc",
     "app/src/main/java/studio/hypertext/curfew/ui/FirstUseLoadErrorScreen.kt": "8b47cf47fab0dd57ac2b44901aa63ae73e684c3682668e08ace5fde8249f7928",
     "app/src/main/java/studio/hypertext/curfew/ui/PickerSearchBar.kt": "3b8361449342b89f44612f4a146c9474226d919703d204d57fdd568ec03effe9",
-    "app/src/main/java/studio/hypertext/curfew/ui/PlaceCheckInHost.kt": "091fa19a2be77b2dd5beff8a54cf7aec34e142f72db2968350167517e22432d4",
+    "app/src/main/java/studio/hypertext/curfew/ui/PlaceCheckInHost.kt": "fec2aa35cf1d631ffd5025c114316d38024515ea564737207fabb178d3320507",
     "app/src/main/java/studio/hypertext/curfew/ui/PlaceCheckInSetup.kt": "fdda4f85c0cc907899e1b46639bac8502b56871dbe99129f30b49eac9ff9ab60",
     "app/src/main/java/studio/hypertext/curfew/ui/PlaceScanScreen.kt": "246c77f93929fe8f6df93d8ecc8eeb2566e8ba8f8aae412d22ee13424fe4a946",
     "app/src/main/java/studio/hypertext/curfew/ui/ProtectionAvailabilityNotice.kt": "081606663b25884e528a8cf749a5ef92f01e3fb1e9acdcfcbbb4e86a719010ac",
