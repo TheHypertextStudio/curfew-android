@@ -2,6 +2,7 @@ import com.github.jk1.license.License
 import com.github.jk1.license.PomData
 import com.github.jk1.license.filter.DependencyFilter
 import groovy.json.JsonSlurper
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import java.security.MessageDigest
 
 plugins {
@@ -285,6 +286,9 @@ licenseReport {
     configurations = arrayOf("plainReleaseRuntimeClasspath", "gmsReleaseRuntimeClasspath")
     allowedLicensesFile = layout.projectDirectory.file("../config/allowed-licenses.json")
     excludeOwnGroup = true
+    // :llm is Curfew's own code. Its Android variants leave the plugin's plain classpath
+    // resolution ambiguous, and it carries no third-party license of its own.
+    excludes = arrayOf("Curfew:llm")
     val metadataFile = layout.projectDirectory.file("../config/license-metadata.json").asFile
     val metadata = JsonSlurper().parse(metadataFile) as Map<*, *>
     val modules = (metadata["modules"] as List<*>).map { it as Map<*, *> }
@@ -319,6 +323,17 @@ licenseReport {
         )
 }
 
+/**
+ * The external modules in a release dependency graph. Reading the graph instead of its artifacts
+ * keeps local Android library modules such as :llm, whose several artifact variants a plain
+ * artifact query cannot choose between, out of the question.
+ */
+fun Project.externalModules(configurationName: String): List<ModuleComponentIdentifier> =
+    configurations
+        .getByName(configurationName)
+        .incoming.resolutionResult.allComponents
+        .mapNotNull { it.id as? ModuleComponentIdentifier }
+
 tasks.register("verifyPlainRuntimeIsolation") {
     group = "verification"
     description = "Rejects Google Play Services and Firebase from the plain runtime graph."
@@ -328,10 +343,8 @@ tasks.register("verifyPlainRuntimeIsolation") {
     doLast {
         val forbiddenPrefixes = listOf("com.google.android.gms", "com.google.firebase")
         val forbidden =
-            configurations
-                .getByName("plainReleaseRuntimeClasspath")
-                .resolvedConfiguration.resolvedArtifacts
-                .map { "${it.moduleVersion.id.group}:${it.name}:${it.moduleVersion.id.version}" }
+            externalModules("plainReleaseRuntimeClasspath")
+                .map { "${it.group}:${it.module}:${it.version}" }
                 .filter { coordinate -> forbiddenPrefixes.any { coordinate.startsWith(it) } }
         check(forbidden.isEmpty()) {
             "plain runtime includes forbidden Google dependencies: ${forbidden.joinToString()}"
@@ -352,12 +365,7 @@ tasks.register("generateCurfewSbom") {
         val components =
             configurations
                 .flatMap { configurationName ->
-                    project.configurations
-                        .getByName(configurationName)
-                        .resolvedConfiguration.resolvedArtifacts
-                        .map {
-                            Triple(it.moduleVersion.id.group, it.name, it.moduleVersion.id.version)
-                        }
+                    externalModules(configurationName).map { Triple(it.group, it.module, it.version) }
                 }.distinct()
                 .sortedWith(compareBy({ it.first }, { it.second }, { it.third }))
         val componentJson =
