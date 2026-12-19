@@ -6,16 +6,17 @@ import java.io.InputStream
 import java.security.MessageDigest
 
 /**
- * The model every phone can run when Gemini Nano is missing: SmolLM2 360M Instruct, quantized to
- * Q4_K_M, the same file Lovelace pins as its floor model. Curfew downloads it once and checks its
- * size and SHA-256 before it trusts it.
+ * The model every phone can run when Gemini Nano is missing: Qwen2.5 1.5B Instruct, quantized to
+ * Q4_K_M, under Apache 2.0. SmolLM2 360M, Lovelace's floor model, was tried first and could not
+ * tell work apps from distractions (docs/ANDROID_ENFORCEMENT.md has the numbers). Curfew
+ * downloads the file once and checks its size and SHA-256 before it trusts it.
  */
 object FloorModel {
     const val URL =
-        "https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/resolve/main/SmolLM2-360M-Instruct-Q4_K_M.gguf"
-    const val SIZE_BYTES = 270_590_880L
-    const val SHA256 = "2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2"
-    private const val FILE_NAME = "SmolLM2-360M-Instruct-Q4_K_M.gguf"
+        "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf"
+    const val SIZE_BYTES = 986_048_768L
+    const val SHA256 = "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370"
+    private const val FILE_NAME = "Qwen2.5-1.5B-Instruct-Q4_K_M.gguf"
 
     /** Where the verified model lives. It is never backed up, because it can be fetched again. */
     fun file(context: Context): File = File(File(context.noBackupFilesDir, "models"), FILE_NAME)

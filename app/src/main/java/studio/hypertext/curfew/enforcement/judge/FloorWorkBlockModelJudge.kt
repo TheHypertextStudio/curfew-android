@@ -11,14 +11,16 @@ import studio.hypertext.curfew.llm.LlamaModel
 import studio.hypertext.curfew.llm.LlamaRuntime
 import java.io.File
 
-/** Runs one prompt through a loaded model. Null means the model failed. */
+/** Scores one prompt with a loaded model: how likely its answer is allow, from 0 to 1. Null means it failed. */
 fun interface FloorModelSession {
-    fun complete(prompt: String): String?
+    fun allowScore(prompt: String): Float?
 }
 
 /**
  * Judges apps with the floor model through llama.cpp, on every phone that has downloaded it. The
- * grammar holds the answer to `allow` or `block`, so the model cannot answer anything else.
+ * model reads the same prompt as Gemini Nano, and Curfew compares how likely its answer starts
+ * with `allow` against `block`. An app opens only when the model is at least [ALLOW_THRESHOLD]
+ * sure, because a small model that is unsure lets distractions in about as often as work apps.
  *
  * Loading the model takes longer than the judge waits for readiness, so the first readiness check
  * starts the load and answers false. Apps decided before the model is loaded use the list.
@@ -66,10 +68,10 @@ class FloorWorkBlockModelJudge(
         input: WorkBlockJudgeInput,
     ): WorkBlockModelAnswer {
         val model = checkNotNull(session) { "The floor model is not loaded" }
-        val text =
-            withContext(Dispatchers.IO) { model.complete(WorkBlockModelPrompt.build(request, input)) }
+        val score =
+            withContext(Dispatchers.IO) { model.allowScore(WorkBlockModelPrompt.build(request, input)) }
                 ?: throw IllegalStateException("The floor model did not answer")
-        return WorkBlockModelPrompt.parse(text, input)
+        return WorkBlockModelPrompt.parse(if (score >= ALLOW_THRESHOLD) "allow" else "block", input)
     }
 
     @Synchronized
@@ -82,16 +84,20 @@ class FloorWorkBlockModelJudge(
                 if (session == null) failed = true
             }.also { loadJob = it }
 
-    private companion object {
-        const val MAX_TOKENS = 4
+    companion object {
+        /**
+         * How sure the model must be before an app opens. At 0.9, Qwen2.5 1.5B let no distraction
+         * through on 34 labeled distraction pairs and opened 16 of 26 apps the task needed.
+         */
+        const val ALLOW_THRESHOLD = 0.9f
 
-        fun openLlama(
+        private fun openLlama(
             context: Context,
             file: File,
         ): FloorModelSession? {
             if (!LlamaRuntime.load(context)) return null
             val model = LlamaModel.open(file.absolutePath) ?: return null
-            return FloorModelSession { prompt -> model.complete(prompt, WorkBlockModelPrompt.GRAMMAR, MAX_TOKENS) }
+            return FloorModelSession { prompt -> model.score(prompt, "allow", "block") }
         }
     }
 }

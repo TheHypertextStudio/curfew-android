@@ -3,6 +3,7 @@
 #include <android/log.h>
 
 #include <algorithm>
+#include <cmath>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -86,54 +87,45 @@ Java_studio_hypertext_curfew_llm_LlamaModel_nativeLoad(JNIEnv *env, jobject, jst
     return reinterpret_cast<jlong>(session);
 }
 
-extern "C" JNIEXPORT jstring JNICALL
-Java_studio_hypertext_curfew_llm_LlamaModel_nativeComplete(
-    JNIEnv *env, jobject, jlong handle, jstring prompt, jstring grammar, jint max_tokens) {
+// Runs the prompt once and compares the logits of the first token of [first] and [second] at
+// the start of the model's answer. Returns the probability of [first] between the two, or -1.
+extern "C" JNIEXPORT jfloat JNICALL
+Java_studio_hypertext_curfew_llm_LlamaModel_nativeScore(
+    JNIEnv *env, jobject, jlong handle, jstring prompt, jstring first, jstring second) {
     auto *session = reinterpret_cast<Session *>(handle);
     std::lock_guard<std::mutex> guard(session->lock);
     const llama_vocab *vocab = llama_model_get_vocab(session->model);
     const std::string text = chat_prompt(session->model, utf8(env, prompt));
 
     const int32_t needed = -llama_tokenize(vocab, text.c_str(), text.size(), nullptr, 0, true, true);
-    if (needed <= 0 || needed + max_tokens > kContextTokens) {
+    if (needed <= 0 || needed > kContextTokens) {
         LOGW("prompt of %d tokens does not fit", needed);
-        return nullptr;
+        return -1.0f;
     }
     std::vector<llama_token> tokens(needed);
     llama_tokenize(vocab, text.c_str(), text.size(), tokens.data(), needed, true, true);
 
-    llama_memory_clear(llama_get_memory(session->context), true);
-    llama_sampler *sampler = llama_sampler_chain_init(llama_sampler_chain_default_params());
-    llama_sampler *rules = llama_sampler_init_grammar(vocab, utf8(env, grammar).c_str(), "root");
-    if (rules == nullptr) {
-        llama_sampler_free(sampler);
-        LOGW("grammar did not parse");
-        return nullptr;
-    }
-    llama_sampler_chain_add(sampler, rules);
-    llama_sampler_chain_add(sampler, llama_sampler_init_greedy());
+    const auto first_token = [&](const std::string &word) {
+        llama_token token = LLAMA_TOKEN_NULL;
+        llama_tokenize(vocab, word.c_str(), word.size(), &token, 1, false, false);
+        return token;
+    };
+    const llama_token yes = first_token(utf8(env, first));
+    const llama_token no = first_token(utf8(env, second));
+    if (yes == LLAMA_TOKEN_NULL || no == LLAMA_TOKEN_NULL || yes == no) return -1.0f;
 
+    llama_memory_clear(llama_get_memory(session->context), true);
     llama_batch_ext *batch = llama_batch_ext_init(session->context);
     set_tokens(batch, tokens.data(), needed, 0);
-    llama_pos position = needed;
-    std::string answer;
-    bool failed = false;
-    for (int i = 0; i < max_tokens; ++i) {
-        if (llama_process(session->context, LLAMA_PROCESS_TYPE_DECODE, batch) != 0) {
-            failed = true;
-            break;
-        }
-        const llama_token next = llama_sampler_sample(sampler, session->context, -1);
-        if (llama_vocab_is_eog(vocab, next)) break;
-        char piece[64];
-        const int32_t length = llama_token_to_piece(vocab, next, piece, sizeof(piece), 0, false);
-        if (length > 0) answer.append(piece, length);
-        set_tokens(batch, &next, 1, position++);
-    }
+    const int32_t status = llama_process(session->context, LLAMA_PROCESS_TYPE_DECODE, batch);
     llama_batch_ext_free(batch);
-    llama_sampler_free(sampler);
-    if (failed) return nullptr;
-    return env->NewStringUTF(answer.c_str());
+    if (status != 0) return -1.0f;
+
+    const float *logits = llama_get_logits_ith(session->context, -1);
+    const double top = std::max(logits[yes], logits[no]);
+    const double a = std::exp(logits[yes] - top);
+    const double b = std::exp(logits[no] - top);
+    return static_cast<jfloat>(a / (a + b));
 }
 
 extern "C" JNIEXPORT void JNICALL
