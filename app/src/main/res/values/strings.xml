@@ -47,6 +47,8 @@
     <string name="pane_account">Account</string>
     <string name="pane_protection">Bedtime &amp; focus</string>
     <string name="pane_scan_code">Scan code</string>
+    <string name="pane_place_name">Name your place</string>
+    <string name="pane_place_code">Your code</string>
     <string name="pane_alarm_recovery">Alarm recovery</string>
     <string name="pane_welcome">Welcome to Curfew</string>
     <string name="brand_name">Curfew</string>

@@ -226,6 +226,22 @@ internal fun CurfewRoot(
                                 CheckpointHistoryEntry(journey, checkpoints)
                             }
 
+                            CurfewDestination.PlaceName -> {
+                                PlaceNameEntry(journey)
+                            }
+
+                            CurfewDestination.PlaceCode -> {
+                                PlaceCodeEntry(journey)
+                            }
+
+                            CurfewDestination.PlaceScan -> {
+                                PlaceScanEntry(journey)
+                            }
+
+                            CurfewDestination.PlaceDone -> {
+                                PlaceDoneEntry(journey, setup.state)
+                            }
+
                             else -> {}
                         }
                     }

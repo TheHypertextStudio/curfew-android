@@ -104,7 +104,7 @@ internal fun AlarmRingingHost(
                         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                     }
                 },
-                onCancel = { scanning = false },
+                onClose = { scanning = false },
             )
         }
 

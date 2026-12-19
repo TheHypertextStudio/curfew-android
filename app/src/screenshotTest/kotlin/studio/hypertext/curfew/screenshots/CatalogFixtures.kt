@@ -36,13 +36,16 @@ import studio.hypertext.curfew.ui.SunriseScheduleEditor
 import studio.hypertext.curfew.ui.theme.CurfewTheme
 
 enum class CatalogState {
+    CODE_INTRO,
     PLACE_INTRO,
+    PLACE_NAME,
     PLACE_CODE,
     PLACE_CODE_SAVED,
     PLACE_READY,
     PLACE_ERROR,
     PLACE_BUSY,
     PLACE_CAMERA_REQUIRED,
+    PLACE_DONE,
     EDIT_NEEDS_SETUP,
     EDIT_NO_DAYS,
     CHECKIN_EDIT_EXISTING,
@@ -169,40 +172,8 @@ fun CatalogFixture(
                         )
                     }
 
-                    id.startsWith("place_") -> {
-                        val example =
-                            PlaceDraft(
-                                PlaceEnrollment("00000000-0000-4000-8000-000000000001", "Bathroom", "A".repeat(43)),
-                                "EXAMPLE-NOT-A-REAL-CODE",
-                            )
-                        CompositionLocalProvider(
-                            LocalActionButtonPreviewPhase provides
-                                ActionButtonPhase.Done.takeIf { id == "place_code_saved" },
-                        ) {
-                            PlaceCheckInSetup(
-                                draft = example.takeIf { id in setOf("place_code", "place_code_saved", "place_error") },
-                                enrollment =
-                                    example.enrollment.takeIf {
-                                        id in setOf("place_ready", "place_camera_required")
-                                    },
-                                busy = id == "place_busy",
-                                error =
-                                    "Couldn’t save the code. Choose another location and try again.".takeIf {
-                                        id == "place_error"
-                                    },
-                                onCreate = {},
-                                onExport = { true },
-                                onPrint = {},
-                                onScan = {},
-                                onCancel = {},
-                                onReplace = {},
-                                onRemove = {},
-                                onAdvanced = {},
-                                onDone = {},
-                                onUseForAlarm = null,
-                                cameraReady = id != "place_camera_required",
-                            )
-                        }
+                    id.startsWith("place_") || id == "code_intro" -> {
+                        PlaceCodeCatalogFixture(id)
                     }
 
                     id.startsWith("checkin_") -> {

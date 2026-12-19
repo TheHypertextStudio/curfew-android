@@ -47,10 +47,10 @@ class PlaceCheckInCaptureInstrumentedTest {
             compose.runOnIdle { scene = next }
             val expected =
                 when (next) {
-                    "place-intro" -> "Create code"
+                    "place-intro" -> "Make my code"
                     "place-ready" -> "Ready for your alarm"
                     "place-camera-denied" -> "Allow camera"
-                    else -> "Save code"
+                    else -> "Save to Photos"
                 }
             compose.waitUntil(5_000) { compose.onAllNodesWithText(expected).fetchSemanticsNodes().isNotEmpty() }
             if (next ==
@@ -62,16 +62,15 @@ class PlaceCheckInCaptureInstrumentedTest {
             if (next == "place-code" &&
                 context.resources.configuration.screenWidthDp / context.resources.configuration.fontScale >= 640
             ) {
-                compose.onNodeWithText("Save code").assertIsDisplayed()
-                compose.onNodeWithText("Print code").assertIsDisplayed()
+                compose.onNodeWithText("Save to Photos").assertIsDisplayed()
+                compose.onNodeWithText("Print").assertIsDisplayed()
                 compose.onNodeWithText("Scan code").assertIsDisplayed()
-                compose.onNodeWithText("Cancel code setup").assertIsDisplayed()
             }
             if (next == "place-error") {
                 compose
-                    .onNodeWithText("Couldn’t save the code. Choose another location and try again.")
+                    .onNodeWithText("Couldn't open printing. Save it to Photos instead.")
                     .assertIsDisplayed()
-                compose.onNodeWithText("Save code").assertIsDisplayed()
+                compose.onNodeWithText("Save to Photos").assertIsDisplayed()
             }
             val file = context.cacheDir.resolve("responsive-$next.png")
             Thread.sleep(150) // Allow the submitted frame to reach the system screenshot.
@@ -88,29 +87,43 @@ class PlaceCheckInCaptureInstrumentedTest {
     ) {
         CurfewTheme {
             Surface {
-                if (scene == "place-camera-denied") {
-                    PlaceScanScreen("Bathroom", {}, {})
-                } else {
-                    PlaceCheckInSetup(
-                        draft = draft.takeIf { scene == "place-code" || scene == "place-error" },
-                        enrollment = draft.enrollment.takeIf { scene == "place-ready" },
-                        busy = false,
-                        error =
-                            "Couldn’t save the code. Choose another location and try again.".takeIf {
-                                scene == "place-error"
-                            },
-                        onCreate = {},
-                        onExport = { true },
-                        onPrint = {},
-                        onScan = {},
-                        onCancel = {},
-                        onReplace = {},
-                        onRemove = {},
-                        onAdvanced = {},
-                        onDone = {},
-                        onUseForAlarm = null,
-                        cameraReady = true,
-                    )
+                when (scene) {
+                    "place-camera-denied" -> {
+                        PlaceScanScreen("Bathroom", {}, {})
+                    }
+
+                    "place-code", "place-error" -> {
+                        PlaceCodeScreen(
+                            placeName = draft.enrollment.label,
+                            code =
+                                studio.hypertext.curfew.checkin.PlaceCodeImage
+                                    .create(draft.payload, 600),
+                            error =
+                                "Couldn't open printing. Save it to Photos instead.".takeIf {
+                                    scene == "place-error"
+                                },
+                            onSave = { true },
+                            onPrint = {},
+                            onScan = {},
+                        )
+                    }
+
+                    else -> {
+                        PlaceCheckInSetup(
+                            draft = null,
+                            enrollment = draft.enrollment.takeIf { scene == "place-ready" },
+                            busy = false,
+                            error = null,
+                            onMakeCode = {},
+                            onFinishCode = {},
+                            onReplace = {},
+                            onRemove = {},
+                            onAdvanced = {},
+                            onDone = {},
+                            onUseForAlarm = null,
+                            cameraReady = true,
+                        )
+                    }
                 }
             }
         }
