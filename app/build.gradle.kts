@@ -254,6 +254,7 @@ dependencies {
     implementation(libs.curfew.protocols)
     ksp(libs.androidx.room.compiler)
     "gmsImplementation"(libs.firebase.messaging)
+    "gmsImplementation"(libs.mlkit.genai.prompt)
     testImplementation(libs.junit)
     testImplementation(libs.androidx.room.testing)
     testImplementation(libs.androidx.work.testing)

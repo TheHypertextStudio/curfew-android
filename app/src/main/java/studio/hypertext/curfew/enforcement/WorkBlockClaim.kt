@@ -30,6 +30,9 @@ enum class WorkBlockSource {
  * A null [endEpochMs] means the claim is open-ended: it lasts only while its source keeps
  * confirming it, which is how a running Docket task holds a block. Fixed claims last until
  * their end even if the source later reports an earlier end or stops reporting them.
+ *
+ * [details] carries what the source says about the work, such as calendar event notes, for the
+ * work-block judge. Claims written before it existed decode with an empty value.
  */
 @Serializable
 data class WorkBlockClaim(
@@ -39,9 +42,16 @@ data class WorkBlockClaim(
     val startEpochMs: Long,
     val endEpochMs: Long?,
     val allowedPackages: Set<String>,
+    val details: String = "",
 ) {
     /** True when this claim no longer holds the block at [nowEpochMs]. */
     fun isOverAt(nowEpochMs: Long): Boolean = endEpochMs != null && endEpochMs <= nowEpochMs
+
+    /** Limits shared with `WorkBlockContext` in curfew-protocols. */
+    companion object {
+        /** The protocol's longest `details`; longer notes are cut before they are stored. */
+        const val DETAILS_LIMIT = 4000
+    }
 }
 
 /**

@@ -87,7 +87,8 @@ object ScheduleWorkSource {
 
 /**
  * One instance of an event on the owner's chosen calendar, read from CalendarContract
- * instances. Only the fields the work-block rule needs are kept.
+ * instances. Only the fields the work-block rule needs are kept. [details] holds the event's
+ * notes, which the work-block judge reads.
  */
 data class CalendarEventInstance(
     val eventId: Long,
@@ -95,6 +96,7 @@ data class CalendarEventInstance(
     val beginEpochMs: Long,
     val endEpochMs: Long,
     val allDay: Boolean,
+    val details: String = "",
 )
 
 /**
@@ -118,6 +120,7 @@ object CalendarWorkSource {
                     startEpochMs = event.beginEpochMs,
                     endEpochMs = event.endEpochMs,
                     allowedPackages = settings.allowListFor(event.title),
+                    details = event.details.trim().take(WorkBlockClaim.DETAILS_LIMIT),
                 )
             }
 }

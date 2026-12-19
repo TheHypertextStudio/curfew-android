@@ -89,6 +89,17 @@ class WorkBlockSourcesTest {
         assertEquals(at(15), session.wallClockExpiryEpochMs)
     }
 
+    @Test
+    fun `calendar notes travel with the claim for the judge, cut to the protocol limit`() {
+        val notes = "  Outline the launch post in Docs. " + "x".repeat(5_000)
+        val claim =
+            CalendarWorkSource
+                .claimsAt(settings, listOf(CalendarEventInstance(4, "Launch", at(14), at(15), false, notes)), at(14))
+                .single()
+        assertTrue(claim.details.startsWith("Outline the launch post in Docs."))
+        assertEquals(WorkBlockClaim.DETAILS_LIMIT, claim.details.length)
+    }
+
     private fun docket(
         tracking: DocketTrackingState,
         stateType: String = "started",

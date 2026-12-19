@@ -75,6 +75,7 @@ class CalendarInstanceReader(
                 CalendarContract.Instances.BEGIN,
                 CalendarContract.Instances.END,
                 CalendarContract.Instances.ALL_DAY,
+                CalendarContract.Instances.DESCRIPTION,
             )
         val result = mutableListOf<CalendarEventInstance>()
         context.contentResolver
@@ -93,6 +94,7 @@ class CalendarInstanceReader(
                             beginEpochMs = cursor.getLong(2),
                             endEpochMs = cursor.getLong(3),
                             allDay = cursor.getInt(4) != 0,
+                            details = cursor.getString(5).orEmpty(),
                         )
                 }
             }
