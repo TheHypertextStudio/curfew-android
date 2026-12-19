@@ -19,7 +19,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class GeminiNanoJudgeLatencyTest {
     @Test
-    fun measureJudgeLatency() =
+    fun measureJudgeLatency(): Unit =
         runBlocking {
             val arguments = InstrumentationRegistry.getArguments()
             assumeTrue(arguments.getString("measureJudge") == "true")
