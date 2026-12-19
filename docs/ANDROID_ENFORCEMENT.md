@@ -93,7 +93,8 @@ curfew-protocols. It answers in this order, and the first answer wins:
    block clears it. Failed answers are never cached.
 3. Gemini Nano through the ML Kit GenAI Prompt API, in the Play build only.
    AICore is missing or refuses the feature on many phones. A Pixel on the
-   Android 17 beta answers with error 606 (`FEATURE_NOT_FOUND`). That error,
+   Android 17 beta answered with error 606 (`FEATURE_NOT_FOUND`), and the
+   same Pixel on Android 17 release reports the feature as `UNAVAILABLE`. That error,
    and the other errors a retry cannot fix, turn Nano off until the process
    restarts. A readiness answer is trusted for one minute.
 4. The floor model, which is not built yet. It will be SmolLM2 360M Instruct
@@ -120,6 +121,26 @@ screen does not show it yet.
 
 Curfew asks every model to download as soon as a weekly schedule or a
 calendar is set up, and again when a block starts.
+
+#### Measured on a Pixel
+
+On 2026-12-18 I ran `GeminiNanoJudgeLatencyTest` on Willie's Pixel, which runs
+Android 17 (release) with AICore `26.11.12.4`. The test times the real judge
+on 30 app and task pairs:
+
+```bash
+adb shell am instrument -w -e measureJudge true \
+  -e class studio.hypertext.curfew.enforcement.judge.GeminiNanoJudgeLatencyTest \
+  studio.hypertext.curfew.acceptance.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+AICore answered `checkStatus` with `UNAVAILABLE` (0), so Gemini Nano gave no
+verdicts on this phone, even from the foreground test process. Every pair fell
+through to the list. The judge blocked each app with the list-only reason,
+and `checksWithModel` was false. The list answer took 1 ms at the median,
+3 ms at the 90th percentile and 39 ms for the first call, which pays for
+starting ML Kit. Nano latency and the background-service question stay open
+until a phone offers Nano. The floor model is what gives this Pixel a model.
 
 ### Distribution and Play policy risk
 
