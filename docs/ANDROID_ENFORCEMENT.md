@@ -173,6 +173,10 @@ behind it, and sustained load slows the CPU. Real launches arrive far apart
 and each app is judged once per block, but a burst of new apps during a block
 can still be blocked this way.
 
+On 2026-12-19 Willie chose to download Qwen2.5 1.5B, over Wi-Fi only, to every
+phone without Gemini Nano, after seeing that it let no distraction through and
+blocked 10 of 26 apps the task needed.
+
 ### Distribution and Play policy risk
 
 Decision D9: this build is Willie's own sideloaded debug build, installed over
