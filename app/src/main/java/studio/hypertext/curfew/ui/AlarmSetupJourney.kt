@@ -25,7 +25,6 @@ import java.io.IOException
 internal data class AlarmSetupActions(
     val onSaveAlarm: (SunriseSchedule) -> Unit,
     val onToggleAlarm: (Boolean) -> Unit,
-    val onWelcomeChoice: suspend (Boolean) -> Unit,
     val onPrepareDraft: suspend (AlarmSetupDraft) -> Unit,
     val onSetupActivated: () -> Unit,
 )
@@ -47,8 +46,6 @@ internal class AlarmSetupJourney(
     var preparing by mutableStateOf(false)
         private set
     var setupError by mutableStateOf<Int?>(null)
-    var choiceError by mutableStateOf<Int?>(null)
-        private set
     var onCheckInBack: (() -> Boolean)? = null
 
     fun navigate(destination: CurfewDestination) = navigation.navigate(destination)
@@ -81,23 +78,6 @@ internal class AlarmSetupJourney(
                 nextSetupTask(state)
             } catch (_: IOException) {
                 setupError = R.string.setup_save_wake_time_failed
-            } finally {
-                preparing = false
-            }
-        }
-    }
-
-    fun deferSetup(saveChoice: suspend (Boolean) -> Unit) {
-        if (preparing) return
-        preparing = true
-        choiceError = null
-        scope.launch {
-            try {
-                saveChoice(false)
-                setupMode = false
-                navigation.navigateToRoot()
-            } catch (_: IOException) {
-                choiceError = R.string.setup_save_wake_time_failed
             } finally {
                 preparing = false
             }
@@ -146,7 +126,8 @@ internal fun rememberAlarmSetupJourney(
             entry.startSetup -> nextAlarmSetupDestination(entry.draft, state)
             else -> CurfewDestination.Daily
         }
-    val navigation = rememberCurfewNavigationState(firstDestination, entry.startSetup, entry.draft != null)
+    val navigation =
+        rememberCurfewNavigationState(firstDestination, entry.startSetup || entry.showWelcome, entry.draft != null)
     val setup = rememberSaveable { mutableStateOf(entry.startSetup || entry.showWelcome) }
     val draft = rememberSaveable(stateSaver = AlarmSetupDraftSaver) { mutableStateOf(entry.draft) }
     val scope = rememberCoroutineScope()

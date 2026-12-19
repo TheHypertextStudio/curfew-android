@@ -51,18 +51,6 @@
       "positions": ["top", "bottom"]
     },
     {
-      "id": "checkin_defer_busy",
-      "title": "Checkin defer busy",
-      "screen": "Check-in",
-      "positions": ["top", "bottom"]
-    },
-    {
-      "id": "checkin_defer_error",
-      "title": "Checkin defer error",
-      "screen": "Check-in",
-      "positions": ["top", "bottom"]
-    },
-    {
       "id": "checkin_empty",
       "title": "Checkin empty",
       "screen": "Check-in",

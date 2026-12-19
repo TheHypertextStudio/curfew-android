@@ -91,7 +91,9 @@ internal fun CurfewApp(
 ) {
     val destination = navigation.currentDestination
     val showTopChrome = destination != CurfewDestination.Welcome
-    val showNavigation = showTopChrome && destination != CurfewDestination.CheckpointEditor
+    // Home sections are unreachable until the first alarm is saved, so setup shows no rail or bar.
+    val showNavigation =
+        showTopChrome && destination != CurfewDestination.CheckpointEditor && !navigation.setupRequired
     val density = LocalDensity.current
     val imeHeight = WindowInsets.ime.getBottom(density)
     val availableHeight = with(density) { (LocalWindowInfo.current.containerSize.height - imeHeight).toDp() }

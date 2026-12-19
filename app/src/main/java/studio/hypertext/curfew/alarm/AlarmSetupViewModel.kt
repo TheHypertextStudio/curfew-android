@@ -148,10 +148,6 @@ internal class AlarmSetupViewModel
             }
         }
 
-        suspend fun chooseWelcome(start: Boolean) {
-            if (start) firstUsePreferences.chooseContinue() else firstUsePreferences.chooseNotNow()
-        }
-
         suspend fun prepareDraft(draft: AlarmSetupDraft) {
             firstUsePreferences.saveDraft(draft)
         }

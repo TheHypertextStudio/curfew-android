@@ -51,7 +51,7 @@ class SystemAccountSyncInstrumentedTest {
     fun registersSignedInAccountForWalkthroughWhenRequested() =
         runBlocking {
             Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("walkthroughSeed") == "true")
-            FirstUsePreferences(context).chooseNotNow()
+            FirstUsePreferences(context).chooseContinue()
             val preferences = CurfewPreferences(context)
             preferences.setAccountSignedIn(true)
             preferences.setAccountEnrolled(true)

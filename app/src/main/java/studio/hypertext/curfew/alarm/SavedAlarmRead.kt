@@ -3,7 +3,6 @@ package studio.hypertext.curfew.alarm
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-import studio.hypertext.curfew.persistence.FirstUseChoice
 import studio.hypertext.curfew.persistence.FirstUseLoadState
 
 /**
@@ -40,11 +39,14 @@ internal fun alarmSetupEntry(
     val known = read as? SavedAlarmRead.Loaded
     val alarm = known?.alarm
     val firstUse = (load as? FirstUseLoadState.Ready)?.state
+    val showWelcome = known != null && firstUse?.needsWelcome(alarm != null) == true
     return AlarmSetupEntry(
         loaded = load !is FirstUseLoadState.Loading,
         loadError = known == null || (load is FirstUseLoadState.Error && alarm == null),
-        showWelcome = known != null && firstUse?.needsWelcome(alarm != null) == true,
-        startSetup = known != null && alarm == null && firstUse?.choice == FirstUseChoice.STARTED,
+        showWelcome = showWelcome,
+        // Setup has no "later": anyone without a saved alarm, including people who chose the old
+        // "Save for later", resumes setup until an alarm is saved.
+        startSetup = known != null && alarm == null && firstUse != null && !showWelcome,
         draft = firstUse?.draft.takeIf { known != null && alarm == null },
     )
 }

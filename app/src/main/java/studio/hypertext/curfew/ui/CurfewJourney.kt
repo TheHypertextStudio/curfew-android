@@ -48,6 +48,7 @@ internal fun CurfewJourney(
                     },
                     showSettingsAction = showSettings,
                     onOpenCheckpoints = { setup.navigate(CurfewDestination.Checkpoints) },
+                    atSetupRoot = setup.navigation.setupRequired && setup.navigation.backStack.size <= 1,
                 )
             }
         },
@@ -81,7 +82,7 @@ private fun ObserveAlarmSave(
             onActivated()
             setup.setupMode = false
             setup.draft = null
-            setup.navigation.navigateToRoot()
+            setup.navigation.finishSetup()
         } else if (setup.saving && !state.alarmBusy) {
             if (state.alarmError != null || !setup.setupMode) setup.saving = false
             if (!setup.setupMode && state.alarmError == null) setup.draft = null

@@ -26,7 +26,7 @@ class PlaceConsumerEntryInstrumentedTest {
 
     @Test fun ordinaryCheckInNeedsNeitherEndpointNorPrivateKey(): Unit =
         runBlocking {
-            FirstUsePreferences(InstrumentationRegistry.getInstrumentation().targetContext).chooseNotNow()
+            FirstUsePreferences(InstrumentationRegistry.getInstrumentation().targetContext).chooseContinue()
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.waitUntil(10_000) {
                     compose.onAllNodesWithContentDescription("Settings").fetchSemanticsNodes().isNotEmpty()

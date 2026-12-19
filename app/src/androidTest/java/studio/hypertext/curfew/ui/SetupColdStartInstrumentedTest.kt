@@ -72,7 +72,7 @@ class SetupColdStartInstrumentedTest {
             val preferences = CurfewPreferences(context)
             val configurations = CallbackConfigurationRepository(context)
             val firstUse = FirstUsePreferences(context)
-            firstUse.chooseNotNow()
+            firstUse.chooseContinue()
             firstUse.clearDraft()
             val connection = configurations.save("Export check-in", "https://export.example.test/wake", null)
             preferences.selectCallback(connection.callbackId)
@@ -210,7 +210,7 @@ class SetupColdStartInstrumentedTest {
                 )
                 assertTrue("The complete address field must stay above the keyboard", input.bottom.value <= imeTop)
             }
-            FirstUsePreferences(context).chooseNotNow()
+            FirstUsePreferences(context).chooseContinue()
             FirstUsePreferences(context).clearDraft()
         }
 
@@ -268,7 +268,7 @@ class SetupColdStartInstrumentedTest {
                     compose.onNodeWithText("I have a service").assertDoesNotExist()
                 }
             } finally {
-                firstUse.chooseNotNow()
+                firstUse.chooseContinue()
                 firstUse.clearDraft()
                 configurations.delete(connection.callbackId)
             }

@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -23,7 +21,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -98,9 +95,6 @@ internal fun CheckInScreen(
     onDone: () -> Unit,
     inSetup: Boolean = false,
     state: CheckInState = rememberCheckInState(),
-    onDefer: (() -> Unit)? = null,
-    deferBusy: Boolean = false,
-    deferError: String? = null,
     onUseForAlarm: (() -> Unit)? = null,
     inlineHeader: (@Composable () -> Unit)? = null,
     setupFileSaved: Boolean = false,
@@ -120,7 +114,7 @@ internal fun CheckInScreen(
     var submitting by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf<String?>(null) }
     val waiting = submitting || state.pendingId != null
-    val working = busy || waiting || deferBusy
+    val working = busy || waiting
     val connected = callbackId != null && savedLabel != null
     val endpointValid = validServiceAddress(state.endpoint)
     val actionValid =
@@ -369,33 +363,6 @@ internal fun CheckInScreen(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (inSetup && onDefer != null) {
-                    Text(
-                        "Save your wake time for later. The alarm will stay off.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    val retryRegion = remember { BringIntoViewRequester() }
-                    Column(
-                        Modifier.fillMaxWidth().bringIntoViewRequester(retryRegion),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        if (deferError != null) TaskMessage(deferError, error = true)
-                        OutlinedButton(
-                            onClick = onDefer,
-                            enabled = !working,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                        ) {
-                            Text(if (deferBusy) "Saving…" else "Save for later")
-                        }
-                    }
-                    LaunchedEffect(deferError) {
-                        if (deferError != null) {
-                            withFrameNanos { }
-                            retryRegion.bringIntoView()
-                        }
-                    }
-                }
                 if (consumerContent !=
                     null
                 ) {
