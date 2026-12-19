@@ -90,7 +90,8 @@ internal fun CurfewApp(
     content: @Composable (CurfewDestination, inlineHeader: (@Composable () -> Unit)?) -> Unit,
 ) {
     val destination = navigation.currentDestination
-    val showTopChrome = destination != CurfewDestination.Welcome
+    // These screens draw edge to edge: the Sunrise sky or the camera.
+    val showTopChrome = destination !in FullBleedDestinations
     // Home sections are unreachable until the first alarm is saved, so setup shows no rail or bar.
     val showNavigation =
         showTopChrome && destination != CurfewDestination.CheckpointEditor && !navigation.setupRequired

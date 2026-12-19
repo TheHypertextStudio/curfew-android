@@ -99,7 +99,7 @@ private fun nextAlarmSetupDestination(
         }
 
         !state.conditionVerified || state.callbackId == null || state.conditionLabel == null -> {
-            CurfewDestination.CheckIn
+            CurfewDestination.CodeIntro
         }
 
         !state.readiness.canArm -> {

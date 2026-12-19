@@ -20,9 +20,21 @@ enum class CurfewDestination(
     CheckpointHistory("checkpoint-history"),
     CheckpointEditor("checkpoint-editor"),
     Welcome("welcome"),
+    CodeIntro("code-intro"),
+    PlaceName("place-name"),
+    PlaceCode("place-code"),
+    PlaceScan("place-scan"),
+    PlaceDone("place-done"),
     ;
 
     companion object {
         fun fromRoute(route: String): CurfewDestination = entries.firstOrNull { it.route == route } ?: Daily
     }
 }
+
+/**
+ * Destinations that draw edge to edge with no top bar or navigation: the Sunrise sky screens and
+ * the camera. Each provides its own way back (system Back or a close control).
+ */
+internal val FullBleedDestinations =
+    setOf(CurfewDestination.Welcome, CurfewDestination.CodeIntro, CurfewDestination.PlaceScan)

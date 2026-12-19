@@ -37,6 +37,11 @@ internal fun CurfewDestination.belongsTo(primary: CurfewDestination): Boolean =
                         CurfewDestination.Readiness,
                         CurfewDestination.CheckIn,
                         CurfewDestination.Review,
+                        CurfewDestination.CodeIntro,
+                        CurfewDestination.PlaceName,
+                        CurfewDestination.PlaceCode,
+                        CurfewDestination.PlaceScan,
+                        CurfewDestination.PlaceDone,
                     )
             }
 

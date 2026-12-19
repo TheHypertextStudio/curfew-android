@@ -21,6 +21,11 @@ internal val SetupDestinations =
         CurfewDestination.CheckIn,
         CurfewDestination.Readiness,
         CurfewDestination.Review,
+        CurfewDestination.CodeIntro,
+        CurfewDestination.PlaceName,
+        CurfewDestination.PlaceCode,
+        CurfewDestination.PlaceScan,
+        CurfewDestination.PlaceDone,
     )
 
 /**

@@ -44,10 +44,10 @@ class ScreenInsetsInstrumentedTest {
         for ((screen, actions) in listOf(
             "ringing" to listOf("Scan code", "Alarm recovery"),
             "recovery" to listOf("Open security settings"),
-            "scanner" to listOf("Cancel scan"),
+            "scanner" to listOf("Allow camera"),
             "welcome" to listOf("Get started"),
             "load-error" to listOf("Try again"),
-            "place" to listOf("Save code", "Print code", "Scan code", "Cancel code setup"),
+            "place" to listOf("Save to Photos", "Print", "Scan code"),
         )) {
             compose.runOnIdle { scene.value = screen }
             compose.waitForIdle()
@@ -131,22 +131,15 @@ class ScreenInsetsInstrumentedTest {
                     }
 
                     else -> {
-                        PlaceCheckInSetup(
-                            draft,
-                            null,
-                            false,
-                            null,
-                            {},
-                            { true },
-                            {},
-                            {},
-                            {},
-                            {},
-                            {},
-                            {},
-                            {},
-                            null,
-                            true,
+                        PlaceCodeScreen(
+                            placeName = draft.enrollment.label,
+                            code =
+                                studio.hypertext.curfew.checkin.PlaceCodeImage
+                                    .create(draft.payload, 600),
+                            error = null,
+                            onSave = { true },
+                            onPrint = {},
+                            onScan = {},
                         )
                     }
                 }

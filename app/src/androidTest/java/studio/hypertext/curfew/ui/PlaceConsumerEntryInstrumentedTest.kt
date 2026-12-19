@@ -33,7 +33,7 @@ class PlaceConsumerEntryInstrumentedTest {
                 }
                 compose.onNodeWithContentDescription("Settings").performClick()
                 compose.onNodeWithText("Check-in").performClick()
-                compose.onNodeWithText("Scan a code away from bed").assertExists()
+                compose.onNodeWithText("Get up to turn it off").assertExists()
                 compose.onNodeWithText("Service address").assertDoesNotExist()
                 compose.onNodeWithText("Save setup file").assertDoesNotExist()
                 compose.onNodeWithText("Advanced integration").performScrollTo().assertExists()

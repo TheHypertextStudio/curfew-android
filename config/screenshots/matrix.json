@@ -483,14 +483,26 @@
       "positions": ["top", "bottom"]
     },
     {
+      "id": "code_intro",
+      "title": "Get up to turn it off",
+      "screen": "Make a code",
+      "positions": ["top", "bottom"]
+    },
+    {
+      "id": "place_name",
+      "title": "Name the place",
+      "screen": "Make a code",
+      "positions": ["top", "bottom"]
+    },
+    {
       "id": "place_intro",
-      "title": "Create a printed code",
+      "title": "No code yet",
       "screen": "Printed-code check-in",
       "positions": ["top", "bottom"]
     },
     {
       "id": "place_code",
-      "title": "Save or print a code",
+      "title": "Your code",
       "screen": "Printed-code check-in",
       "positions": ["top", "bottom"]
     },
@@ -508,13 +520,13 @@
     },
     {
       "id": "place_error",
-      "title": "Code export failed",
+      "title": "Printing failed",
       "screen": "Printed-code check-in",
       "positions": ["top", "bottom"]
     },
     {
       "id": "place_busy",
-      "title": "Creating a code",
+      "title": "Making a code",
       "screen": "Printed-code check-in",
       "positions": ["top", "bottom"]
     },
@@ -522,6 +534,12 @@
       "id": "place_camera_required",
       "title": "Code needs camera access",
       "screen": "Printed-code check-in",
+      "positions": ["top", "bottom"]
+    },
+    {
+      "id": "place_done",
+      "title": "Your code works",
+      "screen": "Make a code",
       "positions": ["top", "bottom"]
     },
     {

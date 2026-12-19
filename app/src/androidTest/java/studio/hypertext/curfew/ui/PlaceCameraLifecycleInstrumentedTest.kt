@@ -47,7 +47,7 @@ class PlaceCameraLifecycleInstrumentedTest {
         try {
             compose.waitUntil(15_000) { activeClient() }
             compose.onNodeWithContentDescription("Camera preview for Fixture bathroom code").assertExists()
-            compose.onNodeWithText("Cancel scan").performScrollTo().performClick()
+            compose.onNodeWithContentDescription("Close").performClick()
             compose.onNodeWithText("Scanner closed").assertExists()
             compose.waitUntil(10_000) { !activeClient() }
         } finally {

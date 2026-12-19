@@ -64,7 +64,7 @@ fun CurfewTopBar(
     onOpenCheckpoints: (() -> Unit)? = null,
     atSetupRoot: Boolean = false,
 ) {
-    if (currentDestination == CurfewDestination.Welcome) return
+    if (currentDestination in FullBleedDestinations) return
 
     val title =
         stringResource(

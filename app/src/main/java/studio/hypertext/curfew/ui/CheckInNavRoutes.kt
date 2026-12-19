@@ -42,6 +42,8 @@ internal fun CheckInEntry(
                 onAdvanced = advanced,
                 onDone = done,
                 onUseForAlarm = useForAlarm,
+                onMakeCode = { journey.navigate(CurfewDestination.PlaceName) },
+                onFinishCode = { journey.navigate(CurfewDestination.PlaceCode) },
             )
         },
     )

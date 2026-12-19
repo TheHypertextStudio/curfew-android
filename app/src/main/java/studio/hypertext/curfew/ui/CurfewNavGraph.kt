@@ -152,4 +152,9 @@ internal val CurfewDestination.paneTitle: Int
             CurfewDestination.CheckpointHistory -> R.string.checkpoint_history_title
             CurfewDestination.CheckpointEditor -> R.string.checkpoint_editor_pane
             CurfewDestination.Welcome -> R.string.pane_welcome
+            CurfewDestination.CodeIntro -> R.string.check_in_label
+            CurfewDestination.PlaceName -> R.string.pane_place_name
+            CurfewDestination.PlaceCode -> R.string.pane_place_code
+            CurfewDestination.PlaceScan -> R.string.pane_scan_code
+            CurfewDestination.PlaceDone -> R.string.pane_place_code
         }
