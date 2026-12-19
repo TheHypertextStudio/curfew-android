@@ -64,6 +64,34 @@ class SetupCaptureInstrumentedTest {
         val required = mutableStateOf(setOf(ReadinessAction.GRANT_FULL_SCREEN_ACCESS))
         compose.setContent { SetupFixture(callback, verified, exported, required) }
         captureTimeAndIntroduction()
+        // A verified code returns the owner to setup at the permissions step.
+        compose.runOnIdle {
+            callback.value = "capture"
+            verified.value = true
+        }
+        // The code intro is full screen without a top bar, so it leaves through system Back.
+        Espresso.pressBack()
+        compose.onNodeWithText("Continue").revealed().performClick()
+        capture("permissions")
+        compose.onNodeWithText("Allow alarm screen").revealed().performClick()
+        capture("review")
+        if (compose.activity.resources.configuration.fontScale >= 1.5f) {
+            compose.onNodeWithText("Turn on alarm").revealed()
+            capture("review-actions")
+        }
+        captureWakeTimeMotion()
+        compose.runOnIdle { assertEquals(0, saves) }
+    }
+
+    @Test fun manualConnectionUsesTheAvailableWindow() {
+        val callback = mutableStateOf<String?>(null)
+        val verified = mutableStateOf(false)
+        val exported = mutableStateOf(false)
+        val required = mutableStateOf(emptySet<ReadinessAction>())
+        compose.setContent { SetupFixture(callback, verified, exported, required, startSetup = false) }
+        // Setup offers only a place code, so a service is connected from Settings.
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithText("Check-in").revealed().performClick()
         compose.onNodeWithText("I have a service").revealed().performClick()
         capture("connection")
         assertSaveCheckInReachable()
@@ -71,9 +99,7 @@ class SetupCaptureInstrumentedTest {
         assertServiceAddressClearsBackAndKeyboard()
         capture("keyboard")
         Espresso.closeSoftKeyboard()
-        captureTransferThroughReview()
-        captureWakeTimeMotion()
-        compose.runOnIdle { assertEquals(0, saves) }
+        captureTransfer()
     }
 
     @Composable
@@ -82,6 +108,7 @@ class SetupCaptureInstrumentedTest {
         verified: MutableState<Boolean>,
         exported: MutableState<Boolean>,
         required: MutableState<Set<ReadinessAction>>,
+        startSetup: Boolean = true,
     ) {
         CurfewTheme {
             CurfewAppFixture(
@@ -115,7 +142,7 @@ class SetupCaptureInstrumentedTest {
                 alarmError = null,
                 onSaveAlarm = { saves++ },
                 onToggleAlarm = {},
-                startSetup = true,
+                startSetup = startSetup,
                 conditionVerified = verified.value,
                 onVerifyCondition = { verified.value = true },
                 onGrantFullScreen = { required.value = emptySet() },
@@ -188,7 +215,7 @@ class SetupCaptureInstrumentedTest {
         )
     }
 
-    private fun captureTransferThroughReview() {
+    private fun captureTransfer() {
         compose.onNodeWithText("Save check-in").revealed().performClick()
         capture("transfer")
         if (compose.activity.resources.configuration.fontScale >= 1.5f) {
@@ -203,14 +230,6 @@ class SetupCaptureInstrumentedTest {
         }
         compose.onNodeWithText("Test connection").revealed().performClick()
         capture("connected")
-        compose.onNodeWithText("Continue").revealed().performClick()
-        capture("permissions")
-        compose.onNodeWithText("Allow alarm screen").revealed().performClick()
-        capture("review")
-        if (compose.activity.resources.configuration.fontScale >= 1.5f) {
-            compose.onNodeWithText("Turn on alarm").revealed()
-            capture("review-actions")
-        }
     }
 
     private fun captureWakeTimeMotion() {
@@ -240,7 +259,7 @@ class SetupCaptureInstrumentedTest {
         val expected =
             when (scene) {
                 "time" -> "Repeats on"
-                "introduction" -> "I have a service"
+                "introduction" -> "Get up to turn it off"
                 "connection", "keyboard" -> "Service address"
                 "transfer", "transfer-actions" -> "Test connection"
                 "test-ready", "test-ready-actions" -> "Test connection"
