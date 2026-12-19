@@ -113,11 +113,11 @@ class SunriseScheduleEditorInstrumentedTest : SunriseEditorTestBase() {
         enterDate(chosenDate)
         compose.onNodeWithText("Done").assertIsEnabled().performClick()
         awaitEditorWindow()
-        compose.onNodeWithText(chosenDate.format(format)).performScrollTo().assertIsDisplayed()
+        assertShownAfterScroll(chosenDate.format(format))
         timeControl(initialTime).performScrollTo().performClick()
         confirmTime(8, 15)
         awaitEditorWindow()
-        compose.onNodeWithText(chosenDate.format(format)).performScrollTo().assertIsDisplayed()
+        assertShownAfterScroll(chosenDate.format(format))
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         if (InstrumentationRegistry.getArguments().getString("captureDateDraft") == "true") {
             instrumentation.uiAutomation.takeScreenshot()?.let { image ->

@@ -180,7 +180,19 @@ abstract class SunriseEditorTestBase {
         val ready = runCatching { awaitPickerIme(2_500) }.isSuccess
         if (!ready) {
             input.performClick().assertIsFocused()
-            awaitPickerIme(10_000)
+            // CI emulators with a hardware keyboard never show the soft keyboard at all. The
+            // tests type through semantics, so a settled window is enough to go on.
+            if (runCatching { awaitPickerIme(5_000) }.isFailure) compose.waitForIdle()
+        }
+    }
+
+    /**
+     * Scrolls to [text] and asserts it is on screen, retrying while a dialog or the keyboard
+     * finishes closing and the editor relays out under the scroll.
+     */
+    protected fun assertShownAfterScroll(text: String) {
+        compose.waitUntil(10_000) {
+            runCatching { compose.onNodeWithText(text).performScrollTo().assertIsDisplayed() }.isSuccess
         }
     }
 
