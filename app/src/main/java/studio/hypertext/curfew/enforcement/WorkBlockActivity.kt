@@ -6,14 +6,18 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -23,6 +27,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import studio.hypertext.curfew.persistence.CurfewPreferences
+import studio.hypertext.curfew.ui.BlockExitWait
+import studio.hypertext.curfew.ui.WorkBlockCopy
 import studio.hypertext.curfew.ui.WorkBlockScreen
 import studio.hypertext.curfew.ui.WorkBlockScreenActions
 import studio.hypertext.curfew.ui.WorkBlockScreenState
@@ -34,9 +40,14 @@ import studio.hypertext.curfew.ui.theme.CurfewTheme
  * blocked. It names the block, shows the time left, lists the apps that still work, and leads
  * back to work. It is its own activity, excluded from recents, so it never
  * drags the rest of Curfew into the foreground and closes itself once the block is over.
+ * "End this block" asks for a reason and starts a ten-minute wait ([WorkBlockExitPolicy]);
+ * the screen counts it down and ends the block when it runs out unless the owner keeps it.
  */
 class WorkBlockActivity : ComponentActivity() {
     private var blockedPackage by mutableStateOf<String?>(null)
+
+    /** Bumped when a new intent asks for the exit question, so an open screen shows it too. */
+    private var askRequests by mutableIntStateOf(0)
     private val loader by lazy { WorkBlockScreenLoader(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,6 +69,9 @@ class WorkBlockActivity : ComponentActivity() {
                     it.state == EnforcementSessionState.ACTIVE && it.purpose == EnforcementPurpose.PROTECTED_WORK
                 }
             LaunchedEffect(loaded) { if (loaded != null && active == null) finish() }
+            var asking by rememberSaveable { mutableStateOf(intent.getBooleanExtra(EXTRA_ASK_EXIT, false)) }
+            LaunchedEffect(askRequests) { if (askRequests > 0) asking = true }
+            val exitWait = rememberExitWait(preferences, active?.sessionId)
             val now by produceState(System.currentTimeMillis()) {
                 while (true) {
                     delay(CLOCK_TICK_MS)
@@ -77,18 +91,53 @@ class WorkBlockActivity : ComponentActivity() {
                 val state = screen
                 if (block != null && state != null) {
                     WorkBlockScreen(
-                        state = state,
-                        actions =
-                            WorkBlockScreenActions(
-                                onBackToWork = { backToWork(block, settings.alwaysAllowedPackages) },
-                                onOpenApp = ::openApp,
-                                onEndBlock = { endBlock(preferences) },
-                            ),
+                        state = state.copy(asking = asking, exitWait = exitWait),
+                        actions = actionsFor(block, settings, preferences) { asking = it },
                     )
                 }
             }
         }
     }
+
+    /**
+     * The pending early exit for the block [sessionId], counted down once a second, or null.
+     * When the countdown reaches zero it ends the block; the service tick may get there first.
+     */
+    @Composable
+    private fun rememberExitWait(
+        preferences: EnforcementPreferences,
+        sessionId: String?,
+    ): BlockExitWait? {
+        val exitRequest by preferences.exitRequestFlow.collectAsStateWithLifecycle(initialValue = null)
+        val request = exitRequest?.takeIf { it.sessionId == sessionId } ?: return null
+        val remainingNow = { request.remainingMs(System.currentTimeMillis(), SystemClock.elapsedRealtime()) }
+        val remaining by produceState(remainingNow(), request) {
+            while (value > 0L) {
+                delay(EXIT_TICK_MS)
+                value = remainingNow()
+            }
+        }
+        if (remaining == 0L) LaunchedEffect(request) { completeExit(preferences) }
+        return BlockExitWait(WorkBlockCopy.exitCountdown(remaining), request.reason)
+    }
+
+    /** The block screen's callbacks for [block]; [setAsking] shows or hides the exit question. */
+    private fun actionsFor(
+        block: EnforcementSession,
+        settings: WorkBlockSettings,
+        preferences: EnforcementPreferences,
+        setAsking: (Boolean) -> Unit,
+    ) = WorkBlockScreenActions(
+        onBackToWork = { backToWork(block, settings.alwaysAllowedPackages) },
+        onOpenApp = ::openApp,
+        onEndBlock = { setAsking(true) },
+        onRequestExit = { reason ->
+            setAsking(false)
+            requestExit(preferences, reason)
+        },
+        onNeverMind = { setAsking(false) },
+        onKeepBlock = { lifecycleScope.launch { preferences.cancelExit() } },
+    )
 
     // Covering a video app can push it into picture-in-picture, where it keeps playing over this
     // screen and only an accessibility service could close it. Taking audio focus makes players
@@ -119,7 +168,8 @@ class WorkBlockActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        blockedPackage = intent.getStringExtra(EXTRA_BLOCKED_PACKAGE)
+        intent.getStringExtra(EXTRA_BLOCKED_PACKAGE)?.let { blockedPackage = it }
+        if (intent.getBooleanExtra(EXTRA_ASK_EXIT, false)) askRequests++
     }
 
     /** Returns to the allowed app used most recently, or Home when there is none to return to. */
@@ -150,19 +200,46 @@ class WorkBlockActivity : ComponentActivity() {
         }
     }
 
-    private fun endBlock(preferences: EnforcementPreferences) {
-        EnforcementHost.disarmAll()
+    /** Starts the ten-minute wait to end the block, keeping Curfew blocking meanwhile. */
+    private fun requestExit(
+        preferences: EnforcementPreferences,
+        reason: String,
+    ) {
         lifecycleScope.launch {
-            preferences.emergencyStop()
-            finish()
+            preferences.requestExit(reason, System.currentTimeMillis(), SystemClock.elapsedRealtime())
         }
     }
 
-    /** Intent factory used by the accessibility service. */
+    /**
+     * Ends the block once its wait has passed. The service tick does the same, so whichever runs
+     * first ends it; the session flow then closes this screen.
+     */
+    private suspend fun completeExit(preferences: EnforcementPreferences) {
+        if (preferences.completeExitIfReady(System.currentTimeMillis(), SystemClock.elapsedRealtime())) {
+            EnforcementHost.disarmAll()
+        }
+    }
+
+    /** Intent factories used by the enforcement backends, the notification and the Bedtime screen. */
     companion object {
         private const val CLOCK_TICK_MS = 30_000L
+        private const val EXIT_TICK_MS = 1_000L
 
         private const val EXTRA_BLOCKED_PACKAGE = "studio.hypertext.curfew.extra.BLOCKED_PACKAGE"
+
+        /** Opens the screen with the "Why do you need to stop?" question showing. */
+        private const val EXTRA_ASK_EXIT = "studio.hypertext.curfew.extra.ASK_EXIT"
+
+        /**
+         * Opens the block screen at the exit question, for "End early" outside the block screen.
+         * An enforcing work block always ends through this wait, never instantly.
+         */
+        fun exitIntent(context: Context): Intent =
+            Intent(context, WorkBlockActivity::class.java)
+                .putExtra(EXTRA_ASK_EXIT, true)
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                )
 
         /** Opens the block screen for [blockedPackage] from a service context. */
         fun intent(

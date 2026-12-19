@@ -17,7 +17,8 @@ internal data class BlockTimeLeft(
 
 /**
  * Everything the block screen shows. The activity builds it off the main thread from the stored
- * block, so the composable makes no PackageManager or clock calls.
+ * block, so the composable makes no PackageManager or clock calls. [asking] is true while the
+ * owner is typing why they want to stop, and [exitWait] is set while an early exit counts down.
  */
 internal data class WorkBlockScreenState(
     val label: String,
@@ -25,7 +26,18 @@ internal data class WorkBlockScreenState(
     val timeLeft: BlockTimeLeft?,
     val blockedLine: String,
     val allowedApps: List<AllowedAppEntry>,
-)
+    val asking: Boolean = false,
+    val exitWait: BlockExitWait? = null,
+) {
+    /** The panel part to show; a pending exit wins over the question. */
+    val panelMode: BlockPanelMode
+        get() =
+            when {
+                exitWait != null -> BlockPanelMode.WAITING
+                asking -> BlockPanelMode.ASKING
+                else -> BlockPanelMode.MAIN
+            }
+}
 
 /** Pure text and progress rules for the block screen, kept apart from Android for unit tests. */
 internal object WorkBlockCopy {
@@ -78,6 +90,13 @@ internal object WorkBlockCopy {
             task != null -> "$app can wait until you finish this task."
             else -> "$app can wait until this block ends."
         }
+    }
+
+    /** "Ends in 10 minutes", "Ends in 1 minute", "Ends in less than a minute". */
+    fun exitCountdown(remainingMs: Long): String {
+        if (remainingMs < MINUTE_MS) return "Ends in less than a minute"
+        val minutes = (remainingMs + MINUTE_MS - 1) / MINUTE_MS
+        return if (minutes == 1L) "Ends in 1 minute" else "Ends in $minutes minutes"
     }
 
     private const val MINUTE_MS = 60_000L
