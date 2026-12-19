@@ -37,11 +37,13 @@ import studio.hypertext.curfew.ui.theme.CurfewTheme
  */
 class WorkBlockActivity : ComponentActivity() {
     private var blockedPackage by mutableStateOf<String?>(null)
+    private var blockReason by mutableStateOf<String?>(null)
     private val loader by lazy { WorkBlockScreenLoader(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         blockedPackage = intent.getStringExtra(EXTRA_BLOCKED_PACKAGE)
+        blockReason = intent.getStringExtra(EXTRA_BLOCK_REASON)
         val preferences = EnforcementPreferences(this)
         val appearance = CurfewPreferences(this).state
         enableEdgeToEdge()
@@ -64,11 +66,18 @@ class WorkBlockActivity : ComponentActivity() {
                     value = System.currentTimeMillis()
                 }
             }
-            val screen by produceState<WorkBlockScreenState?>(null, active, blockedPackage, settings, now) {
+            val screen by produceState<WorkBlockScreenState?>(
+                null,
+                active,
+                blockedPackage,
+                blockReason,
+                settings,
+                now,
+            ) {
                 value =
                     active?.let { block ->
                         withContext(Dispatchers.IO) {
-                            loader.load(block, blockedPackage, settings.alwaysAllowedPackages, now)
+                            loader.load(block, blockedPackage, blockReason, settings.alwaysAllowedPackages, now)
                         }
                     }
             }
@@ -120,6 +129,7 @@ class WorkBlockActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         blockedPackage = intent.getStringExtra(EXTRA_BLOCKED_PACKAGE)
+        blockReason = intent.getStringExtra(EXTRA_BLOCK_REASON)
     }
 
     /** Returns to the allowed app used most recently, or Home when there is none to return to. */
@@ -163,14 +173,20 @@ class WorkBlockActivity : ComponentActivity() {
         private const val CLOCK_TICK_MS = 30_000L
 
         private const val EXTRA_BLOCKED_PACKAGE = "studio.hypertext.curfew.extra.BLOCKED_PACKAGE"
+        private const val EXTRA_BLOCK_REASON = "studio.hypertext.curfew.extra.BLOCK_REASON"
 
-        /** Opens the block screen for [blockedPackage] from a service context. */
+        /**
+         * Opens the block screen for [blockedPackage] from a service context. [reason] is the
+         * work-block judge's sentence for why the app is blocked, when the judge gave one.
+         */
         fun intent(
             context: Context,
             blockedPackage: String,
+            reason: String? = null,
         ): Intent =
             Intent(context, WorkBlockActivity::class.java)
                 .putExtra(EXTRA_BLOCKED_PACKAGE, blockedPackage)
+                .putExtra(EXTRA_BLOCK_REASON, reason)
                 .addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
                 )

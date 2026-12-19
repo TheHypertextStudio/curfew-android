@@ -47,7 +47,27 @@ class EnforcementEngine(
         if (policyDecision != InterceptionDecision.INTERCEPT) {
             return InterceptionDecision.ALLOW
         }
+        return intercept(packageName, currentElapsedRealtimeMs, onIntercept)
+    }
 
+    /**
+     * Intercepts [packageName] after the work-block judge blocked it. The judge has already
+     * applied the safety set, so only the emergency disarm and the repeat debounce apply here.
+     */
+    fun interceptJudged(
+        packageName: String,
+        currentElapsedRealtimeMs: Long,
+        onIntercept: () -> Unit,
+    ): InterceptionDecision {
+        if (isDisarmedInMemory) return InterceptionDecision.ALLOW
+        return intercept(packageName, currentElapsedRealtimeMs, onIntercept)
+    }
+
+    private fun intercept(
+        packageName: String,
+        currentElapsedRealtimeMs: Long,
+        onIntercept: () -> Unit,
+    ): InterceptionDecision {
         // One launch emits several window events, so repeats of the same package inside the
         // cooldown are one interception. A different package is a new launch: letting it through
         // would hand a work block a free second app every time the first one is sent Home.

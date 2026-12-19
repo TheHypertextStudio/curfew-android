@@ -74,6 +74,53 @@ A reboot resumes a work block that is still inside its wall-clock window, with
 its elapsed-time anchor moved into the new boot. A clock rollback or a passed
 window expires it. Bedtime still disarms after a reboot.
 
+### The work-block judge
+
+During a protected work block, `WorkBlockGate` sends every foreground app to
+`WorkBlockJudge` instead of the plain allow-list check. The judge mirrors the
+Mac's judge in TheHypertextStudio/curfew, and its verdicts use the
+`WorkBlockVerdict` shape from `schemas/work-block-provider.json` in
+curfew-protocols. It answers in this order, and the first answer wins:
+
+1. The list. The safety set described above passes as `safety_set`. The
+   block's required apps and its profile allow list, category tokens
+   included, pass as `required`. Apps the owner allowed until the block ends
+   pass as `owner`. Android has no control for that allowance yet, so the
+   set is empty for now.
+2. The cache. A model verdict holds for the rest of the block for the same
+   package and comes back as `cache`. The cache key covers the session and
+   every claim holding it, so a calendar event or Docket task that joins the
+   block clears it. Failed answers are never cached.
+3. Gemini Nano through the ML Kit GenAI Prompt API, in the Play build only.
+   AICore is missing or refuses the feature on many phones. A Pixel on the
+   Android 17 beta answers with error 606 (`FEATURE_NOT_FOUND`). That error,
+   and the other errors a retry cannot fix, turn Nano off until the process
+   restarts. A readiness answer is trusted for one minute.
+4. The floor model, which is not built yet. It will be SmolLM2 360M Instruct
+   running on llama.cpp inside Curfew, with a GBNF grammar that allows only
+   `allow` or `block`.
+5. The list alone. With no ready model, every app that is not on the list is
+   blocked with "This isn't on the block's list.", and the judge's
+   `checksWithModel` turns false so a later screen can say that this phone
+   checks against the list only. The plain build always works this way today.
+
+A model gets a short prompt: the block's titles, its details cut to about 600
+characters, and the app's name, package and Android category. Calendar event
+notes are the details. A Docket task has only a title on Android. The model
+answers with one word. Any other answer counts as an error.
+
+The model has 2 seconds. A model that errors or runs out of time blocks the
+app with `fail_closed`, because a commitment device that opens on failure is
+no commitment. The call runs outside the launch, so a model that ignores
+cancellation still cannot hold the launch past 2 seconds. Launches of one app
+that arrive together share one model call. List answers arrive before the
+foreground event returns. A model answer for an app the owner already left
+covers nothing. The judge's reason reaches the block screen state, and the
+screen does not show it yet.
+
+Curfew asks every model to download as soon as a weekly schedule or a
+calendar is set up, and again when a block starts.
+
 ### Distribution and Play policy risk
 
 Decision D9: this build is Willie's own sideloaded debug build, installed over

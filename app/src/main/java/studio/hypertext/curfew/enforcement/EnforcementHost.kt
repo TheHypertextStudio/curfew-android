@@ -2,6 +2,7 @@ package studio.hypertext.curfew.enforcement
 
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
@@ -14,6 +15,8 @@ import kotlinx.coroutines.launch
 import studio.hypertext.curfew.BuildConfig
 import studio.hypertext.curfew.MainActivity
 import studio.hypertext.curfew.docket.DocketConnection
+import studio.hypertext.curfew.enforcement.judge.OnDeviceWorkBlockModels
+import studio.hypertext.curfew.enforcement.judge.WorkBlockJudge
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.sync.CurfewHttpClient
 import java.util.Collections
@@ -37,8 +40,17 @@ class EnforcementHost(
     private val safetyResolver = SafetyContextResolver(service)
     private var alwaysAllowed: Set<String> = emptySet()
     private var lastForegroundPackage: String? = null
-    private val categories = mutableMapOf<String, AppCategory?>()
+    private val apps = mutableMapOf<String, WorkBlockAppFacts>()
     private val categoryResolver by lazy { AppCategoryResolver(service) }
+    private val workBlockGate by lazy {
+        WorkBlockGate(
+            engine = engine,
+            judge = WorkBlockJudge(OnDeviceWorkBlockModels.create(service)),
+            scope = scope,
+            wallClock = System::currentTimeMillis,
+            elapsedClock = SystemClock::elapsedRealtime,
+        )
+    }
 
     /** Stored settings and session, readable by the host. */
     val preferences = EnforcementPreferences(service)
@@ -60,6 +72,7 @@ class EnforcementHost(
                 activeSession = session
                 if (session != null && session.state == EnforcementSessionState.ACTIVE) {
                     engine.resetDisarmedState()
+                    if (session.purpose == EnforcementPurpose.PROTECTED_WORK) workBlockGate.prepareModels()
                     EnforcementNotificationHelper.showNotification(service, session)
                 } else {
                     EnforcementNotificationHelper.dismissNotification(service)
@@ -70,8 +83,12 @@ class EnforcementHost(
                 if (!wasActive && isEnforcing) lastForegroundPackage?.let(::onForeground)
             }.launchIn(scope)
         preferences.workBlockSettingsFlow
-            .onEach { alwaysAllowed = it.alwaysAllowedPackages }
-            .launchIn(scope)
+            .onEach {
+                alwaysAllowed = it.alwaysAllowedPackages
+                // Download the on-device model as soon as work blocks are set up, so the first
+                // block already checks apps against its task.
+                if (it.schedule.isNotEmpty() || it.calendarId != null) workBlockGate.prepareModels()
+            }.launchIn(scope)
         startWorkBlockLoop()
     }
 
@@ -93,13 +110,26 @@ class EnforcementHost(
         val session = activeSession ?: return
         if (session.state != EnforcementSessionState.ACTIVE) return
         val nowElapsed = SystemClock.elapsedRealtime()
+        if (session.purpose == EnforcementPurpose.PROTECTED_WORK) {
+            workBlockGate.onForeground(
+                packageName = packageName,
+                session = session,
+                safety = safetyResolver.resolve(nowElapsed, alwaysAllowed),
+                app = appFacts(packageName),
+                stillInFront = { it == lastForegroundPackage },
+            ) { reason ->
+                sendHome()
+                service.startActivity(WorkBlockActivity.intent(service, packageName, reason))
+            }
+            return
+        }
         engine.processEvent(
             packageName = packageName,
             session = session,
             safetyContext = safetyResolver.resolve(nowElapsed, alwaysAllowed),
             currentEpochMs = System.currentTimeMillis(),
             currentElapsedRealtimeMs = nowElapsed,
-            category = categoryOf(packageName),
+            category = appFacts(packageName).category,
             onIntercept = {
                 sendHome()
                 service.startActivity(blockScreenIntent(session, packageName))
@@ -108,14 +138,18 @@ class EnforcementHost(
     }
 
     // A category choice ("All video apps") is matched by the category Android reports. Apps do
-    // not change category while installed, so one lookup per package is enough.
-    private fun categoryOf(packageName: String): AppCategory? =
-        categories.getOrPut(packageName) {
+    // not change name or category while installed, so one lookup per package is enough.
+    private fun appFacts(packageName: String): WorkBlockAppFacts =
+        apps.getOrPut(packageName) {
             try {
-                categoryResolver
-                    .categoryOf(packageName, service.packageManager.getApplicationInfo(packageName, 0).category)
+                val info = service.packageManager.getApplicationInfo(packageName, 0)
+                WorkBlockAppFacts(
+                    name = service.packageManager.getApplicationLabel(info).toString(),
+                    category = categoryResolver.categoryOf(packageName, info.category),
+                    categoryTitle = ApplicationInfo.getCategoryTitle(service, info.category)?.toString(),
+                )
             } catch (_: PackageManager.NameNotFoundException) {
-                null
+                WorkBlockAppFacts()
             }
         }
 
@@ -125,7 +159,7 @@ class EnforcementHost(
     ): Intent =
         when (session.purpose) {
             EnforcementPurpose.PROTECTED_WORK -> {
-                WorkBlockActivity.intent(service, packageName)
+                WorkBlockActivity.intent(service, packageName, reason = null)
             }
 
             EnforcementPurpose.BEDTIME -> {

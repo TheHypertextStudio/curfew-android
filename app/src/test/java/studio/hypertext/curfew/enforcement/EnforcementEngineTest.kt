@@ -157,4 +157,16 @@ class EnforcementEngineTest {
         assertEquals(InterceptionDecision.ALLOW, decision)
         assertFalse(intercepted)
     }
+
+    @Test
+    fun `a judged block intercepts once per launch and never while disarmed`() {
+        val engine = EnforcementEngine()
+        var count = 0
+        assertEquals(InterceptionDecision.INTERCEPT, engine.interceptJudged("com.x", 10_000) { count++ })
+        assertEquals(InterceptionDecision.ALLOW, engine.interceptJudged("com.x", 10_500) { count++ })
+        assertEquals(InterceptionDecision.INTERCEPT, engine.interceptJudged("com.y", 10_600) { count++ })
+        engine.emergencyDisarmInMemory()
+        assertEquals(InterceptionDecision.ALLOW, engine.interceptJudged("com.z", 20_000) { count++ })
+        assertEquals(2, count)
+    }
 }

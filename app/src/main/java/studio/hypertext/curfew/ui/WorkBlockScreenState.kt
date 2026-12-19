@@ -17,7 +17,8 @@ internal data class BlockTimeLeft(
 
 /**
  * Everything the block screen shows. The activity builds it off the main thread from the stored
- * block, so the composable makes no PackageManager or clock calls.
+ * block, so the composable makes no PackageManager or clock calls. [blockReason] is the
+ * work-block judge's sentence for why the app was blocked; the screen does not show it yet.
  */
 internal data class WorkBlockScreenState(
     val label: String,
@@ -25,6 +26,7 @@ internal data class WorkBlockScreenState(
     val timeLeft: BlockTimeLeft?,
     val blockedLine: String,
     val allowedApps: List<AllowedAppEntry>,
+    val blockReason: String? = null,
 )
 
 /** Pure text and progress rules for the block screen, kept apart from Android for unit tests. */

@@ -24,10 +24,14 @@ internal class WorkBlockScreenLoader(
 ) {
     private val pm: PackageManager = context.packageManager
 
-    /** The screen state for [block] at [nowMs], naming [blockedPackage] when Curfew knows it. */
+    /**
+     * The screen state for [block] at [nowMs], naming [blockedPackage] when Curfew knows it and
+     * carrying the judge's [blockReason].
+     */
     fun load(
         block: EnforcementSession,
         blockedPackage: String?,
+        blockReason: String?,
         alwaysAllowed: Set<String>,
         nowMs: Long,
     ): WorkBlockScreenState {
@@ -50,6 +54,7 @@ internal class WorkBlockScreenLoader(
                     )
                 },
             blockedLine = WorkBlockCopy.blockedLine(blockedPackage?.let(::nameOf), end?.let(::shortTime), task),
+            blockReason = blockReason,
             allowedApps =
                 launchable(block.allowedAppPackages + alwaysAllowed)
                     .mapNotNull { pkg -> nameOf(pkg)?.let { AllowedAppEntry(pkg, it, iconOf(pkg)) } }
