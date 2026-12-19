@@ -106,7 +106,10 @@ internal fun PlaceCodeEntry(journey: AlarmSetupJourney) {
     val code by produceState<Bitmap?>(null, draft?.payload) {
         value = draft?.let { withContext(Dispatchers.Default) { PlaceCodeImage.create(it.payload) } }
     }
-    DisposableEffect(code) { onDispose { code?.recycle() } }
+    // Capture the bitmap this effect was keyed on; reading `code` in onDispose would see the
+    // new bitmap and recycle it while it is still on screen.
+    val shown = code
+    DisposableEffect(shown) { onDispose { shown?.recycle() } }
     PlaceCodeScreen(
         placeName = draft?.enrollment?.label.orEmpty(),
         code = code,
