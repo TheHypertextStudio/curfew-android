@@ -85,6 +85,7 @@ private data class SetupPaneMetrics(
 internal fun SetupTaskContent(
     posture: Posture? = null,
     pairedMinWidth: Dp = CurfewBreakpoints.PairedSetupWidth,
+    bottomBar: (@Composable ColumnScope.() -> Unit)? = null,
     introduction: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -128,64 +129,95 @@ internal fun SetupTaskContent(
         }
 
     LookaheadScope {
-        BoxWithConstraints(
-            Modifier
-                .fillMaxSize()
-                .setupSafeArea(inDetailPane)
-                .onGloballyPositioned { coordinates ->
-                    val nextOrigin = coordinates.positionInWindow()
-                    if (origin != nextOrigin) origin = nextOrigin
-                },
-        ) {
-            val metrics =
-                rememberSetupPaneMetrics(
-                    maxWidth = maxWidth,
-                    maxHeight = maxHeight,
-                    originY = origin.y,
-                    posture = actualPosture,
-                    pairedMinWidth = pairedMinWidth,
-                    inDetailPane = inDetailPane,
-                )
-            val isPaired = metrics.mode == SetupLayoutMode.PAIRED
+        Column(Modifier.fillMaxSize().setupSafeArea(inDetailPane)) {
+            BoxWithConstraints(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .onGloballyPositioned { coordinates ->
+                        val nextOrigin = coordinates.positionInWindow()
+                        if (origin != nextOrigin) origin = nextOrigin
+                    },
+            ) {
+                val metrics =
+                    rememberSetupPaneMetrics(
+                        maxWidth = maxWidth,
+                        maxHeight = maxHeight,
+                        originY = origin.y,
+                        posture = actualPosture,
+                        pairedMinWidth = pairedMinWidth,
+                        inDetailPane = inDetailPane,
+                    )
+                val isPaired = metrics.mode == SetupLayoutMode.PAIRED
 
-            AnimatedContent(
-                targetState = metrics.mode,
-                transitionSpec = { fadeIn(effectsFloat) togetherWith fadeOut(effectsFloat) },
-                modifier = Modifier.fillMaxSize(),
-                label = "setup_layout_mode",
-            ) { mode ->
-                when (mode) {
-                    SetupLayoutMode.TABLETOP -> {
-                        TabletopSetupLayout(
-                            metrics = metrics,
-                            boundsTransform = boundsTransform,
-                            purposeSlot = { purposeSlot(false, metrics.gutter) },
-                            workSlot = { workSlot(false, metrics.gutter) },
-                        )
-                    }
+                AnimatedContent(
+                    targetState = metrics.mode,
+                    transitionSpec = { fadeIn(effectsFloat) togetherWith fadeOut(effectsFloat) },
+                    modifier = Modifier.fillMaxSize(),
+                    label = "setup_layout_mode",
+                ) { mode ->
+                    when (mode) {
+                        SetupLayoutMode.TABLETOP -> {
+                            TabletopSetupLayout(
+                                metrics = metrics,
+                                boundsTransform = boundsTransform,
+                                purposeSlot = { purposeSlot(false, metrics.gutter) },
+                                workSlot = { workSlot(false, metrics.gutter) },
+                            )
+                        }
 
-                    SetupLayoutMode.PAIRED -> {
-                        PairedSetupLayout(
-                            windowInfo = WindowAdaptiveInfo(adaptive.windowSizeClass, actualPosture),
-                            maxWidth = maxWidth,
-                            maxHeight = maxHeight,
-                            boundsTransform = boundsTransform,
-                            purposeSlot = { purposeSlot(isPaired, metrics.gutter) },
-                            workSlot = { workSlot(isPaired, metrics.gutter) },
-                        )
-                    }
+                        SetupLayoutMode.PAIRED -> {
+                            PairedSetupLayout(
+                                windowInfo = WindowAdaptiveInfo(adaptive.windowSizeClass, actualPosture),
+                                maxWidth = maxWidth,
+                                maxHeight = maxHeight,
+                                boundsTransform = boundsTransform,
+                                purposeSlot = { purposeSlot(isPaired, metrics.gutter) },
+                                workSlot = { workSlot(isPaired, metrics.gutter) },
+                            )
+                        }
 
-                    SetupLayoutMode.STACKED -> {
-                        StackedSetupLayout(
-                            viewport = maxHeight,
-                            boundsTransform = boundsTransform,
-                            purposeSlot = { purposeSlot(false, metrics.gutter) },
-                            workSlot = { workSlot(false, metrics.gutter) },
-                        )
+                        SetupLayoutMode.STACKED -> {
+                            StackedSetupLayout(
+                                viewport = maxHeight,
+                                boundsTransform = boundsTransform,
+                                purposeSlot = { purposeSlot(false, metrics.gutter) },
+                                workSlot = { workSlot(false, metrics.gutter) },
+                            )
+                        }
                     }
                 }
             }
+            if (bottomBar != null) SetupBottomBar(inDetailPane, bottomBar)
         }
+    }
+}
+
+/**
+ * Keeps the task's primary action fully on screen below the scrolling content. The parent column already
+ * applies the navigation-bar and keyboard insets, so the action sits above them at every text size.
+ */
+@Composable
+private fun SetupBottomBar(
+    inDetailPane: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("setup-bottom-bar")) {
+        val gutter =
+            if (!inDetailPane && maxWidth < CurfewBreakpoints.NarrowContent) {
+                CurfewSpacing.ScreenMargin
+            } else {
+                CurfewSpacing.Comfortable
+            }
+        val alignment = if (inDetailPane) Alignment.TopStart else Alignment.TopCenter
+        Column(
+            Modifier
+                .align(alignment)
+                .setupColumnWidth(inDetailPane, paired = false)
+                .padding(horizontal = gutter, vertical = CurfewSpacing.PaneGap),
+            verticalArrangement = Arrangement.spacedBy(CurfewSpacing.PaneGap),
+            content = content,
+        )
     }
 }
 
