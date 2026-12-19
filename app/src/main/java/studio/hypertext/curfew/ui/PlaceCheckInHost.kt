@@ -161,7 +161,7 @@ internal fun PlaceCheckInHost(
                             val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
                             printManager?.print(
                                 "Curfew check-in",
-                                PlaceCodePrinter(context, bitmap),
+                                PlaceCodePrinter(context, bitmap, draft.enrollment.label),
                                 null,
                             )
                         } catch (failure: Exception) {

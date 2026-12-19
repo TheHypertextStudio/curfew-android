@@ -26,7 +26,7 @@ class PlaceCodePrinterInstrumentedTest {
 
     @Test fun smallPaperFailsWithoutLeavingAnUnfinishedPdfPage() {
         val image = PlaceCodeImage.create(PlaceCheckIn.create("Fixture bathroom").payload)
-        val printer = PlaceCodePrinter(context, image)
+        val printer = PlaceCodePrinter(context, image, "Fixture bathroom")
         try {
             assertThrows(IllegalArgumentException::class.java) {
                 printer
@@ -43,28 +43,32 @@ class PlaceCodePrinterInstrumentedTest {
 
     @Test fun a4ExportProducesOneReadablePdfPage() {
         val file = java.io.File.createTempFile("place-print-", ".pdf", context.cacheDir)
-        val printer = PlaceCodePrinter(context, PlaceCodeImage.create(PlaceCheckIn.create("Fixture bathroom").payload))
+        val printer =
+            PlaceCodePrinter(
+                context,
+                PlaceCodeImage.create(PlaceCheckIn.create("Bathroom sink").payload),
+                "Bathroom sink",
+            )
         try {
             FileOutputStream(file).use {
                 assertTrue(printer.renderPage(attributes(PrintAttributes.MediaSize.ISO_A4), it, CancellationSignal()))
             }
             PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { renderer ->
                 assertEquals(1, renderer.pageCount)
-                if (InstrumentationRegistry.getArguments().getString("curfew.print.capture") == "true") {
-                    renderer.openPage(0).use { page ->
-                        val preview =
-                            android.graphics.Bitmap
-                                .createBitmap(page.width * 2, page.height * 2, android.graphics.Bitmap.Config.ARGB_8888)
-                        try {
-                            preview.eraseColor(android.graphics.Color.WHITE)
-                            page.render(preview, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
-                            context.cacheDir
-                                .resolve("place-print-review.png")
-                                .outputStream()
-                                .use { preview.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-                        } finally {
-                            preview.recycle()
+                renderer.openPage(0).use { page ->
+                    val preview =
+                        android.graphics.Bitmap
+                            .createBitmap(page.width * 2, page.height * 2, android.graphics.Bitmap.Config.ARGB_8888)
+                    try {
+                        preview.eraseColor(android.graphics.Color.WHITE)
+                        page.render(preview, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                        // App-specific external storage lets a reviewer pull the page with adb.
+                        val review = requireNotNull(context.getExternalFilesDir(null)).resolve("place-print-review.png")
+                        review.outputStream().use {
+                            preview.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
                         }
+                    } finally {
+                        preview.recycle()
                     }
                 }
             }
