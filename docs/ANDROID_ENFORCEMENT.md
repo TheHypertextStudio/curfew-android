@@ -97,6 +97,10 @@ curfew-protocols. It answers in this order, and the first answer wins:
    same Pixel on Android 17 release reports the feature as `UNAVAILABLE`. That error,
    and the other errors a retry cannot fix, turn Nano off until the process
    restarts. A readiness answer is trusted for one minute.
+   ML Kit's GenAI libraries ship only under the ML Kit Terms of Service, so
+   `config/allowed-licenses.json` allows that license. On 2026-12-19 Willie
+   chose to keep it so the Play build can use Gemini Nano. The plain build
+   carries no ML Kit code.
 4. The floor model, Qwen2.5 1.5B Instruct (Q4_K_M, Apache 2.0) running on
    llama.cpp inside Curfew. Both builds carry it. Curfew downloads the 1 GB
    file over Wi-Fi only and checks its size and SHA-256 before it uses it.
