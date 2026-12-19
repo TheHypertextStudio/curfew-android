@@ -97,13 +97,19 @@ curfew-protocols. It answers in this order, and the first answer wins:
    same Pixel on Android 17 release reports the feature as `UNAVAILABLE`. That error,
    and the other errors a retry cannot fix, turn Nano off until the process
    restarts. A readiness answer is trusted for one minute.
-4. The floor model, which is not built yet. It will be SmolLM2 360M Instruct
-   running on llama.cpp inside Curfew, with a GBNF grammar that allows only
-   `allow` or `block`.
+4. The floor model, Qwen2.5 1.5B Instruct (Q4_K_M, Apache 2.0) running on
+   llama.cpp inside Curfew. Both builds carry it. Curfew downloads the 1 GB
+   file over Wi-Fi only and checks its size and SHA-256 before it uses it.
+   Instead of reading free text, Curfew compares how likely the model's answer
+   starts with `allow` against `block`, and it opens the app only when that
+   probability is at least 0.9. The model loads outside the judge's
+   readiness timeout, and apps decided before it has loaded use the list.
 5. The list alone. With no ready model, every app that is not on the list is
    blocked with "This isn't on the block's list.", and the judge's
    `checksWithModel` turns false so a later screen can say that this phone
-   checks against the list only. The plain build always works this way today.
+   checks against the list only. A phone works this way until the floor model
+   has downloaded, and for good on a phone whose ABI Curfew ships no
+   llama.cpp build for (only arm64 phones get one).
 
 A model gets a short prompt: the block's titles, its details cut to about 600
 characters, and the app's name, package and Android category. Calendar event
@@ -124,9 +130,8 @@ calendar is set up, and again when a block starts.
 
 #### Measured on a Pixel
 
-On 2026-12-18 I ran `GeminiNanoJudgeLatencyTest` on Willie's Pixel, which runs
-Android 17 (release) with AICore `26.11.12.4`. The test times the real judge
-on 30 app and task pairs:
+`GeminiNanoJudgeLatencyTest` times the real judge, with every model the
+build has, on 30 app and task pairs. It runs only when asked:
 
 ```bash
 adb shell am instrument -w -e measureJudge true \
@@ -134,13 +139,39 @@ adb shell am instrument -w -e measureJudge true \
   studio.hypertext.curfew.acceptance.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
-AICore answered `checkStatus` with `UNAVAILABLE` (0), so Gemini Nano gave no
-verdicts on this phone, even from the foreground test process. Every pair fell
-through to the list. The judge blocked each app with the list-only reason,
-and `checksWithModel` was false. The list answer took 1 ms at the median,
-3 ms at the 90th percentile and 39 ms for the first call, which pays for
-starting ML Kit. Nano latency and the background-service question stay open
-until a phone offers Nano. The floor model is what gives this Pixel a model.
+On 2026-12-18 I ran it on Willie's Pixel (Android 17 release, AICore
+`26.11.12.4`). AICore answered `checkStatus` with `UNAVAILABLE` (0), so
+Gemini Nano gave no verdicts on this phone, even from the foreground test
+process. Whether Nano answers from Curfew's background services cannot be
+tested on this phone.
+
+With no model, the list answered every pair in 1 ms at the median and 3 ms at
+the 90th percentile.
+
+SmolLM2 360M, the model Lovelace uses, answered in 0.97 s at the median and
+1.1 s at the 90th percentile, but its answers were close to chance. It let
+Instagram, TikTok and Reddit through during focused tasks and blocked Google
+Docs for a writing task. I then scored four models on this Mac with the same
+prompt and llama.cpp release, on 30 labeled pairs and 30 held-out pairs
+(34 distractions and 26 apps the task needs). The table counts distractions
+let through and needed apps opened at the best threshold that let none or
+almost none through:
+
+| Model        | Threshold | Distractions let through | Needed apps opened |
+| ------------ | --------- | ------------------------ | ------------------ |
+| SmolLM2 360M | 0.7       | 1 of 34                  | 0 of 26            |
+| Qwen2.5 0.5B | 0.8       | 1 of 34                  | 2 of 26            |
+| SmolLM2 1.7B | 0.8       | 1 of 34                  | 0 of 26            |
+| Qwen2.5 1.5B | 0.9       | 0 of 34                  | 16 of 26           |
+
+Qwen2.5 1.5B on the Pixel answered in 1.2 s at the median. Over the first 23
+pairs it let no distraction through and opened Google Docs, AnkiDroid,
+Calculator and Gmail where the task needed them. The last 7 pairs, run back to
+back, went over the 2-second budget and were blocked as `fail_closed`: a
+llama.cpp call the judge gave up on keeps running, so the next call waits
+behind it, and sustained load slows the CPU. Real launches arrive far apart
+and each app is judged once per block, but a burst of new apps during a block
+can still be blocked this way.
 
 ### Distribution and Play policy risk
 
