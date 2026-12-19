@@ -159,7 +159,7 @@ fun CatalogFixture(
 
                     id.startsWith("setup_") || id.startsWith("edit_") -> {
                         SunriseScheduleEditor(
-                            if (id.startsWith("setup")) null else alarm(id in setOf("edit_weekly", "edit_no_days")),
+                            if (id.startsWith("setup")) null else alarm(id == "edit_weekly"),
                             "example-checkin",
                             id != "edit_needs_setup",
                             id == "edit_busy",
@@ -167,8 +167,8 @@ fun CatalogFixture(
                             {},
                             {},
                             setupMode = id.startsWith("setup"),
-                            initialDraft = draft(id.endsWith("weekly") || id == "edit_no_days"),
-                            initialWeekdayMask = if (id == "edit_no_days") 0 else null,
+                            // First-run setup starts without a draft, so it shows the every-day default.
+                            initialDraft = if (id == "setup_weekly") null else draft(id.endsWith("weekly")),
                         )
                     }
 

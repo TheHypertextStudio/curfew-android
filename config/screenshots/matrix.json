@@ -9,12 +9,6 @@
       "positions": ["top"]
     },
     {
-      "id": "setup_once",
-      "title": "Setup once",
-      "screen": "Wake time",
-      "positions": ["top", "bottom"]
-    },
-    {
       "id": "setup_weekly",
       "title": "Setup weekly",
       "screen": "Wake time",
@@ -419,12 +413,6 @@
     {
       "id": "edit_needs_setup",
       "title": "Edit needs setup",
-      "screen": "Wake time",
-      "positions": ["top", "bottom"]
-    },
-    {
-      "id": "edit_no_days",
-      "title": "Edit no days",
       "screen": "Wake time",
       "positions": ["top", "bottom"]
     },

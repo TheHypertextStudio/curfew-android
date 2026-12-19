@@ -90,7 +90,7 @@ class SetupFlowInstrumentedTest {
         compose.onNodeWithText("Turn on alarm").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Turn on alarm").assertDoesNotExist()
-        compose.onNodeWithText("Once").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Repeats on").performScrollTo().assertIsDisplayed()
         compose.runOnIdle { assertEquals(0, saves) }
     }
 
@@ -98,7 +98,6 @@ class SetupFlowInstrumentedTest {
         val restore = StateRestorationTester(compose)
         show(welcome = true, resume = false, draft = null, restoration = restore)
         compose.onNodeWithText("Get started").performClick()
-        compose.onNodeWithText("Repeat").performScrollTo().performClick()
         compose.onNodeWithText("Continue").performScrollTo().performClick()
         compose.onNodeWithText("Turn on alarm").performScrollTo().assertExists()
         restore.emulateSavedInstanceStateRestore()
@@ -110,13 +109,13 @@ class SetupFlowInstrumentedTest {
         show()
         compose.onNodeWithText("Turn on alarm").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("Once").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Repeats on").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun welcomeAdvancesWithoutWritingPreferences() {
         show(welcome = true, resume = false, draft = null)
         compose.onNodeWithText("Get started").performClick()
-        compose.onNodeWithText("Once").assertExists()
+        compose.onNodeWithText("Repeats on").assertExists()
         compose.onNodeWithText("Couldn’t save your wake time. Try again.").assertDoesNotExist()
         compose.onNodeWithText("Not now").assertDoesNotExist()
     }
