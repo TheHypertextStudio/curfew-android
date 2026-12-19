@@ -63,8 +63,9 @@ internal fun WakeDayToggles(
     modifier: Modifier = Modifier,
 ) {
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val circle = DayCircle * fontScale
     BoxWithConstraints(modifier.fillMaxWidth()) {
+        // Enlarged circles never grow past a quarter of the row, so the wrapped week stays four then three.
+        val circle = minOf(DayCircle * fontScale, maxOf(DayCircle, (maxWidth - 8.dp * 3) / 4 - 2.dp))
         val slot = maxOf(circle + 2.dp, MinimumDaySlot)
         val toggle: @Composable (DayOfWeek, Modifier) -> Unit = { day, itemModifier ->
             WakeDayToggle(day, mask and (1 shl day.ordinal) != 0, enabled, locale, circle, onToggle, itemModifier)

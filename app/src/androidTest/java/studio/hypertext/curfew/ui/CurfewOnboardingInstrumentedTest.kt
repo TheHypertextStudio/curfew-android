@@ -10,7 +10,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -29,7 +28,7 @@ class CurfewOnboardingInstrumentedTest {
         var retries = 0
         compose.setContent { CaptureTheme { FirstUseLoadErrorScreen(onRetry = { retries++ }) } }
         compose.onNodeWithText("Couldn’t load setup").assertIsDisplayed()
-        compose.onNodeWithText("Try again").performScrollTo().performClick()
+        compose.onNodeWithText("Try again").revealed().performClick()
         compose.runOnIdle { assertEquals(1, retries) }
         compose.onNodeWithText("Get started").assertDoesNotExist()
         compose.onNodeWithText("Reset").assertDoesNotExist()
@@ -49,7 +48,7 @@ class CurfewOnboardingInstrumentedTest {
             kotlin.math.abs(wordmark.center.x - introduction.center.x) < viewport.width * .08f,
         )
         capture("welcome")
-        compose.onNodeWithText("Get started").performScrollTo().performClick()
+        compose.onNodeWithText("Get started").revealed().performClick()
         compose.onNodeWithText("Not now").assertDoesNotExist()
         compose.onNodeWithText("Couldn’t save setup. Try again.").assertDoesNotExist()
         compose.runOnIdle { assertEquals(1, continued) }
@@ -78,7 +77,7 @@ class CurfewOnboardingInstrumentedTest {
         compose.runOnIdle { assertEquals(0, activations) }
         compose.onNodeWithText("Morning check-in").assertIsDisplayed()
         capture("review")
-        compose.onNodeWithText("Turn on alarm").performScrollTo().performClick()
+        compose.onNodeWithText("Turn on alarm").revealed().performClick()
         compose.runOnIdle { assertEquals(1, activations) }
     }
 
@@ -110,7 +109,7 @@ class CurfewOnboardingInstrumentedTest {
         compose.onNodeWithText("Exact alarms").assertDoesNotExist()
         compose.onNodeWithText("Notifications").assertDoesNotExist()
         capture("full-screen-access")
-        compose.onNodeWithText("Allow alarm screen").performScrollTo().performClick()
+        compose.onNodeWithText("Allow alarm screen").revealed().performClick()
         compose.runOnIdle { assertEquals(1, requests) }
         compose.onNodeWithText("On your lock screen").assertIsDisplayed()
     }
@@ -135,10 +134,10 @@ class CurfewOnboardingInstrumentedTest {
                 )
             }
         }
-        compose.onNodeWithText("Allow alarm screen").performScrollTo().performClick()
+        compose.onNodeWithText("Allow alarm screen").revealed().performClick()
         compose.onNodeWithText("Try your alarm").assertIsDisplayed()
         capture("sound")
-        compose.onNodeWithText("Play alarm preview").performScrollTo().performClick()
+        compose.onNodeWithText("Play alarm preview").revealed().performClick()
         compose.runOnIdle { assertEquals(1, sounds) }
         compose.onNodeWithText("Try your alarm").assertIsDisplayed()
         compose.onNodeWithText("Ready").assertDoesNotExist()
@@ -173,7 +172,7 @@ class CurfewOnboardingInstrumentedTest {
                 )
             }
         }
-        compose.onNodeWithText("Continue").performScrollTo().performClick()
+        compose.onNodeWithText("Continue").revealed().performClick()
         compose.runOnIdle { assertEquals(1, next) }
     }
 

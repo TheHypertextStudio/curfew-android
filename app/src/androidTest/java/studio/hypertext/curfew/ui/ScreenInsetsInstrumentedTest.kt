@@ -16,7 +16,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.core.graphics.Insets
@@ -54,7 +53,7 @@ class ScreenInsetsInstrumentedTest {
             injectInsets()
             for (action in actions) {
                 val node = compose.onNodeWithText(action)
-                if (screen != "ringing" && screen != "recovery") node.performScrollTo()
+                if (screen != "ringing" && screen != "recovery") node.revealed()
                 node.assertIsDisplayed()
                 val bounds = node.fetchSemanticsNode().boundsInWindow
                 val root = compose.onRoot().fetchSemanticsNode().boundsInWindow
@@ -81,25 +80,25 @@ class ScreenInsetsInstrumentedTest {
                 .fetchSemanticsNode()
                 .boundsInWindow.left
         assertTrue("Nested bars must not pad the cutout twice", backLeft < 350f)
-        safe(compose.onNodeWithText("Continue").performScrollTo(), "Continue")
+        safe(compose.onNodeWithText("Continue").revealed(), "Continue")
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Settings").performClick()
         injectInsets()
-        compose.onNodeWithText("Account").performScrollTo()
+        compose.onNodeWithText("Account").revealed()
         compose.onRoot().performTouchInput { swipeUp() }
         compose.waitForIdle()
         safe(compose.onNodeWithText("Account"), "Account")
         compose.onNodeWithText("Account").performClick()
         injectInsets()
-        safe(compose.onNodeWithText("Sign in").performScrollTo(), "Sign in")
+        safe(compose.onNodeWithText("Sign in").revealed(), "Sign in")
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("Check-in").performScrollTo().performClick()
+        compose.onNodeWithText("Check-in").revealed().performClick()
         injectInsets()
-        safe(compose.onNodeWithText("I have a service").performScrollTo(), "Check-in")
+        safe(compose.onNodeWithText("I have a service").revealed(), "Check-in")
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("Alarm setup").performScrollTo().performClick()
+        compose.onNodeWithText("Alarm setup").revealed().performClick()
         injectInsets()
-        safe(compose.onNodeWithText("Allow alarm screen").performScrollTo(), "Alarm setup")
+        safe(compose.onNodeWithText("Allow alarm screen").revealed(), "Alarm setup")
     }
 
     @Composable

@@ -9,7 +9,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -83,11 +82,11 @@ class SetupFlowInstrumentedTest {
     @Test fun reviewBackDoesNotBounceThroughCompletedPermissions() {
         required.value = setOf(ReadinessAction.GRANT_FULL_SCREEN_ACCESS)
         show()
-        compose.onNodeWithText("Allow alarm screen").performScrollTo().performClick()
-        compose.onNodeWithText("Turn on alarm").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Allow alarm screen").revealed().performClick()
+        compose.onNodeWithText("Turn on alarm").revealed().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Turn on alarm").assertDoesNotExist()
-        compose.onNodeWithText("Repeats on").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Repeats on").revealed().assertIsDisplayed()
         compose.runOnIdle { assertEquals(0, saves) }
     }
 
@@ -95,18 +94,18 @@ class SetupFlowInstrumentedTest {
         val restore = StateRestorationTester(compose)
         show(welcome = true, resume = false, draft = null, restoration = restore)
         compose.onNodeWithText("Get started").performClick()
-        compose.onNodeWithText("Continue").performScrollTo().performClick()
-        compose.onNodeWithText("Turn on alarm").performScrollTo().assertExists()
+        compose.onNodeWithText("Continue").revealed().performClick()
+        compose.onNodeWithText("Turn on alarm").revealed().assertExists()
         restore.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText("Turn on alarm").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Turn on alarm").revealed().assertIsDisplayed()
         compose.onNodeWithText("Morning check-in").assertExists()
     }
 
     @Test fun coldResumedReviewCanGoBackToItsWakeTime() {
         show()
-        compose.onNodeWithText("Turn on alarm").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Turn on alarm").revealed().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("Repeats on").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Repeats on").revealed().assertIsDisplayed()
     }
 
     @Test fun welcomeAdvancesWithoutWritingPreferences() {
@@ -118,27 +117,30 @@ class SetupFlowInstrumentedTest {
     }
 
     @Test fun backFromManualConnectionReturnsToItsIntroduction() {
-        show(verified = false)
-        compose.onNodeWithText("I have a service").performScrollTo().performClick()
+        // Setup now offers only a place code, so the manual connection is reached from Settings.
+        show(resume = false, draft = null, verified = false)
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithText("Check-in").revealed().performClick()
+        compose.onNodeWithText("I have a service").revealed().performClick()
         compose.onNodeWithText("Service address").assertExists()
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("I have a service").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("I have a service").revealed().assertIsDisplayed()
         compose.onNodeWithText("Service address").assertDoesNotExist()
     }
 
     @Test fun restoredPendingActivationCanRetryInsteadOfStayingBusy() {
         val restore = StateRestorationTester(compose)
         show(restoration = restore)
-        compose.onNodeWithText("Turn on alarm").performScrollTo().performClick()
+        compose.onNodeWithText("Turn on alarm").revealed().performClick()
         compose.onNodeWithText("Turning on…").assertExists()
         restore.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText("Turn on alarm").performScrollTo().assertIsEnabled()
+        compose.onNodeWithText("Turn on alarm").revealed().assertIsEnabled()
     }
 
     @Test fun activationCommittedAfterRestorationReconcilesToDaily() {
         val restore = StateRestorationTester(compose)
         show(restoration = restore)
-        compose.onNodeWithText("Turn on alarm").performScrollTo().performClick()
+        compose.onNodeWithText("Turn on alarm").revealed().performClick()
         restore.emulateSavedInstanceStateRestore()
         compose.runOnIdle {
             alarm.value =
@@ -154,7 +156,7 @@ class SetupFlowInstrumentedTest {
         show(resume = false, draft = null, verified = false)
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("Alarm setup").performClick()
-        compose.onNodeWithText("Done").performScrollTo().performClick()
+        compose.onNodeWithText("Done").revealed().performClick()
         compose.onNodeWithText("Account").assertExists()
         compose.onNodeWithText("I have a service").assertDoesNotExist()
     }

@@ -19,7 +19,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.right
 import androidx.compose.ui.test.top
@@ -65,7 +64,7 @@ class SetupCaptureInstrumentedTest {
         val required = mutableStateOf(setOf(ReadinessAction.GRANT_FULL_SCREEN_ACCESS))
         compose.setContent { SetupFixture(callback, verified, exported, required) }
         captureTimeAndIntroduction()
-        compose.onNodeWithText("I have a service").performScrollTo().performClick()
+        compose.onNodeWithText("I have a service").revealed().performClick()
         capture("connection")
         assertSaveCheckInReachable()
         typeServiceAddressAndAwaitKeyboard()
@@ -128,14 +127,14 @@ class SetupCaptureInstrumentedTest {
 
     private fun captureTimeAndIntroduction() {
         capture("time")
-        compose.onNodeWithText("Continue").performScrollTo().performClick()
+        compose.onNodeWithText("Continue").revealed().performClick()
         capture("introduction")
     }
 
     private fun assertSaveCheckInReachable() {
         // Short windows and visible connection details can require scrolling.
         // The entire submit action must be reachable within the viewport.
-        compose.onNodeWithText("Save check-in").performScrollTo()
+        compose.onNodeWithText("Save check-in").revealed()
         val action = compose.onNodeWithText("Save check-in").getUnclippedBoundsInRoot()
         val connectionViewport = compose.onRoot().getUnclippedBoundsInRoot()
         assertTrue(
@@ -153,7 +152,7 @@ class SetupCaptureInstrumentedTest {
     private fun typeServiceAddressAndAwaitKeyboard() {
         compose
             .onNodeWithText("Service address")
-            .performScrollTo()
+            .revealed()
             .performClick()
             .performTextInput("https://wake.example.test/check-in")
         compose.waitUntil(5_000) {
@@ -190,33 +189,33 @@ class SetupCaptureInstrumentedTest {
     }
 
     private fun captureTransferThroughReview() {
-        compose.onNodeWithText("Save check-in").performScrollTo().performClick()
+        compose.onNodeWithText("Save check-in").revealed().performClick()
         capture("transfer")
         if (compose.activity.resources.configuration.fontScale >= 1.5f) {
-            compose.onNodeWithText("Test connection").performScrollTo()
+            compose.onNodeWithText("Test connection").revealed()
             capture("transfer-actions")
         }
-        compose.onNodeWithText("Save setup file").performScrollTo().performClick()
+        compose.onNodeWithText("Save setup file").revealed().performClick()
         capture("test-ready")
         if (compose.activity.resources.configuration.fontScale >= 1.5f) {
-            compose.onNodeWithText("Test connection").performScrollTo()
+            compose.onNodeWithText("Test connection").revealed()
             capture("test-ready-actions")
         }
-        compose.onNodeWithText("Test connection").performScrollTo().performClick()
+        compose.onNodeWithText("Test connection").revealed().performClick()
         capture("connected")
-        compose.onNodeWithText("Continue").performScrollTo().performClick()
+        compose.onNodeWithText("Continue").revealed().performClick()
         capture("permissions")
-        compose.onNodeWithText("Allow alarm screen").performScrollTo().performClick()
+        compose.onNodeWithText("Allow alarm screen").revealed().performClick()
         capture("review")
         if (compose.activity.resources.configuration.fontScale >= 1.5f) {
-            compose.onNodeWithText("Turn on alarm").performScrollTo()
+            compose.onNodeWithText("Turn on alarm").revealed()
             capture("review-actions")
         }
     }
 
     private fun captureWakeTimeMotion() {
         // Capture the actual shared wake-time transition with the navigation clock controlled.
-        compose.onNodeWithContentDescription("Edit wake time").performScrollTo()
+        compose.onNodeWithContentDescription("Edit wake time").revealed()
         compose.mainClock.autoAdvance = false
         compose.onNodeWithContentDescription("Edit wake time").performClick()
         for (time in listOf(16L, 96L, 240L, 800L)) {
