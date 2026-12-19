@@ -29,8 +29,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -40,7 +42,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
 /** Active chrome flags derived from live window dimensions and keyboard visibility. */
-private data class ShellChromeLayout(
+internal data class ShellChromeLayout(
     val useRail: Boolean,
     val useBottomBar: Boolean,
     val showTopBar: Boolean,
@@ -48,15 +50,16 @@ private data class ShellChromeLayout(
 )
 
 /** Resolves which navigation controls belong on screen for the supplied container bounds. */
-private fun resolveShellChromeLayout(
+internal fun resolveShellChromeLayout(
     maxWidth: Dp,
     maxHeight: Dp,
     showNavigation: Boolean,
     compactKeyboard: Boolean,
+    keyboardOpen: Boolean,
 ): ShellChromeLayout {
     val wide = maxWidth >= CurfewBreakpoints.MediumWindow
     val useRail = showNavigation && wide && maxHeight >= CurfewBreakpoints.NavigationRailMinHeight
-    val useBottomBar = showNavigation && !compactKeyboard && wide && !useRail && maxWidth > maxHeight
+    val useBottomBar = showNavigation && !compactKeyboard && !keyboardOpen && wide && !useRail && maxWidth > maxHeight
     return ShellChromeLayout(
         useRail = useRail,
         useBottomBar = useBottomBar,
@@ -68,7 +71,9 @@ private fun resolveShellChromeLayout(
 /**
  * Adaptive navigation chrome for Curfew. It reads live container bounds inside a [LookaheadScope],
  * slides and fades [CurfewNavigationRail], [CurfewNavigationBar], top bars, and container colors
- * across window size transitions, and delegates screen layout to destinations.
+ * across window size transitions, and delegates screen layout to destinations. The bottom bar
+ * slides away while the person scrolls toward the end of a page and returns when they scroll back,
+ * reach the end, or open another destination.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -99,16 +104,26 @@ internal fun CurfewApp(
     val imeHeight = WindowInsets.ime.getBottom(density)
     val availableHeight = with(density) { (LocalWindowInfo.current.containerSize.height - imeHeight).toDp() }
     val compactKeyboard =
-        destination == CurfewDestination.CheckIn && imeHeight > 0 &&
+        destination == CurfewDestination.CheckIn &&
+            imeHeight > 0 &&
             availableHeight < CurfewBreakpoints.InlineHeaderMaxHeight
     val spatialIntSize = curfewSpatialSpec<IntSize>()
     val spatialOffset = curfewSpatialSpec<IntOffset>()
     val effectsFloat = curfewEffectsSpec<Float>()
     val boundsTransform = curfewBoundsTransform()
+    val barScroll = rememberNavigationBarScrollState()
+    LaunchedEffect(destination) { barScroll.show() }
 
     LookaheadScope {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val chrome = resolveShellChromeLayout(maxWidth, maxHeight, showNavigation, compactKeyboard)
+            val chrome =
+                resolveShellChromeLayout(
+                    maxWidth = maxWidth,
+                    maxHeight = maxHeight,
+                    showNavigation = showNavigation,
+                    compactKeyboard = compactKeyboard,
+                    keyboardOpen = imeHeight > 0,
+                )
             val scheme = MaterialTheme.colorScheme
             val containerColor by animateColorAsState(
                 targetValue = if (chrome.useRail) scheme.surfaceContainer else scheme.background,
@@ -138,6 +153,7 @@ internal fun CurfewApp(
                             Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
+                                .nestedScroll(barScroll.connection)
                                 .animateBounds(lookaheadScope = this@LookaheadScope, boundsTransform = boundsTransform)
                                 .consumeWindowInsets(
                                     if (chrome.useRail) {
@@ -172,7 +188,7 @@ internal fun CurfewApp(
                         },
                         bottomBar = {
                             AnimatedVisibility(
-                                visible = chrome.useBottomBar,
+                                visible = chrome.useBottomBar && barScroll.visible,
                                 enter =
                                     slideInVertically(spatialOffset) { it } + expandVertically(spatialIntSize) +
                                         fadeIn(effectsFloat),
