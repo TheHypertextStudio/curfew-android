@@ -31,9 +31,7 @@ import java.time.LocalTime
 class SetupFlowInstrumentedTest {
     @get:Rule val compose = createComposeRule()
     private val required = mutableStateOf<Set<ReadinessAction>>(emptySet())
-    private var choices = 0
     private var saves = 0
-    private var failDeferral = true
     private val alarm = mutableStateOf<studio.hypertext.curfew.alarm.SavedSunriseAlarm?>(null)
     private val draft = AlarmSetupDraft("draft", LocalTime.of(7, 0), LocalDate.now().plusDays(1), emptySet())
 
@@ -41,11 +39,8 @@ class SetupFlowInstrumentedTest {
         welcome: Boolean = false,
         resume: Boolean = true,
         draft: AlarmSetupDraft? = this.draft,
-        failChoice: Boolean = false,
         verified: Boolean = true,
         restoration: StateRestorationTester? = null,
-        retryableDeferral: Boolean = false,
-        choiceGate: CompletableDeferred<Unit>? = null,
     ) {
         val content: @Composable () -> Unit = {
             CurfewTheme {
@@ -81,11 +76,6 @@ class SetupFlowInstrumentedTest {
                     startSetup = resume,
                     setupDraft = draft,
                     conditionVerified = verified,
-                    onWelcomeChoice = {
-                        choices++
-                        choiceGate?.await()
-                        if (failChoice || (retryableDeferral && failDeferral)) throw IOException("disk")
-                    },
                     onGrantFullScreen = { required.value = emptySet() },
                 )
             }
@@ -124,55 +114,11 @@ class SetupFlowInstrumentedTest {
     }
 
     @Test fun welcomeAdvancesWithoutWritingPreferences() {
-        show(welcome = true, resume = false, draft = null, failChoice = true)
+        show(welcome = true, resume = false, draft = null)
         compose.onNodeWithText("Get started").performClick()
         compose.onNodeWithText("Once").assertExists()
         compose.onNodeWithText("Couldn’t save your wake time. Try again.").assertDoesNotExist()
         compose.onNodeWithText("Not now").assertDoesNotExist()
-        compose.runOnIdle { assertEquals(0, choices) }
-    }
-
-    @Test fun checkInStartsWithPurposeAndCanDeferWithoutAnAlarm() {
-        show(verified = false)
-        compose.onNodeWithText("Service address").assertDoesNotExist()
-        compose.onNodeWithText("I have a service").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Save for later").performScrollTo().performClick()
-        compose.onNodeWithText("No alarm set").assertExists()
-        compose.runOnIdle { assertEquals(0, saves) }
-    }
-
-    @Test fun failedDeferralKeepsDraftAndOffersAVisibleRetry() {
-        show(verified = false, retryableDeferral = true)
-        compose.onNodeWithText("Save for later").performScrollTo().performClick()
-        compose.onNodeWithText("Couldn’t save your wake time. Try again.").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Save for later").assertIsEnabled()
-        compose.runOnIdle {
-            assertEquals(0, saves)
-            failDeferral = false
-        }
-        compose.onNodeWithText("Save for later").performScrollTo().performClick()
-        compose.onNodeWithText("No alarm set").assertExists()
-        compose.onNodeWithText("Finish setup").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("Once").performScrollTo().assertIsDisplayed()
-        compose.runOnIdle {
-            assertEquals(2, choices)
-            assertEquals(0, saves)
-        }
-    }
-
-    @Test fun savingDeferralDisablesTheCompetingServiceAction() {
-        val gate = CompletableDeferred<Unit>()
-        show(verified = false, choiceGate = gate)
-        compose.onNodeWithText("Save for later").performScrollTo().performClick()
-        compose.onNodeWithText("Saving…").assertIsNotEnabled()
-        compose.onNodeWithText("I have a service").assertIsNotEnabled()
-        compose.runOnIdle {
-            assertEquals(1, choices)
-            gate.complete(Unit)
-        }
-        compose.onNodeWithText("No alarm set").assertExists()
-        compose.runOnIdle { assertEquals(0, saves) }
     }
 
     @Test fun backFromManualConnectionReturnsToItsIntroduction() {

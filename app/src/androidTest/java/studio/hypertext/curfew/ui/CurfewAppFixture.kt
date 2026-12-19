@@ -56,7 +56,6 @@ internal fun CurfewAppFixture(
     showWelcome: Boolean = false,
     startSetup: Boolean = false,
     setupDraft: AlarmSetupDraft? = null,
-    onWelcomeChoice: suspend (Boolean) -> Unit = {},
     onPrepareDraft: suspend (AlarmSetupDraft) -> Unit = {},
     onSetupActivated: () -> Unit = {},
     conditionVerified: Boolean = false,
@@ -96,7 +95,7 @@ internal fun CurfewAppFixture(
         entry = AlarmSetupEntry(loaded = true, showWelcome = showWelcome, startSetup = startSetup, draft = setupDraft),
         initialAlarm = alarm,
         alarm = alarmFlow,
-        actions = AlarmSetupActions(onSaveAlarm, onToggleAlarm, onWelcomeChoice, onPrepareDraft, onSetupActivated),
+        actions = AlarmSetupActions(onSaveAlarm, onToggleAlarm, onPrepareDraft, onSetupActivated),
         navigationEffects = { navigation ->
             LaunchedEffect(accountRecoveryState) {
                 if (accountRecoveryState != null && accountRecoveryState != AccountRecoveryState.Ready) {
@@ -119,7 +118,6 @@ internal fun CurfewAppFixture(
                     onSave = onSaveCallback,
                     onExport = onExportCondition,
                     onVerify = onVerifyCondition,
-                    onWelcomeChoice = onWelcomeChoice,
                     inlineHeader = inlineHeader,
                     placeCheckInContent = placeCheckInContent,
                 )
@@ -172,7 +170,6 @@ internal fun CurfewAppFixture(
                                 onSave = onSaveCallback,
                                 onExport = onExportCondition,
                                 onVerify = onVerifyCondition,
-                                onWelcomeChoice = onWelcomeChoice,
                                 inlineHeader = inlineHeader,
                                 placeCheckInContent = placeCheckInContent,
                             )

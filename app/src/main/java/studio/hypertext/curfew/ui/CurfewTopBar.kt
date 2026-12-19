@@ -50,7 +50,8 @@ import studio.hypertext.curfew.R
 
 /**
  * Shows the current destination title, semantic tonal navigation/action controls, and the compact
- * Settings entry. Labels come from the same resources as navigation and accessibility.
+ * Settings entry. Labels come from the same resources as navigation and accessibility. The back
+ * control hides when [atSetupRoot] because the first setup step has nothing to return to.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -61,6 +62,7 @@ fun CurfewTopBar(
     modifier: Modifier = Modifier,
     showSettingsAction: Boolean = true,
     onOpenCheckpoints: (() -> Unit)? = null,
+    atSetupRoot: Boolean = false,
 ) {
     if (currentDestination == CurfewDestination.Welcome) return
 
@@ -74,7 +76,9 @@ fun CurfewTopBar(
     val spatialIntSize = curfewSpatialSpec<IntSize>()
     val effectsFloat = curfewEffectsSpec<Float>()
     val isPrimary = PrimaryNavItems.any { it.destination == currentDestination }
-    val showBack = if (showSettingsAction) currentDestination != CurfewDestination.Daily else !isPrimary
+    // The first setup step has nothing beneath it; system Back there leaves the app.
+    val showBack =
+        !atSetupRoot && if (showSettingsAction) currentDestination != CurfewDestination.Daily else !isPrimary
 
     TopAppBar(
         modifier = modifier,

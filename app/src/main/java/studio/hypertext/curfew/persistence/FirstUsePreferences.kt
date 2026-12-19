@@ -18,6 +18,10 @@ import java.time.LocalTime
 
 private val Context.firstUsePreferences by preferencesDataStore(name = "curfew_first_use")
 
+/**
+ * The saved introduction choice. DEFERRED is no longer written; it stays so records from the old
+ * "Save for later" button still decode, and those people resume setup.
+ */
 enum class FirstUseChoice { STARTED, DEFERRED }
 
 data class FirstUseState(
@@ -50,7 +54,6 @@ class FirstUsePreferences(
 
     suspend fun chooseContinue() = choose(FirstUseChoice.STARTED)
 
-    suspend fun chooseNotNow() = choose(FirstUseChoice.DEFERRED)
 
     suspend fun saveDraft(draft: AlarmSetupDraft) {
         store.edit {

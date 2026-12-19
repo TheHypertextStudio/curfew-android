@@ -270,16 +270,6 @@ fun CatalogFixture(
                             {},
                             inSetup = id != "checkin_replace",
                             state = form,
-                            onDefer = {},
-                            deferBusy = id == "checkin_defer_busy",
-                            deferError =
-                                if (id ==
-                                    "checkin_defer_error"
-                                ) {
-                                    "Couldn’t save your wake time. Try again."
-                                } else {
-                                    null
-                                },
                             onUseForAlarm = if (id == "checkin_replace") ({}) else null,
                             setupFileSaved = id == "checkin_test_ready",
                         )

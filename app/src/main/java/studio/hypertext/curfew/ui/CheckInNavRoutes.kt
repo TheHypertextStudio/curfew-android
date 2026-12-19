@@ -19,7 +19,6 @@ import studio.hypertext.curfew.platform.rememberVerifierSetupExport
 internal fun CheckInEntry(
     journey: AlarmSetupJourney,
     alarmState: StateFlow<AlarmSetupUiState>,
-    onWelcomeChoice: suspend (Boolean) -> Unit,
     inlineHeader: (@Composable () -> Unit)?,
 ) {
     val alarm by alarmState.collectAsStateWithLifecycle()
@@ -35,7 +34,6 @@ internal fun CheckInEntry(
         onSave = model::saveCallback,
         onExport = { alarm.callbackId?.let(export.launch) },
         onVerify = { model.verifyCondition(alarm.callbackId) },
-        onWelcomeChoice = onWelcomeChoice,
         inlineHeader = inlineHeader,
         placeCheckInContent = { advanced, done, useForAlarm ->
             PlaceCheckInHost(
@@ -63,7 +61,6 @@ internal fun CheckInRoute(
     onSave: suspend (String, String, String?) -> String,
     onExport: () -> Unit,
     onVerify: () -> Unit,
-    onWelcomeChoice: suspend (Boolean) -> Unit,
     inlineHeader: (@Composable () -> Unit)?,
     placeCheckInContent: (@Composable (() -> Unit, () -> Unit, (() -> Unit)?) -> Unit)?,
 ) {
@@ -109,9 +106,6 @@ internal fun CheckInRoute(
         inSetup = journey.setupMode,
         state = form,
         inlineHeader = inlineHeader,
-        onDefer = { journey.deferSetup(onWelcomeChoice) },
-        deferBusy = journey.preparing,
-        deferError = journey.choiceError?.let { stringResource(it) },
         setupFileSaved = fileSaved,
         placeCodeSelected = alarm.placeCodeSelected,
         consumerContent = placeCheckInContent,

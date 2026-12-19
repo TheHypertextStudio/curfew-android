@@ -40,17 +40,6 @@ class FirstUsePreferencesTest {
             }
         }
 
-    @Test fun `not now survives restart and continue can resume setup`() =
-        runBlocking {
-            withStore { it.chooseNotNow() }
-            withStore {
-                assertEquals(FirstUseChoice.DEFERRED, it.state.first().choice)
-                assertFalse(it.state.first().needsWelcome(hasSavedAlarm = false))
-                it.chooseContinue()
-                assertEquals(FirstUseChoice.STARTED, it.state.first().choice)
-            }
-        }
-
     @Test fun `draft survives cold restart separately from activation`() =
         runBlocking {
             val draft =

@@ -36,43 +36,6 @@ class CheckInScreenInstrumentedTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun enlargedTextBringsTheFailureAndRetryIntoViewTogether() {
-        val error = mutableStateOf<String?>(null)
-        compose.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
-                CurfewTheme {
-                    Box(Modifier.width(320.dp).height(700.dp).testTag("deferral-viewport")) {
-                        CheckInScreen(
-                            null,
-                            null,
-                            false,
-                            false,
-                            null,
-                            { _, _, _ -> "unused" },
-                            {},
-                            {},
-                            {},
-                            inSetup = true,
-                            onDefer = { error.value = "Couldn’t save your wake time. Try again." },
-                            deferError = error.value,
-                        )
-                    }
-                }
-            }
-        }
-        compose.onNodeWithText("Save for later").performScrollTo().performClick()
-        val errorBounds = compose.onNodeWithText("Couldn’t save your wake time. Try again.").getUnclippedBoundsInRoot()
-        val retryBounds = compose.onNodeWithText("Save for later").getUnclippedBoundsInRoot()
-        val viewport = compose.onNodeWithTag("deferral-viewport").getUnclippedBoundsInRoot()
-        org.junit.Assert
-            .assertTrue(
-                "The complete error and retry must fit after failure: $errorBounds, $retryBounds, $viewport",
-                errorBounds.top >= viewport.top && retryBounds.bottom <= viewport.bottom,
-            )
-    }
-
-    @Test
     fun fileHandoffHasPriorityBeforeTesting() {
         var primary = 0
         var exports = 0
@@ -127,8 +90,7 @@ class CheckInScreenInstrumentedTest {
     }
 
     @Test
-    fun missingServiceExplainsThePrerequisiteAndOffersASafeExit() {
-        var deferred = 0
+    fun missingServiceExplainsThePrerequisiteWithoutAWayToSkipSetup() {
         var saves = 0
         compose.setContent {
             CurfewTheme {
@@ -146,18 +108,14 @@ class CheckInScreenInstrumentedTest {
                     onVerify = {},
                     onDone = {},
                     inSetup = true,
-                    onDefer = { deferred++ },
                 )
             }
         }
         compose.onNodeWithText("Connect an existing service").assertExists()
         compose.onNodeWithText("For a compatible HTTPS service you or a trusted operator already run.").assertExists()
         compose.onNodeWithText("Service address").assertDoesNotExist()
-        compose.onNodeWithText("Save for later").performScrollTo().performClick()
-        compose.runOnIdle {
-            assertEquals(1, deferred)
-            assertEquals(0, saves)
-        }
+        compose.onNodeWithText("Save for later").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(0, saves) }
         compose.onNodeWithText("I have a service").performScrollTo().performClick()
         compose
             .onNodeWithText(

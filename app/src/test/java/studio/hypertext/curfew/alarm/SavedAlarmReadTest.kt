@@ -76,6 +76,24 @@ class SavedAlarmReadTest {
     }
 
     @Test
+    fun theOldSaveForLaterChoiceResumesSetupInsteadOfOpeningHome() {
+        val deferred = FirstUseLoadState.Ready(FirstUseState(FirstUseChoice.DEFERRED, null))
+
+        val entry = alarmSetupEntry(SavedAlarmRead.Loaded(null), deferred)
+
+        assertTrue(entry.startSetup)
+        assertFalse(entry.showWelcome)
+    }
+
+    @Test
+    fun aFreshInstallShowsWelcomeAndNotResumedSetup() {
+        val entry = alarmSetupEntry(SavedAlarmRead.Loaded(null), FirstUseLoadState.Ready(FirstUseState()))
+
+        assertTrue(entry.showWelcome)
+        assertFalse(entry.startSetup)
+    }
+
+    @Test
     fun entryWaitsForFirstUseBeforeItCountsAsLoaded() {
         assertFalse(alarmSetupEntry(SavedAlarmRead.Failed, FirstUseLoadState.Loading).loaded)
     }

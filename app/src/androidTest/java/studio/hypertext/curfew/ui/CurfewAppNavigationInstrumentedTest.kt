@@ -447,7 +447,7 @@ class CurfewAppNavigationInstrumentedTest {
     }
 
     @Test
-    fun deferredDraftDoesNotForceSetupOnTheNextLaunch() {
+    fun deferredDraftResumesSetupOnTheNextLaunch() {
         show(
             fresh = true,
             welcome = false,
@@ -459,9 +459,8 @@ class CurfewAppNavigationInstrumentedTest {
                     emptySet(),
                 ),
         )
-        compose.onNodeWithContentDescription("Settings").assertIsDisplayed()
-        compose.onNodeWithText("No alarm set").assertIsDisplayed()
-        compose.onNodeWithText("Turn on alarm").assertDoesNotExist()
+        compose.onNodeWithText("No alarm set").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Settings").assertDoesNotExist()
         compose.runOnIdle { assertEquals(0, saves) }
     }
 }

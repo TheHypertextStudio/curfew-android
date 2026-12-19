@@ -65,7 +65,7 @@ class SetupCaptureInstrumentedTest {
         val exported = mutableStateOf(false)
         val required = mutableStateOf(setOf(ReadinessAction.GRANT_FULL_SCREEN_ACCESS))
         compose.setContent { SetupFixture(callback, verified, exported, required) }
-        captureTimeAndDeferError()
+        captureTimeAndIntroduction()
         compose.onNodeWithText("I have a service").performScrollTo().performClick()
         capture("connection")
         assertSaveCheckInReachable()
@@ -121,26 +121,16 @@ class SetupCaptureInstrumentedTest {
                 conditionVerified = verified.value,
                 onVerifyCondition = { verified.value = true },
                 onGrantFullScreen = { required.value = emptySet() },
-                onWelcomeChoice = { throw IOException("capture storage failure") },
                 onExportCondition = { exported.value = true },
                 conditionSetupFileSaved = exported.value,
             )
         }
     }
 
-    private fun captureTimeAndDeferError() {
+    private fun captureTimeAndIntroduction() {
         capture("time")
         compose.onNodeWithText("Continue").performScrollTo().performClick()
         capture("introduction")
-        compose.onNodeWithText("Save for later").performScrollTo().performClick()
-        capture("defer-error")
-        val errorBounds = compose.onNodeWithText("Couldn’t save your wake time. Try again.").getUnclippedBoundsInRoot()
-        val retryBounds = compose.onNodeWithText("Save for later").getUnclippedBoundsInRoot()
-        val viewport = compose.onRoot().getUnclippedBoundsInRoot()
-        assertTrue(
-            "The full error and retry must be visible after failure",
-            errorBounds.top >= viewport.top && retryBounds.bottom <= viewport.bottom,
-        )
     }
 
     private fun assertSaveCheckInReachable() {
@@ -253,7 +243,6 @@ class SetupCaptureInstrumentedTest {
             when (scene) {
                 "time" -> "Once"
                 "introduction" -> "I have a service"
-                "defer-error" -> "Couldn’t save your wake time. Try again."
                 "connection", "keyboard" -> "Service address"
                 "transfer", "transfer-actions" -> "Test connection"
                 "test-ready", "test-ready-actions" -> "Test connection"

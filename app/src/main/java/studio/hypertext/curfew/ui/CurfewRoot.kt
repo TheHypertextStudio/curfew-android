@@ -113,7 +113,6 @@ internal fun CurfewRoot(
                             AlarmSetupActions(
                                 onSaveAlarm = setup::saveAlarm,
                                 onToggleAlarm = setup::toggleAlarm,
-                                onWelcomeChoice = setup::chooseWelcome,
                                 onPrepareDraft = setup::prepareDraft,
                                 onSetupActivated = setup::clearDraft,
                             ),
@@ -141,7 +140,6 @@ internal fun CurfewRoot(
                                 CheckInEntry(
                                     journey,
                                     setup.state,
-                                    setup::chooseWelcome,
                                     inlineHeader,
                                 )
                             }
@@ -160,7 +158,7 @@ internal fun CurfewRoot(
                                 SettingsEntry(journey) { category ->
                                     when (category) {
                                         SettingsCategory.CHECK_IN -> {
-                                            CheckInEntry(journey, setup.state, setup::chooseWelcome, inlineHeader)
+                                            CheckInEntry(journey, setup.state, inlineHeader)
                                         }
 
                                         SettingsCategory.ALARM_SETUP -> {

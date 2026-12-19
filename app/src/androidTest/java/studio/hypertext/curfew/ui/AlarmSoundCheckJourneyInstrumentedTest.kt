@@ -55,7 +55,7 @@ class AlarmSoundCheckJourneyInstrumentedTest {
             }
             studio.hypertext.curfew.persistence
                 .FirstUsePreferences(context)
-                .chooseNotNow()
+                .chooseContinue()
             originalVolume = audio.getStreamVolume(AudioManager.STREAM_ALARM)
             audio.setStreamVolume(AudioManager.STREAM_ALARM, maxOf(originalVolume, 1), 0)
             preferences.setTestSoundConfirmed(false)
