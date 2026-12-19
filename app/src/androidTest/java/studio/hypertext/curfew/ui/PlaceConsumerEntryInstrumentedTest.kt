@@ -1,11 +1,9 @@
 package studio.hypertext.curfew.ui
 
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
@@ -28,15 +26,17 @@ class PlaceConsumerEntryInstrumentedTest {
         runBlocking {
             FirstUsePreferences(InstrumentationRegistry.getInstrumentation().targetContext).chooseContinue()
             ActivityScenario.launch(MainActivity::class.java).use {
+                // Setup cannot be skipped, so a first-run owner reaches the check-in through the wake time.
                 compose.waitUntil(10_000) {
-                    compose.onAllNodesWithContentDescription("Settings").fetchSemanticsNodes().isNotEmpty()
+                    compose.onAllNodesWithText("Repeats on").fetchSemanticsNodes().isNotEmpty()
                 }
-                compose.onNodeWithContentDescription("Settings").performClick()
-                compose.onNodeWithText("Check-in").performClick()
-                compose.onNodeWithText("Get up to turn it off").assertExists()
+                compose.onNodeWithText("Continue").performClick()
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithText("Get up to turn it off").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithText("Make my code").assertExists()
                 compose.onNodeWithText("Service address").assertDoesNotExist()
                 compose.onNodeWithText("Save setup file").assertDoesNotExist()
-                compose.onNodeWithText("Advanced integration").performScrollTo().assertExists()
             }
         }
 }

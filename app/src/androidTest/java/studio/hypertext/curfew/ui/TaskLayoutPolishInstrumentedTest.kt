@@ -68,39 +68,74 @@ class TaskLayoutPolishInstrumentedTest {
         )
     }
 
-    @Test fun narrowRepeatControlsDoNotLeaveSundayAlone() {
+    @Test fun repeatDaysShareOneRowOnA360dpPhone() {
+        val rows = repeatDayRows(fontScale = 1f)
+        assertEquals("All seven wake days must share one row at 100% text: $rows", listOf(7), rows)
+    }
+
+    @Test fun enlargedRepeatDaysWrapWithoutLeavingSundayAlone() {
+        val rows = repeatDayRows(fontScale = 2f)
+        assertTrue("Enlarged wake days must wrap: $rows", rows.size > 1)
+        assertTrue("A week must not end in an isolated day: $rows", rows.all { it > 1 })
+    }
+
+    @Test fun setupContinueStaysFullyVisibleInAShortWindow() {
+        compose.setContent {
+            CurfewTheme {
+                Box(Modifier.size(360.dp, 560.dp).testTag("viewport")) {
+                    SunriseScheduleEditor(null, "check-in", true, false, null, {}, {}, setupMode = true)
+                }
+            }
+        }
+        val button = compose.onNodeWithText("Continue").fetchSemanticsNode().boundsInRoot
+        val viewport = compose.onNodeWithTag("viewport").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Continue must sit wholly inside the window without scrolling: $button in $viewport",
+            button.top >= viewport.top && button.bottom <= viewport.bottom + 1f,
+        )
+    }
+
+    /** Counts the wake-day toggles on each line of a 360dp editor at [fontScale]. */
+    private fun repeatDayRows(fontScale: Float): List<Int> {
         val locale =
             InstrumentationRegistry
                 .getInstrumentation()
                 .targetContext.resources.configuration.locales[0]
         compose.setContent {
-            CurfewTheme {
-                Box(Modifier.size(360.dp, 600.dp)) {
-                    SunriseScheduleEditor(
-                        SavedSunriseAlarm(schedule.copy(onceDate = null, weekdays = DayOfWeek.entries.toSet()), null),
-                        "check-in",
-                        true,
-                        false,
-                        null,
-                        {},
-                        {},
-                    )
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
+                CurfewTheme {
+                    Box(Modifier.size(360.dp, 800.dp)) {
+                        SunriseScheduleEditor(
+                            SavedSunriseAlarm(
+                                schedule.copy(onceDate = null, weekdays = DayOfWeek.entries.toSet()),
+                                null,
+                            ),
+                            "check-in",
+                            true,
+                            false,
+                            null,
+                            {},
+                            {},
+                        )
+                    }
                 }
             }
         }
-        val rows =
-            DayOfWeek.entries
-                .map { day ->
-                    compose
-                        .onNodeWithContentDescription("Repeat on ${day.getDisplayName(TextStyle.FULL, locale)}")
-                        .fetchSemanticsNode()
-                        .layoutInfo.coordinates
-                        .positionInRoot()
-                        .y
-                }.groupingBy { it.toInt() }
-                .eachCount()
-                .values
-        assertTrue("A week must not end in an isolated day: $rows", rows.all { it > 1 })
+        return DayOfWeek.entries
+            .map { day ->
+                compose
+                    .onNodeWithContentDescription("Repeat on ${day.getDisplayName(TextStyle.FULL, locale)}")
+                    .fetchSemanticsNode()
+                    .layoutInfo.coordinates
+                    .positionInRoot()
+                    .y
+                    .toInt()
+            }.groupingBy { it }
+            .eachCount()
+            .toSortedMap()
+            .values
+            .toList()
     }
 
     @Test fun enlargedPermissionButtonCentersEveryLine() {

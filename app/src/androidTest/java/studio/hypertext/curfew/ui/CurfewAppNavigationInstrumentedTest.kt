@@ -23,7 +23,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -122,6 +121,8 @@ class CurfewAppNavigationInstrumentedTest {
                 sunriseAlarm = if (fresh) null else saved,
                 showWelcome = welcome,
                 setupDraft = deferredDraft,
+                // Mirrors SavedAlarmRead: a draft saved before an alarm exists sends the owner back into setup.
+                startSetup = deferredDraft != null,
                 callbackId =
                     if (replacement) {
                         "replacement"
@@ -171,21 +172,21 @@ class CurfewAppNavigationInstrumentedTest {
         compose.onNode(hasContentDescription("Edit alarm") and inDestination).performClick()
         compose
             .onNodeWithText("Repeat")
-            .performScrollTo()
+            .revealed()
             .assertIsDisplayed()
             .performClick()
-        compose.onNodeWithContentDescription("Repeat on Sunday").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Repeat on Sunday").revealed().assertIsDisplayed()
         captureResponsiveWindow("editor")
-        compose.onNodeWithText("Save alarm").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Save alarm").revealed().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Settings").performClick()
         captureResponsiveWindow("settings")
         compose
             .onAllNodes(hasText("Account") and inDestination and hasClickAction())
             .onLast()
-            .performScrollTo()
+            .revealed()
             .performClick()
-        compose.onNodeWithText("Sign in").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Sign in").revealed().assertIsDisplayed()
         captureResponsiveWindow("account")
         if (compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithContentDescription("Back").performClick()
@@ -194,9 +195,9 @@ class CurfewAppNavigationInstrumentedTest {
         compose
             .onAllNodes(hasText("Check-in") and inDestination and hasClickAction())
             .onFirst()
-            .performScrollTo()
+            .revealed()
             .performClick()
-        compose.onNodeWithText("I have a service").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("I have a service").revealed().assertIsDisplayed()
         captureResponsiveWindow("check-in")
         if (compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithContentDescription("Back").performClick()
@@ -205,9 +206,9 @@ class CurfewAppNavigationInstrumentedTest {
         compose
             .onAllNodes(hasText("Alarm setup") and inDestination and hasClickAction())
             .onFirst()
-            .performScrollTo()
+            .revealed()
             .performClick()
-        compose.onNodeWithText("Allow alarm screen").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Allow alarm screen").revealed().assertIsDisplayed()
         captureResponsiveWindow("readiness")
         compose.runOnIdle { assertEquals(0, saves) }
     }
@@ -230,12 +231,12 @@ class CurfewAppNavigationInstrumentedTest {
     @Test
     fun setupDisclosesTheFirstUnlockRequirement() {
         show(setOf(ReadinessAction.ACKNOWLEDGE_LIMITATIONS))
-        compose.onNodeWithText("Finish setup").performScrollTo().performClick()
+        compose.onNodeWithText("Finish setup").revealed().performClick()
         compose
             .onNodeWithText("Unlock your phone after restarting so alarms can resume.", substring = true)
-            .performScrollTo()
+            .revealed()
             .assertIsDisplayed()
-        compose.onNodeWithText("I understand").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("I understand").revealed().assertIsDisplayed()
         val output =
             InstrumentationRegistry
                 .getInstrumentation()
@@ -268,9 +269,9 @@ class CurfewAppNavigationInstrumentedTest {
         compose
             .onAllNodes(hasText("Account") and hasClickAction())
             .onLast()
-            .performScrollTo()
+            .revealed()
             .performClick()
-        compose.onNodeWithText("Sign in").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Sign in").revealed().assertIsDisplayed()
         compose.onNodeWithText("HTTPS verifier endpoint").assertDoesNotExist()
         if (compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithContentDescription("Back").performClick()
@@ -278,12 +279,12 @@ class CurfewAppNavigationInstrumentedTest {
         compose
             .onAllNodes(hasText("Check-in") and hasClickAction())
             .onFirst()
-            .performScrollTo()
+            .revealed()
             .performClick()
         compose
             .onAllNodes(hasText("Morning check-in") and !hasClickAction())
             .onLast()
-            .performScrollTo()
+            .revealed()
             .assertIsDisplayed()
         compose.onNodeWithText("Sign in").assertDoesNotExist()
         compose.runOnIdle { assertEquals(0, saves) }
@@ -305,7 +306,7 @@ class CurfewAppNavigationInstrumentedTest {
         show(failSave = true)
         compose.onNodeWithContentDescription("Edit alarm").performClick()
         compose.onNodeWithText("Repeat").performClick()
-        compose.onNodeWithText("Save alarm").performScrollTo().performClick()
+        compose.onNodeWithText("Save alarm").revealed().performClick()
         compose.onNodeWithText("Couldn’t save the alarm. Try again.").assertIsDisplayed()
         compose.onNodeWithText("Repeat").assertIsSelected()
         compose.onNodeWithText("Save alarm").assertIsDisplayed()
@@ -319,7 +320,7 @@ class CurfewAppNavigationInstrumentedTest {
         compose.onNodeWithText("Alarm setup").performClick()
         compose
             .onNodeWithText("Turn up alarm volume")
-            .performScrollTo()
+            .revealed()
             .assertIsDisplayed()
             .performClick()
         compose.runOnIdle { assertEquals(1, volumeRequests) }
@@ -331,15 +332,15 @@ class CurfewAppNavigationInstrumentedTest {
         show(required = setOf(ReadinessAction.RAISE_ALARM_VOLUME))
         compose.onNodeWithContentDescription("Edit alarm").performClick()
         compose.onNodeWithText("Repeat").performClick()
-        compose.onNodeWithText("Continue alarm setup").performScrollTo().performClick()
+        compose.onNodeWithText("Continue alarm setup").revealed().performClick()
         compose
             .onNodeWithText("Turn up alarm volume")
-            .performScrollTo()
+            .revealed()
             .assertIsDisplayed()
             .performClick()
         compose
             .onNodeWithText("Done")
-            .performScrollTo()
+            .revealed()
             .assertIsDisplayed()
             .performClick()
         compose.onNodeWithText("Repeat").assertIsSelected()
@@ -352,7 +353,7 @@ class CurfewAppNavigationInstrumentedTest {
     fun anUnchangedSaveCanFinishWithoutAnIntermediateBusyFrame() {
         show()
         compose.onNodeWithContentDescription("Edit alarm").performClick()
-        compose.onNodeWithText("Save alarm").performScrollTo().performClick()
+        compose.onNodeWithText("Save alarm").revealed().performClick()
         compose.onNodeWithText("Save alarm").assertIsDisplayed()
         compose.runOnIdle { assertEquals(1, saves) }
     }
@@ -380,11 +381,11 @@ class CurfewAppNavigationInstrumentedTest {
         compose.onNodeWithText("Done").assertDoesNotExist()
         compose
             .onNodeWithText("Allow alarm screen")
-            .performScrollTo()
+            .revealed()
             .assertIsDisplayed()
             .performClick()
         compose.runOnIdle { assertEquals(1, fullScreenRequests) }
-        compose.onNodeWithText("Done").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Done").revealed().assertIsDisplayed()
     }
 
     @Test
@@ -412,9 +413,8 @@ class CurfewAppNavigationInstrumentedTest {
         compose.onNodeWithText("Your nights.\nYour mornings.").assertIsDisplayed()
         compose.onNodeWithContentDescription("Alarm navigation").assertDoesNotExist()
         compose.onNodeWithText("Get started").performClick()
-        compose.onNodeWithText("Repeat").performClick()
-        compose.onNodeWithText("Continue").performScrollTo().performClick()
-        compose.onNodeWithText("Turn on alarm").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Continue").revealed().performClick()
+        compose.onNodeWithText("Turn on alarm").revealed().assertIsDisplayed()
         compose.runOnIdle { assertEquals(0, saves) }
         compose.onNodeWithText("Turn on alarm").performClick()
         compose.runOnIdle { assertEquals(1, saves) }
@@ -426,8 +426,8 @@ class CurfewAppNavigationInstrumentedTest {
         compose.onNodeWithText("Morning check-in").performClick()
         compose.onNodeWithText("Connection details").performClick()
         compose.runOnIdle { callbackGeneration.value = 1 }
-        compose.onNodeWithText("Test connection").performScrollTo().performClick()
-        compose.onNodeWithText("Save setup file").performScrollTo().performClick()
+        compose.onNodeWithText("Test connection").revealed().performClick()
+        compose.onNodeWithText("Save setup file").revealed().performClick()
         compose.runOnIdle {
             assertEquals(1, verifiedGeneration)
             assertEquals(1, exportedGeneration)
@@ -441,8 +441,8 @@ class CurfewAppNavigationInstrumentedTest {
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("Check-in").performClick()
         compose.onNodeWithText("Replacement check-in").assertExists()
-        compose.onNodeWithText("Use for alarm").performScrollTo().performClick()
-        compose.onNodeWithText("Save alarm").performScrollTo().assertExists()
+        compose.onNodeWithText("Use for alarm").revealed().performClick()
+        compose.onNodeWithText("Save alarm").revealed().assertExists()
         compose.runOnIdle { assertEquals(0, saves) }
     }
 
