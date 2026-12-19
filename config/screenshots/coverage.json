@@ -1,7 +1,6 @@
 {
   "requiredStates": [
     "welcome",
-    "setup_once",
     "setup_weekly",
     "edit_once",
     "edit_weekly",
@@ -70,7 +69,6 @@
     "recovery_error",
     "load_error",
     "edit_needs_setup",
-    "edit_no_days",
     "checkin_edit_existing",
     "time_input_invalid",
     "time_input_empty",
@@ -184,7 +182,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseDailyComponents.kt": "8d162d8fd78f947d838490fb752aa24e121dcc999e1329b2e248ab99e423b6e5",
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseDailyScreen.kt": "7b666b61917cb7498dc20d1fc863d92f5e8352317d7d56ae9552f4c3ca524eaa",
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseScenery.kt": "1dbef472856bd84cc2e75682eeb4a4fe6fb7bf535836bc658ca10a5fab808ae6",
-    "app/src/main/java/studio/hypertext/curfew/ui/SunriseScheduleEditor.kt": "70d7ffa584ed5f738ce3df46c1832fb331c9a4ced658966c8985a3b58b53d1af",
+    "app/src/main/java/studio/hypertext/curfew/ui/SunriseScheduleEditor.kt": "520eebe9426174211c8a74e922df4f68ff7f772a2d88940b511a296f9860e872",
     "app/src/main/java/studio/hypertext/curfew/ui/WelcomeNavRoutes.kt": "7fac66339d13f6bd88773f0b536b84b8d371728556e56c9186fd0c5048a363cd",
     "app/src/main/java/studio/hypertext/curfew/ui/WorkBlockScreen.kt": "79d8e16ae5e3be3e8a8a2bab1248b8ae63e32b6bd4be5673b2671e591ababee4",
     "app/src/main/java/studio/hypertext/curfew/ui/WorkBlockScreenState.kt": "4146b1c34956ea6c5b9d163e823cc3e5dbc7388abb76397c43f730fb9b9d5c05",
@@ -217,7 +215,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/theme/Theme.kt": "84b569f3e9350a3f33227b5900e306553f931c3f3804ea0fde1bc1cc11e9b641",
     "app/src/main/java/studio/hypertext/curfew/ui/theme/Type.kt": "d777de48b9eb016992bebc1a0e9981e12bb32ebf81ed614d98169dbdfd39141b",
     "app/src/main/res/values/strings.xml": "d1dffb7e8f154edcdbf69eb801ae1355e74721b4cb63de51dcf868b2422a3fb5",
-    "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogFixtures.kt": "f52c8b4d56a0ed3604604c1212bf3bd31031ddcf5ce86f69030cb969051b1376"
+    "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogFixtures.kt": "515457b10c22305eb8899c35e80935377309834ee54b46daba2438ad9750ca31"
   },
   "notes": [
     "PR #18 screen content uses production composables; app navigation and IME are covered by native capture scripts.",

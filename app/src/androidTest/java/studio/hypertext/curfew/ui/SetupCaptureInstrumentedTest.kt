@@ -241,7 +241,7 @@ class SetupCaptureInstrumentedTest {
     private fun capture(scene: String) {
         val expected =
             when (scene) {
-                "time" -> "Once"
+                "time" -> "Repeats on"
                 "introduction" -> "I have a service"
                 "connection", "keyboard" -> "Service address"
                 "transfer", "transfer-actions" -> "Test connection"

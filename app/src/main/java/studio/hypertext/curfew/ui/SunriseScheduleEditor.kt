@@ -1,5 +1,6 @@
 package studio.hypertext.curfew.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,12 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.UUID
 
+/**
+ * Edits the wake time and the days it rings.
+ *
+ * In first-run setup ([setupMode]) the alarm always repeats, every day by default, so the Once/Repeat
+ * choice is hidden. Editing an existing alarm keeps the choice between one date and repeating days.
+ */
 @Composable
 internal fun SunriseScheduleEditor(
     alarm: SavedSunriseAlarm?,
@@ -62,7 +69,7 @@ internal fun SunriseScheduleEditor(
     }
     var weekly by rememberSaveable {
         mutableStateOf(
-            initialDraft?.let { it.onceDate == null } ?: (saved != null && saved.onceDate == null),
+            setupMode || initialDraft?.let { it.onceDate == null } ?: (saved != null && saved.onceDate == null),
         )
     }
     var dateText by rememberSaveable {
@@ -78,7 +85,7 @@ internal fun SunriseScheduleEditor(
     }
     var weekdays by rememberSaveable {
         mutableIntStateOf(
-            initialWeekdayMask
+            initialWeekdayMask?.takeIf { it != 0 }
                 ?: (initialDraft?.weekdays ?: saved?.weekdays)?.takeIf { it.isNotEmpty() }?.fold(0) { mask, day ->
                     mask or
                         (1 shl day.ordinal)
@@ -126,18 +133,20 @@ internal fun SunriseScheduleEditor(
             }
         },
     ) {
-        Text("Schedule", style = MaterialTheme.typography.titleMedium)
+        Text(if (setupMode) "Repeats on" else "Schedule", style = MaterialTheme.typography.titleMedium)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                FilterChip(selected = !weekly, onClick = {
-                    weekly = false
-                }, label = { Text("Once") }, enabled = !busy || !setupMode, modifier = Modifier.heightIn(min = 48.dp))
-                FilterChip(selected = weekly, onClick = {
-                    weekly = true
-                }, label = { Text("Repeat") }, enabled = !busy || !setupMode, modifier = Modifier.heightIn(min = 48.dp))
+            AnimatedVisibility(visible = !setupMode) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    FilterChip(selected = !weekly, onClick = {
+                        weekly = false
+                    }, label = { Text("Once") }, modifier = Modifier.heightIn(min = 48.dp))
+                    FilterChip(selected = weekly, onClick = {
+                        weekly = true
+                    }, label = { Text("Repeat") }, modifier = Modifier.heightIn(min = 48.dp))
+                }
             }
             if (weekly) {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -159,7 +168,7 @@ internal fun SunriseScheduleEditor(
                             val bit = 1 shl day.ordinal
                             FilterChip(
                                 selected = weekdays and bit != 0,
-                                onClick = { weekdays = weekdays xor bit },
+                                onClick = { weekdays = toggleWakeDay(weekdays, day) },
                                 label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
                                 enabled = !busy || !setupMode,
                                 modifier =
@@ -174,7 +183,6 @@ internal fun SunriseScheduleEditor(
                         }
                     }
                 }
-                if (weekdays == 0) TaskMessage("Choose at least one day.", error = true)
             } else {
                 OutlinedButton(
                     onClick = { choosingDate = true },
@@ -267,6 +275,18 @@ internal fun SunriseScheduleEditor(
             choosingDate = false
         }
     }
+}
+
+/**
+ * Flips [day] in the weekday bit [mask] (bit `day.ordinal`), except that the last selected day stays on
+ * so a repeating alarm always rings on at least one day.
+ */
+internal fun toggleWakeDay(
+    mask: Int,
+    day: DayOfWeek,
+): Int {
+    val toggled = mask xor (1 shl day.ordinal)
+    return if (toggled == 0) mask else toggled
 }
 
 private fun nextSunriseDate(time: LocalTime): LocalDate {
