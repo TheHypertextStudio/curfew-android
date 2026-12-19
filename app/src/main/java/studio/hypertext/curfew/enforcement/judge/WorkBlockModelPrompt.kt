@@ -9,9 +9,6 @@ object WorkBlockModelPrompt {
     /** How much of the block's details the model reads. */
     const val DETAILS_LIMIT = 600
 
-    /** GBNF for llama.cpp models: the answer is exactly one of the two words. */
-    const val GRAMMAR = "root ::= \"allow\" | \"block\""
-
     /** The prompt for [request] during the block described by [input]. */
     fun build(
         request: WorkBlockJudgeRequest,

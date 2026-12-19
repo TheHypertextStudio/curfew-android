@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Fetches the floor model on an unmetered network and retries with backoff until a verified copy
- * is in place. The file is 270 MB, so Curfew never fetches it over mobile data.
+ * is in place. The file is about 1 GB, so Curfew never fetches it over mobile data.
  */
 class FloorModelDownloadWorker(
     context: Context,

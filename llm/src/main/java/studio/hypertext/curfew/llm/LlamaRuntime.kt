@@ -33,23 +33,23 @@ object LlamaRuntime {
 }
 
 /**
- * One GGUF model held in memory with its context. [complete] runs one prompt from an empty
+ * One GGUF model held in memory with its context. [score] runs one prompt from an empty
  * context, so answers never depend on earlier prompts. Calls are serialized in native code.
  */
 class LlamaModel private constructor(
     private var handle: Long,
 ) : AutoCloseable {
     /**
-     * Answers [prompt] in the model's own chat format, with output held to [grammar] and at most
-     * [maxTokens] tokens. Returns null when llama.cpp fails.
+     * Runs [prompt] in the model's own chat format and returns how likely the answer starts with
+     * [first] rather than [second], from 0 to 1. Returns null when llama.cpp fails.
      */
-    fun complete(
+    fun score(
         prompt: String,
-        grammar: String,
-        maxTokens: Int,
-    ): String? {
+        first: String,
+        second: String,
+    ): Float? {
         check(handle != 0L) { "The model is closed" }
-        return nativeComplete(handle, prompt, grammar, maxTokens)
+        return nativeScore(handle, prompt, first, second).takeIf { it >= 0f }
     }
 
     @Synchronized
@@ -59,12 +59,12 @@ class LlamaModel private constructor(
         handle = 0L
     }
 
-    private external fun nativeComplete(
+    private external fun nativeScore(
         handle: Long,
         prompt: String,
-        grammar: String,
-        maxTokens: Int,
-    ): String?
+        first: String,
+        second: String,
+    ): Float
 
     private external fun nativeFree(handle: Long)
 

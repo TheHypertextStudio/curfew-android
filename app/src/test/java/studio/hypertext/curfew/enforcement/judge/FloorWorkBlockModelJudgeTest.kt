@@ -84,7 +84,7 @@ class FloorWorkBlockModelJudgeTest {
                     open = {
                         opens++
                         Thread.sleep(200)
-                        FloorModelSession { "block" }
+                        FloorModelSession { 0.1f }
                     },
                 )
 
@@ -111,6 +111,25 @@ class FloorWorkBlockModelJudgeTest {
 
             assertEquals(WorkBlockDecision.BLOCK, verdict.decision)
             assertEquals(WorkBlockDecidedBy.FAIL_CLOSED, verdict.decidedBy)
+        }
+
+    @Test
+    fun anAppOpensOnlyWhenTheModelIsSureEnough() =
+        runBlocking {
+            val file = folder.newFile("model.gguf")
+            var score = 0f
+            val judge =
+                FloorWorkBlockModelJudge(
+                    installed = { file },
+                    requestDownload = {},
+                    open = { FloorModelSession { score } },
+                )
+            judge.prepare()
+
+            score = FloorWorkBlockModelJudge.ALLOW_THRESHOLD - 0.01f
+            assertEquals(WorkBlockDecision.BLOCK, judge.judge(request, input).decision)
+            score = FloorWorkBlockModelJudge.ALLOW_THRESHOLD
+            assertEquals(WorkBlockDecision.ALLOW, judge.judge(request, input).decision)
         }
 
     @Test

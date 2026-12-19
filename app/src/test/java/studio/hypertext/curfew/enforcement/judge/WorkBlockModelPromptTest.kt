@@ -55,9 +55,4 @@ class WorkBlockModelPromptTest {
     fun `any other answer throws so the judge fails closed`() {
         WorkBlockModelPrompt.parse("maybe", input)
     }
-
-    @Test
-    fun `the grammar allows only the two words`() {
-        assertEquals("root ::= \"allow\" | \"block\"", WorkBlockModelPrompt.GRAMMAR)
-    }
 }
