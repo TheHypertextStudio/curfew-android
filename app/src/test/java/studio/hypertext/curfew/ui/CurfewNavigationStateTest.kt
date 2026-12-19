@@ -53,14 +53,21 @@ class CurfewNavigationStateTest {
                 { it.navigate(CurfewDestination.Daily) },
             )
         // Every ordering of three moves, so a later fix cannot open one path by accident.
-        for (a in moves) for (b in moves) for (c in moves) {
-            val probe = state(CurfewDestination.Welcome, setupRequired = true)
-            a(probe)
-            b(probe)
-            c(probe)
-            assertFalse("Daily entered setup: ${probe.backStack.toList()}", CurfewDestination.Daily in probe.backStack)
-            while (probe.popBack()) Unit
-            assertEquals(CurfewDestination.Welcome, probe.currentDestination)
+        for (a in moves) {
+            for (b in moves) {
+                for (c in moves) {
+                    val probe = state(CurfewDestination.Welcome, setupRequired = true)
+                    a(probe)
+                    b(probe)
+                    c(probe)
+                    assertFalse(
+                        "Daily entered setup: ${probe.backStack.toList()}",
+                        CurfewDestination.Daily in probe.backStack,
+                    )
+                    while (probe.popBack()) Unit
+                    assertEquals(CurfewDestination.Welcome, probe.currentDestination)
+                }
+            }
         }
         nav.navigate(CurfewDestination.Daily)
         assertEquals(listOf(CurfewDestination.Welcome), nav.backStack.toList())

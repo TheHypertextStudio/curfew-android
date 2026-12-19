@@ -54,7 +54,6 @@ class FirstUsePreferences(
 
     suspend fun chooseContinue() = choose(FirstUseChoice.STARTED)
 
-
     suspend fun saveDraft(draft: AlarmSetupDraft) {
         store.edit {
             it[INTRODUCTION_CHOICE] = FirstUseChoice.STARTED.name
