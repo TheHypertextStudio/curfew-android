@@ -85,6 +85,7 @@ internal fun CurfewRoot(
                     AlarmRingingHost(
                         alarm = presentation,
                         onApprovePlaceCode = ringing::approvePlaceCode,
+                        onStopWithoutCondition = ringing::stopAlarmWithoutCondition,
                         onOpenCheckIn = systemSettings::openCheckIn,
                         onSecuritySettings = systemSettings::openSecuritySettings,
                     )

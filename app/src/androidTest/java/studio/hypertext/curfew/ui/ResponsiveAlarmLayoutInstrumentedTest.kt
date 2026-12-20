@@ -46,7 +46,7 @@ class ResponsiveAlarmLayoutInstrumentedTest {
                 }
             }
         }
-        for (label in listOf("Once", "Repeat")) {
+        for (label in listOf("Repeats on")) {
             val node = compose.onNodeWithText(label).performScrollTo()
             val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
             node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }

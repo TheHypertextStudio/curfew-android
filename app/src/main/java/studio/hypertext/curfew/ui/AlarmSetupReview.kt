@@ -27,7 +27,7 @@ import java.time.format.TextStyle
 @Composable
 internal fun AlarmSetupReview(
     draft: AlarmSetupDraft,
-    conditionLabel: String,
+    conditionLabel: String?,
     busy: Boolean,
     error: String?,
     onEdit: () -> Unit = {},
@@ -82,8 +82,15 @@ internal fun AlarmSetupReview(
             }
         },
     ) {
-        CheckInSummary(conditionLabel, verified = true)
-        Text("The alarm rings until you check in.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (conditionLabel != null) {
+            CheckInSummary(conditionLabel, verified = true)
+            Text("The alarm rings until you check in.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            Text(
+                "Tap Stop alarm when Sunrise rings. You can add a walk-to-dismiss code later.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (error != null) TaskMessage(error, error = true)
         Button(onClick = onActivate, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Text(if (busy) "Turning on…" else "Turn on alarm")

@@ -32,7 +32,7 @@ class SunriseAlarmPreferences(
             preferences[SCHEDULE_ID] = alarm.schedule.id
             preferences[WAKE_TIME] = alarm.schedule.wakeTime.toString()
             preferences[ENABLED] = alarm.schedule.enabled
-            preferences[CALLBACK_ID] = alarm.schedule.callbackId
+            alarm.schedule.callbackId?.let { preferences[CALLBACK_ID] = it }
             preferences[WEEKDAYS] =
                 alarm.schedule.weekdays
                     .map { it.name }
@@ -56,7 +56,7 @@ class SunriseAlarmPreferences(
                 onceDate = preferences[ONCE_DATE]?.let(LocalDate::parse),
                 weekdays = requireNotNull(preferences[WEEKDAYS]).map(DayOfWeek::valueOf).toSet(),
                 enabled = requireNotNull(preferences[ENABLED]),
-                callbackId = requireNotNull(preferences[CALLBACK_ID]),
+                callbackId = preferences[CALLBACK_ID],
             )
         val occurrence =
             preferences[CAMPAIGN_ID]?.let {

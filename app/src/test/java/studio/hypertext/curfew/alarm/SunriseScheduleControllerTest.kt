@@ -95,7 +95,7 @@ class SunriseScheduleControllerTest {
     fun `revoking disables the matching future alarm before removing its credential`() =
         runBlocking {
             initial()
-            controller.revokeCondition(schedule.callbackId, now, zone) {
+            controller.revokeCondition(requireNotNull(schedule.callbackId), now, zone) {
                 assertFalse(requireNotNull(store.value).schedule.enabled)
                 assertNull(store.value?.occurrence)
                 assertEquals(listOf(occurrence.campaignId), runtime.cancelled)
@@ -108,7 +108,7 @@ class SunriseScheduleControllerTest {
             val original = initial()
             controller.revokeCondition("other-code", now, zone) { assertEquals(original, store.value) }
             runtime.phases[occurrence.campaignId] = SunriseOccurrencePhase.ACTIVE
-            controller.revokeCondition(schedule.callbackId, now, zone) {
+            controller.revokeCondition(requireNotNull(schedule.callbackId), now, zone) {
                 assertFalse(requireNotNull(store.value).schedule.enabled)
                 assertEquals(occurrence, store.value?.occurrence)
                 assertTrue(runtime.cancelled.isEmpty())
@@ -295,16 +295,16 @@ class SunriseScheduleControllerTest {
         var ready = true
         var failArm = false
         val phases = mutableMapOf<String, SunriseOccurrencePhase>()
-        val scheduled = mutableMapOf<String, Pair<SunriseOccurrence, String>>()
+        val scheduled = mutableMapOf<String, Pair<SunriseOccurrence, String?>>()
         val cancelled = mutableListOf<String>()
 
-        override suspend fun canArm(callbackId: String): Boolean = ready
+        override suspend fun canArm(callbackId: String?): Boolean = ready
 
         override suspend fun phase(campaignId: String): SunriseOccurrencePhase? = phases[campaignId]
 
         override suspend fun arm(
             occurrence: SunriseOccurrence,
-            callbackId: String,
+            callbackId: String?,
         ) {
             if (failArm) throw IOException("exact alarm rejected")
             scheduled[occurrence.campaignId] = occurrence to callbackId

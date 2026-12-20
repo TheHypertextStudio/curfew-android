@@ -374,7 +374,7 @@ internal fun DailySecondarySection(
             SettingRow(
                 conditionLabel ?: stringResource(R.string.check_in_label),
                 if (conditionLabel == null) {
-                    stringResource(R.string.daily_check_in_not_connected)
+                    stringResource(R.string.daily_add_walk_to_dismiss_code)
                 } else if (!conditionVerified) {
                     stringResource(R.string.daily_check_in_not_tested)
                 } else {

@@ -42,6 +42,7 @@ internal class AlarmSetupJourney(
 ) {
     var setupMode by setup
     var draft by prepared
+    var skippedCheckIn by mutableStateOf(false)
     var saving by mutableStateOf(false)
     var preparing by mutableStateOf(false)
         private set
@@ -61,7 +62,13 @@ internal class AlarmSetupJourney(
         navigation.popBack()
     }
 
-    fun nextSetupTask(state: AlarmSetupUiState) = navigate(nextAlarmSetupDestination(draft, state))
+    fun nextSetupTask(state: AlarmSetupUiState) = navigate(nextAlarmSetupDestination(draft, state, skippedCheckIn))
+
+    /** Lets setup proceed without a QR code or check-in service; one can be added later from Daily. */
+    fun skipCheckIn(state: AlarmSetupUiState) {
+        skippedCheckIn = true
+        nextSetupTask(state)
+    }
 
     fun prepareDraft(
         draft: AlarmSetupDraft,
@@ -92,13 +99,14 @@ internal class AlarmSetupJourney(
 private fun nextAlarmSetupDestination(
     draft: AlarmSetupDraft?,
     state: AlarmSetupUiState,
+    skippedCheckIn: Boolean = false,
 ): CurfewDestination =
     when {
         draft == null -> {
             CurfewDestination.Edit
         }
 
-        !state.conditionVerified || state.callbackId == null || state.conditionLabel == null -> {
+        !skippedCheckIn && (!state.conditionVerified || state.callbackId == null || state.conditionLabel == null) -> {
             CurfewDestination.CodeIntro
         }
 

@@ -14,7 +14,7 @@ interface SunriseCampaignStore {
 
     suspend fun putScheduled(
         state: AlarmCampaignState.Scheduled,
-        callbackId: String,
+        callbackId: String?,
     )
 
     suspend fun removeScheduled(campaignId: String)
@@ -29,9 +29,9 @@ class SunriseCampaignRuntime(
     private val campaigns: SunriseCampaignStore,
     private val gateway: AlarmClockGateway,
     private val deviceId: String,
-    private val releaseReady: suspend (String) -> Boolean,
+    private val releaseReady: suspend (String?) -> Boolean,
 ) : SunriseScheduleRuntime {
-    override suspend fun canArm(callbackId: String): Boolean =
+    override suspend fun canArm(callbackId: String?): Boolean =
         gateway.canScheduleExactAlarms() && releaseReady(callbackId)
 
     override suspend fun phase(campaignId: String): SunriseOccurrencePhase? =
@@ -44,17 +44,14 @@ class SunriseCampaignRuntime(
 
     override suspend fun arm(
         occurrence: SunriseOccurrence,
-        callbackId: String,
+        callbackId: String?,
     ) {
         check(gateway.canScheduleExactAlarms()) { "exact alarm permission is unavailable" }
         val previous = campaigns.load(occurrence.campaignId)
         check(previous == null || previous is AlarmCampaignState.Scheduled) {
             "an active or completed occurrence cannot be replaced"
         }
-        val previousCallback =
-            previous?.let {
-                requireNotNull(campaigns.callbackId(it.campaignId)) { "existing alarm has no release condition" }
-            }
+        val previousCallback = previous?.let { campaigns.callbackId(it.campaignId) }
         val scheduled =
             AlarmCampaignState.Scheduled(
                 campaignId = occurrence.campaignId,
@@ -70,7 +67,7 @@ class SunriseCampaignRuntime(
             if (changed) {
                 suspendRunCatching {
                     if (previous is AlarmCampaignState.Scheduled) {
-                        campaigns.putScheduled(previous, requireNotNull(previousCallback))
+                        campaigns.putScheduled(previous, previousCallback)
                     } else {
                         campaigns.removeScheduled(occurrence.campaignId)
                     }

@@ -129,7 +129,7 @@ class SunriseCampaignRuntimeTest {
 
         override suspend fun putScheduled(
             state: AlarmCampaignState.Scheduled,
-            callbackId: String,
+            callbackId: String?,
         ) {
             this.state = state
             callback = callbackId

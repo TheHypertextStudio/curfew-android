@@ -2,46 +2,55 @@ package studio.hypertext.curfew.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
+import studio.hypertext.curfew.alarm.AlarmSetupDraft
 import studio.hypertext.curfew.alarm.SunriseSchedule
-import java.time.LocalDate
+import java.time.DayOfWeek
 import java.time.LocalTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
-/** Covers saving, identity preservation, and one-night date handling in the schedule editor. */
+/** Covers saving, setup mode, and recurring-only enforcement in the schedule editor. */
 class SunriseScheduleEditorInstrumentedTest : SunriseEditorTestBase() {
     @Test
-    fun savingRequiresAConfiguredReleaseCondition() {
+    fun editingWithoutSavedAlarmRunsSetupAndPreparesDailyDraft() {
         var saves = 0
-        var setup = 0
+        var prepared: AlarmSetupDraft? = null
         compose.setContent {
             EditorFixture {
-                SunriseScheduleEditor(null, null, false, false, null, { saves++ }, { setup++ })
+                SunriseScheduleEditor(
+                    alarm = null,
+                    callbackId = null,
+                    canArm = false,
+                    busy = false,
+                    error = null,
+                    onSave = { saves++ },
+                    onFinishSetup = {},
+                    onPrepare = { prepared = it },
+                )
             }
         }
 
         compose.onNodeWithText("Save alarm").assertDoesNotExist()
+        compose.onNodeWithText("Once").assertDoesNotExist()
+        compose.onNodeWithText("Repeat").assertDoesNotExist()
         compose
-            .onNodeWithText("Continue alarm setup")
+            .onNodeWithText("Continue")
             .revealed()
             .assertIsEnabled()
             .performClick()
         compose.runOnIdle {
             assertEquals(0, saves)
-            assertEquals(1, setup)
+            assertNull(prepared?.onceDate)
+            assertEquals(DayOfWeek.entries.toSet(), prepared?.weekdays)
         }
     }
 
     @Test
-    fun editingTheSavedAlarmPreservesItsIdentityAndOneNightDate() {
+    fun editingTheSavedAlarmPreservesItsIdentityAndSavesRecurringDays() {
         var saved: SunriseSchedule? = null
         compose.setContent {
             EditorFixture {
@@ -54,12 +63,16 @@ class SunriseScheduleEditorInstrumentedTest : SunriseEditorTestBase() {
             .revealed()
             .assertIsEnabled()
             .performClick()
-        compose.runOnIdle { assertEquals(schedule, saved) }
+        compose.runOnIdle {
+            assertEquals(schedule.id, saved?.id)
+            assertEquals(schedule.wakeTime, saved?.wakeTime)
+            assertNull(saved?.onceDate)
+            assertEquals(DayOfWeek.entries.toSet(), saved?.weekdays)
+        }
     }
 
     @Test
     fun timePickerUsesThemedDoneAndCancelActions() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.setContent {
             EditorFixture { SunriseScheduleEditor(alarm, "condition-1", true, false, null, {}, {}) }
         }
@@ -69,86 +82,5 @@ class SunriseScheduleEditorInstrumentedTest : SunriseEditorTestBase() {
         compose.onNodeWithText("Done").assertIsDisplayed()
         compose.onNodeWithText("Cancel").assertIsDisplayed().performClick()
         compose.onNodeWithText("Save alarm").revealed().assertIsDisplayed()
-    }
-
-    @Test
-    fun datePickerUsesThemedDoneAndCancelActions() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        compose.setContent {
-            EditorFixture { SunriseScheduleEditor(alarm, "condition-1", true, false, null, {}, {}) }
-        }
-        compose
-            .onNodeWithText(
-                schedule.onceDate!!.format(
-                    DateTimeFormatter
-                        .ofLocalizedDate(FormatStyle.FULL)
-                        .withLocale(context.resources.configuration.locales[0]),
-                ),
-            ).performScrollTo()
-            .performClick()
-        compose.onNodeWithText("Done").assertIsDisplayed()
-        compose.onNodeWithText("Cancel").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Save alarm").revealed().assertIsDisplayed()
-    }
-
-    @Test
-    fun changingTimeKeepsAnExplicitOneNightDate() {
-        var saved: SunriseSchedule? = null
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val locale = context.resources.configuration.locales[0]
-        val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
-        val initialTime = LocalTime.of(7, 0)
-        val chosenDate = today.plusDays(14)
-        compose.setContent {
-            EditorFixture {
-                SunriseScheduleEditor(null, "condition-1", true, false, null, { saved = it }, {})
-            }
-        }
-        val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
-        compose
-            .onNode(hasText(today.format(format)) or hasText(today.plusDays(1).format(format)))
-            .performScrollTo()
-            .performClick()
-        enterDate(chosenDate)
-        compose.onNodeWithText("Done").assertIsEnabled().performClick()
-        awaitEditorWindow()
-        assertShownAfterScroll(chosenDate.format(format))
-        timeControl(initialTime).performScrollTo().performClick()
-        confirmTime(8, 15)
-        awaitEditorWindow()
-        assertShownAfterScroll(chosenDate.format(format))
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        if (InstrumentationRegistry.getArguments().getString("captureDateDraft") == "true") {
-            instrumentation.uiAutomation.takeScreenshot()?.let { image ->
-                context.cacheDir.resolve("one-night-date-draft.png").outputStream().use {
-                    image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-                }
-            }
-        }
-        saveEditor()
-        compose.runOnIdle {
-            assertEquals(LocalTime.of(8, 15), saved?.wakeTime)
-            assertEquals("Changing time must preserve the chosen one-night date", chosenDate, saved?.onceDate)
-        }
-    }
-
-    @Test
-    fun changingTimeStillUpdatesAnInferredOneNightDate() {
-        var saved: SunriseSchedule? = null
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val locale = context.resources.configuration.locales[0]
-        compose.setContent {
-            EditorFixture {
-                SunriseScheduleEditor(null, "condition-1", true, false, null, { saved = it }, {})
-            }
-        }
-        timeControl(LocalTime.of(7, 0)).performScrollTo().performClick()
-        confirmTime(0, 0)
-        saveEditor()
-        compose.runOnIdle {
-            assertEquals(LocalTime.MIDNIGHT, saved?.wakeTime)
-            assertEquals(LocalDate.now(ZoneId.systemDefault()).plusDays(1), saved?.onceDate)
-        }
     }
 }

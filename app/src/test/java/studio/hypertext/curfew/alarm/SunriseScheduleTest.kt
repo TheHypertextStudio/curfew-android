@@ -121,6 +121,18 @@ class SunriseScheduleTest {
         repeating(DayOfWeek.entries.toSet()).copy(callbackId = "")
     }
 
+    @Test
+    fun `repeating alarm can exist without a check-in condition`() {
+        val alarm = repeating(DayOfWeek.entries.toSet()).copy(callbackId = null)
+        assertNull(alarm.callbackId)
+        assertEquals(DayOfWeek.entries.toSet(), alarm.weekdays)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `blank check-in id is still rejected`() {
+        repeating(DayOfWeek.entries.toSet()).copy(callbackId = " ")
+    }
+
     private fun once(date: LocalDate) =
         SunriseSchedule(
             id = "sunrise-1",

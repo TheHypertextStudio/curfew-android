@@ -1,18 +1,14 @@
 package studio.hypertext.curfew.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,21 +22,18 @@ import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseSchedule
-import studio.hypertext.curfew.alarm.WakeScheduleResolver
 import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.UUID
 
+private const val ALL_WEEKDAYS_MASK = 127
+
 /**
- * Edits the wake time and the days it rings.
+ * Edits the wake time and repeating days for the primary Sunrise alarm.
  *
- * In first-run setup ([setupMode]) the alarm always repeats, every day by default, so the Once/Repeat
- * choice is hidden. Editing an existing alarm keeps the choice between one date and repeating days.
+ * The primary Sunrise alarm is always a recurring weekly schedule with every day selected by
+ * default. Legacy one-time schedules still load through [SunriseAlarmPreferences] and save back
+ * as repeating schedules when edited here.
  */
 @Composable
 internal fun SunriseScheduleEditor(
@@ -62,89 +55,56 @@ internal fun SunriseScheduleEditor(
     var timeText by rememberSaveable {
         mutableStateOf((initialDraft?.wakeTime ?: saved?.wakeTime ?: LocalTime.of(7, 0)).toString())
     }
-    var weekly by rememberSaveable {
-        mutableStateOf(
-            setupMode || initialDraft?.let { it.onceDate == null } ?: (saved != null && saved.onceDate == null),
-        )
-    }
-    var dateText by rememberSaveable {
-        mutableStateOf(
-            (
-                initialDraft?.onceDate ?: saved?.onceDate
-                    ?: nextSunriseDate(LocalTime.parse(timeText))
-            ).toString(),
-        )
-    }
-    var dateExplicitlyChosen by rememberSaveable {
-        mutableStateOf(initialDraft?.onceDate != null || saved?.onceDate != null)
-    }
     var weekdays by rememberSaveable {
         mutableIntStateOf(
             initialWeekdayMask?.takeIf { it != 0 }
                 ?: (initialDraft?.weekdays ?: saved?.weekdays)?.takeIf { it.isNotEmpty() }?.fold(0) { mask, day ->
-                    mask or
-                        (1 shl day.ordinal)
+                    mask or (1 shl day.ordinal)
                 }
-                ?: 127,
+                ?: ALL_WEEKDAYS_MASK,
         )
     }
     var choosingTime by rememberSaveable { mutableStateOf(false) }
-    var choosingDate by rememberSaveable { mutableStateOf(false) }
     var submitted by remember { mutableStateOf<SunriseSchedule?>(null) }
     val savedSnapshot = submitted != null && !busy && error == null && alarm?.schedule == submitted
+    val selectedDays = DayOfWeek.entries.filter { weekdays and (1 shl it.ordinal) != 0 }.toSet()
     val unsavedChanges =
         submitted?.let {
-            it.wakeTime.toString() != timeText || (it.onceDate == null) != weekly ||
-                if (weekly) {
-                    it.weekdays != DayOfWeek.entries.filter { day -> weekdays and (1 shl day.ordinal) != 0 }.toSet()
-                } else {
-                    it.onceDate.toString() !=
-                        dateText
-                }
-        }
-            ?: false
-    val canSave =
-        !busy && (callbackId ?: saved?.callbackId) != null && (canArm || saved?.enabled == false) &&
-            (!weekly || weekdays != 0)
+            it.wakeTime.toString() != timeText || it.onceDate != null || it.weekdays != selectedDays
+        } ?: false
+    val isSetup = setupMode || saved == null
+    val effectiveCallbackId = callbackId ?: saved?.callbackId
+    val canSave = !busy && (canArm || saved?.enabled == false) && weekdays != 0
     SetupTaskContent(
         bottomBar = {
             if (error != null) TaskMessage(error, error = true)
             Button(
                 onClick = {
-                    if (!setupMode && !canArm && saved?.enabled != false) {
+                    if (!isSetup && !canArm && saved?.enabled != false) {
                         onFinishSetup()
                         return@Button
                     }
                     val time = LocalTime.parse(timeText)
-                    val date = if (weekly) null else LocalDate.parse(dateText)
-                    val days =
-                        if (weekly) {
-                            DayOfWeek.entries.filter { weekdays and (1 shl it.ordinal) != 0 }.toSet()
-                        } else {
-                            emptySet()
-                        }
-                    if (setupMode) {
-                        onPrepare(AlarmSetupDraft(id, time, date, days))
+                    if (isSetup) {
+                        onPrepare(AlarmSetupDraft(id, time, null, selectedDays))
                     } else {
                         val snapshot =
                             SunriseSchedule(
-                                id,
-                                time,
-                                date,
-                                days,
-                                saved?.enabled ?: true,
-                                requireNotNull(callbackId ?: saved?.callbackId),
+                                id = id,
+                                wakeTime = time,
+                                onceDate = null,
+                                weekdays = selectedDays,
+                                enabled = saved?.enabled ?: true,
+                                callbackId = effectiveCallbackId,
                             )
                         submitted = snapshot
                         onSave(snapshot)
                     }
                 },
                 enabled =
-                    if (setupMode) {
-                        !busy && (!weekly || weekdays != 0)
-                    } else if (!canArm &&
-                        saved?.enabled != false
-                    ) {
+                    if (isSetup) {
+                        !busy && weekdays != 0
+                    } else if (!canArm && saved?.enabled != false) {
                         !busy
                     } else {
                         canSave
@@ -154,11 +114,9 @@ internal fun SunriseScheduleEditor(
                 Text(
                     if (busy) {
                         "Saving…"
-                    } else if (setupMode) {
+                    } else if (isSetup) {
                         "Continue"
-                    } else if (!canArm &&
-                        saved?.enabled != false
-                    ) {
+                    } else if (!canArm && saved?.enabled != false) {
                         "Continue alarm setup"
                     } else {
                         "Save alarm"
@@ -169,13 +127,13 @@ internal fun SunriseScheduleEditor(
         introduction = {
             SetupIntroduction(
                 studio.hypertext.curfew.R.drawable.ic_alarm_rounded,
-                if (setupMode) "When do you want to wake up?" else "Edit your alarm",
+                if (isSetup) "When do you want to wake up?" else "Edit your alarm",
                 "Choose a wake time and the days your alarm should ring.",
             )
             Text("Wake time", style = MaterialTheme.typography.titleMedium)
             FilledTonalButton(
                 onClick = { choosingTime = true },
-                enabled = !busy || !setupMode,
+                enabled = !busy || !isSetup,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).curfewSharedBounds("alarm-time"),
                 shape = MaterialTheme.shapes.extraLarge,
             ) {
@@ -187,41 +145,14 @@ internal fun SunriseScheduleEditor(
             }
         },
     ) {
-        Text(if (setupMode) "Repeats on" else "Schedule", style = MaterialTheme.typography.titleMedium)
+        Text("Repeats on", style = MaterialTheme.typography.titleMedium)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            AnimatedVisibility(visible = !setupMode) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    FilterChip(selected = !weekly, onClick = {
-                        weekly = false
-                    }, label = { Text("Once") }, modifier = Modifier.heightIn(min = 48.dp))
-                    FilterChip(selected = weekly, onClick = {
-                        weekly = true
-                    }, label = { Text("Repeat") }, modifier = Modifier.heightIn(min = 48.dp))
-                }
-            }
-            if (weekly) {
-                WakeDayToggles(
-                    mask = weekdays,
-                    enabled = !busy || !setupMode,
-                    locale = locale,
-                    onToggle = { day -> weekdays = toggleWakeDay(weekdays, day) },
-                )
-            } else {
-                OutlinedButton(
-                    onClick = { choosingDate = true },
-                    enabled = !busy || !setupMode,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                ) {
-                    Text(
-                        LocalDate
-                            .parse(dateText)
-                            .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)),
-                    )
-                }
-            }
+            WakeDayToggles(
+                mask = weekdays,
+                enabled = !busy || !isSetup,
+                locale = locale,
+                onToggle = { day -> weekdays = toggleWakeDay(weekdays, day) },
+            )
         }
         if (savedSnapshot) {
             TaskMessage(
@@ -233,16 +164,8 @@ internal fun SunriseScheduleEditor(
     if (choosingTime) {
         AlarmTimePicker(LocalTime.parse(timeText), onCancel = { choosingTime = false }, onDone = { time ->
             timeText = time.toString()
-            if (!dateExplicitlyChosen) dateText = nextSunriseDate(time).toString()
             choosingTime = false
         })
-    }
-    if (choosingDate) {
-        AlarmDatePicker(LocalDate.parse(dateText), onCancel = { choosingDate = false }) { date ->
-            dateText = date.toString()
-            dateExplicitlyChosen = true
-            choosingDate = false
-        }
     }
 }
 
@@ -256,16 +179,4 @@ internal fun toggleWakeDay(
 ): Int {
     val toggled = mask xor (1 shl day.ordinal)
     return if (toggled == 0) mask else toggled
-}
-
-private fun nextSunriseDate(time: LocalTime): LocalDate {
-    val zone = ZoneId.systemDefault()
-    val today = LocalDate.now(zone)
-    return if (WakeScheduleResolver().resolve(today, time, zone).toInstant() >
-        Instant.now()
-    ) {
-        today
-    } else {
-        today.plusDays(1)
-    }
 }

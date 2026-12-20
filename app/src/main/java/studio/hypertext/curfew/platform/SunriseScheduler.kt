@@ -58,9 +58,9 @@ internal class SunriseScheduler(
 
                 override suspend fun putScheduled(
                     state: AlarmCampaignState.Scheduled,
-                    callbackId: String,
+                    callbackId: String?,
                 ) {
-                    repository.save(state, callbackId = callbackId)
+                    repository.save(state, callbackId = callbackId, clearCallbackId = callbackId == null)
                 }
 
                 override suspend fun removeScheduled(campaignId: String) {
@@ -75,11 +75,16 @@ internal class SunriseScheduler(
             NativeDeviceProofAuthenticator(this.context).deviceId(),
         ) { callbackId ->
             val prefs = CurfewPreferences(this.context).state.first()
-            val catalog = CheckInCatalog(this.context)
-            val method = catalog.find(callbackId)
-            AndroidAlarmReadiness(this.context).evaluate(prefs).canArm &&
-                prefs.isCallbackReady(callbackId) && method?.available == true &&
-                (!method.placeCode || catalog.placeCameraReady())
+            val readinessOk = AndroidAlarmReadiness(this.context).evaluate(prefs).canArm
+            if (callbackId == null) {
+                readinessOk
+            } else {
+                val catalog = CheckInCatalog(this.context)
+                val method = catalog.find(callbackId)
+                readinessOk &&
+                    prefs.isCallbackReady(callbackId) && method?.available == true &&
+                    (!method.placeCode || catalog.placeCameraReady())
+            }
         }
     }
 

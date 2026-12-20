@@ -71,7 +71,6 @@ internal fun DailyRoute(
             val alarm = state.sunriseAlarm
             appState.setupMode = alarm == null
             if (alarm == null) {
-                if (appState.draft != null) appState.navigate(CurfewDestination.Edit)
                 appState.nextSetupTask(state)
             } else {
                 appState.navigate(
@@ -112,7 +111,7 @@ internal fun EditRoute(
         onFinishSetup = {
             appState.navigate(if (state.readiness.canArm) CurfewDestination.CheckIn else CurfewDestination.Readiness)
         },
-        setupMode = appState.setupMode && state.sunriseAlarm == null,
+        setupMode = appState.setupMode || state.sunriseAlarm == null,
         initialDraft = appState.draft,
         onPrepare = { prepared ->
             appState.prepareDraft(prepared, actions.onPrepareDraft, state)
@@ -159,7 +158,7 @@ internal fun ReadinessRoute(
         actions.onRaiseAlarmVolume,
         onDone = {
             if (appState.setupMode) {
-                appState.navigation.backStack.remove(CurfewDestination.Readiness)
+                appState.navigation.finishReadiness()
                 appState.nextSetupTask(state)
             } else {
                 appState.back(state.alarmBusy)
@@ -195,7 +194,7 @@ internal fun ReviewRoute(
     } else {
         AlarmSetupReview(
             prepared,
-            state.conditionLabel ?: stringResource(R.string.check_in_label),
+            state.conditionLabel.takeIf { state.conditionVerified },
             state.alarmBusy || appState.saving,
             alarmSaveMessage(state.alarmError) ?: appState.setupError?.let { stringResource(it) },
             onEdit = { appState.navigate(CurfewDestination.Edit) },
@@ -203,7 +202,7 @@ internal fun ReviewRoute(
             if (!state.canArm) {
                 appState.nextSetupTask(state)
             } else {
-                val schedule = prepared.toSchedule(requireNotNull(state.callbackId))
+                val schedule = prepared.toSchedule(state.callbackId.takeIf { state.conditionVerified })
                 if (schedule.nextOccurrence(java.time.Instant.now(), java.time.ZoneId.systemDefault()) == null) {
                     appState.setupError = R.string.setup_choose_future_time
                 } else {

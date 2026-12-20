@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -86,7 +87,7 @@ class OnboardingInteractionInstrumentedTest {
         }
         compose.onNodeWithText("Save alarm").revealed().performClick()
         compose
-            .onNodeWithText("Repeat")
+            .onNodeWithContentDescription("Repeat on Sunday")
             .performScrollTo()
             .assertIsEnabled()
             .performClick()
@@ -101,7 +102,7 @@ class OnboardingInteractionInstrumentedTest {
         compose.onNodeWithText("Save alarm").revealed().performClick()
         compose.runOnIdle {
             assertEquals(null, requireNotNull(pending).onceDate)
-            assertEquals(7, requireNotNull(pending).weekdays.size)
+            assertEquals(6, requireNotNull(pending).weekdays.size)
             alarm.value = SavedSunriseAlarm(requireNotNull(pending), null, null)
             busy.value = false
         }

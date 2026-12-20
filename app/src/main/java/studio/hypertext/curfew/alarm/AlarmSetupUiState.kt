@@ -55,5 +55,5 @@ internal data class AlarmSetupUiState(
     val alarmError: AlarmSaveFailure? = null,
 ) {
     val canArm: Boolean
-        get() = readiness.canArm && callbackId != null && conditionLabel != null && conditionVerified
+        get() = readiness.canArm && (callbackId == null || (conditionLabel != null && conditionVerified))
 }

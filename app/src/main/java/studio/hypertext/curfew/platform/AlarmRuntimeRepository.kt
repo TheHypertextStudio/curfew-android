@@ -82,6 +82,7 @@ class AlarmRuntimeRepository
             state: AlarmCampaignState,
             writerCounter: Long? = null,
             callbackId: String? = null,
+            clearCallbackId: Boolean = false,
         ): AlarmCampaignState =
             withContext(Dispatchers.IO) {
                 database.withTransaction {
@@ -123,7 +124,7 @@ class AlarmRuntimeRepository
                             persistedAtElapsed = checkpoint.persistedAtElapsedMillis,
                             bootId = checkpoint.bootId,
                             writerCounter = maxOf(writerCounter ?: 0, existing?.writerCounter ?: 0),
-                            callbackId = callbackId ?: existing?.callbackId,
+                            callbackId = if (clearCallbackId) null else (callbackId ?: existing?.callbackId),
                         ),
                     )
                     state
