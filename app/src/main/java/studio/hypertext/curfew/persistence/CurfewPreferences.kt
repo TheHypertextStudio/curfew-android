@@ -118,11 +118,30 @@ class CurfewPreferences(
         return next
     }
 
+    suspend fun deviceStatusVersion(): Long {
+        var current = 0L
+        store.edit { preferences ->
+            current = preferences[DEVICE_STATUS_VERSION] ?: 0L
+        }
+        return current
+    }
+
+    suspend fun recordDeviceStatusVersion(version: Long) {
+        require(version > 0L)
+        store.edit { preferences ->
+            val current = preferences[DEVICE_STATUS_VERSION] ?: 0L
+            if (version > current) {
+                preferences[DEVICE_STATUS_VERSION] = version
+            }
+        }
+    }
+
     private companion object {
         val PRIMARY_DEVICE = stringPreferencesKey("primary_alarm_device")
         val READINESS_ACKNOWLEDGED = booleanPreferencesKey("readiness_acknowledged")
         val TEST_SOUND_COMPLETED = booleanPreferencesKey("alarm_sound_confirmed")
         val WRITER_COUNTER = longPreferencesKey("device_writer_counter")
+        val DEVICE_STATUS_VERSION = longPreferencesKey("device_status_version")
         val APPEARANCE_PALETTE = stringPreferencesKey("appearance_palette")
     }
 }

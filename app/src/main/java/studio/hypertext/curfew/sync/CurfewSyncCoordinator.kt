@@ -79,6 +79,7 @@ internal class CurfewSyncCoordinator(
     private val deliverOperation: suspend (SyncOutboxEntity, String) -> SyncRecordDelivery,
     private val recordLastSyncedAt: suspend (Long) -> Unit,
     private val refreshAccessToken: suspend (String) -> TokenRefreshResult = { TokenRefreshResult.MissingCredentials },
+    private val reportDeviceStatus: suspend () -> Unit = {},
     private val nowMillis: () -> Long = System::currentTimeMillis,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
@@ -101,12 +102,15 @@ internal class CurfewSyncCoordinator(
                 val operations = loadOldestOutbox(OUTBOX_BATCH_LIMIT)
                 if (operations.isEmpty()) {
                     recordLastSyncedAt(now)
+                    suspendRunCatching { reportDeviceStatus() }
                     return@withContext SyncExecutionResult.Success(syncedOperations = 0)
                 }
                 val accessToken =
                     readAccessToken()?.takeIf(String::isNotBlank)
                         ?: return@withContext SyncExecutionResult.AuthError
-                deliverBatch(operations, accessToken)
+                val result = deliverBatch(operations, accessToken)
+                suspendRunCatching { reportDeviceStatus() }
+                result
             }
         }
 
@@ -202,6 +206,7 @@ internal class CurfewSyncCoordinator(
             accountRecovery: AndroidAccountRecovery,
             tokenRefresher: OAuthTokenRefresher,
             httpClient: HttpClient,
+            reportDeviceStatus: suspend () -> Unit = {},
             ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
         ): CurfewSyncCoordinator {
             val appContext = context.applicationContext
@@ -221,6 +226,7 @@ internal class CurfewSyncCoordinator(
                 },
                 recordLastSyncedAt = preferences::recordWakeSync,
                 refreshAccessToken = tokenRefresher::refresh,
+                reportDeviceStatus = reportDeviceStatus,
                 ioDispatcher = ioDispatcher,
             )
         }
@@ -238,6 +244,7 @@ internal class CurfewSyncCoordinator(
                 accountRecovery = AndroidAccountRecovery(appContext, httpClient),
                 tokenRefresher = OAuthTokenRefresher.shared(appContext),
                 httpClient = httpClient,
+                reportDeviceStatus = { DeviceStatusPublisher(appContext, httpClient).publish() },
             )
 
         internal fun classifyHttpStatus(status: Int): SyncRecordDelivery =
