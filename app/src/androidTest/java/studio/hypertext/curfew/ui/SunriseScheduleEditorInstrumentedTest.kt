@@ -11,7 +11,6 @@ import org.junit.Test
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import java.time.DayOfWeek
-import java.time.LocalTime
 
 /** Covers saving, setup mode, and recurring-only enforcement in the schedule editor. */
 class SunriseScheduleEditorInstrumentedTest : SunriseEditorTestBase() {
