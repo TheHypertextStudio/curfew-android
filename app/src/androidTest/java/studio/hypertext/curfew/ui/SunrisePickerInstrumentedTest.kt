@@ -21,8 +21,6 @@ import studio.hypertext.curfew.alarm.SunriseSchedule
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** Covers the date and time pickers hosted by the schedule editor, including dismissal and validation. */
 class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
