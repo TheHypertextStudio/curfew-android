@@ -139,9 +139,17 @@ internal fun AlarmRingingHost(
                                 val message =
                                     try {
                                         when (onStopWithoutCondition(campaign.campaignId)) {
-                                            PlaceApprovalResult.CHECKED_IN -> R.string.alarm_stopped
-                                            PlaceApprovalResult.NOT_ACTIVE -> R.string.alarm_not_active
-                                            PlaceApprovalResult.NEXT_ALARM_UNAVAILABLE -> R.string.alarm_stopped_next_unavailable
+                                            PlaceApprovalResult.CHECKED_IN -> {
+                                                R.string.alarm_stopped
+                                            }
+
+                                            PlaceApprovalResult.NOT_ACTIVE -> {
+                                                R.string.alarm_not_active
+                                            }
+
+                                            PlaceApprovalResult.NEXT_ALARM_UNAVAILABLE -> {
+                                                R.string.alarm_stopped_next_unavailable
+                                            }
                                         }
                                     } catch (cancelled: CancellationException) {
                                         throw cancelled
