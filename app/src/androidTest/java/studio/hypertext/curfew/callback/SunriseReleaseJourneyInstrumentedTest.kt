@@ -302,7 +302,6 @@ class SunriseReleaseJourneyInstrumentedTest {
                 places.remove(draft.enrollment.id)
                 places.cancelDraft()
                 restoreCallbackSelection(preferences, previous)
-                shell("pm revoke ${context.packageName} android.permission.CAMERA")
             }
         }
 }
