@@ -64,6 +64,6 @@ class ResponsiveAlarmLayoutInstrumentedTest {
                 bounds.right <= root.right && bounds.left >= root.left,
             )
         }
-        compose.onNodeWithText("Save alarm").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Save alarm").revealed().assertIsDisplayed()
     }
 }

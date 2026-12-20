@@ -38,6 +38,11 @@ class ScreenInsetsInstrumentedTest {
     @Test fun standaloneScreensKeepActionsOutsideCutoutsAndSystemBars() {
         val scene = mutableStateOf("ringing")
         val draft = PlaceCheckIn.create("Bathroom")
+        val instrumentation =
+            androidx.test.platform.app.InstrumentationRegistry
+                .getInstrumentation()
+        val pkg = instrumentation.targetContext.packageName
+        instrumentation.uiAutomation.executeShellCommand("pm revoke $pkg android.permission.CAMERA").close()
         compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
         compose.setContent { StandaloneScene(scene.value, draft) }
         for ((screen, actions) in listOf(

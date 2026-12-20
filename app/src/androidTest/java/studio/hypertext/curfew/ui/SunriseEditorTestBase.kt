@@ -101,7 +101,7 @@ abstract class SunriseEditorTestBase {
     }
 
     protected fun saveEditor() {
-        compose.onNodeWithText("Save alarm").performScrollTo()
+        compose.onNodeWithText("Save alarm").revealed()
         awaitEditorWindow()
         compose
             .onNodeWithText("Save alarm")

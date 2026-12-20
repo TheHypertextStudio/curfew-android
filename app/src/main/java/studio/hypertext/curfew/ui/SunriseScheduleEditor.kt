@@ -108,6 +108,7 @@ internal fun SunriseScheduleEditor(
             (!weekly || weekdays != 0)
     SetupTaskContent(
         bottomBar = {
+            if (error != null) TaskMessage(error, error = true)
             Button(
                 onClick = {
                     if (!setupMode && !canArm && saved?.enabled != false) {
@@ -228,7 +229,6 @@ internal fun SunriseScheduleEditor(
             )
         }
         if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        if (error != null) TaskMessage(error, error = true)
     }
     if (choosingTime) {
         AlarmTimePicker(LocalTime.parse(timeText), onCancel = { choosingTime = false }, onDone = { time ->

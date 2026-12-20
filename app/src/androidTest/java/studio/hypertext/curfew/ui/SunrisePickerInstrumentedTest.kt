@@ -189,7 +189,7 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
         }
 
         compose.onNodeWithText("Repeat").performClick()
-        compose.onNodeWithText("Save alarm").performScrollTo().performClick()
+        compose.onNodeWithText("Save alarm").revealed().performClick()
 
         compose.runOnIdle {
             assertEquals(null, saved?.onceDate)

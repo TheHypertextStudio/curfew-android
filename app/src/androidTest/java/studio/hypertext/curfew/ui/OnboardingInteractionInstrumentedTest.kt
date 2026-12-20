@@ -84,7 +84,7 @@ class OnboardingInteractionInstrumentedTest {
                 )
             }
         }
-        compose.onNodeWithText("Save alarm").performScrollTo().performClick()
+        compose.onNodeWithText("Save alarm").revealed().performClick()
         compose
             .onNodeWithText("Repeat")
             .performScrollTo()
@@ -98,7 +98,7 @@ class OnboardingInteractionInstrumentedTest {
             .onNodeWithText("Previous changes saved. You have unsaved changes.")
             .performScrollTo()
             .assertIsDisplayed()
-        compose.onNodeWithText("Save alarm").performScrollTo().performClick()
+        compose.onNodeWithText("Save alarm").revealed().performClick()
         compose.runOnIdle {
             assertEquals(null, requireNotNull(pending).onceDate)
             assertEquals(7, requireNotNull(pending).weekdays.size)

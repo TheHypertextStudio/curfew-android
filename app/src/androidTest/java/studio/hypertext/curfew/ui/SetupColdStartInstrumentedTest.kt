@@ -41,9 +41,12 @@ import org.junit.Rule
 import org.junit.Test
 import studio.hypertext.curfew.MainActivity
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
+import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.callback.CallbackConfigurationRepository
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.persistence.FirstUsePreferences
+import studio.hypertext.curfew.platform.SunriseScheduler
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -76,6 +79,16 @@ class SetupColdStartInstrumentedTest {
             firstUse.clearDraft()
             val connection = configurations.save("Export check-in", "https://export.example.test/wake", null)
             preferences.selectCallback(connection.callbackId)
+            SunriseScheduler(context).save(
+                SunriseSchedule(
+                    "export-fixture",
+                    LocalTime.of(7, 0),
+                    null,
+                    DayOfWeek.entries.toSet(),
+                    false,
+                    connection.callbackId,
+                ),
+            )
             val uri = createExportDocument(context)
             // ActivityScenario cannot recreate a stopped owner behind DocumentsUI.
             // Intercept the picker launch, then deliver its result through Android's registry.
@@ -182,15 +195,27 @@ class SetupColdStartInstrumentedTest {
     @Test fun keyboardKeepsBackAndTheServiceAddressVisible(): Unit =
         runBlocking {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
-            FirstUsePreferences(context)
-                .saveDraft(AlarmSetupDraft("keyboard", LocalTime.of(7, 0), LocalDate.now().plusDays(1), emptySet()))
+            val firstUse = FirstUsePreferences(context)
+            firstUse.chooseContinue()
+            firstUse.clearDraft()
+            SunriseScheduler(context).save(
+                SunriseSchedule(
+                    "keyboard-fixture",
+                    LocalTime.of(7, 0),
+                    null,
+                    DayOfWeek.entries.toSet(),
+                    false,
+                    "missing-keyboard-fixture",
+                ),
+            )
             CurfewPreferences(context).selectCallback("missing-keyboard-fixture")
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 compose.waitUntil(10_000) {
-                    compose.onAllNodesWithText("Advanced integration").fetchSemanticsNodes().isNotEmpty()
+                    compose.onAllNodesWithContentDescription("Settings").fetchSemanticsNodes().isNotEmpty()
                 }
-                compose.onNodeWithText("Advanced integration").performScrollTo().performClick()
-                compose.onNodeWithText("I have a service").performScrollTo().performClick()
+                compose.onNodeWithContentDescription("Settings").performClick()
+                compose.onNodeWithText("Check-in").revealed().performClick()
+                compose.onNodeWithText("I have a service").revealed().performClick()
                 compose
                     .onNodeWithText("Service address")
                     .performScrollTo()

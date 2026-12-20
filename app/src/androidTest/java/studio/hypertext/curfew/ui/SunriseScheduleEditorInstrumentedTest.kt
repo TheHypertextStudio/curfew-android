@@ -31,7 +31,7 @@ class SunriseScheduleEditorInstrumentedTest : SunriseEditorTestBase() {
         compose.onNodeWithText("Save alarm").assertDoesNotExist()
         compose
             .onNodeWithText("Continue alarm setup")
-            .performScrollTo()
+            .revealed()
             .assertIsEnabled()
             .performClick()
         compose.runOnIdle {
@@ -51,7 +51,7 @@ class SunriseScheduleEditorInstrumentedTest : SunriseEditorTestBase() {
 
         compose
             .onNodeWithText("Save alarm")
-            .performScrollTo()
+            .revealed()
             .assertIsEnabled()
             .performClick()
         compose.runOnIdle { assertEquals(schedule, saved) }
@@ -68,7 +68,7 @@ class SunriseScheduleEditorInstrumentedTest : SunriseEditorTestBase() {
             .performClick()
         compose.onNodeWithText("Done").assertIsDisplayed()
         compose.onNodeWithText("Cancel").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Save alarm").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Save alarm").revealed().assertIsDisplayed()
     }
 
     @Test
@@ -88,7 +88,7 @@ class SunriseScheduleEditorInstrumentedTest : SunriseEditorTestBase() {
             .performClick()
         compose.onNodeWithText("Done").assertIsDisplayed()
         compose.onNodeWithText("Cancel").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Save alarm").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Save alarm").revealed().assertIsDisplayed()
     }
 
     @Test
