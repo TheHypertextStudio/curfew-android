@@ -51,7 +51,6 @@ class PlaceCameraLifecycleInstrumentedTest {
             compose.waitUntil(10_000) { !activeClient() }
         } finally {
             compose.runOnIdle { scanning = false }
-            instrumentation.uiAutomation.executeShellCommand("pm revoke $pkg android.permission.CAMERA").close()
         }
     }
 }

@@ -88,9 +88,11 @@ internal fun PlaceScanScreen(
     label: String,
     onScan: suspend (String) -> Unit,
     onClose: () -> Unit,
+    hasCameraAccess: (() -> Boolean)? = null,
 ) {
     val context = LocalContext.current
-    var granted by remember { mutableStateOf(cameraGranted(context)) }
+    val checkCamera = { hasCameraAccess?.invoke() ?: cameraGranted(context) }
+    var granted by remember { mutableStateOf(checkCamera()) }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     var attempt by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -102,7 +104,7 @@ internal fun PlaceScanScreen(
     DisposableEffect(lifecycle) {
         val observer =
             androidx.lifecycle.LifecycleEventObserver { _, event ->
-                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) granted = cameraGranted(context)
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) granted = checkCamera()
             }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
