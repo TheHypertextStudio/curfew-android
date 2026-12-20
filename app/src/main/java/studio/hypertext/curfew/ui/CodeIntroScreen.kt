@@ -36,6 +36,7 @@ internal object CodeIntroCopy {
         "When Sunrise rings, walk to a code you've placed away from bed and scan it. " +
             "That short walk is what gets you up."
     const val ACTION = "Make my code"
+    const val SKIP = "Skip for now"
 }
 
 /**
@@ -46,6 +47,7 @@ internal object CodeIntroCopy {
 @Composable
 internal fun CodeIntroScreen(
     onMakeCode: () -> Unit,
+    onSkip: () -> Unit = {},
     motionEnabled: Boolean = rememberMotionEnabled(),
 ) {
     val colors = MaterialTheme.colorScheme
@@ -59,7 +61,7 @@ internal fun CodeIntroScreen(
         ) {
             CodeIntroCopyBlock(copyMotion, Modifier.fillMaxWidth().weight(1f).background(colors.surface))
             SunriseLandscape(sunMotion, Modifier.fillMaxWidth().height(landscapeHeight).background(colors.surface))
-            CodeIntroAction(onMakeCode, actionMotion, Modifier.fillMaxWidth())
+            CodeIntroAction(onMakeCode, onSkip, actionMotion, Modifier.fillMaxWidth())
         }
     }
 }
@@ -97,6 +99,7 @@ private fun CodeIntroCopyBlock(
 @Composable
 private fun CodeIntroAction(
     onMakeCode: () -> Unit,
+    onSkip: () -> Unit,
     motion: SunriseMotion,
     modifier: Modifier,
 ) {
@@ -105,6 +108,7 @@ private fun CodeIntroAction(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
             .padding(horizontal = 32.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Button(
             onClick = onMakeCode,
@@ -115,5 +119,9 @@ private fun CodeIntroAction(
                     .heightIn(min = 56.dp)
                     .sunriseEntrance(motion, 8.dp),
         ) { Text(CodeIntroCopy.ACTION) }
+        androidx.compose.material3.TextButton(
+            onClick = onSkip,
+            modifier = Modifier.heightIn(min = 48.dp).sunriseEntrance(motion, 8.dp),
+        ) { Text(CodeIntroCopy.SKIP) }
     }
 }

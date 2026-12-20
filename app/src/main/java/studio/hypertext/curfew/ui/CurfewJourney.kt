@@ -55,7 +55,7 @@ internal fun CurfewJourney(
     ) { destination, inlineHeader ->
         when (destination) {
             CurfewDestination.Welcome -> WelcomeRoute(setup)
-            CurfewDestination.CodeIntro -> CodeIntroEntry(setup)
+            CurfewDestination.CodeIntro -> CodeIntroEntry(setup, alarm)
             CurfewDestination.Daily -> DailyEntry(setup, alarm, actions)
             CurfewDestination.Edit -> EditEntry(setup, alarm, actions)
             CurfewDestination.Review -> ReviewEntry(setup, alarm, actions)

@@ -108,7 +108,7 @@ class CurfewArchitectureTest {
                 conditionLabel = null,
                 conditionVerified = false,
             )
-        assertFalse(missingConnection.canArm)
+        assertTrue(missingConnection.canArm)
 
         val unverifiedConnection =
             AlarmSetupUiState(

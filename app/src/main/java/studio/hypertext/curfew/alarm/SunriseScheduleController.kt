@@ -32,13 +32,13 @@ interface SunriseScheduleStore {
  * controller separates this work from its planning and journal logic.
  */
 interface SunriseScheduleRuntime {
-    suspend fun canArm(callbackId: String): Boolean
+    suspend fun canArm(callbackId: String?): Boolean
 
     suspend fun phase(campaignId: String): SunriseOccurrencePhase?
 
     suspend fun arm(
         occurrence: SunriseOccurrence,
-        callbackId: String,
+        callbackId: String?,
     )
 
     suspend fun cancel(campaignId: String)

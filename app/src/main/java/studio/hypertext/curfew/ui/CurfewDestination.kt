@@ -37,4 +37,4 @@ enum class CurfewDestination(
  * the camera. Each provides its own way back (system Back or a close control).
  */
 internal val FullBleedDestinations =
-    setOf(CurfewDestination.Welcome, CurfewDestination.CodeIntro, CurfewDestination.PlaceScan)
+    setOf(CurfewDestination.Welcome, CurfewDestination.PlaceScan)

@@ -46,10 +46,17 @@ private fun rememberPlaceDraft(places: PlaceCheckInSetupAccess): PlaceDraft? {
     return draft
 }
 
-/** Binds [CodeIntroScreen]; its one action opens the naming step. */
+/** Binds [CodeIntroScreen] with a Make my code path and an optional skip. */
 @Composable
-internal fun CodeIntroEntry(journey: AlarmSetupJourney) {
-    CodeIntroScreen(onMakeCode = { journey.navigate(CurfewDestination.PlaceName) })
+internal fun CodeIntroEntry(
+    journey: AlarmSetupJourney,
+    alarmState: StateFlow<AlarmSetupUiState>,
+) {
+    val alarm by alarmState.collectAsStateWithLifecycle()
+    CodeIntroScreen(
+        onMakeCode = { journey.navigate(CurfewDestination.PlaceName) },
+        onSkip = { journey.skipCheckIn(alarm) },
+    )
 }
 
 /**
@@ -164,8 +171,7 @@ internal fun PlaceScanEntry(journey: AlarmSetupJourney) {
         onScan = { payload ->
             val pending = requireNotNull(draft) { "No code to check." }
             places.enroll(pending.enrollment.id, payload)
-            journey.navigation.backStack.remove(CurfewDestination.PlaceScan)
-            journey.navigate(CurfewDestination.PlaceDone)
+            journey.navigation.finishPlaceScan()
         },
         onClose = { journey.back(alarmBusy = false) },
     )
@@ -191,8 +197,7 @@ internal fun PlaceDoneEntry(
             if (journey.setupMode) {
                 journey.nextSetupTask(alarm)
             } else {
-                journey.navigation.backStack.removeAll(PlaceCodeDestinations)
-                if (journey.navigation.backStack.isEmpty()) journey.navigation.navigateToRoot()
+                journey.navigation.finishPlaceFlow()
             }
         },
     )

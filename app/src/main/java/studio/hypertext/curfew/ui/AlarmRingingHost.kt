@@ -28,6 +28,7 @@ import java.time.ZoneId
 internal fun AlarmRingingHost(
     alarm: RingingAlarmPresentation,
     onApprovePlaceCode: suspend (campaignId: String, code: String) -> PlaceApprovalResult,
+    onStopWithoutCondition: suspend (campaignId: String) -> PlaceApprovalResult = { PlaceApprovalResult.NOT_ACTIVE },
     onOpenCheckIn: (String) -> Unit,
     onSecuritySettings: () -> Unit,
 ) {
@@ -115,17 +116,41 @@ internal fun AlarmRingingHost(
                 nextRingTime = alarm.nextRingAt?.let { formatTime(it.atZone(zone).toLocalTime()) },
                 onRecover = { recoveryVisible = true },
                 conditionLabel = conditionLabel,
+                statusText = if (condition == null) stringResource(R.string.alarm_tap_stop_hint) else null,
                 actionLabel =
                     when {
                         condition?.placeCode == true -> stringResource(R.string.alarm_scan_code)
                         condition?.actionUrl != null -> stringResource(R.string.alarm_open_check_in)
+                        condition == null -> stringResource(R.string.alarm_stop)
                         else -> null
                     },
                 onOpenAction = {
-                    if (condition?.placeCode == true) {
-                        scanning = true
-                    } else {
-                        condition?.actionUrl?.let(onOpenCheckIn)
+                    when {
+                        condition?.placeCode == true -> {
+                            scanning = true
+                        }
+
+                        condition?.actionUrl != null -> {
+                            onOpenCheckIn(condition.actionUrl)
+                        }
+
+                        condition == null -> {
+                            scope.launch {
+                                val message =
+                                    try {
+                                        when (onStopWithoutCondition(campaign.campaignId)) {
+                                            PlaceApprovalResult.CHECKED_IN -> R.string.alarm_stopped
+                                            PlaceApprovalResult.NOT_ACTIVE -> R.string.alarm_not_active
+                                            PlaceApprovalResult.NEXT_ALARM_UNAVAILABLE -> R.string.alarm_stopped_next_unavailable
+                                        }
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        R.string.alarm_recovery_failed
+                                    }
+                                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                            }
+                        }
                     }
                 },
             )

@@ -85,6 +85,23 @@ class CurfewNavigationState(
         backStack.add(destination)
     }
 
+    /** Replaces the active scanner with the done screen so Back returns to the code. */
+    fun finishPlaceScan() {
+        backStack.remove(CurfewDestination.PlaceScan)
+        navigate(CurfewDestination.PlaceDone)
+    }
+
+    /** Clears all place-code setup screens and falls back to the stack root when empty. */
+    fun finishPlaceFlow() {
+        backStack.removeAll(PlaceCodeDestinations)
+        if (backStack.isEmpty()) navigateToRoot()
+    }
+
+    /** Removes the readiness screen after setup completes its permissions check. */
+    fun finishReadiness() {
+        backStack.remove(CurfewDestination.Readiness)
+    }
+
     /** Ends first-run setup after the alarm is saved and makes Daily the only entry. */
     fun finishSetup() {
         setupRequired = false

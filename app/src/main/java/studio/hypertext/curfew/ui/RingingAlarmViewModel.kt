@@ -40,8 +40,8 @@ internal fun interface NextAlarmTransition {
 internal class RingingAlarmViewModel
     @Inject
     constructor(
-        runtime: AlarmRuntimeRepository,
-        scheduler: SunriseScheduler,
+        private val runtime: AlarmRuntimeRepository,
+        private val scheduler: SunriseScheduler,
         checkIns: CheckInCatalog,
         private val places: PlaceCheckInApprover,
         nextTransition: NextAlarmTransition,
@@ -89,4 +89,42 @@ internal class RingingAlarmViewModel
             campaignId: String,
             code: String,
         ) = places.approve(campaignId, code)
+
+        /**
+         * Stops a ringing alarm only when no check-in condition is bound to the campaign, so a
+         * code-protected alarm can never bypass its scan or callback.
+         */
+        suspend fun stopAlarmWithoutCondition(campaignId: String): studio.hypertext.curfew.checkin.PlaceApprovalResult {
+            var released = false
+            studio.hypertext.curfew.alarm.SunriseScheduleLock.serialized {
+                runtime.updateExisting(campaignId) { snapshot ->
+                    val current = snapshot.state
+                    if (current is AlarmCampaignState.Satisfied || current is AlarmCampaignState.Overridden) {
+                        return@updateExisting current
+                    }
+                    check(runtime.callbackId(campaignId) == null) { "This alarm requires its check-in." }
+                    released = true
+                    AlarmCampaignState.Satisfied(
+                        campaignId = campaignId,
+                        satisfiedAt = Instant.now(),
+                        conditionLabel = "Stopped on phone",
+                        devicesToRelease = current.selectedDeviceIds,
+                        policy = current.policy,
+                        selectedDeviceIds = current.selectedDeviceIds,
+                    )
+                }
+            }
+            if (!released) return studio.hypertext.curfew.checkin.PlaceApprovalResult.NOT_ACTIVE
+            return kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                when (scheduler.finishOccurrence(campaignId)) {
+                    studio.hypertext.curfew.checkin.PlaceAlarmCompletion.COMPLETE -> {
+                        studio.hypertext.curfew.checkin.PlaceApprovalResult.CHECKED_IN
+                    }
+
+                    studio.hypertext.curfew.checkin.PlaceAlarmCompletion.NEXT_ALARM_UNAVAILABLE -> {
+                        studio.hypertext.curfew.checkin.PlaceApprovalResult.NEXT_ALARM_UNAVAILABLE
+                    }
+                }
+            }
+        }
     }

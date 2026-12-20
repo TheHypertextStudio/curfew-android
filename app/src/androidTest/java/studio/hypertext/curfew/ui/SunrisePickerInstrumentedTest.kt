@@ -158,29 +158,8 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
         compose.onNodeWithText("Cancel").assertIsEnabled()
     }
 
-    @Test fun cancellingDateDiscardsThePickerChange() {
-        var saved: SunriseSchedule? = null
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        compose.setContent {
-            EditorFixture { SunriseScheduleEditor(alarm, "condition-1", true, false, null, { saved = it }, {}) }
-        }
-        compose
-            .onNodeWithText(
-                schedule.onceDate!!.format(
-                    DateTimeFormatter
-                        .ofLocalizedDate(FormatStyle.FULL)
-                        .withLocale(context.resources.configuration.locales[0]),
-                ),
-            ).performScrollTo()
-            .performClick()
-        enterDate(LocalDate.of(2026, 11, 2))
-        compose.onNodeWithText("Cancel").performClick()
-        saveEditor()
-        compose.runOnIdle { assertEquals(schedule, saved) }
-    }
-
     @Test
-    fun weeklySelectionDoesNotRetainTheOneNightDate() {
+    fun savingLegacyOneNightAlarmConvertsToRecurringSchedule() {
         var saved: SunriseSchedule? = null
         compose.setContent {
             EditorFixture {
@@ -188,7 +167,6 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
             }
         }
 
-        compose.onNodeWithText("Repeat").performClick()
         compose.onNodeWithText("Save alarm").revealed().performClick()
 
         compose.runOnIdle {

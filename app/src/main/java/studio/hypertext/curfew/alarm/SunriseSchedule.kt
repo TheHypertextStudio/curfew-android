@@ -19,11 +19,11 @@ data class SunriseSchedule(
     val onceDate: LocalDate?,
     val weekdays: Set<DayOfWeek>,
     val enabled: Boolean,
-    val callbackId: String,
+    val callbackId: String? = null,
 ) {
     init {
         require(id.isNotBlank()) { "a schedule needs an identity" }
-        require(callbackId.isNotBlank()) { "Sunrise requires a release condition" }
+        require(callbackId == null || callbackId.isNotBlank()) { "check-in id cannot be blank" }
         require(
             (onceDate != null && weekdays.isEmpty()) ||
                 (onceDate == null && weekdays.isNotEmpty()),

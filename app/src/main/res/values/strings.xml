@@ -8,6 +8,11 @@
     <string name="alarm_notification_named_check_in">Waiting for %1$s</string>
     <string name="alarm_check_in_fallback">your check-in</string>
     <string name="alarm_scan_code">Scan code</string>
+    <string name="alarm_stop">Stop alarm</string>
+    <string name="alarm_stopped">Alarm stopped.</string>
+    <string name="alarm_stopped_next_unavailable">Alarm stopped. Check tomorrow’s alarm.</string>
+    <string name="alarm_tap_stop_hint">Tap Stop alarm to end this alarm.</string>
+    <string name="daily_add_walk_to_dismiss_code">Add a walk-to-dismiss code</string>
     <string name="alarm_open_check_in">Open check-in</string>
     <string name="alarm_recovery">Alarm recovery</string>
     <string name="alarm_next_ring_at">Next ring at %1$s</string>

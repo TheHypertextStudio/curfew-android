@@ -48,6 +48,7 @@ fun AlarmRingingScreen(
     onOpenAction: () -> Unit,
     onRecover: () -> Unit,
     nextRingTime: String? = null,
+    statusText: String? = null,
 ) {
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -107,10 +108,10 @@ fun AlarmRingingScreen(
                 )
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    if (nextRingTime == null) {
-                        stringResource(R.string.alarm_notification_named_check_in, conditionLabel)
-                    } else {
-                        stringResource(R.string.alarm_next_ring_at, nextRingTime)
+                    when {
+                        nextRingTime != null -> stringResource(R.string.alarm_next_ring_at, nextRingTime)
+                        statusText != null -> statusText
+                        else -> stringResource(R.string.alarm_notification_named_check_in, conditionLabel)
                     },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
