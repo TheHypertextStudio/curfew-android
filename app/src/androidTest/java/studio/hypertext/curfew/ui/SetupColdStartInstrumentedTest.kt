@@ -215,6 +215,7 @@ class SetupColdStartInstrumentedTest {
                 }
                 compose.onNodeWithContentDescription("Settings").performClick()
                 compose.onNodeWithText("Check-in").revealed().performClick()
+                compose.onNodeWithText("Advanced integration").revealed().performClick()
                 compose.onNodeWithText("I have a service").revealed().performClick()
                 compose
                     .onNodeWithText("Service address")
