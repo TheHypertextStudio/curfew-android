@@ -15,6 +15,8 @@ import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.readiness.AlarmSoundCheckState
 import studio.hypertext.curfew.ui.theme.CurfewTheme
+import java.time.DayOfWeek
+import java.time.LocalTime
 
 class OnboardingInteractionInstrumentedTest {
     @get:Rule val compose = createComposeRule()
@@ -66,7 +68,21 @@ class OnboardingInteractionInstrumentedTest {
     }
 
     @Test fun editingDuringSaveKeepsNewerValuesAndIdentifiesTheSavedSnapshot() {
-        val alarm = mutableStateOf<SavedSunriseAlarm?>(null)
+        val alarm =
+            mutableStateOf<SavedSunriseAlarm?>(
+                SavedSunriseAlarm(
+                    SunriseSchedule(
+                        "alarm-1",
+                        LocalTime.of(7, 0),
+                        null,
+                        DayOfWeek.entries.toSet(),
+                        true,
+                        "check-in",
+                    ),
+                    null,
+                    null,
+                ),
+            )
         val busy = mutableStateOf(false)
         var pending: SunriseSchedule? = null
         compose.setContent {
