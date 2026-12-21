@@ -1,18 +1,18 @@
 package studio.hypertext.curfew.account
 
-import studio.hypertext.curfew.BuildConfig
+import studio.hypertext.curfew.config.ProductionServices
 import java.net.URI
 
 /**
- * Single source for the native OAuth redirect used by registration, the browser, token
- * exchange, and launch parsing. Match the raw authority and path so a lookalike host, port, or
- * encoded path cannot be mistaken for this callback.
+ * Single source for the verified HTTPS App Link OAuth redirect used by the browser, token
+ * exchange, and launch parsing (RFC 8252 Section 7.2). Match the raw authority and path exactly
+ * so a lookalike host, port, or encoded path cannot be mistaken for this callback.
  */
 internal object AccountOAuthRedirect {
-    private val SCHEME = BuildConfig.OAUTH_REDIRECT_SCHEME
-    private const val HOST = "oauth"
-    private const val PATH = "/callback"
-    val URL = "$SCHEME://$HOST$PATH"
+    private const val SCHEME = "https"
+    private val AUTHORITY = requireNotNull(URI(ProductionServices.ACCOUNT_ORIGIN).rawAuthority)
+    internal const val PATH = "/oauth/callback/native/android"
+    val URL = "$SCHEME://$AUTHORITY$PATH"
 
-    fun matches(uri: URI): Boolean = uri.scheme == SCHEME && uri.rawAuthority == HOST && uri.rawPath == PATH
+    fun matches(uri: URI): Boolean = uri.scheme == SCHEME && uri.rawAuthority == AUTHORITY && uri.rawPath == PATH
 }

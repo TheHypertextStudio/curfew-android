@@ -74,6 +74,9 @@ class OAuthCallbackValidatorTest {
         assertThrows(IllegalArgumentException::class.java) {
             OAuthCallbackValidator.parse("https://oauth/callback?code=c1&state=s1")
         }
+        assertThrows(IllegalArgumentException::class.java) {
+            OAuthCallbackValidator.parse("studio.hypertext.curfew://oauth/callback?code=c1&state=s1")
+        }
 
         val oidcClient = CurfewOidcClient.create(clientId = "client-123")
         assertEquals(
