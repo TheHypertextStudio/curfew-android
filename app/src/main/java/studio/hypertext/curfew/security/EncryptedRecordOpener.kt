@@ -30,51 +30,72 @@ class EncryptedRecordOpener(
         record: EncryptedRecord,
         rootKey: ByteArray,
     ): ByteArray {
+        validateEnvelope(record, rootKey)
+        val nonce = decodeBase64Url(record.nonce)
+        require(nonce.size == 12) { "AES-GCM nonce must contain 96 bits" }
+        val signature = decodeBase64Url(record.signature)
+        require(signature.size == 64) { "ES256 signature must use 64-byte P1363 encoding" }
+        val updatedAt = Instant.parse(record.updatedAt)
+        val aad = buildAad(record, updatedAt)
+        val expectedDigest = base64Url(MessageDigest.getInstance("SHA-256").digest(aad))
+        require(expectedDigest == record.aadDigest) { "encrypted record AAD digest mismatch" }
+        require(verifier.verify(buildSignatureInput(record, updatedAt), signature)) {
+            "encrypted record signature verification failed"
+        }
+        return decrypt(record, rootKey, nonce, aad)
+    }
+
+    private fun validateEnvelope(
+        record: EncryptedRecord,
+        rootKey: ByteArray,
+    ) {
         require(rootKey.size == 32) { "account root key must contain 256 bits" }
         require(record.cipherSuite == CipherSuite.AES256Gcm) { "unsupported cipher suite" }
         require(record.signatureAlgorithm == SignatureAlgorithm.Es256P1363Sha256) {
             "unsupported signature algorithm"
         }
-        val nonce = decodeBase64Url(record.nonce)
-        require(nonce.size == 12) { "AES-GCM nonce must contain 96 bits" }
-        val signature = decodeBase64Url(record.signature)
-        require(signature.size == 64) { "ES256 signature must use 64-byte P1363 encoding" }
-        val ciphertext = decodeBase64Url(record.ciphertext)
-        val updatedAt = Instant.parse(record.updatedAt)
+    }
 
-        val aad =
-            canonicalJson(
-                "cipherSuite" to CipherSuite.AES256Gcm.value,
-                "keyEpoch" to record.keyEpoch,
-                "namespace" to record.namespace.value,
-                "recordId" to record.recordId,
-                "updatedAt" to updatedAt.toString(),
-                "version" to record.version,
-                "writerCounter" to record.writerCounter,
-                "writerDeviceId" to record.writerDeviceId,
-            ).toByteArray(StandardCharsets.UTF_8)
-        val expectedDigest = base64Url(MessageDigest.getInstance("SHA-256").digest(aad))
-        require(expectedDigest == record.aadDigest) { "encrypted record AAD digest mismatch" }
+    private fun buildAad(
+        record: EncryptedRecord,
+        updatedAt: Instant,
+    ): ByteArray =
+        canonicalJson(
+            "cipherSuite" to CipherSuite.AES256Gcm.value,
+            "keyEpoch" to record.keyEpoch,
+            "namespace" to record.namespace.value,
+            "recordId" to record.recordId,
+            "updatedAt" to updatedAt.toString(),
+            "version" to record.version,
+            "writerCounter" to record.writerCounter,
+            "writerDeviceId" to record.writerDeviceId,
+        ).toByteArray(StandardCharsets.UTF_8)
 
-        val signatureInput =
-            canonicalJson(
-                "aadDigest" to record.aadDigest,
-                "cipherSuite" to CipherSuite.AES256Gcm.value,
-                "ciphertext" to record.ciphertext,
-                "keyEpoch" to record.keyEpoch,
-                "namespace" to record.namespace.value,
-                "nonce" to record.nonce,
-                "recordId" to record.recordId,
-                "signatureAlgorithm" to SignatureAlgorithm.Es256P1363Sha256.value,
-                "updatedAt" to updatedAt.toString(),
-                "version" to record.version,
-                "writerCounter" to record.writerCounter,
-                "writerDeviceId" to record.writerDeviceId,
-            ).toByteArray(StandardCharsets.UTF_8)
-        require(verifier.verify(signatureInput, signature)) {
-            "encrypted record signature verification failed"
-        }
+    private fun buildSignatureInput(
+        record: EncryptedRecord,
+        updatedAt: Instant,
+    ): ByteArray =
+        canonicalJson(
+            "aadDigest" to record.aadDigest,
+            "cipherSuite" to CipherSuite.AES256Gcm.value,
+            "ciphertext" to record.ciphertext,
+            "keyEpoch" to record.keyEpoch,
+            "namespace" to record.namespace.value,
+            "nonce" to record.nonce,
+            "recordId" to record.recordId,
+            "signatureAlgorithm" to SignatureAlgorithm.Es256P1363Sha256.value,
+            "updatedAt" to updatedAt.toString(),
+            "version" to record.version,
+            "writerCounter" to record.writerCounter,
+            "writerDeviceId" to record.writerDeviceId,
+        ).toByteArray(StandardCharsets.UTF_8)
 
+    private fun decrypt(
+        record: EncryptedRecord,
+        rootKey: ByteArray,
+        nonce: ByteArray,
+        aad: ByteArray,
+    ): ByteArray {
         val namespaceKey =
             hkdfSha256(
                 inputKeyMaterial = rootKey,
@@ -85,13 +106,9 @@ class EncryptedRecordOpener(
                 length = 32,
             )
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(
-            Cipher.DECRYPT_MODE,
-            SecretKeySpec(namespaceKey, "AES"),
-            GCMParameterSpec(128, nonce),
-        )
+        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(namespaceKey, "AES"), GCMParameterSpec(128, nonce))
         cipher.updateAAD(aad)
-        return runCatching { cipher.doFinal(ciphertext) }.getOrElse { error ->
+        return runCatching { cipher.doFinal(decodeBase64Url(record.ciphertext)) }.getOrElse { error ->
             throw IllegalArgumentException("encrypted record decryption failed", error)
         }
     }
