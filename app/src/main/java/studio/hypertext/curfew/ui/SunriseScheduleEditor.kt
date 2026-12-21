@@ -72,7 +72,7 @@ internal fun SunriseScheduleEditor(
         submitted?.let {
             it.wakeTime.toString() != timeText || it.onceDate != null || it.weekdays != selectedDays
         } ?: false
-    val isSetup = setupMode || saved == null
+    val isSetup = setupMode
     val effectiveCallbackId = callbackId ?: saved?.callbackId
     val canSave = !busy && (canArm || saved?.enabled == false) && weekdays != 0
     SetupTaskContent(
