@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,9 +24,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import studio.hypertext.curfew.AccountLaunchMode
 import studio.hypertext.curfew.LaunchRequest
 import studio.hypertext.curfew.account.AccountViewModel
+import studio.hypertext.curfew.account.canUseAccountSignIn
 import studio.hypertext.curfew.alarm.AlarmSetupUiState
 import studio.hypertext.curfew.alarm.AlarmSetupViewModel
 import studio.hypertext.curfew.platform.SystemSettingsLauncher
@@ -105,6 +108,8 @@ internal fun CurfewRoot(
             }
 
             else -> {
+                val rootContext = LocalContext.current
+                val rootScope = rememberCoroutineScope()
                 shell.SaveableStateProvider(APP_SHELL_KEY) {
                     CurfewJourney(
                         entry = entry,
@@ -117,6 +122,20 @@ internal fun CurfewRoot(
                                 onPrepareDraft = setup::prepareDraft,
                                 onSetupActivated = setup::clearDraft,
                             ),
+                        onSignIn =
+                            if (canUseAccountSignIn(rootContext.packageName)) {
+                                {
+                                    rootScope.launch {
+                                        launchAccountSignIn(
+                                            context = rootContext,
+                                            systemSettings = systemSettings,
+                                            onSigningInChange = account::setSigningIn,
+                                        )
+                                    }
+                                }
+                            } else {
+                                null
+                            },
                         navigationEffects = { navigation ->
                             val context = LocalContext.current
                             AccountRecoveryNavigation(account.needsRecovery, navigation)

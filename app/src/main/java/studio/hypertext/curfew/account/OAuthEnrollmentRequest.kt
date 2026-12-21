@@ -12,6 +12,11 @@ import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
+ * Stable non-secret OAuth client ID registered by `curfew-sync` for first-party Android builds.
+ */
+internal const val CURFEW_ANDROID_CLIENT_ID: String = "curfew-android-client"
+
+/**
  * Scopes requested for native enrollment. Standard identity and refresh scopes are combined
  * with the Curfew protocol's first-party scopes.
  */

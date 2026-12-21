@@ -33,11 +33,10 @@ class BrowserOAuthEnrollment(
      */
     suspend fun begin(): OAuthEnrollmentRequest {
         check(canUseAccountSignIn(hostContext.packageName)) { "Account sign-in is unavailable in this test build." }
-        val clientId = OAuthDynamicClientRegistrar(hostContext).registeredClientId()
         val request =
             OAuthEnrollmentRequest.create(
                 issuer = URI(ProductionServices.ACCOUNT_ORIGIN),
-                clientId = clientId,
+                clientId = CURFEW_ANDROID_CLIENT_ID,
                 redirectUri = URI(AccountOAuthRedirect.URL),
             )
         secrets.put("oauth:${request.state}:verifier", request.codeVerifier.toByteArray())

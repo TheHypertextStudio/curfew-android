@@ -19,6 +19,7 @@ internal fun CurfewJourney(
     initialAlarm: AlarmSetupUiState,
     alarm: StateFlow<AlarmSetupUiState>,
     actions: AlarmSetupActions,
+    onSignIn: (() -> Unit)? = null,
     navigationEffects: @Composable (CurfewNavigationState) -> Unit = {},
     otherRoute: @Composable (CurfewDestination, AlarmSetupJourney, (@Composable () -> Unit)?) -> Unit,
 ) {
@@ -54,7 +55,7 @@ internal fun CurfewJourney(
         },
     ) { destination, inlineHeader ->
         when (destination) {
-            CurfewDestination.Welcome -> WelcomeRoute(setup)
+            CurfewDestination.Welcome -> WelcomeRoute(setup, onSignIn = onSignIn)
             CurfewDestination.CodeIntro -> CodeIntroEntry(setup, alarm)
             CurfewDestination.Daily -> DailyEntry(setup, alarm, actions)
             CurfewDestination.Edit -> EditEntry(setup, alarm, actions)

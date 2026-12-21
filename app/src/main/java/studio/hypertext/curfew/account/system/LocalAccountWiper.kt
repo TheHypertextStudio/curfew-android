@@ -7,6 +7,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.Parameters
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
+import studio.hypertext.curfew.account.CURFEW_ANDROID_CLIENT_ID
 import studio.hypertext.curfew.account.CurfewOidcClient
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.persistence.CurfewDatabase
@@ -87,7 +88,7 @@ internal class LocalAccountWiper(
                     .get(ProductionServices.OAUTH_CLIENT_CACHE_KEY)
                     ?.toString(Charsets.UTF_8)
                     ?.takeIf(String::isNotBlank)
-                    ?: return
+                    ?: CURFEW_ANDROID_CLIENT_ID
             val refreshToken =
                 secretStore
                     .get(ProductionServices.REFRESH_TOKEN_KEY)

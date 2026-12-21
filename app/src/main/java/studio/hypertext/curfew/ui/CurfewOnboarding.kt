@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.Posture
 import androidx.compose.material3.adaptive.WindowAdaptiveInfo
@@ -50,12 +51,14 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import studio.hypertext.curfew.R
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -63,6 +66,7 @@ internal fun CurfewWelcomeScreen(
     onContinue: () -> Unit,
     motionEnabled: Boolean = rememberMotionEnabled(),
     posture: Posture? = null,
+    onSignIn: (() -> Unit)? = null,
 ) {
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val actualPosture = posture ?: adaptiveInfo.windowPosture
@@ -96,6 +100,7 @@ internal fun CurfewWelcomeScreen(
                     Spacer(Modifier.height(with(density) { (below - above).toDp() }))
                     WelcomeActions(
                         onContinue,
+                        onSignIn,
                         copyMotion,
                         actionMotion,
                         Modifier.fillMaxWidth().weight(1f),
@@ -130,6 +135,7 @@ internal fun CurfewWelcomeScreen(
                         AnimatedPane {
                             WelcomeActions(
                                 onContinue,
+                                onSignIn,
                                 copyMotion,
                                 actionMotion,
                                 Modifier.fillMaxSize(),
@@ -167,6 +173,7 @@ internal fun CurfewWelcomeScreen(
                             SunriseLandscape(sunMotion, Modifier.fillMaxWidth().height(landscapeHeight))
                             WelcomeActions(
                                 onContinue,
+                                onSignIn,
                                 copyMotion,
                                 actionMotion,
                                 Modifier.fillMaxWidth().background(colors.secondaryContainer),
@@ -293,6 +300,7 @@ private fun WelcomeIntroduction(
 @Composable
 private fun WelcomeActions(
     onContinue: () -> Unit,
+    onSignIn: (() -> Unit)?,
     copyMotion: SunriseMotion,
     motion: SunriseMotion,
     modifier: Modifier,
@@ -338,6 +346,12 @@ private fun WelcomeActions(
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).sunriseEntrance(motion, 8.dp),
             ) { Text("Get started") }
+            if (onSignIn != null) {
+                TextButton(
+                    onClick = onSignIn,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).sunriseEntrance(motion, 8.dp),
+                ) { Text(stringResource(R.string.account_sign_in_cta)) }
+            }
         }
     }
 }
