@@ -63,7 +63,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -280,7 +279,6 @@ class CurfewDesignCaptureInstrumentedTest {
     private fun Fixture(
         initialForm: Boolean,
         required: Set<ReadinessAction>,
-        oneNight: Boolean = false,
     ) {
         val host = LocalContext.current.componentActivity()
         LaunchedEffect(host) { host.enableEdgeToEdge() }
@@ -321,20 +319,7 @@ class CurfewDesignCaptureInstrumentedTest {
                             onRestoreRecoveryKey = {},
                             onAcknowledgeRecoveryKey = {},
                             onSaveCallback = { _, _, _ -> "condition-1" },
-                            sunriseAlarm =
-                                if (initialForm) {
-                                    null
-                                } else if (oneNight) {
-                                    alarm.copy(
-                                        schedule =
-                                            alarm.schedule.copy(
-                                                onceDate = LocalDate.of(2026, 10, 20),
-                                                weekdays = emptySet(),
-                                            ),
-                                    )
-                                } else {
-                                    alarm
-                                },
+                            sunriseAlarm = if (initialForm) null else alarm,
                             callbackId = if (initialForm) null else "design-check-in",
                             conditionLabel = if (initialForm) null else "Morning check-in",
                             alarmBusy = false,
@@ -350,11 +335,11 @@ class CurfewDesignCaptureInstrumentedTest {
     }
 
     private fun capturePicker(time: Boolean) {
-        compose.setContent { Fixture(initialForm = false, required = emptySet(), oneNight = true) }
-        compose.onNodeWithContentDescription("Edit alarm").performClick()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val locale = context.resources.configuration.locales[0]
         if (time) {
+            compose.setContent { Fixture(initialForm = false, required = emptySet()) }
+            compose.onNodeWithContentDescription("Edit alarm").performClick()
+            val locale = context.resources.configuration.locales[0]
             val numeric =
                 LocalTime
                     .of(7, 0)
@@ -373,12 +358,11 @@ class CurfewDesignCaptureInstrumentedTest {
                     )
             compose.onNode(hasText(numeric) and hasClickAction()).performClick()
         } else {
-            compose
-                .onNodeWithText(
-                    LocalDate
-                        .of(2026, 10, 20)
-                        .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)),
-                ).performClick()
+            compose.setContent {
+                CurfewTheme(darkTheme = false, dynamicColor = false) {
+                    AlarmDatePicker(LocalDate.of(2026, 10, 20), {}, {})
+                }
+            }
         }
         compose.waitForIdle()
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation

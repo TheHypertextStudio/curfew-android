@@ -31,6 +31,7 @@ import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.ui.theme.CurfewTheme
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -48,8 +49,8 @@ abstract class SunriseEditorTestBase {
         SunriseSchedule(
             "sunrise-1",
             LocalTime.of(7, 0),
-            LocalDate.of(2026, 10, 20),
-            emptySet(),
+            null,
+            DayOfWeek.entries.toSet(),
             true,
             "condition-1",
         )
