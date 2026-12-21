@@ -23,7 +23,8 @@ class LaunchRequestTest {
     fun unrelatedAndMalformedUrisAreIgnored() {
         for (url in listOf(
             "https://oauth/callback",
-            "${AccountOAuthRedirect.URL.substringBefore("://")}://elsewhere/callback",
+            "studio.hypertext.curfew://oauth/callback",
+            "https://evil.example/oauth/callback/native/android",
             "${AccountOAuthRedirect.URL}/extra",
             "${AccountOAuthRedirect.URL}?code=%zz",
         )) {

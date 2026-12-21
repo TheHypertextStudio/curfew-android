@@ -3,6 +3,7 @@ import com.github.jk1.license.PomData
 import com.github.jk1.license.filter.DependencyFilter
 import groovy.json.JsonSlurper
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import java.net.URI
 import java.security.MessageDigest
 
 plugins {
@@ -50,6 +51,10 @@ fun applyCurfewEnvironment(
     buildConfigFn: (String, String, String) -> Unit,
 ) {
     placeholders["oauthRedirectScheme"] = appId
+    placeholders["oauthCallbackHost"] =
+        requireNotNull(URI(accountOrigin).host) {
+            "ACCOUNT_ORIGIN must include a host"
+        }
     placeholders["syncAuthorityWake"] = "$appId.sync.wake"
     placeholders["actionSystemAddAccount"] = "$appId.action.SYSTEM_ADD_ACCOUNT"
     placeholders["actionOpenAccountSettings"] = "$appId.action.OPEN_ACCOUNT_SETTINGS"
