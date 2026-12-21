@@ -56,8 +56,7 @@ class OAuthTokenExchange(
             val verifier =
                 browserEnrollment.consumeVerifier(state)
                     ?: error("OAuth callback state is missing or replayed")
-            val clientId = OAuthDynamicClientRegistrar(context, httpClient).registeredClientId()
-            val oidcClient = CurfewOidcClient.create(clientId = clientId, httpClient = httpClient)
+            val oidcClient = CurfewOidcClient.create(clientId = CURFEW_ANDROID_CLIENT_ID, httpClient = httpClient)
             val pkce = Pkce(CodeChallengeMethod.S256, verifier)
             val tokens = requestTokens(oidcClient, pkce, state, code)
             val accessToken = tokens.accessToken
@@ -74,6 +73,8 @@ class OAuthTokenExchange(
             val preferences = CurfewPreferences(context)
             preferences.setAccountSignedIn(false)
             AndroidKeystoreSecretStore(context).apply {
+                // Drop any legacy dynamically registered client ID so refresh and sign-out use CURFEW_ANDROID_CLIENT_ID.
+                delete(ProductionServices.OAUTH_CLIENT_CACHE_KEY)
                 put(ProductionServices.REFRESH_TOKEN_KEY, refreshToken.toByteArray())
                 put(ProductionServices.ACCESS_TOKEN_KEY, accessToken.toByteArray())
             }

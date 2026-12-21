@@ -69,9 +69,7 @@ internal class OAuthTokenRefresher(
                     setReauthRequired(false)
                     return@withContext TokenRefreshResult.Refreshed(currentAccess)
                 }
-                val clientId =
-                    readSecret(clientIdKey)
-                        ?: return@withContext TokenRefreshResult.MissingCredentials
+                val clientId = readSecret(clientIdKey) ?: CURFEW_ANDROID_CLIENT_ID
                 val refreshToken =
                     readSecret(refreshTokenKey)
                         ?: return@withContext TokenRefreshResult.MissingCredentials

@@ -34,10 +34,11 @@ class CurfewOnboardingInstrumentedTest {
         compose.onNodeWithText("Reset").assertDoesNotExist()
     }
 
-    @Test fun welcomeHasOneActionAndNoPersistenceOrDeferralState() {
+    @Test fun welcomeOffersGetStartedAndSignInWithoutPersistenceOrDeferralState() {
         var continued = 0
+        var signedIn = 0
         compose.setContent {
-            CaptureTheme { CurfewWelcomeScreen(onContinue = { continued++ }) }
+            CaptureTheme { CurfewWelcomeScreen(onContinue = { continued++ }, onSignIn = { signedIn++ }) }
         }
         compose.onNodeWithText("Your nights.\nYour mornings.").assertIsDisplayed()
         val wordmark = compose.onNodeWithText("Curfew").fetchSemanticsNode().boundsInRoot
@@ -49,11 +50,14 @@ class CurfewOnboardingInstrumentedTest {
         )
         capture("welcome")
         compose.onNodeWithText("Get started").revealed().performClick()
+        compose.onNodeWithText("Sign in").revealed().performClick()
         compose.onNodeWithText("Not now").assertDoesNotExist()
         compose.onNodeWithText("Couldn’t save setup. Try again.").assertDoesNotExist()
-        compose.runOnIdle { assertEquals(1, continued) }
+        compose.runOnIdle {
+            assertEquals(1, continued)
+            assertEquals(1, signedIn)
+        }
         compose.onNodeWithText("Turn on alarm").assertDoesNotExist()
-        compose.onNodeWithText("Sign in").assertDoesNotExist()
     }
 
     @Test fun reviewDoesNotActivateUntilExplicitChoice() {
