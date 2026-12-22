@@ -146,13 +146,7 @@ object CheckpointMapper {
                 position = position,
                 prompt = question.prompt,
                 kind = kindOf(question),
-                intValue =
-                    when (answer) {
-                        is Answer.Rating -> answer.value
-                        is Answer.YesNo -> if (answer.value) 1 else 0
-                        is Answer.Choice -> answer.index
-                        is Answer.Text -> null
-                    },
+                intValue = intValueOf(answer),
                 textValue = (answer as? Answer.Text)?.value,
                 optionLabels =
                     (question as? CheckpointQuestion.Choice)
@@ -161,6 +155,36 @@ object CheckpointMapper {
                         .orEmpty(),
                 scaleMax = (question as? CheckpointQuestion.Rating)?.scaleMax ?: 0,
             )
+        }
+
+    /** Rebuilds answer rows from a synced record, which carries snapshots instead of the question list. */
+    fun toAnswerEntities(record: HistoryRecord): List<CheckpointAnswerEntity> =
+        record.response.answers.entries.mapIndexed { position, (questionId, answer) ->
+            CheckpointAnswerEntity(
+                responseId = record.response.id,
+                questionId = questionId,
+                position = position,
+                prompt = record.prompts[questionId].orEmpty(),
+                kind =
+                    when (answer) {
+                        is Answer.Rating -> "rating"
+                        is Answer.YesNo -> "yesno"
+                        is Answer.Choice -> "choice"
+                        is Answer.Text -> "text"
+                    },
+                intValue = intValueOf(answer),
+                textValue = (answer as? Answer.Text)?.value,
+                optionLabels = record.optionLabels[questionId]?.joinToString(OPTION_SEPARATOR).orEmpty(),
+                scaleMax = record.scaleMax[questionId] ?: 0,
+            )
+        }
+
+    private fun intValueOf(answer: Answer): Int? =
+        when (answer) {
+            is Answer.Rating -> answer.value
+            is Answer.YesNo -> if (answer.value) 1 else 0
+            is Answer.Choice -> answer.index
+            is Answer.Text -> null
         }
 
     fun toRecord(

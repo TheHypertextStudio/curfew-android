@@ -79,6 +79,7 @@ internal class CurfewSyncCoordinator(
     private val deliverOperation: suspend (SyncOutboxEntity, String) -> SyncRecordDelivery,
     private val recordLastSyncedAt: suspend (Long) -> Unit,
     private val refreshAccessToken: suspend (String) -> TokenRefreshResult = { TokenRefreshResult.MissingCredentials },
+    private val syncCheckpoints: suspend () -> SyncRecordDelivery = { SyncRecordDelivery.DELIVERED },
     private val reportDeviceStatus: suspend () -> Unit = {},
     private val nowMillis: () -> Long = System::currentTimeMillis,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -100,19 +101,34 @@ internal class CurfewSyncCoordinator(
                 val now = nowMillis()
                 distributePeerKeysIfDue(now, manual)
                 val operations = loadOldestOutbox(OUTBOX_BATCH_LIMIT)
-                if (operations.isEmpty()) {
-                    recordLastSyncedAt(now)
-                    suspendRunCatching { reportDeviceStatus() }
-                    return@withContext SyncExecutionResult.Success(syncedOperations = 0)
-                }
-                val accessToken =
-                    readAccessToken()?.takeIf(String::isNotBlank)
-                        ?: return@withContext SyncExecutionResult.AuthError
-                val result = deliverBatch(operations, accessToken)
+                val delivered =
+                    if (operations.isEmpty()) {
+                        recordLastSyncedAt(now)
+                        SyncExecutionResult.Success(syncedOperations = 0)
+                    } else {
+                        val accessToken =
+                            readAccessToken()?.takeIf(String::isNotBlank)
+                                ?: return@withContext SyncExecutionResult.AuthError
+                        deliverBatch(operations, accessToken)
+                    }
+                val result = syncCheckpointsAfter(delivered)
                 suspendRunCatching { reportDeviceStatus() }
                 result
             }
         }
+
+    /** Syncs checkpoints even when a wake record failed, but never hides that wake failure. */
+    private suspend fun syncCheckpointsAfter(delivered: SyncExecutionResult): SyncExecutionResult {
+        if (delivered == SyncExecutionResult.AuthError) return delivered
+        val checkpoints = syncCheckpoints()
+        if (delivered !is SyncExecutionResult.Success) return delivered
+        return when (checkpoints) {
+            SyncRecordDelivery.DELIVERED -> delivered
+            SyncRecordDelivery.AUTH_ERROR -> SyncExecutionResult.AuthError
+            SyncRecordDelivery.PARSE_ERROR -> SyncExecutionResult.ParseError
+            SyncRecordDelivery.IO_ERROR -> SyncExecutionResult.IoError
+        }
+    }
 
     private suspend fun distributePeerKeysIfDue(
         now: Long,
@@ -158,7 +174,7 @@ internal class CurfewSyncCoordinator(
             } else {
                 recordFailure(operation.operationId)
             }
-            tally.record(outcome, exhausted = operation.attemptCount + 1 >= MAX_ATTEMPTS)
+            tally.record(outcome, exhausted = operation.attemptCount + 1 >= RecordWriterOrder.MAX_ATTEMPTS)
         }
         return when {
             SyncRecordDelivery.AUTH_ERROR in tally.failures -> {
@@ -182,7 +198,6 @@ internal class CurfewSyncCoordinator(
 
     companion object {
         private const val OUTBOX_BATCH_LIMIT = 20
-        private const val MAX_ATTEMPTS = 10
         internal const val PEER_KEY_DISTRIBUTION_INTERVAL_MS = 1_800_000L
 
         @Volatile
@@ -206,11 +221,13 @@ internal class CurfewSyncCoordinator(
             accountRecovery: AndroidAccountRecovery,
             tokenRefresher: OAuthTokenRefresher,
             httpClient: HttpClient,
-            reportDeviceStatus: suspend () -> Unit = {},
             ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
         ): CurfewSyncCoordinator {
             val appContext = context.applicationContext
             val deviceId by lazy { proofAuthenticator.deviceId() }
+            val checkpoints by lazy {
+                androidCheckpointSynchronizer(appContext, preferences, outboxDao, proofAuthenticator, httpClient)
+            }
             return CurfewSyncCoordinator(
                 isEnrolled = { preferences.state.first().accountEnrolled },
                 syncPolicy = AndroidSyncPolicy(appContext),
@@ -226,7 +243,8 @@ internal class CurfewSyncCoordinator(
                 },
                 recordLastSyncedAt = preferences::recordWakeSync,
                 refreshAccessToken = tokenRefresher::refresh,
-                reportDeviceStatus = reportDeviceStatus,
+                syncCheckpoints = { checkpoints.syncOrRetryLater() },
+                reportDeviceStatus = { DeviceStatusPublisher(appContext, httpClient).publish() },
                 ioDispatcher = ioDispatcher,
             )
         }
@@ -244,7 +262,6 @@ internal class CurfewSyncCoordinator(
                 accountRecovery = AndroidAccountRecovery(appContext, httpClient),
                 tokenRefresher = OAuthTokenRefresher.shared(appContext),
                 httpClient = httpClient,
-                reportDeviceStatus = { DeviceStatusPublisher(appContext, httpClient).publish() },
             )
 
         internal fun classifyHttpStatus(status: Int): SyncRecordDelivery =

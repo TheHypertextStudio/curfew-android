@@ -15,18 +15,27 @@ import studio.hypertext.curfew.checkpoint.CheckpointResponse
 import studio.hypertext.curfew.checkpoint.CheckpointSchedule
 import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.checkpoint.ResponseStatus
+import studio.hypertext.curfew.protocols.CipherSuite
 import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
+import studio.hypertext.curfew.protocols.SignatureAlgorithm
 import studio.hypertext.curfew.security.EncryptedRecordOpener
 import studio.hypertext.curfew.security.EncryptedRecordSealer
+import studio.hypertext.curfew.security.base64Url
+import studio.hypertext.curfew.security.canonicalJson
+import studio.hypertext.curfew.security.hkdfSha256
 import java.nio.charset.StandardCharsets
 import java.security.KeyPairGenerator
+import java.security.MessageDigest
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * Verifies the encrypted round-trip for `checkpoints` and `checkpoint_entries` using real
@@ -105,12 +114,13 @@ class CheckpointSyncTransportTest {
         val pair = generateEcKeyPair()
         val rootKey = testRootKey()
         val sealed =
-            CheckpointOutboxPublisher.buildDefinitionRecord(
+            CheckpointRecordFactory.buildDefinitionRecord(
                 definition = sampleDefinition(),
                 rootKey = rootKey,
                 writerDeviceId = "dddddddd-0000-4000-8000-000000000001",
                 writerCounter = 1,
                 version = 1,
+                keyEpoch = 1,
                 deleted = true,
                 updatedAt = Instant.parse("2026-11-30T02:00:00Z"),
                 sealer = testSealer(pair.private),
@@ -130,25 +140,29 @@ class CheckpointSyncTransportTest {
         val pair = generateEcKeyPair()
         val rootKey = testRootKey()
         assertNull(
-            CheckpointOutboxPublisher.buildEntryRecord(
+            CheckpointRecordFactory.buildEntryRecord(
                 record = sampleEntry(ResponseStatus.OPEN),
                 zoneId = ZoneId.of("America/Los_Angeles"),
                 rootKey = rootKey,
                 writerDeviceId = "dddddddd-0000-4000-8000-000000000001",
                 writerCounter = 1,
                 version = 1,
+                keyEpoch = 1,
+                updatedAt = Instant.parse("2026-11-30T02:05:00Z"),
                 sealer = testSealer(pair.private),
             ),
         )
         val sealed =
             checkNotNull(
-                CheckpointOutboxPublisher.buildEntryRecord(
+                CheckpointRecordFactory.buildEntryRecord(
                     record = sampleEntry(),
                     zoneId = ZoneId.of("America/Los_Angeles"),
                     rootKey = rootKey,
                     writerDeviceId = "dddddddd-0000-4000-8000-000000000001",
                     writerCounter = 2,
                     version = 1,
+                    keyEpoch = 1,
+                    updatedAt = Instant.parse("2026-11-30T02:05:00Z"),
                     sealer = testSealer(pair.private),
                 ),
             )
@@ -165,12 +179,13 @@ class CheckpointSyncTransportTest {
         val wrong = generateEcKeyPair()
         val rootKey = testRootKey()
         val sealed =
-            CheckpointOutboxPublisher.buildDefinitionRecord(
+            CheckpointRecordFactory.buildDefinitionRecord(
                 definition = sampleDefinition(),
                 rootKey = rootKey,
                 writerDeviceId = "dddddddd-0000-4000-8000-000000000001",
                 writerCounter = 1,
                 version = 1,
+                keyEpoch = 1,
                 updatedAt = Instant.parse("2026-11-30T02:00:00Z"),
                 sealer = testSealer(writer.private),
             )
@@ -182,16 +197,93 @@ class CheckpointSyncTransportTest {
         val writer = generateEcKeyPair()
         val rootKey = testRootKey()
         val sealed =
-            CheckpointOutboxPublisher.buildDefinitionRecord(
+            CheckpointRecordFactory.buildDefinitionRecord(
                 definition = sampleDefinition(),
                 rootKey = rootKey,
                 writerDeviceId = "dddddddd-0000-4000-8000-000000000001",
                 writerCounter = 1,
                 version = 1,
+                keyEpoch = 1,
                 updatedAt = Instant.parse("2026-11-30T02:00:00Z"),
                 sealer = testSealer(writer.private),
             )
         testOpener(writer.public).open(sealed.copy(ciphertext = "AAAA"), rootKey)
+    }
+
+    @Test
+    fun opensARecordWhoseTimestampWasWrittenWithZeroMilliseconds() {
+        val pair = generateEcKeyPair()
+        val rootKey = testRootKey()
+        val plaintext = "{}".toByteArray()
+
+        val record = sealWithTimestampText("2026-11-30T02:00:00.000Z", plaintext, rootKey, pair.private)
+
+        assertEquals("{}", testOpener(pair.public).open(record, rootKey).toString(StandardCharsets.UTF_8))
+    }
+
+    /** Seals the way the Mac app does, which signs its own timestamp text instead of `Instant.toString()`. */
+    private fun sealWithTimestampText(
+        updatedAt: String,
+        plaintext: ByteArray,
+        rootKey: ByteArray,
+        privateKey: java.security.PrivateKey,
+    ): EncryptedRecord {
+        val nonce = ByteArray(12) { 7 }
+        val header =
+            arrayOf<Pair<String, Any>>(
+                "keyEpoch" to 1L,
+                "namespace" to "checkpoints",
+                "recordId" to "11111111-2222-4333-8444-555555555555",
+                "updatedAt" to updatedAt,
+                "version" to 1L,
+                "writerCounter" to 1L,
+                "writerDeviceId" to "dddddddd-0000-4000-8000-000000000001",
+            )
+        val aad = canonicalJson("cipherSuite" to "AES-256-GCM", *header).toByteArray()
+        val digest = base64Url(MessageDigest.getInstance("SHA-256").digest(aad))
+        val key =
+            hkdfSha256(
+                rootKey,
+                "curfew-encrypted-record-v2".toByteArray(),
+                "namespace=checkpoints;keyEpoch=1".toByteArray(),
+                32,
+            )
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, nonce))
+        cipher.updateAAD(aad)
+        val ciphertext = base64Url(cipher.doFinal(plaintext))
+        val signed =
+            canonicalJson(
+                *listOf<Pair<String, Any>>(
+                    "aadDigest" to digest,
+                    "cipherSuite" to "AES-256-GCM",
+                    "ciphertext" to ciphertext,
+                    "nonce" to base64Url(nonce),
+                    "signatureAlgorithm" to "ES256-P1363-SHA256",
+                    *header,
+                ).sortedBy { it.first }.toTypedArray(),
+            ).toByteArray()
+        val signature =
+            Signature.getInstance("SHA256withECDSAinP1363Format").run {
+                initSign(privateKey)
+                update(signed)
+                sign()
+            }
+        return EncryptedRecord(
+            aadDigest = digest,
+            cipherSuite = CipherSuite.AES256Gcm,
+            ciphertext = ciphertext,
+            keyEpoch = 1,
+            namespace = EncryptedRecordNamespace.Checkpoints,
+            nonce = base64Url(nonce),
+            recordId = "11111111-2222-4333-8444-555555555555",
+            signature = base64Url(signature),
+            signatureAlgorithm = SignatureAlgorithm.Es256P1363Sha256,
+            updatedAt = updatedAt,
+            version = 1,
+            writerCounter = 1,
+            writerDeviceId = "dddddddd-0000-4000-8000-000000000001",
+        )
     }
 
     private fun derToP1363(der: ByteArray): ByteArray {

@@ -52,7 +52,35 @@ flowchart LR
 
 ## Storage
 
-Room version 3 adds four tables: `checkpoint_definitions`, `checkpoint_questions`, `checkpoint_responses`, and `checkpoint_answers`. Version 2 already shipped with alarm campaign data, so the 2 to 3 step is an `AutoMigration` and the database has no destructive fallback. The tables are normalized so that no JSON library is needed. Definitions and responses carry `updatedAt`, soft-delete tombstones (`deletedAt`), and `syncVersion` columns, plus snapshots of prompt, options, checkpoint name, and scale maximum, so history stays intact after edits or deletions. Answers stay on the device.
+Room version 3 adds four tables: `checkpoint_definitions`, `checkpoint_questions`, `checkpoint_responses`, and `checkpoint_answers`. Version 2 already shipped with alarm campaign data, so the 2 to 3 step is an `AutoMigration` and the database has no destructive fallback. The tables are normalized so that no JSON library is needed. Definitions and responses carry `updatedAt`, soft-delete tombstones (`deletedAt`), and `syncVersion` columns, plus snapshots of prompt, options, checkpoint name, and scale maximum, so history stays intact after edits or deletions. Without a Curfew Account, everything stays on the device.
+
+## Sync
+
+When the device is signed in to a Curfew Account, checkpoints and finished entries sync with the account's other devices. The device encrypts every record before upload with a key that Hypertext Studio does not hold. Open prompts never sync.
+
+`CheckpointSynchronizer` runs inside each `CurfewSyncCoordinator` pass, after the wake outbox. It fetches the `checkpoints` and `checkpoint_entries` records and compares them with Room by record id. The newest `updatedAt` wins. It compares state instead of queueing changes, so an entry saved before sign-in, or lost to a failed upload, is found again on the next pass. A saved, deleted, or answered checkpoint also requests a pass at once.
+
+```mermaid
+sequenceDiagram
+    participant Room
+    participant Sync as CheckpointSynchronizer
+    participant Account as Curfew Sync
+    Sync->>Account: Get devices and checkpoint records
+    Sync->>Sync: Verify each signature, then decrypt
+    Sync->>Room: Store records newer than the local copy
+    Sync->>Sync: Reschedule alarms if a checkpoint changed
+    Room-->>Sync: Rows that are missing or older on the account
+    Sync->>Account: Upload each one at the next version
+```
+
+Four rules keep the devices in agreement:
+
+1. A record is opened only when the key of an enrolled device verifies its signature. Any other record is ignored and never replaced by an older local copy.
+2. A received row keeps the sender's `updatedAt`, so the device does not send it back.
+3. The server refuses a writer counter lower than one it has accepted. `RecordWriterOrder` therefore holds checkpoint uploads while a wake record waits in the outbox.
+4. Clearing history deletes the entries on this device and records the time. Entries asked before that time are not downloaded again. The wire format has no tombstone for an entry, so the account and the other devices keep their copies.
+
+The Mac app asks its questions at the start and end of the day. Android has no matching trigger, so it shows the Mac's answers in History and skips the Mac's `day_start` and `bedtime` checkpoints.
 
 ## Code layout
 
@@ -61,7 +89,3 @@ No Kotlin file in the repository may exceed 500 lines. `./gradlew :app:checkSour
 ## Play policy and readiness
 
 The app already declares `USE_FULL_SCREEN_INTENT` for the ringing wake alarm. A checkpoint prompt is not an alarm, and Google restricts the permission on Android 14 and later to alarm and calling apps. The checkpoint code therefore treats full-screen access as optional. When `canUseFullScreenIntent()` is false, the same notification arrives as a high-priority heads-up that opens the same screen. The feature works either way. `PLAY_POLICY.md` states this, and the Checkpoints screen shows an inline readiness card whenever notifications, exact alarms, or full-screen alert access are turned off.
-
-## Out of scope
-
-Encrypted sync of definitions and answers, and any wire format in `curfew-protocols`. Both need the three-repository change process and a separate design.

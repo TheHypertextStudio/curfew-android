@@ -107,7 +107,7 @@
     <string name="checkpoint_history_day_today">Today</string>
     <string name="checkpoint_history_day_yesterday">Yesterday</string>
     <string name="checkpoint_clear_dialog_title">Clear all answers?</string>
-    <string name="checkpoint_clear_dialog_body">This deletes your checkpoint history. You can’t undo this.</string>
+    <string name="checkpoint_clear_dialog_body">This deletes your checkpoint history from this device. Answers you already synced stay in your account and on your other devices. You can’t undo this.</string>
     <string name="checkpoint_dialog_clear">Clear</string>
     <string name="checkpoint_trend_average_best">Average %1$.1f · Best on %2$s</string>
     <string name="checkpoint_trend_average">Average %1$.1f</string>

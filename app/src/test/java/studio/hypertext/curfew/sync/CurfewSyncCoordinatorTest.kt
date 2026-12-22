@@ -137,6 +137,23 @@ class CurfewSyncCoordinatorTest {
             assertEquals(3, peerKeyCalls)
         }
 
+    @Test
+    fun checkpointsSyncWithAnEmptyOutboxAndReportTheirFailure() =
+        runBlocking {
+            var passes = 0
+            val coordinator =
+                testCoordinator(
+                    deliver = { _, _ -> SyncRecordDelivery.DELIVERED },
+                    syncCheckpoints = {
+                        passes += 1
+                        if (passes == 1) SyncRecordDelivery.DELIVERED else SyncRecordDelivery.IO_ERROR
+                    },
+                )
+
+            assertEquals(SyncExecutionResult.Success(syncedOperations = 0), coordinator.syncWake(manual = false))
+            assertEquals(SyncExecutionResult.IoError, coordinator.syncWake(manual = false))
+        }
+
     private fun testCoordinator(
         enrolled: Boolean = true,
         autoSyncAllowed: Boolean = true,
@@ -145,6 +162,7 @@ class CurfewSyncCoordinatorTest {
         refreshAccessToken: suspend (String) -> TokenRefreshResult = { TokenRefreshResult.MissingCredentials },
         deliver: suspend (SyncOutboxEntity, String) -> SyncRecordDelivery,
         onRecordedSync: (Long) -> Unit = {},
+        syncCheckpoints: suspend () -> SyncRecordDelivery = { SyncRecordDelivery.DELIVERED },
         nowMillis: () -> Long = { 1_700_000_000_000L },
     ): CurfewSyncCoordinator =
         CurfewSyncCoordinator(
@@ -165,6 +183,7 @@ class CurfewSyncCoordinatorTest {
             deliverOperation = deliver,
             recordLastSyncedAt = onRecordedSync,
             refreshAccessToken = refreshAccessToken,
+            syncCheckpoints = syncCheckpoints,
             nowMillis = nowMillis,
         )
 
