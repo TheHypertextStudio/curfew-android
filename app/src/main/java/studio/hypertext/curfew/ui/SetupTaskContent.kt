@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -49,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LookaheadScope
@@ -64,7 +66,7 @@ import androidx.compose.ui.unit.dp
 internal val LocalTaskInitialScroll = staticCompositionLocalOf { 0 }
 
 /** Structural layout mode selected for [SetupTaskContent] from container bounds and fold posture. */
-private enum class SetupLayoutMode { TABLETOP, PAIRED, STACKED }
+private enum class SetupLayoutMode { TABLETOP, PAIRED, ART, STACKED }
 
 /** Derived spacing, pane mode, and fold-hinge measurements for [SetupTaskContent]. */
 private data class SetupPaneMetrics(
@@ -78,7 +80,9 @@ private data class SetupPaneMetrics(
 /**
  * Adaptive two-section task scaffold used by onboarding and setup routes. Uses [LookaheadScope],
  * `movableContentOf`, `animateBounds`, and [SupportingPaneScaffold] so transitions between paired,
- * stacked, and hinged layouts preserve live child state and animate without jumping.
+ * stacked, and hinged layouts preserve live child state and animate without jumping. Pass [railArt]
+ * when the task is only text and a button or two: beside the navigation rail its symbol then fills a
+ * panel, instead of the buttons standing alone in a second column.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -86,6 +90,7 @@ internal fun SetupTaskContent(
     posture: Posture? = null,
     pairedMinWidth: Dp = CurfewBreakpoints.PairedSetupWidth,
     bottomBar: (@Composable ColumnScope.() -> Unit)? = null,
+    railArt: Int? = null,
     introduction: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -129,7 +134,7 @@ internal fun SetupTaskContent(
         }
 
     LookaheadScope {
-        Column(Modifier.fillMaxSize().setupSafeArea(inDetailPane)) {
+        Column(Modifier.fillMaxSize().setupSafeArea(inDetailPane).setupRailSheet()) {
             BoxWithConstraints(
                 Modifier
                     .fillMaxWidth()
@@ -147,6 +152,7 @@ internal fun SetupTaskContent(
                         posture = actualPosture,
                         pairedMinWidth = pairedMinWidth,
                         inDetailPane = inDetailPane,
+                        hasRailArt = railArt != null,
                     )
                 val isPaired = metrics.mode == SetupLayoutMode.PAIRED
 
@@ -174,6 +180,15 @@ internal fun SetupTaskContent(
                                 boundsTransform = boundsTransform,
                                 purposeSlot = { purposeSlot(isPaired, metrics.gutter) },
                                 workSlot = { workSlot(isPaired, metrics.gutter) },
+                            )
+                        }
+
+                        SetupLayoutMode.ART -> {
+                            SetupRailArtLayout(
+                                art = requireNotNull(railArt),
+                                viewport = maxHeight,
+                                purposeSlot = { purposeSlot(false, metrics.gutter) },
+                                workSlot = { workSlot(false, metrics.gutter) },
                             )
                         }
 
@@ -209,6 +224,7 @@ private fun SetupBottomBar(
             } else {
                 CurfewSpacing.Comfortable
             }
+        val besideRail = LocalCurfewHasNavigationRail.current && !inDetailPane
         val alignment = if (inDetailPane) Alignment.TopStart else Alignment.TopCenter
         Column(
             Modifier
@@ -216,10 +232,28 @@ private fun SetupBottomBar(
                 .setupColumnWidth(inDetailPane, paired = false)
                 .padding(horizontal = gutter, vertical = CurfewSpacing.PaneGap),
             verticalArrangement = Arrangement.spacedBy(CurfewSpacing.PaneGap),
+            horizontalAlignment = if (besideRail) Alignment.End else Alignment.Start,
             content = content,
         )
     }
 }
+
+/**
+ * Beside the navigation rail the task sits on one sheet that fills the pane, like the app's other
+ * wide screens. Phones and the Settings detail sheet keep their own background.
+ */
+@Composable
+internal fun Modifier.setupRailSheet(): Modifier =
+    if (LocalCurfewHasNavigationRail.current && !LocalInSettingsDetailPane.current) {
+        padding(
+            start = CurfewSpacing.RailAdjacentStart,
+            end = CurfewSpacing.Compact,
+            bottom = CurfewSpacing.Compact,
+        ).clip(MaterialTheme.shapes.extraLarge)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+    } else {
+        this
+    }
 
 /** Resolves the setup layout mode, animated gutter, and horizontal fold heights for the active window. */
 @Composable
@@ -230,6 +264,7 @@ private fun rememberSetupPaneMetrics(
     posture: Posture,
     pairedMinWidth: Dp,
     inDetailPane: Boolean,
+    hasRailArt: Boolean,
 ): SetupPaneMetrics {
     val density = LocalDensity.current
     val spatialDp = curfewSpatialSpec<Dp>()
@@ -239,10 +274,14 @@ private fun rememberSetupPaneMetrics(
             .takeUnless { inDetailPane }
     val hasVerticalHinge = posture.hingeList.any { it.isVertical && (it.isSeparating || it.isOccluding) }
     val wideLandscape = maxWidth / density.fontScale.coerceAtLeast(1f) >= pairedMinWidth && maxWidth > maxHeight
+    val wideBesideRail =
+        LocalCurfewHasNavigationRail.current &&
+            maxWidth / density.fontScale.coerceAtLeast(1f) >= CurfewPaneRatios.RailPairedSetupMinWidth
     val mode =
         when {
             horizontalHinge != null -> SetupLayoutMode.TABLETOP
-            !inDetailPane && (wideLandscape || hasVerticalHinge) -> SetupLayoutMode.PAIRED
+            !inDetailPane && !hasVerticalHinge && hasRailArt && wideBesideRail -> SetupLayoutMode.ART
+            !inDetailPane && (wideLandscape || wideBesideRail || hasVerticalHinge) -> SetupLayoutMode.PAIRED
             else -> SetupLayoutMode.STACKED
         }
     val baseGutter =
@@ -274,12 +313,14 @@ private fun Modifier.setupSafeArea(inDetailPane: Boolean): Modifier =
     if (inDetailPane) imePadding() else safeDrawingPadding().imePadding()
 
 /** Keeps setup columns at a readable width, both on their own page and inside the Settings detail sheet. */
+@Composable
 private fun Modifier.setupColumnWidth(
     inDetailPane: Boolean,
     paired: Boolean,
 ): Modifier =
     when {
         inDetailPane -> widthIn(max = CurfewPaneRatios.DetailSetupMaxColumnWidth).fillMaxWidth()
+        LocalCurfewHasNavigationRail.current -> fillMaxWidth()
         paired -> widthIn(max = CurfewPaneRatios.PairedSetupMaxColumnWidth).fillMaxWidth()
         else -> widthIn(max = CurfewPaneRatios.SingleSetupMaxColumnWidth).fillMaxWidth()
     }
@@ -419,13 +460,15 @@ internal fun SetupIntroduction(
     title: String,
     body: String?,
 ) {
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
-        Icon(
-            painterResource(icon),
-            null,
-            modifier = Modifier.padding(CurfewSpacing.PaneGap).size(CurfewControls.FeatureIconSize),
-            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
+    if (!LocalSetupArtShown.current) {
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
+            Icon(
+                painterResource(icon),
+                null,
+                modifier = Modifier.padding(CurfewSpacing.PaneGap).size(CurfewControls.FeatureIconSize),
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
     }
     Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.sectionHeading())
     if (body !=

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -92,7 +91,7 @@ internal fun AlarmSetupReview(
             )
         }
         if (error != null) TaskMessage(error, error = true)
-        Button(onClick = onActivate, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+        Button(onClick = onActivate, enabled = !busy, modifier = Modifier.taskAction()) {
             Text(if (busy) "Turning on…" else "Turn on alarm")
         }
     }

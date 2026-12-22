@@ -57,7 +57,6 @@ import studio.hypertext.curfew.ui.describeMinutes
 import studio.hypertext.curfew.ui.describeQuestionMeta
 import studio.hypertext.curfew.ui.describeWeekdays
 import studio.hypertext.curfew.ui.formatTime
-import studio.hypertext.curfew.ui.fullWidthPrimaryAction
 
 /** Maximum number of questions supported inside a single checkpoint definition. */
 private const val MAX_QUESTIONS_PER_CHECKPOINT = 3
@@ -226,7 +225,7 @@ private fun QuestionsAndNameStep(
         }
 
         if (draft.questions.size < MAX_QUESTIONS_PER_CHECKPOINT) {
-            FilledTonalButton(onClick = onAddQuestion, modifier = Modifier.fullWidthPrimaryAction()) {
+            FilledTonalButton(onClick = onAddQuestion, modifier = Modifier.editorAction()) {
                 Icon(
                     painterResource(R.drawable.ic_add_24),
                     contentDescription = null,

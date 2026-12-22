@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowSizeClass
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.DraftError
 import studio.hypertext.curfew.ui.CurfewAlpha
@@ -308,17 +310,36 @@ private fun draftErrorMessage(error: DraftError): String =
         is DraftError.DuplicateOptions -> stringResource(R.string.checkpoint_error_duplicate_options, error.index + 1)
     }
 
+/**
+ * True on tablets and unfolded screens, where a button as wide as the window would be far wider
+ * than its label. A phone on its side is wide too, but short, and keeps its phone layout.
+ */
+@Composable
+internal fun isRoomyEditorWindow(): Boolean =
+    with(currentWindowAdaptiveInfoV2().windowSizeClass) {
+        isAtLeastBreakpoint(
+            WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
+            WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
+        )
+    }
+
+/** Sizes an editor button to its label in a roomy window and to its column everywhere else. */
+@Composable
+internal fun Modifier.editorAction(): Modifier =
+    (if (isRoomyEditorWindow()) this else fillMaxWidth()).heightIn(min = CurfewControls.PrimaryActionHeight)
+
 /** Slim single-action primary bar at the bottom of the editor (`Next`, `Create checkpoint`, or `Save changes`). */
 @Composable
 internal fun EditorActionButtons(
     state: CheckpointEditorUiState,
     actions: CheckpointEditorActions,
+    modifier: Modifier = Modifier,
 ) {
     val isLastStep = state.step >= 2
     Button(
         onClick = { if (isLastStep || !state.isNew) actions.onSave() else actions.onNextStep() },
         enabled = !state.isSaving,
-        modifier = Modifier.fillMaxWidth().heightIn(min = CurfewControls.PrimaryActionHeight),
+        modifier = modifier.editorAction(),
     ) {
         Text(
             stringResource(
