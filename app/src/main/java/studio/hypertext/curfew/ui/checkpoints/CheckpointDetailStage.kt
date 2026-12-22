@@ -61,12 +61,12 @@ import studio.hypertext.curfew.ui.LocalFoldableOverviewVariant
 import studio.hypertext.curfew.ui.circularBadge
 import studio.hypertext.curfew.ui.curfewEffectsSpec
 import studio.hypertext.curfew.ui.curfewSpatialSpec
+import studio.hypertext.curfew.ui.currentInstant
 import studio.hypertext.curfew.ui.describeCue
 import studio.hypertext.curfew.ui.describeHeroSchedule
 import studio.hypertext.curfew.ui.describeQuestionMeta
 import studio.hypertext.curfew.ui.describeWeekdays
 import studio.hypertext.curfew.ui.safeBottomInsetPadding
-import java.time.Instant
 import java.time.ZoneId
 
 /** Width above which [FoldableOverviewVariant.HERO_LEFT_QUESTIONS_RIGHT] splits hero and questions horizontally. */
@@ -270,7 +270,7 @@ private fun DetailHeroStage(
     val scheme = MaterialTheme.colorScheme
     val scheduler = CheckpointScheduler()
     val zone = ZoneId.systemDefault()
-    val nextInstant = if (selected.enabled) scheduler.next(selected, Instant.now(), zone) else null
+    val nextInstant = if (selected.enabled) scheduler.next(selected, currentInstant(), zone) else null
     val dayLabel = nextInstant?.let { describeNextDayLabel(it, zone) }
     val timeLabel = describeHeroSchedule(selected.schedule)
     val timeStyle =

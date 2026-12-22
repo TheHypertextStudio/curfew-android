@@ -1,0 +1,60 @@
+{
+  "$schema": "https://raw.githubusercontent.com/TheHypertextStudio/product-standards/main/schemas/collateral-matrix.schema.json",
+  "schema_version": 2,
+  "product": "curfew",
+  "default_locale": "en-US",
+  "clock": "2026-01-06T09:41:00",
+  "timezone": "America/Los_Angeles",
+  "targets": [
+    {
+      "platform": "android",
+      "stack": "android-app",
+      "module": "app",
+      "variant": "PlainDebug",
+      "package": "studio.hypertext.curfew",
+      "activity": "studio.hypertext.curfew/.collateral.CollateralActivity",
+      "settle_seconds": 5,
+      "boot": {
+        "products": "app/build/outputs/apk/plain/debug/*.apk"
+      },
+      "form_factors": {
+        "phone": {
+          "avd": "listing-pixel_9_pro",
+          "orientation": "portrait"
+        },
+        "small-tablet": {
+          "avd": "listing-small_tablet",
+          "orientation": "portrait"
+        },
+        "tablet": {
+          "avd": "listing-pixel_tablet",
+          "orientation": "landscape"
+        },
+        "foldable": {
+          "avd": "listing-pixel_9_pro_fold"
+        }
+      },
+      "appearances": ["light", "dark"],
+      "locales": ["en-US"],
+      "moments": [
+        { "id": "tomorrow-morning", "kind": "home" },
+        { "id": "setup-welcome", "kind": "onboarding" },
+        { "id": "setup-wake-time", "kind": "onboarding" },
+        { "id": "setup-code", "kind": "onboarding" },
+        { "id": "setup-print-code", "kind": "onboarding" },
+        { "id": "setup-alarm-sound", "kind": "onboarding" },
+        { "id": "setup-review", "kind": "onboarding" },
+        { "id": "alarm-ringing", "kind": "takeover", "clock": "2026-01-07T07:00:00" },
+        { "id": "work-block", "kind": "takeover", "clock": "2026-01-06T11:13:00" },
+        { "id": "checkpoint-prompt", "kind": "takeover", "clock": "2026-01-06T15:00:00" },
+        { "id": "checkpoints", "kind": "core" },
+        { "id": "checkpoint-editor", "kind": "core" },
+        { "id": "checkpoint-history", "kind": "core", "clock": "2026-01-27T09:41:00" },
+        { "id": "settings", "kind": "settings" },
+        { "id": "app-blocking", "kind": "settings" },
+        { "id": "appearance", "kind": "settings" },
+        { "id": "account", "kind": "settings" }
+      ]
+    }
+  ]
+}
