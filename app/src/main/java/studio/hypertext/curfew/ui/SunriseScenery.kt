@@ -72,10 +72,13 @@ internal fun SunriseLandscape(
                 close()
             }
         drawPath(farHorizon, distant)
+        // The oval drops about 5% of its height by the sides. In the low ambient scene it has to stay
+        // above the bottom edge there, or the sky shows beside the panel that continues the ground.
+        val nearHillHeight = if (ambient) 1f else 1.45f
         drawOval(
             ground,
             topLeft = Offset(-size.width * .65f, size.height * horizon),
-            size = Size(size.width * 2.3f, size.height * 1.45f),
+            size = Size(size.width * 2.3f, size.height * nearHillHeight),
         )
     }
 }

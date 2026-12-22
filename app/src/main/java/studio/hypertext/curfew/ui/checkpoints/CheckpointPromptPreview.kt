@@ -191,7 +191,7 @@ private fun PreviewStageHeader(
                     text = displayTitle,
                     style = MaterialTheme.typography.titleLargeEmphasized,
                     color = scheme.onPrimaryContainer,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

@@ -10,6 +10,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -133,12 +134,17 @@ fun CurfewTopBar(
     )
 }
 
-/** Cross-fading title slot between the Daily brand lockup and secondary pane titles. */
+/**
+ * Cross-fading title slot between the Daily brand lockup and secondary pane titles. The lockup
+ * leaves out the mark beside a navigation rail, which already shows it on its menu button.
+ */
 @Composable
 private fun TopBarTitleSlot(
     isDaily: Boolean,
     title: String,
 ) {
+    val hasRail = LocalCurfewHasNavigationRail.current
+    val spatialIntSize = curfewSpatialSpec<IntSize>()
     val effectsFloat = curfewEffectsSpec<Float>()
     AnimatedContent(
         targetState = isDaily,
@@ -146,11 +152,14 @@ private fun TopBarTitleSlot(
         label = "top_bar_title",
     ) { daily ->
         if (daily) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
-            ) {
-                CurfewHorizonMark()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AnimatedVisibility(
+                    visible = !hasRail,
+                    enter = expandHorizontally(spatialIntSize) + fadeIn(effectsFloat),
+                    exit = shrinkHorizontally(spatialIntSize) + fadeOut(effectsFloat),
+                ) {
+                    Box(Modifier.padding(end = CurfewSpacing.Compact)) { CurfewHorizonMark() }
+                }
                 Text(
                     title,
                     style = MaterialTheme.typography.headlineSmall,
