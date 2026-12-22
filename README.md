@@ -72,3 +72,7 @@ Run `./run setup` after creating a checkout. It installs the pinned Studio toolc
 
 Generate the Sunrise/onboarding matrix and browse it offline with presentation controls.
 See [the screenshot catalog guide](docs/SCREENSHOT_CATALOG.md) for Compose and native capture workflows.
+
+## Release screenshots
+
+`./scripts/collateral capture` takes every image that ships with a release. See [release screenshots](docs/RELEASE_COLLATERAL.md).

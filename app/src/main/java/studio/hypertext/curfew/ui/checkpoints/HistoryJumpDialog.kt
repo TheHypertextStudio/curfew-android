@@ -36,6 +36,7 @@ import studio.hypertext.curfew.ui.CurfewSpacing
 import studio.hypertext.curfew.ui.curfewEffectsSpec
 import studio.hypertext.curfew.ui.curfewSpatialSpec
 import studio.hypertext.curfew.ui.rememberAppLocale
+import studio.hypertext.curfew.ui.rememberToday
 import java.time.Month
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -56,7 +57,7 @@ internal fun MonthYearJumpDialog(
     onConfirm: (YearMonth) -> Unit,
 ) {
     val locale = rememberAppLocale()
-    val maxMonth = YearMonth.now()
+    val maxMonth = YearMonth.from(rememberToday())
     var pickedYear by rememberSaveable { mutableIntStateOf(currentMonth.year) }
     AlertDialog(
         onDismissRequest = onDismiss,

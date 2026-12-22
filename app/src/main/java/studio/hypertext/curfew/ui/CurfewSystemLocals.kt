@@ -3,7 +3,11 @@ package studio.hypertext.curfew.ui
 import androidx.compose.material3.adaptive.Posture
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 
 /**
@@ -23,6 +27,12 @@ internal val LocalAppLocale = compositionLocalOf<Locale?> { null }
  * bypassing Compose's tree-scoped configuration model.
  */
 internal val LocalMotionEnabled = compositionLocalOf<Boolean?> { null }
+
+/**
+ * Holds the interface at one instant so previews and release captures can draw "today" and
+ * "tomorrow" for a chosen day. The app never provides it, so screens follow the device clock.
+ */
+internal val LocalFixedInstant = compositionLocalOf<Instant?> { null }
 
 /**
  * True when [CurfewNavigationRail] occupies the leading edge of the app shell so child top bars
@@ -82,3 +92,14 @@ internal fun rememberAppLocale(): Locale = LocalAppLocale.current ?: LocalConfig
 /** True unless disabled via [LocalMotionEnabled] provided at the theme root. */
 @Composable
 fun rememberMotionEnabled(): Boolean = LocalMotionEnabled.current ?: true
+
+/** The instant screens compare against: [LocalFixedInstant] when provided, else the device clock. */
+@Composable
+internal fun currentInstant(): Instant = LocalFixedInstant.current ?: Instant.now()
+
+/** The device zone's date when the caller first composes, so one screen never mixes two days. */
+@Composable
+internal fun rememberToday(): LocalDate {
+    val fixed = LocalFixedInstant.current
+    return remember(fixed) { (fixed ?: Instant.now()).atZone(ZoneId.systemDefault()).toLocalDate() }
+}
