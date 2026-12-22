@@ -320,7 +320,14 @@ private fun BlockPanelMain(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
         )
-        if (state.allowedApps.isNotEmpty()) AllowedAppGrid(state.allowedApps, actions.onOpenApp)
+        if (state.allowedApps.isNotEmpty()) {
+            Text(
+                "Apps you can use",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            AllowedAppGrid(state.allowedApps, actions.onOpenApp)
+        }
         // The panel's AnimatedContent keys MAIN and WAITING apart, so this swap is animated.
         if (wait != null) {
             BlockExitCountdown(wait, actions.onBackToWork, actions.onKeepBlock)
