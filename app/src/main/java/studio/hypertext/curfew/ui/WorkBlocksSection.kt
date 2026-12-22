@@ -172,7 +172,7 @@ private fun UnavailableLine(availability: ProtectionAvailability) {
     AnimatedVisibility(visible = !availability.canBlock && availability != ProtectionAvailability.NEEDS_ACCESS) {
         Text(
             "Android won’t let Curfew block apps yet. None of these will start a block until you turn on " +
-                "slower mode above.",
+                "slower mode.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
         )

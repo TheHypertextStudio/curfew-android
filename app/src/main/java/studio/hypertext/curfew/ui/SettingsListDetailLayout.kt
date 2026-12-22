@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LookaheadScope
@@ -102,26 +103,70 @@ private data class SettingsPaneMetrics(
     val hingeLeftFraction: Float?,
 )
 
+/** The separating vertical fold Settings splits along, if the window has one. */
+@Composable
+private fun settingsVerticalHinge(): HingeInfo? {
+    val posture = LocalCurfewPosture.current ?: currentWindowAdaptiveInfoV2().windowPosture
+    return posture.hingeList.firstOrNull { it.isVertical && (it.isSeparating || it.isOccluding) }
+}
+
+/**
+ * Whether a Settings section with its own destination opens beside the Settings list in content
+ * [contentWidth] wide. It needs the navigation rail, which first-run setup hides: Account can open
+ * during setup, before there are any settings to list.
+ */
+@Composable
+internal fun settingsSectionOpensBesideList(contentWidth: Dp): Boolean =
+    LocalCurfewHasNavigationRail.current &&
+        (settingsVerticalHinge() != null || contentWidth >= CurfewBreakpoints.SettingsListDetailMinWidth)
+
+/**
+ * A Settings section with its own destination, such as Appearance or Account. Where the Settings
+ * list fits beside it, [besideList] draws both; anywhere narrower, [page] draws the section alone.
+ */
+@Composable
+internal fun SettingsSectionPage(
+    besideList: @Composable () -> Unit,
+    page: @Composable () -> Unit,
+) {
+    val effectsFloat = curfewEffectsSpec<Float>()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        AnimatedContent(
+            targetState = settingsSectionOpensBesideList(maxWidth),
+            transitionSpec = { fadeIn(effectsFloat) togetherWith fadeOut(effectsFloat) },
+            contentAlignment = Alignment.TopCenter,
+            modifier = Modifier.fillMaxSize(),
+            label = "settings_section_page",
+        ) { beside ->
+            if (beside) besideList() else page()
+        }
+    }
+}
+
 /**
  * Canonical Material 3 Preferences screen with List-Detail adaptation.
  *
- * - Compact/Medium (`< 740 dp` content width with no vertical hinge): aligns grouped preference
+ * - Compact/Medium (`< 660 dp` content width with no vertical hinge): aligns grouped preference
  *   cards flush with [LocalCurfewContentStartPadding] so row icons line up under the `"Settings"`
  *   top bar title, pushing sub-screens (including [CurfewDestination.Appearance]) on tap.
- * - Expanded / Book Posture (`>= 740 dp` content width or separating vertical hinge): renders a
- *   selectable left preference list beside a rounded right detail sheet inside a [LookaheadScope].
+ * - Expanded / Book Posture (`>= 660 dp` content width or separating vertical hinge): renders a
+ *   selectable left preference list beside a rounded right detail sheet inside a [LookaheadScope],
+ *   opened on [initialCategory] when the caller names one.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun CurfewSettingsListDetailScreen(
     state: SettingsScreenState,
     actions: SettingsScreenActions,
+    initialCategory: SettingsCategory? = null,
     detailContent: (@Composable (SettingsCategory) -> Unit)? = null,
 ) {
-    val posture = LocalCurfewPosture.current ?: currentWindowAdaptiveInfoV2().windowPosture
-    val verticalHinge = posture.hingeList.firstOrNull { it.isVertical && (it.isSeparating || it.isOccluding) }
+    val verticalHinge = settingsVerticalHinge()
     var selectedCategory by rememberSaveable {
-        mutableStateOf(if (detailContent != null) SettingsCategory.CHECK_IN else SettingsCategory.APPEARANCE)
+        mutableStateOf(
+            initialCategory
+                ?: if (detailContent != null) SettingsCategory.CHECK_IN else SettingsCategory.APPEARANCE,
+        )
     }
     var containerLeftPx by remember { mutableFloatStateOf(0f) }
 

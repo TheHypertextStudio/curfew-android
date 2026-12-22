@@ -273,13 +273,13 @@ private fun rememberSetupPaneMetrics(
 private fun Modifier.setupSafeArea(inDetailPane: Boolean): Modifier =
     if (inDetailPane) imePadding() else safeDrawingPadding().imePadding()
 
-/** Constrains standalone columns to readable setup widths while filling embedded Settings detail sheets flush. */
+/** Keeps setup columns at a readable width, both on their own page and inside the Settings detail sheet. */
 private fun Modifier.setupColumnWidth(
     inDetailPane: Boolean,
     paired: Boolean,
 ): Modifier =
     when {
-        inDetailPane -> fillMaxWidth()
+        inDetailPane -> widthIn(max = CurfewPaneRatios.DetailSetupMaxColumnWidth).fillMaxWidth()
         paired -> widthIn(max = CurfewPaneRatios.PairedSetupMaxColumnWidth).fillMaxWidth()
         else -> widthIn(max = CurfewPaneRatios.SingleSetupMaxColumnWidth).fillMaxWidth()
     }
