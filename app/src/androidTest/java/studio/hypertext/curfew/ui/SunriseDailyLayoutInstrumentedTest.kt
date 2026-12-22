@@ -69,17 +69,8 @@ class SunriseDailyLayoutInstrumentedTest {
                 LocalCurfewHasNavigationRail provides rail,
             ) {
                 CurfewTheme(dynamicColor = false) {
-                    Box(
-                        Modifier.testTag("daily-fixture").width(width.dp).then(
-                            if (height ==
-                                null
-                            ) {
-                                Modifier.fillMaxHeight()
-                            } else {
-                                Modifier.height(height.dp)
-                            },
-                        ),
-                    ) {
+                    val bounded = height?.let { Modifier.height(it.dp) } ?: Modifier.fillMaxHeight()
+                    Box(Modifier.testTag("daily-fixture").width(width.dp).then(bounded)) {
                         SunriseDailyScreen(
                             alarm =
                                 SavedSunriseAlarm(
