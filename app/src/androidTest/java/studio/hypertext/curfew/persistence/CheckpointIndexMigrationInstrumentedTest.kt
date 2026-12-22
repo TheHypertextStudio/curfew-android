@@ -29,8 +29,10 @@ class CheckpointIndexMigrationInstrumentedTest {
                 assertEquals(2L, it.getLong(1))
             }
             database
-                .query("EXPLAIN QUERY PLAN SELECT * FROM checkpoint_responses WHERE firedAt >= 100 ORDER BY firedAt DESC")
-                .use {
+                .query(
+                    "EXPLAIN QUERY PLAN SELECT * FROM checkpoint_responses " +
+                        "WHERE firedAt >= 100 ORDER BY firedAt DESC",
+                ).use {
                     check(it.moveToFirst())
                     val plan = it.getString(it.getColumnIndexOrThrow("detail"))
                     assertTrue(plan, "index_checkpoint_responses_firedAt" in plan)
