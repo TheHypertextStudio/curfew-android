@@ -30,6 +30,12 @@ when it runs, and any input, lifetime, or side-effect constraints a junior
 developer needs to use it safely. Document stable identifiers where changing
 them would break persisted state or an Android contract.
 
+## Pull requests
+
+A pull request exists to give other developers understanding. Write every description from
+[the Studio's template](https://github.com/TheHypertextStudio/.github/blob/main/.github/pull_request_template.md),
+which never appears in a clone, and match its depth to the size of the change.
+
 ## Worktree preparation
 
 Run `./run setup` for a fresh worktree. It installs the pinned Studio toolchain. `./run check` runs ktlint and `./gradlew check`, which is what CI runs. CI comes from the shared Studio pipeline in `TheHypertextStudio/release-engineering`; this repository has no workflow of its own.
