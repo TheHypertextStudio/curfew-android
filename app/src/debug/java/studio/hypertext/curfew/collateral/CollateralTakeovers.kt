@@ -31,6 +31,9 @@ import java.time.ZonedDateTime
 /** Side of a drawn app icon in pixels, the size the real block screen loads. */
 private const val ICON_PX = 144
 
+/** Corner radius of a drawn app icon. */
+private const val ICON_CORNER_PX = 40f
+
 /** Space between the edge of an app icon and its symbol. */
 private const val ICON_INSET_PX = 38
 
@@ -135,8 +138,17 @@ private fun drawAppIcon(
 ): ImageBitmap {
     val bitmap = createBitmap(ICON_PX, ICON_PX)
     val canvas = Canvas(bitmap)
-    val radius = ICON_PX / 2f
-    canvas.drawCircle(radius, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = icon.background })
+    val side = ICON_PX.toFloat()
+    // A rounded square reads as an app icon; a circle reads as one of Curfew's own buttons.
+    canvas.drawRoundRect(
+        0f,
+        0f,
+        side,
+        side,
+        ICON_CORNER_PX,
+        ICON_CORNER_PX,
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = icon.background },
+    )
     checkNotNull(context.getDrawable(icon.symbol)) { "An app icon symbol is missing" }.mutate().apply {
         setTint(Color.WHITE)
         setBounds(ICON_INSET_PX, ICON_INSET_PX, ICON_PX - ICON_INSET_PX, ICON_PX - ICON_INSET_PX)
