@@ -25,7 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.TrendDay
-import studio.hypertext.curfew.platform.formatLocalizedWeekdayDay
+import studio.hypertext.curfew.platform.formatLocalizedWeekdayMonthDay
 import studio.hypertext.curfew.platform.formatLocalizedYearMonth
 import studio.hypertext.curfew.ui.CurfewRadii
 import studio.hypertext.curfew.ui.CurfewSpacing
@@ -243,7 +243,7 @@ internal fun TrendCard(trend: QuestionTrend) {
                 stringResource(
                     R.string.checkpoint_trend_average_best,
                     item.overallAverage,
-                    formatLocalizedWeekdayDay(item.highestDay, locale),
+                    formatLocalizedWeekdayMonthDay(item.highestDay, locale),
                 )
             }
 

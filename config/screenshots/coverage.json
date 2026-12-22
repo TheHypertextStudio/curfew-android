@@ -210,7 +210,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/CheckpointsViewModel.kt": "c59d87bd02aa5066c64d9eb417c65146d34ea29bbea663bd0b3f3fb818d3abfb",
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/HistoryCalendarComponents.kt": "5afd1239bb8e91b39993f8c10985a6950cd993f01f3dc04403d7b61d4255ebab",
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/HistoryEarlyEnds.kt": "8e67d6ecff32141ad2909ab7898ad35c1b2ce5863aafeb2b295acb7c0f466402",
-    "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/HistoryEntriesComponents.kt": "dd530e6f33f33e85c362e5b2a2f8cba39267320271206f78377f3e2a434d4bfa",
+    "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/HistoryEntriesComponents.kt": "ec99383e6dd8e36c19eeed13619f8307b064f9f92de4c3a5626d69442e92532b",
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/HistoryJumpDialog.kt": "4c1e67e7763cd110abb0f2440f40f1d32b33273c100cecd0098bd5ce1f86c29b",
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/HistoryQueryEngine.kt": "8f4090ce32d3c4e6180d2411f9eaf46d72b9cad1b5fd3db4bb28439f602f3444",
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/HistoryTopBar.kt": "0dd6e65dbb2780a7aa238b8ab7d65b7fd2222aa73a8ff4e8eaf9a7edb1ba9c16",
