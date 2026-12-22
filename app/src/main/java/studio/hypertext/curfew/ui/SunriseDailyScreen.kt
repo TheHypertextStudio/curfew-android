@@ -302,6 +302,22 @@ internal fun SunriseDailyScreen(
     onSetup: () -> Unit,
     onToggle: (Boolean) -> Unit,
 ) {
+    // Beside the navigation rail the alarm is the whole page, so it takes the whole pane.
+    if (LocalCurfewHasNavigationRail.current) {
+        DailyAlarmStage(
+            alarm,
+            conditionLabel,
+            conditionVerified,
+            canArm,
+            busy,
+            error,
+            onEdit,
+            onCheckIn,
+            onSetup,
+            onToggle,
+        )
+        return
+    }
     val scrollState = rememberScrollState(LocalTaskInitialScroll.current)
     val boundsTransform = curfewBoundsTransform()
 
