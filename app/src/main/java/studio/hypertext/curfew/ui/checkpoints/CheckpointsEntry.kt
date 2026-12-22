@@ -15,6 +15,7 @@ import studio.hypertext.curfew.readiness.ReadinessAction
 import studio.hypertext.curfew.readiness.ReadinessDisclosure
 import studio.hypertext.curfew.ui.AlarmSetupJourney
 import studio.hypertext.curfew.ui.CurfewDestination
+import studio.hypertext.curfew.ui.formatTimeFor
 import studio.hypertext.curfew.ui.rememberAppLocale
 import studio.hypertext.curfew.ui.rememberUse24HourFormat
 
@@ -89,7 +90,10 @@ internal fun CheckpointEditorEntry(
     )
 }
 
-/** Connects History to the shared model and formats stored records for the person's locale. */
+/**
+ * Connects History to the shared model and formats stored records for the person's locale.
+ * Work blocks ended early sit among the same day's checkpoints, newest first.
+ */
 @Composable
 internal fun CheckpointHistoryEntry(
     journey: AlarmSetupJourney,
@@ -102,14 +106,24 @@ internal fun CheckpointHistoryEntry(
     val shareHistory = rememberCheckpointHistorySharer()
     val scope = rememberCoroutineScope()
     val dayGroups =
-        remember(state.records, use24Hour, locale, resources) {
-            HistoryQueryEngine.groupByDay(
+        remember(state.records, state.earlyEnds, use24Hour, locale, resources) {
+            val answered =
                 state.records.map { record ->
-                    toHistoryEntry(record, use24Hour, locale) { id, args ->
-                        if (args.isEmpty()) resources.getString(id) else resources.getString(id, *args)
-                    }
-                },
-            )
+                    record.response.firedAt.toEpochMilli() to
+                        toHistoryEntry(record, use24Hour, locale) { id, args ->
+                            if (args.isEmpty()) resources.getString(id) else resources.getString(id, *args)
+                        }
+                }
+            val endedEarly =
+                state.earlyEnds.map { record ->
+                    record.endedEpochMs to
+                        HistoryEarlyEnds.toEntry(
+                            record = record,
+                            formatTime = { formatTimeFor(it, use24Hour, locale) },
+                            resolveString = { resources.getString(it) },
+                        )
+                }
+            HistoryQueryEngine.groupByDay((answered + endedEarly).sortedByDescending { it.first }.map { it.second })
         }
     CheckpointHistoryScreen(
         state =

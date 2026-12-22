@@ -26,7 +26,10 @@ a digit. Curfew keeps blocking for the next ten minutes while the block screen
 counts down, and "Keep the block" cancels the exit. When the wait runs out the
 block ends, its occurrences are suppressed so the schedule, calendar or Docket
 cannot restart it, and the exit is logged with its reason (the newest 60 exits
-are kept) for the day's look back.
+are kept). Checkpoint history shows each logged exit on the day it ended,
+among that day's checkpoints, as the block's name, the end time, "Ended
+early" and the typed reason. Search matches the reason or the block name, and
+filtering to one checkpoint hides them.
 
 The request is stored in `EnforcementPreferences` under
 `work_block_exit_request` and is tied to one session id, so it survives the app
