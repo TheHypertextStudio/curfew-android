@@ -41,6 +41,7 @@ import studio.hypertext.curfew.di.IoDispatcher
 import studio.hypertext.curfew.persistence.CheckpointRepository
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.platform.CheckpointNotifier
+import studio.hypertext.curfew.sync.WakeSyncScheduler
 import studio.hypertext.curfew.ui.theme.AppearanceSettings
 import studio.hypertext.curfew.ui.theme.CurfewTheme
 import java.time.Duration
@@ -224,6 +225,7 @@ class CheckpointActivity : ComponentActivity() {
                         repository.resolve(responseId, status, definition.questions, answers)
                     }
                 CheckpointNotifier.cancel(appContext, definition.id)
+                WakeSyncScheduler.accelerate(appContext)
                 withContext(Dispatchers.Main) {
                     submitting = false
                     outcomeName = if (saved) target.name else PromptOutcome.EXPIRED.name

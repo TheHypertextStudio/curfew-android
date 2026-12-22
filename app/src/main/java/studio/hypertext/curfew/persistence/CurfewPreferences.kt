@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import studio.hypertext.curfew.ui.theme.AppearanceSettings
 import studio.hypertext.curfew.ui.theme.ThemePalette
@@ -102,6 +103,13 @@ class CurfewPreferences(
 
     suspend fun clearAccountSession() = accountSession.clear()
 
+    /** Entries asked at or before this time were cleared here and must not come back from another device. */
+    suspend fun checkpointHistoryClearedAt(): Long? = store.data.first()[CHECKPOINT_HISTORY_CLEARED_AT]
+
+    suspend fun recordCheckpointHistoryCleared(epochMs: Long) {
+        store.edit { it[CHECKPOINT_HISTORY_CLEARED_AT] = epochMs }
+    }
+
     suspend fun selectCallback(callbackId: String) = callbackSelection.select(callbackId)
 
     suspend fun markCallbackVerifiedIfSelected(callbackId: String): Boolean =
@@ -142,6 +150,7 @@ class CurfewPreferences(
         val TEST_SOUND_COMPLETED = booleanPreferencesKey("alarm_sound_confirmed")
         val WRITER_COUNTER = longPreferencesKey("device_writer_counter")
         val DEVICE_STATUS_VERSION = longPreferencesKey("device_status_version")
+        val CHECKPOINT_HISTORY_CLEARED_AT = longPreferencesKey("checkpoint_history_cleared_at")
         val APPEARANCE_PALETTE = stringPreferencesKey("appearance_palette")
     }
 }

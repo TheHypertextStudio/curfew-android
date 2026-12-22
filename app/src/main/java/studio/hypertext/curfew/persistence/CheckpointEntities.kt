@@ -103,6 +103,9 @@ interface CheckpointDao {
     @Query("SELECT * FROM checkpoint_definitions WHERE deletedAt IS NULL ORDER BY createdAt")
     suspend fun definitions(): List<CheckpointDefinitionEntity>
 
+    @Query("SELECT * FROM checkpoint_definitions ORDER BY createdAt")
+    suspend fun definitionsWithTombstones(): List<CheckpointDefinitionEntity>
+
     @Query("SELECT * FROM checkpoint_definitions WHERE checkpointId = :checkpointId AND deletedAt IS NULL LIMIT 1")
     suspend fun definition(checkpointId: String): CheckpointDefinitionEntity?
 

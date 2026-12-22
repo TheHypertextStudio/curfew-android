@@ -23,9 +23,12 @@ import studio.hypertext.curfew.checkpoint.DraftResult
 import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.checkpoint.ResponseStatus
 import studio.hypertext.curfew.persistence.CheckpointRepository
+import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.platform.AndroidCheckpointAlarmGateway
 import studio.hypertext.curfew.platform.CheckpointNotifier
 import studio.hypertext.curfew.platform.CheckpointScheduling
+import studio.hypertext.curfew.sync.WakeSyncScheduler
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -67,6 +70,7 @@ internal class CheckpointsViewModel
     constructor(
         @ApplicationContext private val context: Context,
         private val repository: CheckpointRepository,
+        private val preferences: CurfewPreferences,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
         private val zone: ZoneId get() = ZoneId.systemDefault()
@@ -170,6 +174,7 @@ internal class CheckpointsViewModel
                         try {
                             repository.save(result.definition)
                             reschedule()
+                            WakeSyncScheduler.accelerate(context)
                             mutableState.update { it.copy(definitions = repository.definitions()) }
                             setEditor(null)
                             loadHistory()
@@ -191,6 +196,7 @@ internal class CheckpointsViewModel
                 repository.delete(id)
                 CheckpointNotifier.cancel(context, id)
                 AndroidCheckpointAlarmGateway(context).cancel(id)
+                WakeSyncScheduler.accelerate(context)
                 mutableState.update { it.copy(definitions = repository.definitions()) }
                 setEditor(null)
                 loadHistory()
@@ -205,6 +211,7 @@ internal class CheckpointsViewModel
             viewModelScope.launch {
                 repository.save(definition.copy(enabled = enabled))
                 reschedule()
+                WakeSyncScheduler.accelerate(context)
                 mutableState.update { it.copy(definitions = repository.definitions()) }
             }
         }
@@ -248,9 +255,11 @@ internal class CheckpointsViewModel
         /** Searches answers across every year; a blank query returns to the month view. */
         fun updateSearchQuery(query: String) = updateFilter { it.copy(searchQuery = query) }
 
-        /** Deletes every answer and skip, keeping the checkpoint definitions. */
+        /** Deletes every answer and skip on this device, keeping the checkpoint definitions. */
         fun clearHistory() {
             viewModelScope.launch {
+                // Recorded first, so a sync that runs during the delete cannot bring entries back.
+                preferences.recordCheckpointHistoryCleared(Instant.now().toEpochMilli())
                 repository.clearHistory()
                 updateFilter { it.copy(selectedDate = null) }
             }

@@ -29,7 +29,7 @@ class CheckpointRepository(
 
     suspend fun save(definition: CheckpointDefinition) {
         val existing = dao.rawDefinition(definition.id)
-        val now = clock().toEpochMilli()
+        val now = changeTimeAfter(existing)
         val createdAt = existing?.createdAt ?: now
         val syncVersion = (existing?.syncVersion ?: 0L) + 1L
         val (entity, questions) =
@@ -42,7 +42,12 @@ class CheckpointRepository(
         dao.replaceDefinition(entity, questions)
     }
 
-    suspend fun delete(id: String) = dao.softDeleteDefinition(id, clock().toEpochMilli())
+    suspend fun delete(id: String) = dao.softDeleteDefinition(id, changeTimeAfter(dao.rawDefinition(id)))
+
+    // Sync keeps the newest change, so an edit here must be newer than the copy it replaces even
+    // when that copy came from a device whose clock runs ahead.
+    private fun changeTimeAfter(existing: CheckpointDefinitionEntity?): Long =
+        maxOf(clock().toEpochMilli(), (existing?.updatedAt ?: 0L) + 1L)
 
     /**
      * Starts a prompt. Closes any stale open prompts and any earlier open prompt for the
@@ -163,6 +168,60 @@ class CheckpointRepository(
         return loadRecords(dao.allResponses())
     }
 
+    /** Every definition, tombstones included, with the time of its last change. */
+    suspend fun syncableDefinitions(): List<SyncableCheckpoint> =
+        dao.definitionsWithTombstones().map { entity ->
+            SyncableCheckpoint(
+                definition = CheckpointMapper.toDefinition(entity, dao.questions(entity.checkpointId)),
+                deleted = entity.deletedAt != null,
+                updatedAt = Instant.ofEpochMilli(entity.updatedAt),
+            )
+        }
+
+    /** Every finished answer, skip, and miss, with the time of its last change. */
+    suspend fun syncableEntries(): List<SyncableEntry> {
+        expireStale()
+        val rows = dao.allResponses().filter { it.status != ResponseStatus.OPEN.name }
+        val updatedAt = rows.associate { it.responseId to Instant.ofEpochMilli(it.updatedAt) }
+        return loadRecords(rows).map { SyncableEntry(it, updatedAt.getValue(it.response.id)) }
+    }
+
+    /**
+     * Stores a definition from another device. It keeps that device's [SyncableCheckpoint.updatedAt], so the
+     * next sync sees both copies as equal and does not send it back. Returns false when this device has
+     * changed the checkpoint since the sync read it.
+     */
+    suspend fun applyRemote(checkpoint: SyncableCheckpoint): Boolean {
+        val existing = dao.rawDefinition(checkpoint.definition.id)
+        val updatedAt = checkpoint.updatedAt.toEpochMilli()
+        if (existing != null && existing.updatedAt >= updatedAt) return false
+        val (entity, questions) =
+            CheckpointMapper.toEntities(
+                definition = checkpoint.definition,
+                createdAt = existing?.createdAt ?: updatedAt,
+                updatedAt = updatedAt,
+                syncVersion = (existing?.syncVersion ?: 0L) + 1L,
+            )
+        dao.replaceDefinition(
+            entity.copy(
+                enabled = entity.enabled && !checkpoint.deleted,
+                deletedAt = updatedAt.takeIf { checkpoint.deleted },
+            ),
+            questions,
+        )
+        return true
+    }
+
+    /** Stores a finished entry from another device, keeping its change time for the same reason. */
+    suspend fun applyRemote(entry: SyncableEntry) =
+        dao.resolveResponse(
+            CheckpointMapper.toResponseEntity(
+                response = entry.record.response,
+                updatedAt = entry.updatedAt.toEpochMilli(),
+            ),
+            CheckpointMapper.toAnswerEntities(entry.record),
+        )
+
     private suspend fun loadRecords(rows: List<CheckpointResponseEntity>): List<HistoryRecord> {
         if (rows.isEmpty()) return emptyList()
         val answers =
@@ -181,3 +240,16 @@ class CheckpointRepository(
         const val SQLITE_VARIABLE_LIMIT = 500
     }
 }
+
+/** A checkpoint definition as sync sees it. [deleted] marks a tombstone that removes it on other devices. */
+data class SyncableCheckpoint(
+    val definition: CheckpointDefinition,
+    val deleted: Boolean,
+    val updatedAt: Instant,
+)
+
+/** A finished checkpoint entry as sync sees it. */
+data class SyncableEntry(
+    val record: HistoryRecord,
+    val updatedAt: Instant,
+)

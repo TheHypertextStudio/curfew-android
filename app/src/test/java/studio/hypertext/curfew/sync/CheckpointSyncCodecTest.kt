@@ -285,7 +285,7 @@ class CheckpointSyncCodecTest {
                         answers = emptyMap(),
                     ),
             )
-        assertNull(CheckpointSyncCodec.encodeEntry(open, ZoneId.of("America/Los_Angeles")))
+        assertNull(CheckpointEntryCodec.encodeEntry(open, ZoneId.of("America/Los_Angeles")))
     }
 
     @Test
@@ -293,7 +293,7 @@ class CheckpointSyncCodecTest {
         val wire =
             parse(
                 checkNotNull(
-                    CheckpointSyncCodec.encodeEntry(resolvedRecord(), ZoneId.of("America/Los_Angeles")),
+                    CheckpointEntryCodec.encodeEntry(resolvedRecord(), ZoneId.of("America/Los_Angeles")),
                 ),
             )
 
@@ -337,7 +337,7 @@ class CheckpointSyncCodecTest {
                     ),
                 prompts = emptyMap(),
             )
-        val wire = parse(checkNotNull(CheckpointSyncCodec.encodeEntry(skipped, ZoneId.of("UTC"))))
+        val wire = parse(checkNotNull(CheckpointEntryCodec.encodeEntry(skipped, ZoneId.of("UTC"))))
         assertEquals("skipped", wire["status"]?.jsonPrimitive?.content)
         assertEquals("2026-11-30", wire["askedOn"]?.jsonPrimitive?.content)
         assertNull(wire["resolvedAt"])

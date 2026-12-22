@@ -5,7 +5,6 @@ import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.SignatureAlgorithm
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.time.Instant
 import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
@@ -35,11 +34,10 @@ class EncryptedRecordOpener(
         require(nonce.size == 12) { "AES-GCM nonce must contain 96 bits" }
         val signature = decodeBase64Url(record.signature)
         require(signature.size == 64) { "ES256 signature must use 64-byte P1363 encoding" }
-        val updatedAt = Instant.parse(record.updatedAt)
-        val aad = buildAad(record, updatedAt)
+        val aad = buildAad(record)
         val expectedDigest = base64Url(MessageDigest.getInstance("SHA-256").digest(aad))
         require(expectedDigest == record.aadDigest) { "encrypted record AAD digest mismatch" }
-        require(verifier.verify(buildSignatureInput(record, updatedAt), signature)) {
+        require(verifier.verify(buildSignatureInput(record), signature)) {
             "encrypted record signature verification failed"
         }
         return decrypt(record, rootKey, nonce, aad)
@@ -56,25 +54,21 @@ class EncryptedRecordOpener(
         }
     }
 
-    private fun buildAad(
-        record: EncryptedRecord,
-        updatedAt: Instant,
-    ): ByteArray =
+    // Writers sign the timestamp text they sent. Swift writes ".000Z" where Instant.toString()
+    // drops the zeros, so reformatting it here would reject every whole-second Mac record.
+    private fun buildAad(record: EncryptedRecord): ByteArray =
         canonicalJson(
             "cipherSuite" to CipherSuite.AES256Gcm.value,
             "keyEpoch" to record.keyEpoch,
             "namespace" to record.namespace.value,
             "recordId" to record.recordId,
-            "updatedAt" to updatedAt.toString(),
+            "updatedAt" to record.updatedAt,
             "version" to record.version,
             "writerCounter" to record.writerCounter,
             "writerDeviceId" to record.writerDeviceId,
         ).toByteArray(StandardCharsets.UTF_8)
 
-    private fun buildSignatureInput(
-        record: EncryptedRecord,
-        updatedAt: Instant,
-    ): ByteArray =
+    private fun buildSignatureInput(record: EncryptedRecord): ByteArray =
         canonicalJson(
             "aadDigest" to record.aadDigest,
             "cipherSuite" to CipherSuite.AES256Gcm.value,
@@ -84,7 +78,7 @@ class EncryptedRecordOpener(
             "nonce" to record.nonce,
             "recordId" to record.recordId,
             "signatureAlgorithm" to SignatureAlgorithm.Es256P1363Sha256.value,
-            "updatedAt" to updatedAt.toString(),
+            "updatedAt" to record.updatedAt,
             "version" to record.version,
             "writerCounter" to record.writerCounter,
             "writerDeviceId" to record.writerDeviceId,

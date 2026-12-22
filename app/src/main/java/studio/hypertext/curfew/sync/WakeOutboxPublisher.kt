@@ -36,37 +36,39 @@ class WakeOutboxPublisher(
             val rootKey =
                 AccountKeyMaterialStore(appContext).accountRootKey()
                     ?: return@withContext false
-            val recordId = UUID.randomUUID().toString()
-            val writerCounter = CurfewPreferences(appContext).nextWriterCounter()
-            val fields =
-                buildList<Pair<String, Any>> {
-                    outcome.attemptsCompleted?.let { add("attemptsCompleted" to it) }
-                    add("campaignId" to outcome.campaignId)
-                    add("releasedAt" to outcome.releasedAt)
-                    add("result" to outcome.result.value)
-                    outcome.satisfyingDeviceId?.let { add("satisfyingDeviceId" to it) }
-                }
-            val record =
-                EncryptedRecordSealer(AndroidDeviceSigner()).seal(
-                    plaintextCanonical = canonicalJson(*fields.toTypedArray()).toByteArray(),
-                    rootKey = rootKey,
-                    namespace = EncryptedRecordNamespace.Campaigns,
-                    keyEpoch = keyEpoch,
-                    recordId = recordId,
-                    updatedAt = java.time.Instant.parse(outcome.releasedAt),
-                    version = version,
-                    writerCounter = writerCounter,
-                    writerDeviceId = writerDeviceId,
+            RecordWriterOrder.numberAndEnqueue {
+                val recordId = UUID.randomUUID().toString()
+                val writerCounter = CurfewPreferences(appContext).nextWriterCounter()
+                val fields =
+                    buildList<Pair<String, Any>> {
+                        outcome.attemptsCompleted?.let { add("attemptsCompleted" to it) }
+                        add("campaignId" to outcome.campaignId)
+                        add("releasedAt" to outcome.releasedAt)
+                        add("result" to outcome.result.value)
+                        outcome.satisfyingDeviceId?.let { add("satisfyingDeviceId" to it) }
+                    }
+                val record =
+                    EncryptedRecordSealer(AndroidDeviceSigner()).seal(
+                        plaintextCanonical = canonicalJson(*fields.toTypedArray()).toByteArray(),
+                        rootKey = rootKey,
+                        namespace = EncryptedRecordNamespace.Campaigns,
+                        keyEpoch = keyEpoch,
+                        recordId = recordId,
+                        updatedAt = java.time.Instant.parse(outcome.releasedAt),
+                        version = version,
+                        writerCounter = writerCounter,
+                        writerDeviceId = writerDeviceId,
+                    )
+                CurfewDatabase.open(appContext).syncOutboxDao().enqueue(
+                    SyncOutboxEntity(
+                        operationId = recordId,
+                        namespace = EncryptedRecordNamespace.Campaigns.value,
+                        encryptedPayload = Json.encodeToString(record).toByteArray(),
+                        createdAt = System.currentTimeMillis(),
+                        attemptCount = 0,
+                    ),
                 )
-            CurfewDatabase.open(appContext).syncOutboxDao().enqueue(
-                SyncOutboxEntity(
-                    operationId = recordId,
-                    namespace = EncryptedRecordNamespace.Campaigns.value,
-                    encryptedPayload = Json.encodeToString(record).toByteArray(),
-                    createdAt = System.currentTimeMillis(),
-                    attemptCount = 0,
-                ),
-            )
+            }
             true
         }
 }
