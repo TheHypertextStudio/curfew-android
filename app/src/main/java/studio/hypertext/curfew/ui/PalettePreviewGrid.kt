@@ -5,7 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,6 +46,9 @@ private const val PREVIEW_COLUMNS = 2
 
 /** Width over height of the scene inside each preview. */
 private const val PREVIEW_SCENE_RATIO = 1.7f
+
+/** Width, in dp, the scene is laid out at before it scales to its card. */
+private const val PREVIEW_SCENE_WIDTH_DP = 260f
 
 /** The wake time every preview shows, so only the colors differ between them. */
 private val PreviewWakeTime = LocalTime.of(7, 0)
@@ -133,21 +136,23 @@ private fun PalettePreviewCard(
 
 /**
  * A small Curfew screen in the surrounding theme: the sunrise, a wake time and a button. It is a
- * picture, so it ignores the reader's text size and stays silent to screen readers.
+ * picture, so it scales as a whole with the card, ignores the reader's text size and stays silent
+ * to screen readers.
  */
 @Composable
 private fun PaletteScene() {
     val scheme = MaterialTheme.colorScheme
     val still = rememberSunriseMotion(enabled = false, delayMillis = 0)
-    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1f)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(PREVIEW_SCENE_RATIO)
-                .background(scheme.surface)
-                .clearAndSetSemantics {},
-        ) {
-            SunriseLandscape(still, Modifier.matchParentSize())
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(PREVIEW_SCENE_RATIO)
+            .background(scheme.surface)
+            .clearAndSetSemantics {},
+    ) {
+        SunriseLandscape(still, Modifier.matchParentSize())
+        val sceneDensity = Density(constraints.maxWidth / PREVIEW_SCENE_WIDTH_DP, fontScale = 1f)
+        CompositionLocalProvider(LocalDensity provides sceneDensity) {
             Column(
                 Modifier.padding(CurfewSpacing.SheetPadding),
                 verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact),
