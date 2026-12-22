@@ -73,6 +73,8 @@ internal fun rememberDailyLayoutMetrics(
     maxHeight: Dp,
 ): DailyLayoutMetrics {
     val isTablet = maxWidth >= CurfewBreakpoints.DailyTwoColumn
+    // A phone on its side is wide enough for two columns but too short for tablet-sized content.
+    val isRoomy = isTablet && maxHeight >= CurfewBreakpoints.NavigationRailMinHeight
     val spatialDp = curfewSpatialSpec<Dp>()
     val compactGutter =
         if (maxWidth <
@@ -83,7 +85,7 @@ internal fun rememberDailyLayoutMetrics(
             CurfewSpacing.Comfortable
         }
     val timeSizeLimit =
-        if (isTablet) {
+        if (isRoomy) {
             140f
         } else {
             (maxHeight.value * 0.30f / LocalDensity.current.fontScale)
@@ -100,7 +102,7 @@ internal fun rememberDailyLayoutMetrics(
         label = "daily_end",
     )
     val verticalPad by animateDpAsState(
-        if (isTablet) CurfewSpacing.Comfortable else CurfewSpacing.Compact,
+        if (isRoomy) CurfewSpacing.Comfortable else CurfewSpacing.Compact,
         spatialDp,
         label = "daily_vertical",
     )
@@ -115,22 +117,22 @@ internal fun rememberDailyLayoutMetrics(
         label = "daily_card_x",
     )
     val cardPadY by animateDpAsState(
-        if (isTablet) CurfewSpacing.Comfortable else CurfewSpacing.Compact,
+        if (isRoomy) CurfewSpacing.Comfortable else CurfewSpacing.Compact,
         spatialDp,
         label = "daily_card_y",
     )
     val cardGap by animateDpAsState(
-        if (isTablet) CurfewSpacing.SheetPadding else CurfewSpacing.Compact,
+        if (isRoomy) CurfewSpacing.SheetPadding else CurfewSpacing.Compact,
         spatialDp,
         label = "daily_card_gap",
     )
     val timeMinHeight by animateDpAsState(
-        if (isTablet) CurfewControls.ExpandedTimeHeight else CurfewControls.CompactTimeHeight,
+        if (isRoomy) CurfewControls.ExpandedTimeHeight else CurfewControls.CompactTimeHeight,
         spatialDp,
         label = "daily_time_h",
     )
     val dayChipHeight by animateDpAsState(
-        if (isTablet) CurfewControls.ExpandedDayChipHeight else CurfewControls.CompactDayChipHeight,
+        if (isRoomy) CurfewControls.ExpandedDayChipHeight else CurfewControls.CompactDayChipHeight,
         spatialDp,
         label = "daily_day_h",
     )
