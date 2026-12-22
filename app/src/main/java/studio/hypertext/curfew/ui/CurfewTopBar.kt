@@ -11,6 +11,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -36,15 +37,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -53,7 +48,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.R
 
 /**
@@ -75,9 +69,6 @@ fun CurfewTopBar(
     if (currentDestination in FullBleedDestinations) return
 
     val settingsLabel = stringResource(R.string.pane_settings)
-    var barWidth by remember { mutableStateOf(0.dp) }
-    val density = LocalDensity.current
-    val besideSettingsList = settingsSectionOpensBesideList(barWidth)
     val hasRail = LocalCurfewHasNavigationRail.current
     val scheme = MaterialTheme.colorScheme
     val spatialIntSize = curfewSpatialSpec<IntSize>()
@@ -87,62 +78,69 @@ fun CurfewTopBar(
     val showBack =
         !atSetupRoot && if (showSettingsAction) currentDestination != CurfewDestination.Daily else !isPrimary
 
-    TopAppBar(
-        modifier = modifier.onSizeChanged { barWidth = with(density) { it.width.toDp() } },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-        windowInsets =
-            WindowInsets.safeDrawing.only(
-                if (hasRail) {
-                    WindowInsetsSides.Top + WindowInsetsSides.End
-                } else {
-                    WindowInsetsSides.Top +
-                        WindowInsetsSides.Horizontal
-                },
-            ),
-        title = {
-            TopBarTitleSlot(
-                isDaily = currentDestination == CurfewDestination.Daily,
-                title = stringResource(topBarTitle(currentDestination, besideSettingsList)),
-            )
-        },
-        navigationIcon = {
-            AnimatedVisibility(
-                visible = showBack,
-                enter =
-                    expandHorizontally(spatialIntSize) +
-                        scaleIn(effectsFloat, initialScale = CurfewPredictiveBack.TOOLBAR_ACTION_ENTER_SCALE) +
-                        fadeIn(effectsFloat),
-                exit =
-                    shrinkHorizontally(spatialIntSize) +
-                        scaleOut(effectsFloat, targetScale = CurfewPredictiveBack.TOOLBAR_ACTION_ENTER_SCALE) +
-                        fadeOut(effectsFloat),
-            ) {
-                TopBarTonalIconButton(
-                    iconRes = R.drawable.ic_arrow_back_rounded,
-                    contentDescription = stringResource(R.string.nav_back),
-                    onClick = onBack,
-                    shapes =
-                        IconButtonDefaults
-                            .shapes(shape = CircleShape, pressedShape = RoundedCornerShape(CurfewRadii.TopBarPressed)),
-                    colors =
-                        IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = scheme.surfaceContainerHigh,
-                            contentColor = scheme.onSurface,
-                        ),
-                    modifier = if (hasRail) Modifier else Modifier.padding(start = CurfewSpacing.Compact),
+    BoxWithConstraints(modifier) {
+        val besideSettingsList =
+            currentDestination.belongsTo(CurfewDestination.Settings) && settingsSectionOpensBesideList(maxWidth)
+        TopAppBar(
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+            windowInsets =
+                WindowInsets.safeDrawing.only(
+                    if (hasRail) {
+                        WindowInsetsSides.Top + WindowInsetsSides.End
+                    } else {
+                        WindowInsetsSides.Top +
+                            WindowInsetsSides.Horizontal
+                    },
+                ),
+            title = {
+                TopBarTitleSlot(
+                    isDaily = currentDestination == CurfewDestination.Daily,
+                    title = stringResource(topBarTitle(currentDestination, besideSettingsList)),
                 )
-            }
-        },
-        actions = {
-            AnimatedVisibility(
-                visible = currentDestination == CurfewDestination.Daily && showSettingsAction,
-                enter = expandHorizontally(spatialIntSize) + fadeIn(effectsFloat),
-                exit = shrinkHorizontally(spatialIntSize) + fadeOut(effectsFloat),
-            ) {
-                DailyCompactActions(settingsLabel, onOpenCheckpoints, onOpenSettings)
-            }
-        },
-    )
+            },
+            navigationIcon = {
+                AnimatedVisibility(
+                    // The Settings list is on screen already, so there is nothing to go back to.
+                    visible = showBack && !besideSettingsList,
+                    enter =
+                        expandHorizontally(spatialIntSize) +
+                            scaleIn(effectsFloat, initialScale = CurfewPredictiveBack.TOOLBAR_ACTION_ENTER_SCALE) +
+                            fadeIn(effectsFloat),
+                    exit =
+                        shrinkHorizontally(spatialIntSize) +
+                            scaleOut(effectsFloat, targetScale = CurfewPredictiveBack.TOOLBAR_ACTION_ENTER_SCALE) +
+                            fadeOut(effectsFloat),
+                ) {
+                    TopBarTonalIconButton(
+                        iconRes = R.drawable.ic_arrow_back_rounded,
+                        contentDescription = stringResource(R.string.nav_back),
+                        onClick = onBack,
+                        shapes =
+                            IconButtonDefaults
+                                .shapes(
+                                    shape = CircleShape,
+                                    pressedShape = RoundedCornerShape(CurfewRadii.TopBarPressed),
+                                ),
+                        colors =
+                            IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = scheme.surfaceContainerHigh,
+                                contentColor = scheme.onSurface,
+                            ),
+                        modifier = if (hasRail) Modifier else Modifier.padding(start = CurfewSpacing.Compact),
+                    )
+                }
+            },
+            actions = {
+                AnimatedVisibility(
+                    visible = currentDestination == CurfewDestination.Daily && showSettingsAction,
+                    enter = expandHorizontally(spatialIntSize) + fadeIn(effectsFloat),
+                    exit = shrinkHorizontally(spatialIntSize) + fadeOut(effectsFloat),
+                ) {
+                    DailyCompactActions(settingsLabel, onOpenCheckpoints, onOpenSettings)
+                }
+            },
+        )
+    }
 }
 
 /**
@@ -155,7 +153,7 @@ private fun topBarTitle(
 ): Int =
     when {
         destination == CurfewDestination.Daily -> R.string.brand_name
-        besideSettingsList && destination.belongsTo(CurfewDestination.Settings) -> R.string.pane_settings
+        besideSettingsList -> R.string.pane_settings
         else -> destination.paneTitle
     }
 
