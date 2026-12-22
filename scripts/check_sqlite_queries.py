@@ -38,6 +38,7 @@ QUERY = re.compile(
 )
 FUNCTION = re.compile(r"\bfun\s+(?:<[^>]*>\s*)?`?(\w+)`?")
 CONSTANT = re.compile(rf"\bconst\s+val\s+(\w+)(?:\s*:\s*\w+)?\s*=\s*((?:(?:{STRING})|[\w.]+|[ \t]|\+|\n\s*(?=[\"+]))+)", re.S)
+CREATED = re.compile(r"CREATE (?:(VIRTUAL )?TABLE|(INDEX)) (?:IF NOT EXISTS )?[`\"]?(\w+)")
 OWNER = re.compile(r"\b(?:interface|abstract class|class|object)\s+(\w+)")
 PARAMETER = re.compile(r":(\w+)")
 
@@ -91,7 +92,7 @@ def evaluate(expression: str, constants: dict[str, str]) -> str:
 
 
 def read_sources(root: Path) -> tuple[list[Query], dict[str, str]]:
-    """Return every Room query, and the search tables the app creates itself."""
+    """Return every Room query, and the tables and indexes the app creates outside Room."""
     sources = {path: path.read_text(encoding="utf-8") for path in kotlin_files(root)}
     constants: dict[str, str] = {}
     for _ in range(3):
@@ -101,11 +102,14 @@ def read_sources(root: Path) -> tuple[list[Query], dict[str, str]]:
     queries = []
     in_code = {}
     for path, text in sources.items():
-        for match in re.finditer(STRING, text, re.S) if "CREATE VIRTUAL TABLE" in text else ():
-            statement = evaluate(match[0], constants).strip()
-            created = re.match(r"CREATE VIRTUAL TABLE (?:IF NOT EXISTS )?[`\"]?(\w+)", statement)
-            if created and "$" not in statement:
-                in_code[created[1]] = statement
+        # Migrations create tables in the form they had then, not the form they have now.
+        if "CREATE VIRTUAL TABLE" in text and "migration" not in str(path.relative_to(root)).lower():
+            written = [match[1] for match in CONSTANT.finditer(text)]
+            strings = [constants[name] for name in written] + [evaluate(m[0], constants) for m in re.finditer(STRING, text, re.S)]
+            for statement in map(str.strip, strings):
+                created = CREATED.match(statement)
+                if created and "$" not in statement and statement.endswith(")"):
+                    in_code.setdefault(created[3], statement)
         if "@Query" not in text or "androidx.room" not in text:
             continue
         found = list(QUERY.finditer(text))
@@ -153,10 +157,10 @@ def create(database: Database) -> sqlite3.Connection:
             database.columns[table] = {f["columnName"]: f.get("affinity", "TEXT") for f in entity["fields"]}
     for view in database.schema.get("views", []):
         connection.execute(view["createSql"].replace("${VIEW_NAME}", view["viewName"]))
-    tables = {entity["tableName"] for entity in database.schema["entities"]}
-    for name, statement in database.in_code.items():
-        # A search table belongs to the database that holds what it indexes.
-        if name not in tables and name.removesuffix("_fts") in {table.removesuffix("_fts") for table in tables} | {"entries"}:
+    # A table comes before what is built on it: an index, a search table that reads it, then that table's vocabulary.
+    order = ("TABLE", "INDEX", "VIRTUAL")
+    for name, statement in sorted(database.in_code.items(), key=lambda item: ("fts5vocab" in item[1], order.index(item[1].split()[1]))):
+        if name not in {entity["tableName"] for entity in database.schema["entities"]}:
             connection.execute(statement)
     return connection
 
