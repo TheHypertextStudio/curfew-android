@@ -60,6 +60,7 @@ internal fun CurfewSettingsScreen(
     appearance: AppearanceSettings = AppearanceSettings(),
     supportsWallpaperColors: Boolean = true,
     onThemePaletteChange: (ThemePalette) -> Unit = {},
+    initialCategory: SettingsCategory? = null,
     detailContent: (@Composable (SettingsCategory) -> Unit)? = null,
 ) {
     CurfewSettingsListDetailScreen(
@@ -85,6 +86,7 @@ internal fun CurfewSettingsScreen(
                 onAccount = onAccount,
                 onThemePaletteChange = onThemePaletteChange,
             ),
+        initialCategory = initialCategory,
         detailContent = detailContent,
     )
 }

@@ -155,6 +155,47 @@ internal fun CurfewRoot(
                             ProtectionNavigation(protectionEntry, navigation)
                         },
                     ) { destination, journey, inlineHeader ->
+                        val accountPage: @Composable () -> Unit = {
+                            AccountEntry(
+                                accountState = account.state,
+                                onSigningInChange = account::setSigningIn,
+                                onRestoreRecoveryKey = account::restoreRecoveryKey,
+                                onAcknowledgeRecoveryKey = account::acknowledgeRecoveryKey,
+                                onToggleWakeSync = account::toggleWakeSync,
+                                onSyncNow = account::syncNow,
+                                onSignOut = account::signOut,
+                                systemSettings = systemSettings,
+                            )
+                        }
+                        val settingsPage: @Composable (SettingsCategory?) -> Unit = { initial ->
+                            SettingsEntry(journey, initial) { category ->
+                                when (category) {
+                                    SettingsCategory.CHECK_IN -> {
+                                        CheckInEntry(journey, setup.state, inlineHeader)
+                                    }
+
+                                    SettingsCategory.ALARM_SETUP -> {
+                                        ReadinessEntry(
+                                            journey,
+                                            setup.state,
+                                            systemSettings,
+                                            setup::refreshCapabilities,
+                                            setup::acknowledgeLimitations,
+                                        )
+                                    }
+
+                                    SettingsCategory.BEDTIME_PROTECTION -> {
+                                        BedtimeEntry(systemSettings, protectionEntry, onProtectionEntryConsumed)
+                                    }
+
+                                    SettingsCategory.ACCOUNT -> {
+                                        accountPage()
+                                    }
+
+                                    SettingsCategory.APPEARANCE -> {}
+                                }
+                            }
+                        }
                         when (destination) {
                             CurfewDestination.CheckIn -> {
                                 CheckInEntry(
@@ -175,46 +216,14 @@ internal fun CurfewRoot(
                             }
 
                             CurfewDestination.Settings -> {
-                                SettingsEntry(journey) { category ->
-                                    when (category) {
-                                        SettingsCategory.CHECK_IN -> {
-                                            CheckInEntry(journey, setup.state, inlineHeader)
-                                        }
-
-                                        SettingsCategory.ALARM_SETUP -> {
-                                            ReadinessEntry(
-                                                journey,
-                                                setup.state,
-                                                systemSettings,
-                                                setup::refreshCapabilities,
-                                                setup::acknowledgeLimitations,
-                                            )
-                                        }
-
-                                        SettingsCategory.BEDTIME_PROTECTION -> {
-                                            BedtimeEntry(systemSettings, protectionEntry, onProtectionEntryConsumed)
-                                        }
-
-                                        SettingsCategory.ACCOUNT -> {
-                                            AccountEntry(
-                                                accountState = account.state,
-                                                onSigningInChange = account::setSigningIn,
-                                                onRestoreRecoveryKey = account::restoreRecoveryKey,
-                                                onAcknowledgeRecoveryKey = account::acknowledgeRecoveryKey,
-                                                onToggleWakeSync = account::toggleWakeSync,
-                                                onSyncNow = account::syncNow,
-                                                onSignOut = account::signOut,
-                                                systemSettings = systemSettings,
-                                            )
-                                        }
-
-                                        SettingsCategory.APPEARANCE -> {}
-                                    }
-                                }
+                                settingsPage(null)
                             }
 
                             CurfewDestination.Appearance -> {
-                                AppearanceEntry()
+                                SettingsSectionPage(
+                                    besideList = { settingsPage(SettingsCategory.APPEARANCE) },
+                                    page = { AppearanceEntry() },
+                                )
                             }
 
                             CurfewDestination.Enforcement -> {
@@ -222,15 +231,9 @@ internal fun CurfewRoot(
                             }
 
                             CurfewDestination.Account -> {
-                                AccountEntry(
-                                    accountState = account.state,
-                                    onSigningInChange = account::setSigningIn,
-                                    onRestoreRecoveryKey = account::restoreRecoveryKey,
-                                    onAcknowledgeRecoveryKey = account::acknowledgeRecoveryKey,
-                                    onToggleWakeSync = account::toggleWakeSync,
-                                    onSyncNow = account::syncNow,
-                                    onSignOut = account::signOut,
-                                    systemSettings = systemSettings,
+                                SettingsSectionPage(
+                                    besideList = { settingsPage(SettingsCategory.ACCOUNT) },
+                                    page = accountPage,
                                 )
                             }
 

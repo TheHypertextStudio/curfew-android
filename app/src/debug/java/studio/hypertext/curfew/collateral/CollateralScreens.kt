@@ -29,6 +29,7 @@ import studio.hypertext.curfew.ui.CurfewWelcomeScreen
 import studio.hypertext.curfew.ui.PlaceCheckInSetup
 import studio.hypertext.curfew.ui.PlaceCodeScreen
 import studio.hypertext.curfew.ui.SettingsCategory
+import studio.hypertext.curfew.ui.SettingsSectionPage
 import studio.hypertext.curfew.ui.SunriseDailyScreen
 import studio.hypertext.curfew.ui.SunriseScheduleEditor
 import studio.hypertext.curfew.ui.WorkBlocksActions
@@ -223,11 +224,17 @@ private fun CollateralPage(
         }
 
         CurfewDestination.Appearance -> {
-            CollateralAppearance()
+            SettingsSectionPage(
+                besideList = { CollateralSettings(now, SettingsCategory.APPEARANCE) },
+                page = { CollateralAppearance() },
+            )
         }
 
         CurfewDestination.Account -> {
-            CurfewAccountScreen(state = CollateralStory.account(now), actions = AccountActions())
+            SettingsSectionPage(
+                besideList = { CollateralSettings(now, SettingsCategory.ACCOUNT) },
+                page = { CurfewAccountScreen(CollateralStory.account(now), AccountActions()) },
+            )
         }
 
         else -> {
@@ -249,9 +256,12 @@ private fun CollateralHistoryPage(now: ZonedDateTime) {
     CheckpointHistoryScreen(state = state, actions = CheckpointHistoryActions())
 }
 
-/** Settings with everything set up. Wide windows show the morning code beside the list. */
+/** Settings with everything set up. Wide windows open [section], or the morning code, beside the list. */
 @Composable
-private fun CollateralSettings(now: ZonedDateTime) {
+private fun CollateralSettings(
+    now: ZonedDateTime,
+    section: SettingsCategory? = null,
+) {
     CurfewSettingsScreen(
         conditionLabel = CollateralStory.PLACE,
         conditionVerified = true,
@@ -263,6 +273,7 @@ private fun CollateralSettings(now: ZonedDateTime) {
         onReadiness = {},
         onAccount = {},
         supportsWallpaperColors = supportsDynamicWallpaperColor(),
+        initialCategory = section,
         detailContent = { category ->
             when (category) {
                 SettingsCategory.CHECK_IN -> CollateralSavedCode()

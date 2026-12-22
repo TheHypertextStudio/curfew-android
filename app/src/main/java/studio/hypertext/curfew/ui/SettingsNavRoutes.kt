@@ -27,6 +27,7 @@ import studio.hypertext.curfew.ui.theme.supportsDynamicWallpaperColor
 @Composable
 internal fun SettingsEntry(
     journey: AlarmSetupJourney,
+    initialCategory: SettingsCategory? = null,
     detailContent: (@Composable (SettingsCategory) -> Unit)? = null,
 ) {
     val model: SettingsViewModel = hiltViewModel()
@@ -37,6 +38,7 @@ internal fun SettingsEntry(
         settings = settings,
         supportsWallpaperColors = supportsDynamicWallpaperColor(),
         onThemePaletteChange = model::setThemePalette,
+        initialCategory = initialCategory,
         detailContent = detailContent,
     )
 }
@@ -66,6 +68,7 @@ internal fun SettingsRoute(
     settings: SettingsUiState,
     supportsWallpaperColors: Boolean = true,
     onThemePaletteChange: (ThemePalette) -> Unit = {},
+    initialCategory: SettingsCategory? = null,
     detailContent: (@Composable (SettingsCategory) -> Unit)? = null,
 ) {
     CurfewSettingsScreen(
@@ -92,6 +95,7 @@ internal fun SettingsRoute(
         appearance = settings.appearance,
         supportsWallpaperColors = supportsWallpaperColors,
         onThemePaletteChange = onThemePaletteChange,
+        initialCategory = initialCategory,
         detailContent = detailContent,
     )
 }
