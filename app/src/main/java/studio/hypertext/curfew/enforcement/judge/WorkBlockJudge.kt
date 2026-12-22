@@ -62,6 +62,7 @@ class WorkBlockJudge(
         isSafe: (String) -> Boolean,
     ): WorkBlockVerdict {
         fastPath(request, input, isSafe)?.let { return it }
+        if (input.contexts.isEmpty()) return LIST_ONLY
         cachedVerdict(request, input)?.let { return it }
         val key = input.blockKey + KEY_SEPARATOR + request.packageName
         val call = inFlight.computeIfAbsent(key) { modelScope.async { askModel(request, input) } }

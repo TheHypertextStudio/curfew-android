@@ -133,6 +133,18 @@ class WorkBlockJudgeTest {
     }
 
     @Test
+    fun `a block that names no work uses only the list, even with a ready model`() {
+        val model = FakeModel()
+        val judge = judge(model)
+        val focus = input.copy(contexts = emptyList())
+        val blocked = judge.decide("com.google.android.youtube", input = focus)
+        assertEquals(WorkBlockDecision.BLOCK, blocked.decision)
+        assertEquals(WorkBlockJudge.LIST_ONLY_REASON, blocked.reason)
+        assertEquals(WorkBlockDecision.ALLOW, judge.decide("com.google.android.apps.docs", input = focus).decision)
+        assertEquals(0, model.calls.get())
+    }
+
+    @Test
     fun `a model that is not ready falls back to the list`() {
         val nano = FakeModel(name = "nano", ready = false)
         val judge = judge(nano)

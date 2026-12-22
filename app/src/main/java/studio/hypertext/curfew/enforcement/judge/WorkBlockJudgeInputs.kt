@@ -6,9 +6,16 @@ import java.time.temporal.ChronoUnit
 
 /** Builds the judge's protocol-shaped input from Curfew's stored work-block session. */
 object WorkBlockJudgeInputs {
+    // Asked whether an app fits "Focus", the floor model opened YouTube, Chrome and Calculator,
+    // because the name gives it nothing to compare an app with.
+    private val TITLES_WITHOUT_WORK = setOf("", "focus", "focus time", "deep work", "work", "work block")
+
     /**
      * The input for [session]. The block key covers the session and every claim holding it, so a
      * calendar event or Docket task that joins the block clears earlier model verdicts.
+     *
+     * Contexts hold only what says something about the work. A one-tap focus block, or a weekly
+     * window without a profile, leaves them empty and the judge uses the list alone.
      */
     fun from(
         session: EnforcementSession,
@@ -17,9 +24,8 @@ object WorkBlockJudgeInputs {
         val contexts =
             session.claims
                 .map { WorkBlockContext(title = it.label.trim(), details = it.details) }
-                .filter { it.title.isNotEmpty() || it.details.isNotEmpty() }
+                .filter { it.details.isNotBlank() || it.title.lowercase() !in TITLES_WITHOUT_WORK }
                 .distinct()
-                .ifEmpty { listOf(WorkBlockContext(title = session.label.ifBlank { "Work block" })) }
         return WorkBlockJudgeInput(
             blockKey = (listOf(session.sessionId) + session.claims.map { it.key }.sorted()).joinToString("+"),
             contexts = contexts,

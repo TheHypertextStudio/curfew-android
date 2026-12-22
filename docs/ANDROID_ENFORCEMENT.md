@@ -134,12 +134,16 @@ curfew-protocols. It answers in this order, and the first answer wins:
    starts with `allow` against `block`, and it opens the app only when that
    probability is at least 0.9. The model loads outside the judge's
    readiness timeout, and apps decided before it has loaded use the list.
-5. The list alone. With no ready model, every app that is not on the list is
-   blocked with "This isn't on the block's list.", and the judge's
-   `checksWithModel` turns false so a later screen can say that this phone
-   checks against the list only. A phone works this way until the floor model
-   has downloaded, and for good on a phone whose ABI Curfew ships no
-   llama.cpp build for (only arm64 phones get one).
+5. The list alone. A block that does not say what the work is never reaches a
+   model, because a model asked whether an app fits "Focus" opens almost
+   anything. That covers a one-tap focus block, a weekly window without a
+   profile, and an event named only "Focus time". The list also decides when
+   no model is ready. Every app that is not on it is blocked with "This isn't
+   on the block's list." Without a ready model, the judge's `checksWithModel`
+   turns false so a later screen can say that this phone checks against the
+   list only. A phone works this way until the floor model has downloaded, and
+   for good on a phone whose ABI Curfew ships no llama.cpp build for (only
+   arm64 phones get one).
 
 A model gets a short prompt: the block's titles, its details cut to about 600
 characters, and the app's name, package and Android category. Calendar event

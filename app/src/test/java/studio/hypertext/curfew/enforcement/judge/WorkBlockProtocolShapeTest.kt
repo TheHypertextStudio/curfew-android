@@ -83,8 +83,41 @@ class WorkBlockProtocolShapeTest {
         )
         assertEquals(setOf("a", "b"), input.profileAllowList)
         assertEquals(
-            listOf(WorkBlockContext("Work block")),
+            emptyList<WorkBlockContext>(),
             WorkBlockJudgeInputs.from(session.copy(label = "", claims = emptyList())).contexts,
+        )
+    }
+
+    @Test
+    fun `a block whose name says nothing about the work has no context`() {
+        fun contextsOf(vararg claims: WorkBlockClaim) =
+            WorkBlockJudgeInputs
+                .from(
+                    EnforcementSession(
+                        sessionId = "s1",
+                        purpose = EnforcementPurpose.PROTECTED_WORK,
+                        startEpochMs = 0,
+                        elapsedRealtimeStartMs = 0,
+                        durationMinutes = 60,
+                        wallClockExpiryEpochMs = 60_000,
+                        chosenAppPackages = emptySet(),
+                        consentRevision = 1,
+                        state = EnforcementSessionState.ACTIVE,
+                        label = claims.joinToString(" · ") { it.label },
+                        claims = claims.toList(),
+                    ),
+                ).contexts
+
+        val focus = WorkBlockClaim("manual:1", WorkBlockSource.MANUAL, "Focus", 0, 60_000, emptySet())
+        val window = WorkBlockClaim("schedule:1:d", WorkBlockSource.SCHEDULE, "Work block", 0, 60_000, emptySet())
+        val event = WorkBlockClaim("calendar:1:0", WorkBlockSource.CALENDAR, "focus time", 0, 60_000, emptySet())
+        val task = WorkBlockClaim("docket:t:r", WorkBlockSource.DOCKET, "Ship judge", 0, null, emptySet())
+
+        assertEquals(emptyList<WorkBlockContext>(), contextsOf(focus, window, event))
+        assertEquals(listOf(WorkBlockContext("Ship judge")), contextsOf(focus, task))
+        assertEquals(
+            listOf(WorkBlockContext("focus time", "Draft the launch post")),
+            contextsOf(event.copy(details = "Draft the launch post")),
         )
     }
 }
