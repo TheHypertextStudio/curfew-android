@@ -249,9 +249,6 @@ internal fun DailyAlarmTimeRow(
     onEdit: () -> Unit,
     onToggle: (Boolean) -> Unit,
 ) {
-    val occurrenceLabel = alarm.occurrence?.let { formatOccurrenceStateDescription(it) }
-    val editAlarmLabel = stringResource(R.string.nav_edit_alarm)
-    val alarmSwitchLabel = stringResource(R.string.pane_alarm)
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -259,28 +256,56 @@ internal fun DailyAlarmTimeRow(
             Arrangement
                 .spacedBy(if (metrics.isTablet) CurfewSpacing.PaneGap else CurfewSpacing.Compact),
     ) {
-        Box(
-            Modifier
-                .weight(1f)
-                .heightIn(min = metrics.timeMinHeight)
-                .curfewSharedBounds("alarm-time")
-                .clickable(role = Role.Button, onClick = onEdit)
-                .semantics {
-                    contentDescription = editAlarmLabel
-                    occurrenceLabel?.let { stateDescription = it }
-                },
-        ) {
-            DailyAlarmTime(schedule.wakeTime, Modifier.fillMaxWidth(), metrics.timeSizeLimit)
-        }
-        if (!complete) {
-            Switch(
-                checked = schedule.enabled,
-                onCheckedChange = onToggle,
-                enabled = !busy && (schedule.enabled || canArm),
-                modifier = Modifier.semantics { contentDescription = alarmSwitchLabel },
-            )
-        }
+        DailyEditableTime(
+            alarm = alarm,
+            schedule = schedule,
+            maxFontSize = metrics.timeSizeLimit,
+            onEdit = onEdit,
+            modifier = Modifier.weight(1f).heightIn(min = metrics.timeMinHeight),
+        )
+        if (!complete) DailyAlarmSwitch(schedule, canArm, busy, onToggle)
     }
+}
+
+/** The wake time as the button that opens its editor. */
+@Composable
+internal fun DailyEditableTime(
+    alarm: SavedSunriseAlarm,
+    schedule: SunriseSchedule,
+    maxFontSize: Float,
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val occurrenceLabel = alarm.occurrence?.let { formatOccurrenceStateDescription(it) }
+    val editAlarmLabel = stringResource(R.string.nav_edit_alarm)
+    Box(
+        modifier
+            .curfewSharedBounds("alarm-time")
+            .clickable(role = Role.Button, onClick = onEdit)
+            .semantics {
+                contentDescription = editAlarmLabel
+                occurrenceLabel?.let { stateDescription = it }
+            },
+    ) {
+        DailyAlarmTime(schedule.wakeTime, Modifier.fillMaxWidth(), maxFontSize)
+    }
+}
+
+/** The alarm's on/off switch. Turning it on needs a ready setup. */
+@Composable
+internal fun DailyAlarmSwitch(
+    schedule: SunriseSchedule,
+    canArm: Boolean,
+    busy: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    val alarmSwitchLabel = stringResource(R.string.pane_alarm)
+    Switch(
+        checked = schedule.enabled,
+        onCheckedChange = onToggle,
+        enabled = !busy && (schedule.enabled || canArm),
+        modifier = Modifier.semantics { contentDescription = alarmSwitchLabel },
+    )
 }
 
 /** Seven-day recurrence strip with animated active/inactive chip colors. */

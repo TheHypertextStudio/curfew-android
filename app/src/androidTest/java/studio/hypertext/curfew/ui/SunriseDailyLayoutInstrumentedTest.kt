@@ -59,11 +59,15 @@ class SunriseDailyLayoutInstrumentedTest {
         height: Int? = null,
         canArm: Boolean = true,
         occurrenceAt: Instant? = null,
+        rail: Boolean = false,
     ) {
         scale.floatValue = fontScale
         compose.setContent {
             val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, scale.floatValue)) {
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, scale.floatValue),
+                LocalCurfewHasNavigationRail provides rail,
+            ) {
                 CurfewTheme(dynamicColor = false) {
                     Box(
                         Modifier.testTag("daily-fixture").width(width.dp).then(
@@ -131,6 +135,16 @@ class SunriseDailyLayoutInstrumentedTest {
             ),
         )
         compose.onNodeWithText(formattedDate).assertDoesNotExist()
+    }
+
+    @Test fun besideTheRailTheAlarmFillsThePaneWithTheCheckInAlongTheBottom() {
+        show(1f, width = 320, height = 560, rail = true)
+        val pane = compose.onNodeWithTag("daily-fixture").fetchSemanticsNode().boundsInRoot
+        val time = compose.onNodeWithContentDescription("Edit alarm").fetchSemanticsNode().boundsInRoot
+        val checkIn = compose.onNodeWithText("Morning check-in").fetchSemanticsNode().boundsInRoot
+        val toggle = compose.onNodeWithContentDescription("Alarm").fetchSemanticsNode().boundsInRoot
+        assertTrue("The switch sits above the time", toggle.bottom <= time.top)
+        assertTrue("The check-in sits in the bottom quarter: $checkIn in $pane", checkIn.top > pane.height * 0.75f)
     }
 
     @Test fun enabledAlarmReportsAttentionWhenReadinessIsLost() {
