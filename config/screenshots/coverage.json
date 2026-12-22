@@ -217,7 +217,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/checkpoints/QuestionEditorSheet.kt": "dc62cd9085fb1e6037219b38b6722e46d55f65fbddce536a8dc766d8fd87e082",
     "app/src/main/java/studio/hypertext/curfew/ui/theme/Color.kt": "0584572a608fe47aa0c80add830bd43db4ca5d34d4f736fc26fafdf5200ace4b",
     "app/src/main/java/studio/hypertext/curfew/ui/theme/CurfewAppearance.kt": "c022b33214b27246589dd7bf587a114840e76f397f49942c9e84738e6d4cfce2",
-    "app/src/main/java/studio/hypertext/curfew/ui/theme/Theme.kt": "84b569f3e9350a3f33227b5900e306553f931c3f3804ea0fde1bc1cc11e9b641",
+    "app/src/main/java/studio/hypertext/curfew/ui/theme/Theme.kt": "ff52df4d5311025ca89e940fb7840f6ff233959b69f2d5f59d3991b75dfc48e8",
     "app/src/main/java/studio/hypertext/curfew/ui/theme/Type.kt": "d777de48b9eb016992bebc1a0e9981e12bb32ebf81ed614d98169dbdfd39141b",
     "app/src/main/res/values/strings.xml": "02bac780e78a840793293ca4e1a4a478947c237867a41f6f56825930e6700c30",
     "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogFixtures.kt": "3663c2904838d1633f13c78ff38bcd85a6f20620d3ed5a19f5078fa51cefc062"

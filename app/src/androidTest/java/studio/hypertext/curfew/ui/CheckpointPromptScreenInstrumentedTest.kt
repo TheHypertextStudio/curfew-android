@@ -1,9 +1,12 @@
 package studio.hypertext.curfew.ui
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,8 +17,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -92,6 +98,38 @@ class CheckpointPromptScreenInstrumentedTest {
         compose.onAllNodesWithText("3 / 3").assertCountEquals(0)
         compose.onNodeWithText("Close").assertIsEnabled().performClick()
         assertTrue(closed)
+    }
+
+    /** The host activity has no Surface around the prompt, so the theme alone must give text a color. */
+    @Test
+    fun nameAndQuestionAreReadableInDarkMode() {
+        var expected = Color.Unspecified
+        compose.setContent {
+            CurfewTheme(darkTheme = true, dynamicColor = false) {
+                expected = MaterialTheme.colorScheme.onSurface
+                CheckpointPromptScreen(
+                    name = "Afternoon checkpoint",
+                    timeLabel = "3:00 PM",
+                    phase = PromptPhase.Asking(CheckpointSession(promptQuestions())),
+                    secondsUntilSkip = 20,
+                    onAnswer = { _, _ -> },
+                    onNext = {},
+                    onSkip = {},
+                    onClose = {},
+                )
+            }
+        }
+
+        listOf("Afternoon checkpoint", "Focus level?").forEach { text ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertEquals(
+                expected,
+                layouts
+                    .single()
+                    .layoutInput.style.color,
+            )
+        }
     }
 
     private fun promptQuestions(): List<CheckpointQuestion> =
