@@ -525,4 +525,6 @@ tasks
 
 // The shared pipeline runs only `check`, so every verification this app relies on
 // hangs off it. The isolation task opts out of the configuration cache itself.
-tasks.named("check") { dependsOn(checkSourceFileLimits, checkSqliteQueries, "verifyPlainRuntimeIsolation", "checkLicense") }
+tasks.named("check") {
+    dependsOn(checkSourceFileLimits, checkSqliteQueries, "verifyPlainRuntimeIsolation", "checkLicense")
+}

@@ -37,8 +37,13 @@ QUERY = re.compile(
     re.S,
 )
 FUNCTION = re.compile(r"\bfun\s+(?:<[^>]*>\s*)?`?(\w+)`?")
-CONSTANT = re.compile(rf"\bconst\s+val\s+(\w+)(?:\s*:\s*\w+)?\s*=\s*((?:(?:{STRING})|[\w.]+|[ \t]|\+|\n\s*(?=[\"+]))+)", re.S)
-CREATED = re.compile(r"CREATE (?:(VIRTUAL )?TABLE|(INDEX)) (?:IF NOT EXISTS )?[`\"]?(\w+)")
+CONSTANT = re.compile(
+    rf"\bconst\s+val\s+(\w+)(?:\s*:\s*\w+)?\s*=\s*((?:(?:{STRING})|[\w.]+|[ \t]|\+|\n\s*(?=[\"+]))+)",
+    re.S,
+)
+CREATED = re.compile(
+    r"CREATE (?:(VIRTUAL )?TABLE|(INDEX)) (?:IF NOT EXISTS )?[`\"]?(\w+)"
+)
 OWNER = re.compile(r"\b(?:interface|abstract class|class|object)\s+(\w+)")
 PARAMETER = re.compile(r":(\w+)")
 
@@ -72,14 +77,22 @@ def kotlin_files(root: Path):
 def evaluate(expression: str, constants: dict[str, str]) -> str:
     """Return the SQL a Kotlin constant expression stands for."""
     pieces = []
-    for match in re.finditer(rf"{STRING}|[A-Za-z_][\w.]*|\d+", re.sub(r"\.trim(?:Indent|Margin)\(\)", "", expression), re.S):
+    for match in re.finditer(
+        rf"{STRING}|[A-Za-z_][\w.]*|\d+",
+        re.sub(r"\.trim(?:Indent|Margin)\(\)", "", expression),
+        re.S,
+    ):
         token = match[0]
         if token.startswith('"""'):
             text = token[3:-3]
         elif token.startswith('"'):
             text = token[1:-1].replace('\\"', '"').replace("\\n", "\n")
         else:
-            pieces.append(constants.get(token.rsplit(".", 1)[-1], token) if not token.isdigit() else token)
+            pieces.append(
+                constants.get(token.rsplit(".", 1)[-1], token)
+                if not token.isdigit()
+                else token
+            )
             continue
         pieces.append(
             re.sub(
@@ -103,9 +116,14 @@ def read_sources(root: Path) -> tuple[list[Query], dict[str, str]]:
     in_code = {}
     for path, text in sources.items():
         # Migrations create tables in the form they had then, not the form they have now.
-        if "CREATE VIRTUAL TABLE" in text and "migration" not in str(path.relative_to(root)).lower():
+        if (
+            "CREATE VIRTUAL TABLE" in text
+            and "migration" not in str(path.relative_to(root)).lower()
+        ):
             written = [match[1] for match in CONSTANT.finditer(text)]
-            strings = [constants[name] for name in written] + [evaluate(m[0], constants) for m in re.finditer(STRING, text, re.S)]
+            strings = [constants[name] for name in written] + [
+                evaluate(m[0], constants) for m in re.finditer(STRING, text, re.S)
+            ]
             for statement in map(str.strip, strings):
                 created = CREATED.match(statement)
                 if created and "$" not in statement and statement.endswith(")"):
@@ -115,24 +133,36 @@ def read_sources(root: Path) -> tuple[list[Query], dict[str, str]]:
         found = list(QUERY.finditer(text))
         expected = len(re.findall(r"^\s*@Query\(", text, re.M))
         if len(found) != expected:
-            raise SystemExit(f"{path}: read {len(found)} of {expected} @Query annotations. Extend the reader in this script.")
+            raise SystemExit(
+                f"{path}: read {len(found)} of {expected} @Query annotations. Extend the reader in this script."
+            )
         owners = [(m.start(), m[1]) for m in OWNER.finditer(text)]
         for match in found:
             sql = " ".join(evaluate(match[1], constants).split())
             if re.match(r"INSERT\b(?!.*\bSELECT\b)", sql, re.I):
                 continue  # Adding given values reads nothing that grows.
             function = FUNCTION.search(text, match.end())
-            owner = next((name for start, name in reversed(owners) if start < match.start()), path.stem)
-            queries.append(Query(f"{owner}.{function[1] if function else '?'}", sql, path))
+            owner = next(
+                (name for start, name in reversed(owners) if start < match.start()),
+                path.stem,
+            )
+            queries.append(
+                Query(f"{owner}.{function[1] if function else '?'}", sql, path)
+            )
     return queries, in_code
 
 
 def newest_schemas(root: Path) -> list[Database]:
     newest: dict[str, tuple[int, Path]] = {}
     for path in root.rglob("*.json"):
-        if SKIPPED_DIRECTORIES.intersection(path.relative_to(root).parts) or not path.stem.isdigit():
+        if (
+            SKIPPED_DIRECTORIES.intersection(path.relative_to(root).parts)
+            or not path.stem.isdigit()
+        ):
             continue
-        if "schemas" not in path.parts or any("test" in part.lower() for part in path.relative_to(root).parts):
+        if "schemas" not in path.parts or any(
+            "test" in part.lower() for part in path.relative_to(root).parts
+        ):
             continue
         # A database keeps its class name when its package moves, so old folders lose to new ones.
         name = path.parent.name.rsplit(".", 1)[-1]
@@ -154,12 +184,17 @@ def create(database: Database) -> sqlite3.Connection:
         for index in entity.get("indices", []):
             connection.execute(index["createSql"].replace("${TABLE_NAME}", table))
         if "ftsVersion" not in entity:
-            database.columns[table] = {f["columnName"]: f.get("affinity", "TEXT") for f in entity["fields"]}
+            database.columns[table] = {
+                f["columnName"]: f.get("affinity", "TEXT") for f in entity["fields"]
+            }
     for view in database.schema.get("views", []):
         connection.execute(view["createSql"].replace("${VIEW_NAME}", view["viewName"]))
     # A table comes before what is built on it: an index, a search table that reads it, then that table's vocabulary.
     order = ("TABLE", "INDEX", "VIRTUAL")
-    for name, statement in sorted(database.in_code.items(), key=lambda item: ("fts5vocab" in item[1], order.index(item[1].split()[1]))):
+    for name, statement in sorted(
+        database.in_code.items(),
+        key=lambda item: ("fts5vocab" in item[1], order.index(item[1].split()[1])),
+    ):
         if name not in {entity["tableName"] for entity in database.schema["entities"]}:
             connection.execute(statement)
     return connection
@@ -167,11 +202,22 @@ def create(database: Database) -> sqlite3.Connection:
 
 def is_identity(column: str) -> bool:
     """Whether a column says which thing a row belongs to, rather than its kind."""
-    return bool(re.search(r"(?:^|_)(?:id|uid|uuid|key|hash|urn|uri|url|did)$|(?:Id|Uid|Key|Hash|Urn|Uri|Url|Did)$|^(?:owner|epochDay|date|day)$", column))
+    return bool(
+        re.search(
+            r"(?:^|_)(?:id|uid|uuid|key|hash|urn|uri|url|did)$|(?:Id|Uid|Key|Hash|Urn|Uri|Url|Did)$|^(?:owner|epochDay|date|day)$",
+            column,
+        )
+    )
 
 
 def is_time(column: str) -> bool:
-    return bool(re.search(r"(?:At|_at|Time|_time|Millis|timestamp|created|updated|modified|Date|start|end)$", column, re.I))
+    return bool(
+        re.search(
+            r"(?:At|_at|Time|_time|Millis|timestamp|created|updated|modified|Date|start|end)$",
+            column,
+            re.I,
+        )
+    )
 
 
 def value_for(column: str, affinity: str, row: int, other: int | None):
@@ -185,7 +231,14 @@ def value_for(column: str, affinity: str, row: int, other: int | None):
     return "match" if other is None else f"other-{other}"
 
 
-def fill(connection: sqlite3.Connection, database: Database, rows: int, *, shared: str, bounded: set[str]) -> None:
+def fill(
+    connection: sqlite3.Connection,
+    database: Database,
+    rows: int,
+    *,
+    shared: str,
+    bounded: set[str],
+) -> None:
     """Fill every table with a few matching rows, then rows that belong elsewhere.
 
     [shared] says how much those rows have in common with the match. "none": only
@@ -200,7 +253,11 @@ def fill(connection: sqlite3.Connection, database: Database, rows: int, *, share
             continue
         keys = entity["primaryKey"]["columnNames"]
         required = {f["columnName"] for f in entity["fields"] if f.get("notNull")}
-        unique = [index["columnNames"] for index in entity.get("indices", []) if index.get("unique")]
+        unique = [
+            index["columnNames"]
+            for index in entity.get("indices", [])
+            if index.get("unique")
+        ]
         # One column per unique constraint has to differ on every row.
         distinct = {names[-1] for names in [keys, *unique] if names}
         identities = [c for c in columns if is_identity(c) and c not in distinct]
@@ -211,25 +268,49 @@ def fill(connection: sqlite3.Connection, database: Database, rows: int, *, share
             varied: set[str] = set()
             if identities and row >= MATCHING:
                 turn = {identities[row % len(identities)]}
-                varied = {"none": set(identities), "one": set(identities) - turn, "most": turn}[shared]
-            batch.append([
-                None if c in database.empty and c not in required else
-                value_for(c, a, row, row if (c in distinct and row) or c in varied else None)
-                for c, a in columns.items()
-            ])
+                varied = {
+                    "none": set(identities),
+                    "one": set(identities) - turn,
+                    "most": turn,
+                }[shared]
+            batch.append(
+                [
+                    None
+                    if c in database.empty and c not in required
+                    else value_for(
+                        c,
+                        a,
+                        row,
+                        row if (c in distinct and row) or c in varied else None,
+                    )
+                    for c, a in columns.items()
+                ]
+            )
         connection.execute("BEGIN")
         connection.executemany(sql, batch)
         connection.execute("COMMIT")
 
 
 def arguments(sql: str, database: Database, rows: int) -> dict[str, object]:
-    affinities = {c: a for columns in database.columns.values() for c, a in columns.items()}
+    affinities = {
+        c: a for columns in database.columns.values() for c, a in columns.items()
+    }
     lowered = {c.lower().replace("_", ""): c for c in affinities}
     bound: dict[str, object] = {}
     for name in set(PARAMETER.findall(sql)):
-        compared = re.search(rf"[`\"]?(\w+)[`\"]?\s*(=|<=|>=|<|>|IN|LIKE|IS|!=|<>|MATCH)\s*\(?\s*:{name}\b", sql, re.I)
+        compared = re.search(
+            rf"[`\"]?(\w+)[`\"]?\s*(=|<=|>=|<|>|IN|LIKE|IS|!=|<>|MATCH)\s*\(?\s*:{name}\b",
+            sql,
+            re.I,
+        )
         between = re.search(rf"[`\"]?(\w+)[`\"]?\s+BETWEEN\s+:{name}\b", sql, re.I)
-        column = compared[1] if compared else between[1] if between else lowered.get(name.lower().replace("_", ""), "")
+        column = (
+            compared[1]
+            if compared
+            else between[1]
+            if between
+            else lowered.get(name.lower().replace("_", ""), "")
+        )
         operator = compared[2].upper() if compared else ""
         affinity = affinities.get(column, "")
         if re.search(rf"\b(?:LIMIT|OFFSET)\s+:{name}\b", sql, re.I):
@@ -238,7 +319,9 @@ def arguments(sql: str, database: Database, rows: int) -> dict[str, object]:
             bound[name] = "match"
         elif column and is_time(column) and affinity in ("INTEGER", "REAL"):
             # Point every range at the newest few rows, which is what paging does.
-            bound[name] = 1_000_000 + (rows if operator in (">", ">=") or between else 0)
+            bound[name] = 1_000_000 + (
+                rows if operator in (">", ">=") or between else 0
+            )
         elif affinity in ("INTEGER", "REAL"):
             bound[name] = 1
         else:
@@ -246,7 +329,9 @@ def arguments(sql: str, database: Database, rows: int) -> dict[str, object]:
     return bound
 
 
-def cost(connection: sqlite3.Connection, sql: str, values: dict[str, object]) -> tuple[int, int]:
+def cost(
+    connection: sqlite3.Connection, sql: str, values: dict[str, object]
+) -> tuple[int, int]:
     """Return the virtual-machine steps a statement takes and the rows it touches."""
     steps = 0
 
@@ -270,19 +355,28 @@ def cost(connection: sqlite3.Connection, sql: str, values: dict[str, object]) ->
 
 def expand(sql: str, database: Database) -> str:
     """Make a query runnable, and make the made-up rows satisfy what it looks for."""
-    affinities = {c: a for columns in database.columns.values() for c, a in columns.items()}
+    affinities = {
+        c: a for columns in database.columns.values() for c, a in columns.items()
+    }
 
     def matching(found: re.Match) -> str:
         affinity = affinities.get(found[1])
         if affinity is None or (is_time(found[1]) and affinity != "TEXT"):
             return found[0]
         value = "'match'" if affinity == "TEXT" else "1"
-        return f"{found[1]}{found[2]}" + (f"({value})" if "IN" in found[2].upper() else value)
+        return f"{found[1]}{found[2]}" + (
+            f"({value})" if "IN" in found[2].upper() else value
+        )
 
     literal = r"(?:'[^']*'|\d+)"
     sql = re.sub(r"\bIN\s+:(\w+)", r"IN (:\1)", sql)
     sql = re.sub(rf"\b(\w+)(\s*=\s*){literal}", matching, sql)
-    return re.sub(rf"\b(\w+)(\s+IN\s*)\(\s*{literal}(?:\s*,\s*{literal})*\s*\)", matching, sql, flags=re.I)
+    return re.sub(
+        rf"\b(\w+)(\s+IN\s*)\(\s*{literal}(?:\s*,\s*{literal})*\s*\)",
+        matching,
+        sql,
+        flags=re.I,
+    )
 
 
 def usually_empty(queries: list[Query]) -> set[str]:
@@ -290,12 +384,16 @@ def usually_empty(queries: list[Query]) -> set[str]:
     text = "\n".join(query.sql for query in queries)
     names = set(re.findall(r"\b(\w+)\s+IS\s+NULL\b", text, re.I))
     return {
-        name for name in names
-        if len(re.findall(rf"\b{name}\s+IS\s+NULL\b", text, re.I)) > len(re.findall(rf"\b{name}\s+IS\s+NOT\s+NULL\b", text, re.I))
+        name
+        for name in names
+        if len(re.findall(rf"\b{name}\s+IS\s+NULL\b", text, re.I))
+        > len(re.findall(rf"\b{name}\s+IS\s+NOT\s+NULL\b", text, re.I))
     }
 
 
-def measure_shape(queries: list[Query], databases: list[Database], bounded: set[str], shared: str):
+def measure_shape(
+    queries: list[Query], databases: list[Database], bounded: set[str], shared: str
+):
     """Run every query against one shape of made-up rows; the cost, or why it could not run."""
     prepared = []
     for database in databases:
@@ -309,7 +407,9 @@ def measure_shape(queries: list[Query], databases: list[Database], bounded: set[
         for database, small, large in prepared:
             sql = expand(query.sql, database)
             try:
-                small_steps, small_rows = cost(small, sql, arguments(sql, database, SMALL))
+                small_steps, small_rows = cost(
+                    small, sql, arguments(sql, database, SMALL)
+                )
                 values = arguments(sql, database, LARGE)
                 large_steps, large_rows = cost(large, sql, values)
             except sqlite3.Error as failure:
@@ -320,7 +420,9 @@ def measure_shape(queries: list[Query], databases: list[Database], bounded: set[
             grew = (large_steps + 200) / (small_steps + 200)
             result_grew = (large_rows + 1) / (small_rows + 1)
             if grew > GROWTH_LIMIT and grew > result_grew * 1.5:
-                plan = "; ".join(row[3] for row in large.execute("EXPLAIN QUERY PLAN " + sql, values))
+                plan = "; ".join(
+                    row[3] for row in large.execute("EXPLAIN QUERY PLAN " + sql, values)
+                )
                 slow = (small_steps, large_steps, plan)
                 break
         outcomes.append((slow, None if ran else error))
@@ -332,7 +434,10 @@ def measure(queries: list[Query], databases: list[Database], bounded: set[str]):
     for database in databases:
         database.empty = usually_empty(queries)
     with ProcessPoolExecutor(max_workers=len(SHAPES)) as pool:
-        runs = [pool.submit(measure_shape, queries, databases, bounded, shared) for shared in SHAPES]
+        runs = [
+            pool.submit(measure_shape, queries, databases, bounded, shared)
+            for shared in SHAPES
+        ]
         shapes = [run.result() for run in runs]
     slow, unread = [], []
     for query, *outcomes in zip(queries, *shapes):
@@ -352,48 +457,74 @@ def read_baseline(path: Path) -> dict[str, str]:
                 continue
             name, _, reason = line.partition(":")
             if not reason.strip():
-                raise SystemExit(f"{path}:{number}: say why {name.strip()} has to read the whole table.")
+                raise SystemExit(
+                    f"{path}:{number}: say why {name.strip()} has to read the whole table."
+                )
             entries[name.strip()] = reason.strip()
     return entries
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
-    parser.add_argument("--baseline", type=Path, default=Path(__file__).resolve().with_suffix(".txt"))
+    parser.add_argument(
+        "--root", type=Path, default=Path(__file__).resolve().parent.parent
+    )
+    parser.add_argument(
+        "--baseline", type=Path, default=Path(__file__).resolve().with_suffix(".txt")
+    )
     options = parser.parse_args()
     root = options.root.resolve()
     (queries, in_code), databases = read_sources(root), newest_schemas(root)
     for database in databases:
         database.in_code = in_code
     if not queries or not databases:
-        print(f"Found {len(queries)} Room queries and {len(databases)} exported schemas under {root}; expected both.", file=sys.stderr)
+        print(
+            f"Found {len(queries)} Room queries and {len(databases)} exported schemas under {root}; expected both.",
+            file=sys.stderr,
+        )
         return 1
     listed = options.baseline.name
     baseline = read_baseline(options.baseline)
-    tables = {entry.removeprefix("table ").strip() for entry in baseline if entry.startswith("table ")}
+    tables = {
+        entry.removeprefix("table ").strip()
+        for entry in baseline
+        if entry.startswith("table ")
+    }
     queries_listed = {entry for entry in baseline if not entry.startswith("table ")}
     slow, unread = measure(queries, databases, tables)
     failures = 0
-    known = {entity["tableName"] for database in databases for entity in database.schema["entities"]}
+    known = {
+        entity["tableName"]
+        for database in databases
+        for entity in database.schema["entities"]
+    }
     for table in sorted(tables - known):
         failures += 1
         print(f"{listed}: remove table {table}; no database has it.")
     for query, error in unread:
         failures += 1
-        print(f"{query.path.relative_to(root)}: {query.name} could not be run: {error}\n    {query.sql[:200]}")
+        print(
+            f"{query.path.relative_to(root)}: {query.name} could not be run: {error}\n    {query.sql[:200]}"
+        )
     for query, small, large, plan in slow:
         if query.name in queries_listed:
             continue
         failures += 1
-        print(f"{query.path.relative_to(root)}: {query.name} did {small} steps with {SMALL} rows and {large} with {LARGE}.\n    {query.sql[:300]}\n    plan: {plan}")
+        print(
+            f"{query.path.relative_to(root)}: {query.name} did {small} steps with {SMALL} rows and {large} with {LARGE}.\n    {query.sql[:300]}\n    plan: {plan}"
+        )
     for name in sorted(queries_listed - {query.name for query, *_ in slow}):
         failures += 1
         print(f"{listed}: remove {name}; it no longer reads the whole table.")
     if failures:
-        print(f"\n{failures} SQLite query problems. Add an index that matches the WHERE and ORDER BY columns, or list the query in {listed} with the reason it must read everything.", file=sys.stderr)
+        print(
+            f"\n{failures} SQLite query problems. Add an index that matches the WHERE and ORDER BY columns, or list the query in {listed} with the reason it must read everything.",
+            file=sys.stderr,
+        )
         return 1
-    print(f"Checked {len(queries)} Room queries in {len(databases)} databases. {len(queries_listed)} read a whole table on purpose, and {len(tables)} tables stay small.")
+    print(
+        f"Checked {len(queries)} Room queries in {len(databases)} databases. {len(queries_listed)} read a whole table on purpose, and {len(tables)} tables stay small."
+    )
     return 0
 
 
