@@ -182,7 +182,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/SettingsViewModel.kt": "6965b56f46ee8073c99c1410987c1d68c572ef6e690c41aa20a663664b7397de",
     "app/src/main/java/studio/hypertext/curfew/ui/SetupTaskContent.kt": "c9192bccd84656c2360679791d0a69a88e870f053cc33ebab4f7a976b31a63db",
     "app/src/main/java/studio/hypertext/curfew/ui/ShowOverKeyguardEffect.kt": "09017cbe994fc556bf65ab2fd99d912e27c6883717cde3cbe3473306463f1ec0",
-    "app/src/main/java/studio/hypertext/curfew/ui/SunriseDailyComponents.kt": "2b7634540a1b128cd54670e0f72f1ce0282421516ab4afe1be288f4ecc10eafc",
+    "app/src/main/java/studio/hypertext/curfew/ui/SunriseDailyComponents.kt": "c4bcd4b4e988edf4b0ec0cd33ab4d5b623ea502dc112ba5142b8497c61136daa",
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseDailyScreen.kt": "7fd6632af6589994cdfd80a644ac96a66afbf73784465a399b2722aab2c5a8c9",
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseDailyStage.kt": "8e6478e7b5f41127b0ca421ad5c83e21637d55a050ea642c56a6360d33022738",
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseScenery.kt": "dcb589d39fbe44445f2487e1c202d597fd99c03f46e7418f8da8a6de7ad807ef",

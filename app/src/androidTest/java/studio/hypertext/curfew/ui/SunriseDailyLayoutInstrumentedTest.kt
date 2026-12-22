@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Modifier
@@ -14,6 +15,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
@@ -24,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -44,6 +48,19 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
+/** Renders [content] in a window of [size], or in the device's own window when null. */
+@Composable
+private fun InWindow(
+    size: DpSize?,
+    content: @Composable () -> Unit,
+) {
+    if (size == null) {
+        content()
+    } else {
+        DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(size), content)
+    }
+}
+
 class SunriseDailyLayoutInstrumentedTest {
     @get:Rule val compose = createComposeRule()
     private val scale = mutableFloatStateOf(1f)
@@ -60,57 +77,71 @@ class SunriseDailyLayoutInstrumentedTest {
         canArm: Boolean = true,
         occurrenceAt: Instant? = null,
         rail: Boolean = false,
+        window: DpSize? = null,
     ) {
         scale.floatValue = fontScale
         compose.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(
-                LocalDensity provides Density(density.density, scale.floatValue),
-                LocalCurfewHasNavigationRail provides rail,
-            ) {
-                CurfewTheme(dynamicColor = false) {
-                    val bounded = height?.let { Modifier.height(it.dp) } ?: Modifier.fillMaxHeight()
-                    Box(Modifier.testTag("daily-fixture").width(width.dp).then(bounded)) {
-                        SunriseDailyScreen(
-                            alarm =
-                                SavedSunriseAlarm(
-                                    SunriseSchedule(
-                                        "layout-alarm",
-                                        wakeTime,
-                                        onceDate,
-                                        if (onceDate ==
-                                            null
-                                        ) {
-                                            DayOfWeek.entries.take(5).toSet()
-                                        } else {
-                                            emptySet()
+            InWindow(window) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density.density, scale.floatValue),
+                    LocalCurfewHasNavigationRail provides rail,
+                ) {
+                    CurfewTheme(dynamicColor = false) {
+                        val bounded = height?.let { Modifier.height(it.dp) } ?: Modifier.fillMaxHeight()
+                        Box(Modifier.testTag("daily-fixture").width(width.dp).then(bounded)) {
+                            SunriseDailyScreen(
+                                alarm =
+                                    SavedSunriseAlarm(
+                                        SunriseSchedule(
+                                            "layout-alarm",
+                                            wakeTime,
+                                            onceDate,
+                                            if (onceDate ==
+                                                null
+                                            ) {
+                                                DayOfWeek.entries.take(5).toSet()
+                                            } else {
+                                                emptySet()
+                                            },
+                                            true,
+                                            "check-in",
+                                        ),
+                                        nextDate?.let {
+                                            SunriseOccurrence(
+                                                "layout-occurrence",
+                                                it,
+                                                occurrenceAt
+                                                    ?: it.atTime(wakeTime).atZone(ZoneId.systemDefault()).toInstant(),
+                                            )
                                         },
-                                        true,
-                                        "check-in",
                                     ),
-                                    nextDate?.let {
-                                        SunriseOccurrence(
-                                            "layout-occurrence",
-                                            it,
-                                            occurrenceAt
-                                                ?: it.atTime(wakeTime).atZone(ZoneId.systemDefault()).toInstant(),
-                                        )
-                                    },
-                                ),
-                            conditionLabel = "Morning check-in",
-                            conditionVerified = true,
-                            canArm = canArm,
-                            busy = false,
-                            error = null,
-                            onEdit = {},
-                            onCheckIn = {},
-                            onSetup = {},
-                            onToggle = {},
-                        )
+                                conditionLabel = "Morning check-in",
+                                conditionVerified = true,
+                                canArm = canArm,
+                                busy = false,
+                                error = null,
+                                onEdit = {},
+                                onCheckIn = {},
+                                onSetup = {},
+                                onToggle = {},
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+
+    @Test fun sidewaysPhoneShowsTheRepeatDaysWithoutScrolling() {
+        // A 914x411 phone, less its top bar and bottom bar.
+        show(1f, width = 914, window = DpSize(914.dp, 283.dp))
+        // Bounds are clipped to what is on screen, so a hidden row is shorter than its layout.
+        val day = weekday(DayOfWeek.MONDAY).fetchSemanticsNode()
+        assertTrue(
+            "The repeat days must be fully on screen: ${day.boundsInRoot} of ${day.size}",
+            day.boundsInRoot.height >= day.size.height - 1,
+        )
     }
 
     @Test fun editableTimeExposesTheActualOccurrenceWithoutAnotherVisibleDateLabel() {
