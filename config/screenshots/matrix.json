@@ -9,6 +9,12 @@
       "positions": ["top"]
     },
     {
+      "id": "welcome_sign_in",
+      "title": "Welcome sign in",
+      "screen": "Welcome",
+      "positions": ["top"]
+    },
+    {
       "id": "setup_weekly",
       "title": "Setup weekly",
       "screen": "Wake time",

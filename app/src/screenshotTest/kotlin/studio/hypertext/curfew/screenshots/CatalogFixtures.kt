@@ -48,6 +48,7 @@ enum class CatalogState {
     TIME_INPUT_EMPTY,
     READINESS_EXPANDED_LIMITS,
     WELCOME,
+    WELCOME_SIGN_IN,
     SETUP_ONCE,
     SETUP_WEEKLY,
     EDIT_ONCE,
@@ -150,6 +151,10 @@ fun CatalogFixture(
                 when {
                     id == "welcome" -> {
                         CurfewWelcomeScreen({}, motionEnabled = false)
+                    }
+
+                    id == "welcome_sign_in" -> {
+                        CurfewWelcomeScreen({}, motionEnabled = false, onSignIn = {})
                     }
 
                     id.startsWith("setup_") || id.startsWith("edit_") -> {
