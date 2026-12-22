@@ -37,7 +37,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,10 +59,10 @@ import studio.hypertext.curfew.ui.CurfewSpacing
 import studio.hypertext.curfew.ui.curfewEffectsSpec
 import studio.hypertext.curfew.ui.curfewSpatialSpec
 import studio.hypertext.curfew.ui.rememberAppLocale
+import studio.hypertext.curfew.ui.rememberToday
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 import java.time.format.TextStyle
 
 /** Days per calendar week rendering seven centered columns in the history matrix calendar. */
@@ -165,7 +164,7 @@ internal fun PeriodActivityStage(
     onSelectDate: (LocalDate?) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val maxMonth = remember { YearMonth.now() }
+    val maxMonth = YearMonth.from(rememberToday())
     val monthLabel = formatYearMonthLabel(filter.selectedMonth)
     val spatialIntSize = curfewSpatialSpec<IntSize>()
     val effectsFloat = curfewEffectsSpec<Float>()
@@ -301,7 +300,7 @@ private fun MonthlyDotMatrixCalendar(
 ) {
     val locale = rememberAppLocale()
     val scheme = MaterialTheme.colorScheme
-    val today = remember { LocalDate.now(ZoneId.systemDefault()) }
+    val today = rememberToday()
     val leadingBlanks = (month.atDay(1).dayOfWeek.value - DayOfWeek.MONDAY.value + CALENDAR_COLUMNS) % CALENDAR_COLUMNS
     val cells: List<LocalDate?> =
         buildList {

@@ -1,0 +1,146 @@
+package studio.hypertext.curfew.collateral
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import androidx.annotation.ColorInt
+import androidx.annotation.DrawableRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.core.graphics.createBitmap
+import studio.hypertext.curfew.R
+import studio.hypertext.curfew.checkpoint.Answer
+import studio.hypertext.curfew.checkpoint.CheckpointSession
+import studio.hypertext.curfew.ui.AlarmRingingScreen
+import studio.hypertext.curfew.ui.AllowedAppEntry
+import studio.hypertext.curfew.ui.BlockTimeLeft
+import studio.hypertext.curfew.ui.CheckpointPromptScreen
+import studio.hypertext.curfew.ui.PromptPhase
+import studio.hypertext.curfew.ui.WorkBlockCopy
+import studio.hypertext.curfew.ui.WorkBlockScreen
+import studio.hypertext.curfew.ui.WorkBlockScreenActions
+import studio.hypertext.curfew.ui.WorkBlockScreenState
+import studio.hypertext.curfew.ui.formatTime
+import java.time.ZonedDateTime
+
+/** Side of a drawn app icon in pixels, the size the real block screen loads. */
+private const val ICON_PX = 144
+
+/** Space between the edge of an app icon and its symbol. */
+private const val ICON_INSET_PX = 38
+
+/** Seconds until the prompt offers Skip, as it reads just after arriving. */
+private const val SECONDS_UNTIL_SKIP = 25
+
+/** The rating chosen on the checkpoint prompt. */
+private const val PROMPT_RATING = 4
+
+/** A symbol and background color standing in for one app's launcher icon. */
+private data class AppIcon(
+    @DrawableRes val symbol: Int,
+    @ColorInt val background: Int,
+)
+
+/** Icons for the story's work apps, drawn from Curfew's own symbols so no other brand appears. */
+private val appIcons =
+    mapOf(
+        "Calendar" to AppIcon(R.drawable.ic_calendar_month_24, 0xFF2F6DB5.toInt()),
+        "Notes" to AppIcon(R.drawable.ic_edit_24, 0xFFC27A12.toInt()),
+        "Files" to AppIcon(R.drawable.ic_download_rounded, 0xFF3C7A57.toInt()),
+        "Contacts" to AppIcon(R.drawable.ic_person_rounded, 0xFF7A5BA6.toInt()),
+        "Clock" to AppIcon(R.drawable.ic_schedule_24, 0xFF44546A.toInt()),
+        "Camera" to AppIcon(R.drawable.ic_photo_camera_rounded, 0xFFB04A5A.toInt()),
+    )
+
+/** The weekday alarm ringing, waiting for the code to be scanned. */
+@Composable
+internal fun CollateralRingingAlarm() {
+    AlarmRingingScreen(
+        time = formatTime(CollateralStory.WAKE_TIME),
+        conditionLabel = CollateralStory.PLACE,
+        actionLabel = stringResource(R.string.alarm_scan_code),
+        onOpenAction = {},
+        onRecover = {},
+    )
+}
+
+/** The screen over a blocked app, with the block's remaining time measured from [now]. */
+@Composable
+internal fun CollateralWorkBlock(now: ZonedDateTime) {
+    val context = LocalContext.current
+    val apps =
+        remember(context) {
+            CollateralStory.workApps.map { app ->
+                AllowedAppEntry(app.packageName, app.name, drawAppIcon(context, appIcons.getValue(app.name)))
+            }
+        }
+    val nowMs = now.toInstant().toEpochMilli()
+    val startMs = now.with(CollateralStory.BLOCK_START).toInstant().toEpochMilli()
+    val endMs = now.with(CollateralStory.BLOCK_END).toInstant().toEpochMilli()
+    val endLabel = formatTime(CollateralStory.BLOCK_END)
+    WorkBlockScreen(
+        state =
+            WorkBlockScreenState(
+                label = CollateralStory.BLOCK,
+                taskTitle = CollateralStory.TASK,
+                timeLeft =
+                    BlockTimeLeft(
+                        fraction = WorkBlockCopy.fractionLeft(startMs, endMs, nowMs),
+                        text = WorkBlockCopy.timeLeftText(endMs - nowMs, endLabel),
+                    ),
+                blockedLine =
+                    WorkBlockCopy.blockedLine(
+                        appName = CollateralStory.BLOCKED_APP,
+                        // The block screen drops AM and PM from this line.
+                        shortEnd = endLabel.substringBefore('\u00A0'),
+                        task = CollateralStory.TASK,
+                    ),
+                allowedApps = apps,
+            ),
+        actions = WorkBlockScreenActions(onBackToWork = {}, onOpenApp = {}, onEndBlock = {}),
+    )
+}
+
+/** The afternoon checkpoint just after it arrives, with its first question answered. */
+@Composable
+internal fun CollateralCheckpointPrompt() {
+    val checkpoint = CollateralStory.checkpoints.first()
+    CheckpointPromptScreen(
+        name = checkpoint.name,
+        timeLabel = formatTime(CollateralStory.CHECKPOINT_TIME),
+        phase =
+            PromptPhase.Asking(
+                CheckpointSession(
+                    questions = checkpoint.questions,
+                    answers = mapOf(CollateralStory.DAY_QUESTION to Answer.Rating(PROMPT_RATING)),
+                ),
+            ),
+        secondsUntilSkip = SECONDS_UNTIL_SKIP,
+        onAnswer = { _, _ -> },
+        onNext = {},
+        onSkip = {},
+        onClose = {},
+    )
+}
+
+/** Draws [icon] as a round launcher icon with a white symbol. */
+private fun drawAppIcon(
+    context: Context,
+    icon: AppIcon,
+): ImageBitmap {
+    val bitmap = createBitmap(ICON_PX, ICON_PX)
+    val canvas = Canvas(bitmap)
+    val radius = ICON_PX / 2f
+    canvas.drawCircle(radius, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = icon.background })
+    checkNotNull(context.getDrawable(icon.symbol)) { "An app icon symbol is missing" }.mutate().apply {
+        setTint(Color.WHITE)
+        setBounds(ICON_INSET_PX, ICON_INSET_PX, ICON_PX - ICON_INSET_PX, ICON_PX - ICON_INSET_PX)
+        draw(canvas)
+    }
+    return bitmap.asImageBitmap()
+}

@@ -7,11 +7,11 @@ import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.CheckpointCue
 import studio.hypertext.curfew.checkpoint.CheckpointDraft
 import studio.hypertext.curfew.checkpoint.ScheduleKind
+import studio.hypertext.curfew.ui.currentInstant
 import studio.hypertext.curfew.ui.describeMinutes
 import studio.hypertext.curfew.ui.formatTime
 import studio.hypertext.curfew.ui.rememberAppLocale
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.TextStyle
 
@@ -36,7 +36,7 @@ internal fun describeNextDayLabel(
     zone: ZoneId,
 ): String {
     val locale = rememberAppLocale()
-    val today = LocalDate.now(zone)
+    val today = currentInstant().atZone(zone).toLocalDate()
     val date = instant.atZone(zone).toLocalDate()
     return when (date) {
         today -> stringResource(R.string.checkpoint_next_up_today)

@@ -50,12 +50,12 @@ import studio.hypertext.curfew.ui.CurfewRadii
 import studio.hypertext.curfew.ui.CurfewSpacing
 import studio.hypertext.curfew.ui.curfewEffectsSpec
 import studio.hypertext.curfew.ui.curfewSpatialSpec
+import studio.hypertext.curfew.ui.currentInstant
 import studio.hypertext.curfew.ui.describeCue
 import studio.hypertext.curfew.ui.describeHeroSchedule
 import studio.hypertext.curfew.ui.describeWeekdays
 import studio.hypertext.curfew.ui.fullWidthPrimaryAction
 import studio.hypertext.curfew.ui.fullWidthTouchTarget
-import java.time.Instant
 import java.time.ZoneId
 
 /** Subhead opacity for descriptive empty-state guidance on the tinted hero container. */
@@ -83,7 +83,7 @@ internal fun NextUpHeroStage(
     val scheme = MaterialTheme.colorScheme
     val scheduler = remember { CheckpointScheduler() }
     val zone = remember { ZoneId.systemDefault() }
-    val now = Instant.now()
+    val now = currentInstant()
     val nextEntry =
         remember(definitions, now) {
             definitions

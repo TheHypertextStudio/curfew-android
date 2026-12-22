@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Release captures. DUMP is held by the shell, so no other app can open it. -->
+        <activity
+            android:name=".collateral.CollateralActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:theme="@style/Theme.Curfew" />
+    </application>
+</manifest>

@@ -15,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -31,10 +30,10 @@ import studio.hypertext.curfew.platform.formatLocalizedYearMonth
 import studio.hypertext.curfew.ui.CurfewRadii
 import studio.hypertext.curfew.ui.CurfewSpacing
 import studio.hypertext.curfew.ui.rememberAppLocale
+import studio.hypertext.curfew.ui.rememberToday
 import studio.hypertext.curfew.ui.sectionHeading
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -63,7 +62,7 @@ private const val SPARKLINE_MISSED_MARKER_ALPHA = 0.35f
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DayGroupHeader(date: LocalDate) {
-    val today = remember { LocalDate.now(ZoneId.systemDefault()) }
+    val today = rememberToday()
     val label =
         when (date) {
             today -> stringResource(R.string.checkpoint_history_day_today)
