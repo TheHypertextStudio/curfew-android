@@ -86,10 +86,14 @@ class WorkBlockProtocolShapeTest {
             emptyList<WorkBlockContext>(),
             WorkBlockJudgeInputs.from(session.copy(label = "", claims = emptyList())).contexts,
         )
+        assertEquals(
+            listOf(WorkBlockContext("Deep work")),
+            WorkBlockJudgeInputs.from(session.copy(label = "Deep work", claims = emptyList())).contexts,
+        )
     }
 
     @Test
-    fun `a block whose name says nothing about the work has no context`() {
+    fun `only a one-tap focus block has no context`() {
         fun contextsOf(vararg claims: WorkBlockClaim) =
             WorkBlockJudgeInputs
                 .from(
@@ -113,11 +117,19 @@ class WorkBlockProtocolShapeTest {
         val event = WorkBlockClaim("calendar:1:0", WorkBlockSource.CALENDAR, "focus time", 0, 60_000, emptySet())
         val task = WorkBlockClaim("docket:t:r", WorkBlockSource.DOCKET, "Ship judge", 0, null, emptySet())
 
-        assertEquals(emptyList<WorkBlockContext>(), contextsOf(focus, window, event))
+        // One-tap Focus: its manual claim says nothing about the work, so the list decides alone.
+        assertEquals(emptyList<WorkBlockContext>(), contextsOf(focus))
+        // Named blocks keep the context they had before.
+        assertEquals(listOf(WorkBlockContext("Work block")), contextsOf(window))
+        assertEquals(listOf(WorkBlockContext("focus time")), contextsOf(event))
+        assertEquals(
+            listOf(WorkBlockContext("Work block"), WorkBlockContext("focus time")),
+            contextsOf(focus, window, event),
+        )
         assertEquals(listOf(WorkBlockContext("Ship judge")), contextsOf(focus, task))
         assertEquals(
-            listOf(WorkBlockContext("focus time", "Draft the launch post")),
-            contextsOf(event.copy(details = "Draft the launch post")),
+            listOf(WorkBlockContext("Focus", "Draft the launch post")),
+            contextsOf(focus.copy(details = "Draft the launch post")),
         )
     }
 }
