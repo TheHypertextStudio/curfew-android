@@ -93,7 +93,7 @@ class WorkBlockProtocolShapeTest {
     }
 
     @Test
-    fun `only a one-tap focus block has no context`() {
+    fun `a block made only of placeholder names has no context`() {
         fun contextsOf(vararg claims: WorkBlockClaim) =
             WorkBlockJudgeInputs
                 .from(
@@ -114,22 +114,31 @@ class WorkBlockProtocolShapeTest {
 
         val focus = WorkBlockClaim("manual:1", WorkBlockSource.MANUAL, "Focus", 0, 60_000, emptySet())
         val window = WorkBlockClaim("schedule:1:d", WorkBlockSource.SCHEDULE, "Work block", 0, 60_000, emptySet())
-        val event = WorkBlockClaim("calendar:1:0", WorkBlockSource.CALENDAR, "focus time", 0, 60_000, emptySet())
+        val event = WorkBlockClaim("calendar:1:0", WorkBlockSource.CALENDAR, "Focus time", 0, 60_000, emptySet())
+        val untitled = WorkBlockClaim("calendar:2:0", WorkBlockSource.CALENDAR, "Work block", 0, 60_000, emptySet())
         val task = WorkBlockClaim("docket:t:r", WorkBlockSource.DOCKET, "Ship judge", 0, null, emptySet())
 
-        // One-tap Focus: its manual claim says nothing about the work, so the list decides alone.
+        // Placeholder names say nothing about the work, so the list decides alone.
         assertEquals(emptyList<WorkBlockContext>(), contextsOf(focus))
-        // Named blocks keep the context they had before.
-        assertEquals(listOf(WorkBlockContext("Work block")), contextsOf(window))
-        assertEquals(listOf(WorkBlockContext("focus time")), contextsOf(event))
+        assertEquals(emptyList<WorkBlockContext>(), contextsOf(window))
+        assertEquals(emptyList<WorkBlockContext>(), contextsOf(event))
+        assertEquals(emptyList<WorkBlockContext>(), contextsOf(event.copy(label = " focus TIME ")))
+        assertEquals(emptyList<WorkBlockContext>(), contextsOf(untitled))
+        assertEquals(emptyList<WorkBlockContext>(), contextsOf(focus, window, event))
+
+        // Anything the owner wrote is still context for the model.
+        assertEquals(listOf(WorkBlockContext("Writing")), contextsOf(window.copy(label = "Writing")))
+        assertEquals(listOf(WorkBlockContext("Design review")), contextsOf(event.copy(label = "Design review")))
         assertEquals(
-            listOf(WorkBlockContext("Work block"), WorkBlockContext("focus time")),
-            contextsOf(focus, window, event),
+            listOf(WorkBlockContext("Focus time", "Outline chapter 3")),
+            contextsOf(event.copy(details = "Outline chapter 3")),
         )
-        assertEquals(listOf(WorkBlockContext("Ship judge")), contextsOf(focus, task))
+        assertEquals(listOf(WorkBlockContext("Ship judge")), contextsOf(focus, window, task))
         assertEquals(
             listOf(WorkBlockContext("Focus", "Draft the launch post")),
             contextsOf(focus.copy(details = "Draft the launch post")),
         )
+        // A Docket task named like a placeholder is real work.
+        assertEquals(listOf(WorkBlockContext("Focus time")), contextsOf(task.copy(label = "Focus time")))
     }
 }
