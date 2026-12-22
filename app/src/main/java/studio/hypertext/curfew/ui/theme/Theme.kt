@@ -3,6 +3,7 @@ package studio.hypertext.curfew.ui.theme
 import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -23,7 +24,8 @@ internal fun supportsDynamicWallpaperColor(): Boolean = true
 /**
  * Applies Curfew's Material 3 expressive theme using [appearance] (defaulting to Curfew's own
  * warm palette and system light/dark mode) and bridges system display preferences into ambient
- * composition locals once at the UI root.
+ * composition locals once at the UI root. Text and icons outside a Surface use the scheme's
+ * onSurface color. Compose's own default there is black, which can't be read in dark mode.
  */
 @Composable
 fun CurfewTheme(
@@ -60,6 +62,8 @@ fun CurfewTheme(
         LocalAppLocale provides appLocale,
         LocalMotionEnabled provides motionEnabled,
     ) {
-        MaterialExpressiveTheme(colorScheme = colorScheme, typography = Typography, content = content)
+        MaterialExpressiveTheme(colorScheme = colorScheme, typography = Typography) {
+            CompositionLocalProvider(LocalContentColor provides colorScheme.onSurface, content = content)
+        }
     }
 }
