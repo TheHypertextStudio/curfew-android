@@ -144,7 +144,8 @@ internal fun SunriseScheduleEditor(
                 DailyAlarmTime(
                     LocalTime.parse(timeText),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
-                    maxFontSize = if (LocalCurfewHasNavigationRail.current) RAIL_WAKE_TIME_FONT_SP else PHONE_WAKE_TIME_FONT_SP,
+                    maxFontSize =
+                        if (LocalCurfewHasNavigationRail.current) RAIL_WAKE_TIME_FONT_SP else PHONE_WAKE_TIME_FONT_SP,
                 )
             }
         },
