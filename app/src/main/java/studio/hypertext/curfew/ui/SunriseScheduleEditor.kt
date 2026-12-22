@@ -28,6 +28,10 @@ import java.util.UUID
 
 private const val ALL_WEEKDAYS_MASK = 127
 
+/** Largest wake time in sp on the editor's time button, on a phone and beside the navigation rail. */
+private const val PHONE_WAKE_TIME_FONT_SP = 76f
+private const val RAIL_WAKE_TIME_FONT_SP = 160f
+
 /**
  * Edits the wake time and repeating days for the primary Sunrise alarm.
  *
@@ -109,7 +113,7 @@ internal fun SunriseScheduleEditor(
                     } else {
                         canSave
                     },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                modifier = Modifier.taskAction(),
             ) {
                 Text(
                     if (busy) {
@@ -140,7 +144,7 @@ internal fun SunriseScheduleEditor(
                 DailyAlarmTime(
                     LocalTime.parse(timeText),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
-                    maxFontSize = 76f,
+                    maxFontSize = if (LocalCurfewHasNavigationRail.current) RAIL_WAKE_TIME_FONT_SP else PHONE_WAKE_TIME_FONT_SP,
                 )
             }
         },

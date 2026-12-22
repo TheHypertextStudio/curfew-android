@@ -1,7 +1,7 @@
 package studio.hypertext.curfew.ui
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -9,6 +9,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -156,11 +157,16 @@ internal fun PlaceCheckInSetup(
     cameraReady: Boolean,
     onRemoveUnavailable: (() -> Unit)? = null,
 ) {
-    if (enrollment != null && LocalInSettingsDetailPane.current) {
-        SavedPlaceCodeCard(enrollment.label, cameraReady, busy, error, onReplace, onRemove, onUseForAlarm)
+    if (enrollment != null && (LocalInSettingsDetailPane.current || LocalCurfewHasNavigationRail.current)) {
+        Box(Modifier.fillMaxSize().setupRailSheet()) {
+            // Opened from the alarm, this page gets the same sheet as Settings, so the card may fill it.
+            CompositionLocalProvider(LocalInSettingsDetailPane provides true) {
+                SavedPlaceCodeCard(enrollment.label, cameraReady, busy, error, onReplace, onRemove, onUseForAlarm)
+            }
+        }
         return
     }
-    SetupTaskContent(pairedMinWidth = 640.dp, introduction = {
+    SetupTaskContent(pairedMinWidth = 640.dp, railArt = R.drawable.ic_qr_code_scanner_rounded, introduction = {
         SetupIntroduction(
             R.drawable.ic_qr_code_scanner_rounded,
             enrollment?.label ?: "Get up to turn it off",
@@ -175,14 +181,14 @@ internal fun PlaceCheckInSetup(
         when {
             enrollment != null -> {
                 SettingsCardHeading(if (cameraReady) "Ready for your alarm" else "Allow the camera to scan your code.")
-                Button(onClick = onDone, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Button(onClick = onDone, enabled = !busy, modifier = Modifier.taskAction()) {
                     Text("Continue")
                 }
                 onUseForAlarm?.let {
                     Button(
                         onClick = it,
                         enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        modifier = Modifier.taskAction(),
                     ) { Text("Use for alarm") }
                 }
                 OutlinedButton(onClick = onReplace, enabled = !busy) { Text("Replace code") }
@@ -193,7 +199,7 @@ internal fun PlaceCheckInSetup(
                 Button(
                     onClick = onFinishCode,
                     enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    modifier = Modifier.taskAction(),
                 ) {
                     Text("Finish your ${draft.enrollment.label} code")
                 }
@@ -203,7 +209,7 @@ internal fun PlaceCheckInSetup(
                 Button(
                     onClick = onMakeCode,
                     enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    modifier = Modifier.taskAction(),
                 ) {
                     Text(CodeIntroCopy.ACTION)
                 }

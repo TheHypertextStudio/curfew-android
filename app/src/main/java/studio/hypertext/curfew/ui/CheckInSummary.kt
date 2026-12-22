@@ -23,7 +23,13 @@ internal fun CheckInSummary(
     Surface(
         modifier = Modifier.fillMaxWidth().curfewSharedBounds("check-in-summary"),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        // The sheet beside the rail is already surfaceContainerLow, where this card would disappear.
+        color =
+            if (LocalCurfewHasNavigationRail.current) {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            },
     ) {
         Row(
             Modifier.padding(20.dp),

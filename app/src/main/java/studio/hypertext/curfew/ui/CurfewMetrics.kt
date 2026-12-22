@@ -137,6 +137,15 @@ internal object CurfewPaneRatios {
     /** Maximum width of a setup task's text and buttons inside the Settings detail sheet. */
     val DetailSetupMaxColumnWidth = 480.dp
 
+    /** Narrowest pane beside the navigation rail that still splits a setup task into two columns. */
+    val RailPairedSetupMinWidth = 560.dp
+
+    /** Symbol in the tall panel beside a setup task that has little more than one decision. */
+    val SetupArtSize = 160.dp
+
+    /** Narrowest hero that fits the full labels of the checkpoint's Edit and New buttons in one row. */
+    val HeroFullActionLabelsMinWidth = 440.dp
+
     /** Readable line-length cap for the full-screen checkpoint prompt column. */
     val MaxPromptColumnWidth = 580.dp
 

@@ -1,7 +1,6 @@
 package studio.hypertext.curfew.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import studio.hypertext.curfew.R
@@ -209,23 +207,23 @@ internal fun CheckInScreen(
                         }
                     },
                     enabled = !working && endpointValid && actionValid,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp),
+                    modifier = Modifier.taskAction(),
                 ) {
                     Text(if (working) "Saving…" else "Save check-in")
                 }
                 if (connected) {
                     TextButton(onClick = {
                         state.editing = false
-                    }, enabled = !working, modifier = Modifier.fillMaxWidth()) { Text("Keep current check-in") }
+                    }, enabled = !working, modifier = Modifier.taskAction(CurfewControls.MinTouchTarget)) {
+                        Text("Keep current check-in")
+                    }
                 }
             }
         }
 
         connected -> {
             SetupTaskContent(
+                railArt = R.drawable.ic_link_rounded,
                 introduction = {
                     SetupIntroduction(
                         R.drawable.ic_link_rounded,
@@ -284,10 +282,7 @@ internal fun CheckInScreen(
                             onDone()
                         },
                         enabled = !working,
-                        modifier =
-                            Modifier.fillMaxWidth().heightIn(
-                                min = 56.dp,
-                            ),
+                        modifier = Modifier.taskAction(),
                     ) { Text(if (inSetup) "Continue" else "Done") }
                 }
                 if (verified &&
@@ -296,7 +291,7 @@ internal fun CheckInScreen(
                     Button(
                         onClick = onUseForAlarm,
                         enabled = !working,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        modifier = Modifier.taskAction(),
                     ) { Text("Use for alarm") }
                 }
                 if (consumerContent !=
@@ -309,7 +304,9 @@ internal fun CheckInScreen(
                 }
                 TextButton(onClick = {
                     state.connectionDetails = !state.connectionDetails
-                }, enabled = !working, modifier = Modifier.fillMaxWidth()) { Text("Connection details") }
+                }, enabled = !working, modifier = Modifier.taskAction(CurfewControls.MinTouchTarget)) {
+                    Text("Connection details")
+                }
                 if (state.connectionDetails) {
                     Text(
                         "The setup file allows your service to stop your alarm. Share it only with that service.",
@@ -320,7 +317,7 @@ internal fun CheckInScreen(
                         OutlinedButton(
                             onClick = onExport,
                             enabled = !working,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            modifier = Modifier.taskAction(CurfewControls.PrimaryActionHeight),
                         ) {
                             ButtonLeadingIcon(R.drawable.ic_download_rounded)
                             Text("Save setup file")
@@ -328,7 +325,7 @@ internal fun CheckInScreen(
                         OutlinedButton(
                             onClick = onVerify,
                             enabled = !working,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            modifier = Modifier.taskAction(CurfewControls.PrimaryActionHeight),
                         ) {
                             ButtonLeadingIcon(R.drawable.ic_network_check_rounded)
                             Text("Test connection")
@@ -348,6 +345,7 @@ internal fun CheckInScreen(
 
         else -> {
             SetupTaskContent(
+                railArt = R.drawable.ic_link_rounded,
                 introduction = {
                     SetupIntroduction(
                         R.drawable.ic_link_rounded,
@@ -371,7 +369,7 @@ internal fun CheckInScreen(
                 }
                 OutlinedButton(onClick = {
                     state.editing = true
-                }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                }, enabled = !working, modifier = Modifier.taskAction(CurfewControls.PrimaryActionHeight)) {
                     Text("I have a service")
                 }
             }
@@ -386,7 +384,7 @@ private fun CheckInAction(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+    val modifier = Modifier.taskAction()
     if (primary) {
         Button(onClick, modifier, enabled) { Text(label) }
     } else {
