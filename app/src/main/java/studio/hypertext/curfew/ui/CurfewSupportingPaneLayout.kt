@@ -67,6 +67,7 @@ private fun rememberSupportingPaneMetrics(
     maxWidth: Dp,
     hasMediumStrip: Boolean,
     forceTwoPaneAtMediumWidth: Boolean,
+    allowWidePanes: Boolean,
     containerTopPx: Float,
     containerLeftPx: Float,
 ): SupportingPaneMetrics {
@@ -79,6 +80,7 @@ private fun rememberSupportingPaneMetrics(
     val horizontalHinge = posture.hingeList.firstOrNull { !it.isVertical && (it.isSeparating || it.isOccluding) }
     val mode =
         when {
+            !allowWidePanes -> PaneLayoutMode.COMPACT
             horizontalHinge != null && hasMediumStrip -> PaneLayoutMode.TABLETOP
             verticalHinge != null -> PaneLayoutMode.EXPANDED
             maxWidth >= CurfewBreakpoints.ExpandedWindow -> PaneLayoutMode.EXPANDED
@@ -141,7 +143,8 @@ private fun rememberSupportingPaneMetrics(
  * - Tabletop (horizontal separating/occluding hinge): keeps [primaryPane] strictly above the
  *   hinge and [mediumSupportingStrip] cleanly below the hinge.
  * - Medium (`600..839 dp`): [primaryPane] sits above [mediumSupportingStrip].
- * - Compact (`< 600 dp`): [compactContent] renders inside a cross-fading slot.
+ * - Compact (`< 600 dp`, or any width when [allowWidePanes] is false): [compactContent] renders
+ *   inside a cross-fading slot.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -153,6 +156,7 @@ internal fun CurfewSupportingPaneLayout(
     supportingTitle: String? = null,
     mediumSupportingStrip: (@Composable () -> Unit)? = null,
     forceTwoPaneAtMediumWidth: Boolean = false,
+    allowWidePanes: Boolean = true,
 ) {
     val currentCompact by rememberUpdatedState(compactContent)
     val currentPrimary by rememberUpdatedState(primaryPane)
@@ -209,6 +213,7 @@ internal fun CurfewSupportingPaneLayout(
                 maxWidth = maxWidth,
                 hasMediumStrip = currentMediumStrip != null,
                 forceTwoPaneAtMediumWidth = forceTwoPaneAtMediumWidth,
+                allowWidePanes = allowWidePanes,
                 containerTopPx = containerTopPx,
                 containerLeftPx = containerLeftPx,
             )

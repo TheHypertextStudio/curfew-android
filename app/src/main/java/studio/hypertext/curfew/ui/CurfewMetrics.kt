@@ -16,8 +16,11 @@ internal object CurfewBreakpoints {
     /** Minimum width where the daily alarm screen splits into two weighted side-by-side columns. */
     val DailyTwoColumn = 720.dp
 
-    /** Minimum content width enabling the Settings two-pane List-Detail layout beside the rail. */
-    val SettingsListDetailMinWidth = 740.dp
+    /**
+     * Minimum content width enabling the Settings two-pane List-Detail layout beside the rail. It
+     * admits an upright 800 dp tablet and an unfolded phone, whose detail sheet is then phone width.
+     */
+    val SettingsListDetailMinWidth = 660.dp
 
     /** Material 3 expanded window-width threshold enabling side-by-side supporting panes. */
     val ExpandedWindow = 840.dp
@@ -130,6 +133,9 @@ internal object CurfewPaneRatios {
 
     /** Maximum column width when a setup task renders as one centered single column. */
     val SingleSetupMaxColumnWidth = 720.dp
+
+    /** Maximum width of a setup task's text and buttons inside the Settings detail sheet. */
+    val DetailSetupMaxColumnWidth = 480.dp
 
     /** Readable line-length cap for the full-screen checkpoint prompt column. */
     val MaxPromptColumnWidth = 580.dp

@@ -156,6 +156,10 @@ internal fun PlaceCheckInSetup(
     cameraReady: Boolean,
     onRemoveUnavailable: (() -> Unit)? = null,
 ) {
+    if (enrollment != null && LocalInSettingsDetailPane.current) {
+        SavedPlaceCodeCard(enrollment.label, cameraReady, busy, error, onReplace, onRemove, onUseForAlarm)
+        return
+    }
     SetupTaskContent(pairedMinWidth = 640.dp, introduction = {
         SetupIntroduction(
             R.drawable.ic_qr_code_scanner_rounded,

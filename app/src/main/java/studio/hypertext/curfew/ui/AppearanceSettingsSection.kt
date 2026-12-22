@@ -87,10 +87,9 @@ internal fun AppearanceSettingsScreen(
 }
 
 /**
- * Reusable palette chooser rendered inside both [AppearanceSettingsScreen] and the wide
- * Settings List-Detail detail sheet. Color previews track [isSystemInDarkTheme] directly.
+ * Reusable palette chooser. [AppearanceSettingsScreen] lists the palettes as compact tiles, and
+ * the wide Settings detail sheet has room to preview each one. Color previews track [isSystemInDarkTheme] directly.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AppearanceSettingsContent(
     appearance: AppearanceSettings,
@@ -99,7 +98,6 @@ internal fun AppearanceSettingsContent(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val systemDark = isSystemInDarkTheme()
     val palettes =
         buildList {
             add(ThemePalette.CURFEW)
@@ -120,23 +118,39 @@ internal fun AppearanceSettingsContent(
                 color = scheme.onSurfaceVariant,
             )
         }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val columns = if (maxWidth >= PaletteGridTwoColMinWidth) 2 else 1
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                maxItemsInEachRow = columns,
-                horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
-                verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
-            ) {
-                palettes.forEach { palette ->
-                    PaletteOptionTile(
-                        palette = palette,
-                        selected = appearance.palette == palette,
-                        previewDark = systemDark,
-                        onSelect = { onThemePaletteChange(palette) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+        if (LocalInSettingsDetailPane.current) {
+            PalettePreviewGrid(palettes, appearance.palette, onThemePaletteChange)
+        } else {
+            PaletteTileGrid(palettes, appearance.palette, onThemePaletteChange)
+        }
+    }
+}
+
+/** The palettes as compact tiles, two to a row where they fit. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PaletteTileGrid(
+    palettes: List<ThemePalette>,
+    selected: ThemePalette,
+    onSelect: (ThemePalette) -> Unit,
+) {
+    val systemDark = isSystemInDarkTheme()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= PaletteGridTwoColMinWidth) 2 else 1
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            maxItemsInEachRow = columns,
+            horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
+            verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
+        ) {
+            palettes.forEach { palette ->
+                PaletteOptionTile(
+                    palette = palette,
+                    selected = palette == selected,
+                    previewDark = systemDark,
+                    onSelect = { onSelect(palette) },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -163,13 +177,7 @@ private fun PaletteOptionTile(
         animationSpec = effectsColor,
         label = "palette_border_${palette.storageKey}",
     )
-    val label =
-        when (palette) {
-            ThemePalette.CURFEW -> stringResource(R.string.settings_appearance_palette_curfew)
-            ThemePalette.DUSK -> stringResource(R.string.settings_appearance_palette_dusk)
-            ThemePalette.SAGE -> stringResource(R.string.settings_appearance_palette_sage)
-            ThemePalette.DYNAMIC -> stringResource(R.string.settings_appearance_palette_dynamic)
-        }
+    val label = appearanceSummaryLabel(AppearanceSettings(palette))
     val swatch =
         if (palette == ThemePalette.DYNAMIC) {
             PaletteSwatch(

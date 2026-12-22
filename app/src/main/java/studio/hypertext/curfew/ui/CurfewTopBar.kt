@@ -36,9 +36,15 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -47,6 +53,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.R
 
 /**
@@ -67,11 +74,10 @@ fun CurfewTopBar(
 ) {
     if (currentDestination in FullBleedDestinations) return
 
-    val title =
-        stringResource(
-            if (currentDestination == CurfewDestination.Daily) R.string.brand_name else currentDestination.paneTitle,
-        )
     val settingsLabel = stringResource(R.string.pane_settings)
+    var barWidth by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    val besideSettingsList = settingsSectionOpensBesideList(barWidth)
     val hasRail = LocalCurfewHasNavigationRail.current
     val scheme = MaterialTheme.colorScheme
     val spatialIntSize = curfewSpatialSpec<IntSize>()
@@ -82,7 +88,7 @@ fun CurfewTopBar(
         !atSetupRoot && if (showSettingsAction) currentDestination != CurfewDestination.Daily else !isPrimary
 
     TopAppBar(
-        modifier = modifier,
+        modifier = modifier.onSizeChanged { barWidth = with(density) { it.width.toDp() } },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         windowInsets =
             WindowInsets.safeDrawing.only(
@@ -93,7 +99,12 @@ fun CurfewTopBar(
                         WindowInsetsSides.Horizontal
                 },
             ),
-        title = { TopBarTitleSlot(currentDestination == CurfewDestination.Daily, title) },
+        title = {
+            TopBarTitleSlot(
+                isDaily = currentDestination == CurfewDestination.Daily,
+                title = stringResource(topBarTitle(currentDestination, besideSettingsList)),
+            )
+        },
         navigationIcon = {
             AnimatedVisibility(
                 visible = showBack,
@@ -133,6 +144,20 @@ fun CurfewTopBar(
         },
     )
 }
+
+/**
+ * The title for [destination]. A section that opens beside the Settings list keeps the list's
+ * title, because its own name heads the sheet.
+ */
+private fun topBarTitle(
+    destination: CurfewDestination,
+    besideSettingsList: Boolean,
+): Int =
+    when {
+        destination == CurfewDestination.Daily -> R.string.brand_name
+        besideSettingsList && destination.belongsTo(CurfewDestination.Settings) -> R.string.pane_settings
+        else -> destination.paneTitle
+    }
 
 /**
  * Cross-fading title slot between the Daily brand lockup and secondary pane titles. The lockup
