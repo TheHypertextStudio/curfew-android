@@ -104,7 +104,8 @@ internal fun AppChoiceRow(
                 summary,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         TextButton(onClick = onEdit) { Text("Edit") }

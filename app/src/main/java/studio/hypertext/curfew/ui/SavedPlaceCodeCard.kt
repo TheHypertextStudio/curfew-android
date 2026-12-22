@@ -1,5 +1,6 @@
 package studio.hypertext.curfew.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -66,7 +68,13 @@ internal fun SavedPlaceCodeCard(
                     verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tiny),
                 ) {
                     onUseForAlarm?.let { Button(onClick = it, enabled = !busy) { Text("Use for alarm") } }
-                    OutlinedButton(onClick = onReplace, enabled = !busy) { Text("Replace code") }
+                    OutlinedButton(
+                        onClick = onReplace,
+                        enabled = !busy,
+                        // The default outline and label disappear against secondaryContainer in dark mode.
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.onSecondaryContainer),
+                        border = BorderStroke(1.dp, scheme.outline),
+                    ) { Text("Replace code") }
                     TextButton(onClick = onRemove, enabled = !busy) { Text("Remove code") }
                 }
             }

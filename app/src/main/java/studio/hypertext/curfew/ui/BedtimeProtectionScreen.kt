@@ -4,11 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -79,6 +81,7 @@ internal fun BedtimeProtectionScreen(
     val beside = LocalCurfewHasNavigationRail.current && !LocalInSettingsDetailPane.current
     val now: @Composable ColumnScope.() -> Unit = {
         BedtimeNowCards(
+            besideRail = beside,
             activeSession = activeSession,
             chosenApps = chosenApps,
             onPickApps = { picking = true },
@@ -129,10 +132,12 @@ private fun BedtimePane(
 
 /**
  * What a person acts on now: an interruption, missing access, the running block or the ways to
- * start one, and the apps bedtime interrupts.
+ * start one, and the apps bedtime interrupts. Buttons span a phone and keep their own width when
+ * [besideRail].
  */
 @Composable
 private fun ColumnScope.BedtimeNowCards(
+    besideRail: Boolean,
     activeSession: EnforcementSession?,
     chosenApps: Set<String>,
     onPickApps: () -> Unit,
@@ -145,6 +150,7 @@ private fun ColumnScope.BedtimeNowCards(
     onAllowSlowerMode: () -> Unit,
     pickerSource: AppPickerSource,
 ) {
+    val buttonWidth = if (besideRail) Modifier else Modifier.fillMaxWidth()
     if (interceptedPackage != null) {
         Card(
             colors =
@@ -197,7 +203,7 @@ private fun ColumnScope.BedtimeNowCards(
         heading = if (isSessionActive && !ready) "Curfew can’t block apps right now" else null,
     )
     if (isSessionActive && !ready) {
-        OutlinedButton(onClick = onEmergencyStop, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = onEmergencyStop, modifier = buttonWidth) {
             ButtonLeadingIcon(R.drawable.ic_stop_circle_rounded)
             Text("End it now")
         }
@@ -247,7 +253,7 @@ private fun ColumnScope.BedtimeNowCards(
                             containerColor = MaterialTheme.colorScheme.error,
                             contentColor = MaterialTheme.colorScheme.onError,
                         ),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = buttonWidth,
                 ) {
                     ButtonLeadingIcon(R.drawable.ic_stop_circle_rounded)
                     Text("Emergency stop")
@@ -275,7 +281,11 @@ private fun ColumnScope.BedtimeNowCards(
                 )
                 // Stacked full width so the icon and the duration fit on one line on a
                 // 360dp phone; side by side, "Bedtime (8h)" wrapped.
-                Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight)) {
+                Column(
+                    // Beside the rail both buttons take the width of the longer one.
+                    modifier = if (besideRail) Modifier.width(IntrinsicSize.Max) else Modifier,
+                    verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
+                ) {
                     Button(
                         onClick = { onStartSession(EnforcementPurpose.BEDTIME, 480) },
                         modifier = Modifier.fillMaxWidth(),
