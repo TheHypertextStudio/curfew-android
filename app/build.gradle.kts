@@ -9,6 +9,7 @@ import java.security.MessageDigest
 plugins {
     id("com.android.compose.screenshot")
     id("com.android.application")
+    id("androidx.baselineprofile")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
@@ -18,6 +19,9 @@ plugins {
 }
 
 group = "studio.hypertext.curfew"
+
+/** The names the Baseline Profile plugin gives the builds it records and measures. */
+val profilingBuildTypes = listOf("nonMinifiedRelease", "benchmarkRelease")
 
 fun applyStagingEnvironment(
     placeholders: MutableMap<String, Any>,
@@ -208,6 +212,20 @@ android {
                 "proguard-rules.pro",
             )
         }
+        // The builds that record and measure the Baseline Profile. They never ship: src/profiling
+        // finishes setup with a made-up alarm.
+        profilingBuildTypes.forEach { name ->
+            create(name) {
+                initWith(getByName("release"))
+                matchingFallbacks += "release"
+                signingConfig = signingConfigs.getByName("debug")
+            }
+        }
+    }
+    profilingBuildTypes.forEach { name ->
+        sourceSets.getByName(name) {
+            kotlin.directories.add("$projectDir/src/profiling/java")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -220,7 +238,22 @@ android {
     }
 }
 
+// A manifest set on these build types' source sets never reaches the build, so theirs is added here.
+androidComponents {
+    profilingBuildTypes.forEach { name ->
+        onVariants(selector().withBuildType(name)) { variant ->
+            variant.sources.manifests.addStaticManifestFile("src/profiling/AndroidManifest.xml")
+        }
+    }
+}
+
+// Every build reads the one committed profile, whichever command starts it.
+baselineProfile {
+    mergeIntoMain = true
+}
+
 dependencies {
+    baselineProfile(project(":benchmark:app"))
     implementation(project(":llm"))
     "screenshotTestImplementation"(libs.screenshot.validation.api)
     "screenshotTestImplementation"(libs.androidx.compose.ui.tooling)
