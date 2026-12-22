@@ -1,9 +1,13 @@
 package studio.hypertext.curfew.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateBounds
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +31,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
@@ -288,7 +293,6 @@ internal fun recurrenceLabel(schedule: SunriseSchedule): String {
  * phone and two-column tablet arrangements. The caller supplies edit, check-in, readiness, and
  * toggle actions.
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun SunriseDailyScreen(
     alarm: SavedSunriseAlarm?,
@@ -302,22 +306,64 @@ internal fun SunriseDailyScreen(
     onSetup: () -> Unit,
     onToggle: (Boolean) -> Unit,
 ) {
-    // Beside the navigation rail the alarm is the whole page, so it takes the whole pane.
-    if (LocalCurfewHasNavigationRail.current) {
-        DailyAlarmStage(
-            alarm,
-            conditionLabel,
-            conditionVerified,
-            canArm,
-            busy,
-            error,
-            onEdit,
-            onCheckIn,
-            onSetup,
-            onToggle,
-        )
-        return
+    val hasRail = LocalCurfewHasNavigationRail.current
+    val motion = LocalCurfewMotion.current
+    val fade = curfewEffectsSpec<Float>()
+    AnimatedContent(
+        targetState = hasRail,
+        transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
+        label = "daily_rail_layout",
+    ) { besideRail ->
+        // Only the incoming layout may own the shared wake time while the two cross-fade.
+        CompositionLocalProvider(LocalCurfewMotion provides motion.takeIf { besideRail == hasRail }) {
+            if (besideRail) {
+                // Beside the navigation rail the alarm is the whole page, so it takes the whole pane.
+                DailyAlarmStage(
+                    alarm,
+                    conditionLabel,
+                    conditionVerified,
+                    canArm,
+                    busy,
+                    error,
+                    onEdit,
+                    onCheckIn,
+                    onSetup,
+                    onToggle,
+                )
+            } else {
+                DailyAlarmCards(
+                    alarm,
+                    conditionLabel,
+                    conditionVerified,
+                    canArm,
+                    busy,
+                    error,
+                    onEdit,
+                    onCheckIn,
+                    onSetup,
+                    onToggle,
+                )
+            }
+        }
     }
+}
+
+/** The compact alarm and check-in cards used when no navigation rail is showing. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+@Composable
+private fun DailyAlarmCards(
+    alarm: SavedSunriseAlarm?,
+    conditionLabel: String?,
+    conditionVerified: Boolean,
+    canArm: Boolean,
+    busy: Boolean,
+    error: String?,
+    onEdit: () -> Unit,
+    onCheckIn: () -> Unit,
+    onSetup: () -> Unit,
+    onToggle: (Boolean) -> Unit,
+) {
     val scrollState = rememberScrollState(LocalTaskInitialScroll.current)
     val boundsTransform = curfewBoundsTransform()
 

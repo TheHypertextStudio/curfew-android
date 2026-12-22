@@ -30,11 +30,14 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /** Share of the stage height the wake time may use for its type. */
-private const val STAGE_TIME_HEIGHT_FRACTION = 0.4f
+private const val STAGE_TIME_HEIGHT_FRACTION = 0.6f
+
+/** Height in dp kept for the switch, days and check-in around the wake time. */
+private const val STAGE_CHROME_HEIGHT_DP = 300f
 
 /** Smallest and largest wake time type, in sp, on the stage. */
 private const val STAGE_TIME_MIN_FONT_SP = 96f
-private const val STAGE_TIME_MAX_FONT_SP = 360f
+private const val STAGE_TIME_MAX_FONT_SP = 480f
 
 /**
  * The alarm beside the navigation rail: one surface that fills the pane, with the switch at the
@@ -70,8 +73,10 @@ internal fun DailyAlarmStage(
         BoxWithConstraints {
             val stageHeight: Dp = maxHeight
             val metrics = rememberDailyLayoutMetrics(maxWidth, maxHeight)
+            val timeHeight =
+                minOf(stageHeight.value * STAGE_TIME_HEIGHT_FRACTION, stageHeight.value - STAGE_CHROME_HEIGHT_DP)
             val timeSize =
-                (stageHeight.value * STAGE_TIME_HEIGHT_FRACTION / LocalDensity.current.fontScale)
+                (timeHeight / LocalDensity.current.fontScale)
                     .coerceIn(STAGE_TIME_MIN_FONT_SP, STAGE_TIME_MAX_FONT_SP)
             Column(
                 Modifier
