@@ -139,7 +139,8 @@ data class WorkBlockVerdict(
  * Everything about the running block that the judge reads. [blockKey] identifies the block and
  * the claims holding it, so a cached verdict never outlives a context change. [profileAllowList]
  * is the merged allow list of the block's profiles, which may hold `category:` tokens.
- * [ownerAllowedApps] holds the apps the owner let through until the block ends.
+ * [ownerAllowedApps] holds the apps the owner let through until the block ends. [contexts] is
+ * empty when nothing says what the work is, and then no model is asked.
  */
 data class WorkBlockJudgeInput(
     val blockKey: String,
