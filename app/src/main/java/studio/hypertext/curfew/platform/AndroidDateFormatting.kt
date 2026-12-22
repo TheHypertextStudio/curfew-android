@@ -32,10 +32,10 @@ internal fun formatLocalizedYearMonth(
 ): String = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale).format(month)
 
 /**
- * Formats [date] with a localized abbreviated weekday and day number skeleton (`EEEd`) for
- * [locale].
+ * Formats [date] with a localized abbreviated weekday, month and day for [locale], such as
+ * "Wed, Jan 7". Weekday and day alone would read "7 Wed" in US English.
  */
-internal fun formatLocalizedWeekdayDay(
+internal fun formatLocalizedWeekdayMonthDay(
     date: LocalDate,
     locale: Locale,
-): String = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEd"), locale).format(date)
+): String = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMEEEd"), locale).format(date)
