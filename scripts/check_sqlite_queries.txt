@@ -1,0 +1,9 @@
+# Queries allowed to do more work as their table grows, read by
+# check_sqlite_queries.py. Write "Dao.method: reason" for one query, or
+# "table name: reason" for a table that stays small. Entries that are no longer
+# needed fail the check.
+
+table sync_outbox: holds only changes that have not been sent yet
+table alarm_recovery_audit: one row for each alarm the person ended through recovery
+
+CheckpointDao.closeOpenForCheckpoint: reads only the prompts that are still open

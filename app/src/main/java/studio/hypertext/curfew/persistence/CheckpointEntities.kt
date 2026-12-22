@@ -2,6 +2,7 @@ package studio.hypertext.curfew.persistence
 
 import androidx.room.Dao
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -46,7 +47,12 @@ data class CheckpointQuestionEntity(
 /**
  * Room row for one fired prompt, table `checkpoint_responses`. [status] stores a `ResponseStatus` name, [resolvedAt] is null while open, and [checkpointName] is a snapshot. Rows outlive their definition.
  */
-@Entity(tableName = "checkpoint_responses", primaryKeys = ["responseId"])
+@Entity(
+    tableName = "checkpoint_responses",
+    primaryKeys = ["responseId"],
+    // History reads by time, and closing late prompts reads the few still open.
+    indices = [Index(value = ["firedAt"]), Index(value = ["status", "firedAt"])],
+)
 data class CheckpointResponseEntity(
     val responseId: String,
     val checkpointId: String,

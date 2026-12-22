@@ -9,6 +9,12 @@ enforces this and CI runs it. Split by responsibility before the limit, not afte
 Compose screens take a composed, screen-scoped UI state and a grouped actions object.
 Do not grow a single state class or pass dozens of parameters to a composable.
 
+## Database queries
+
+Index a Room query for the columns it filters and sorts by. `./gradlew :app:checkSqliteQueries`,
+part of `./run check`, fails when a query does more work as its table grows. A query that has to
+read a whole table goes in `scripts/check_sqlite_queries.txt` with the reason.
+
 ## Adaptive layout and motion
 
 Do not switch layouts, visibility, surface colors, or responsive padding/spacing with raw

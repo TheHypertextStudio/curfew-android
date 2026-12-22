@@ -509,6 +509,12 @@ val checkSourceFileLimits by tasks.registering {
     }
 }
 
+val checkSqliteQueries by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Runs every Room query on small and large made-up databases and fails on whole-table reads."
+    commandLine("python3", rootProject.file("scripts/check_sqlite_queries.py").absolutePath)
+}
+
 // The license report plugin keeps the Project in its tasks, which the
 // configuration cache cannot store, so those tasks run outside it.
 tasks
@@ -519,4 +525,4 @@ tasks
 
 // The shared pipeline runs only `check`, so every verification this app relies on
 // hangs off it. The isolation task opts out of the configuration cache itself.
-tasks.named("check") { dependsOn(checkSourceFileLimits, "verifyPlainRuntimeIsolation", "checkLicense") }
+tasks.named("check") { dependsOn(checkSourceFileLimits, checkSqliteQueries, "verifyPlainRuntimeIsolation", "checkLicense") }
