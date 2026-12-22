@@ -134,13 +134,15 @@ curfew-protocols. It answers in this order, and the first answer wins:
    starts with `allow` against `block`, and it opens the app only when that
    probability is at least 0.9. The model loads outside the judge's
    readiness timeout, and apps decided before it has loaded use the list.
-5. The list alone. A one-tap focus block never reaches a model, because a
-   model asked whether an app fits "Focus" opens almost anything. That is a
-   block whose only claims are manual "Focus" claims without details, or a
-   block with no claims and no name. Every other block, including weekly
-   windows and calendar events, keeps its name or claims as context. The list
-   also decides when no model is ready. Every app that is not on it is blocked with "This isn't
-   on the block's list." Without a ready model, the judge's `checksWithModel`
+5. The list alone. A block that says nothing about the work never reaches a
+   model, because a model asked whether an app fits "Focus" opens almost
+   anything. That is a block whose every claim is a placeholder: a manual
+   "Focus" without details, a weekly window with only the default name "Work
+   block", or an untitled calendar event or one titled only "Focus time" (any
+   case) with no notes. A block with no claims and no name counts too. Any name
+   or notes the owner wrote, and every Docket task, keep a block's context. The
+   list also decides when no model is ready. Every app that is not on it is
+   blocked with "This isn't on the block's list." Without a ready model, the judge's `checksWithModel`
    turns false so a later screen can say that this phone checks against the
    list only. A phone works this way until the floor model has downloaded, and
    for good on a phone whose ABI Curfew ships no llama.cpp build for (only
