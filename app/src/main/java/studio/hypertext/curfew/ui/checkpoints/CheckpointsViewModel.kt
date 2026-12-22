@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import studio.hypertext.curfew.R
@@ -22,6 +23,8 @@ import studio.hypertext.curfew.checkpoint.DraftCodec
 import studio.hypertext.curfew.checkpoint.DraftResult
 import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.checkpoint.ResponseStatus
+import studio.hypertext.curfew.enforcement.EnforcementPreferences
+import studio.hypertext.curfew.enforcement.WorkBlockExitRecord
 import studio.hypertext.curfew.persistence.CheckpointRepository
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.platform.AndroidCheckpointAlarmGateway
@@ -56,6 +59,7 @@ internal data class CheckpointsModelState(
     val summary: HistoryMonthSummary = HistoryMonthSummary(),
     val trends: List<QuestionTrend> = emptyList(),
     val records: List<HistoryRecord> = emptyList(),
+    val earlyEnds: List<WorkBlockExitRecord> = emptyList(),
 )
 
 /**
@@ -71,6 +75,7 @@ internal class CheckpointsViewModel
         @ApplicationContext private val context: Context,
         private val repository: CheckpointRepository,
         private val preferences: CurfewPreferences,
+        private val enforcement: EnforcementPreferences,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
         private val zone: ZoneId get() = ZoneId.systemDefault()
@@ -321,6 +326,15 @@ internal class CheckpointsViewModel
                     zone = zone,
                 )
             val checkpoints = availableCheckpoints(definitions, monthStored)
+            val earlyEnds =
+                HistoryEarlyEnds.filter(
+                    records = enforcement.exitHistoryFlow.first(),
+                    month = filter.selectedMonth,
+                    checkpointId = filter.selectedCheckpointId,
+                    date = filter.selectedDate,
+                    query = filter.searchQuery,
+                    zone = zone,
+                )
             mutableState.update {
                 it.copy(
                     definitions = definitions,
@@ -340,6 +354,7 @@ internal class CheckpointsViewModel
                         ),
                     trends = monthTrends(scoped, definitions, filter.selectedMonth),
                     records = records,
+                    earlyEnds = earlyEnds,
                 )
             }
         }
