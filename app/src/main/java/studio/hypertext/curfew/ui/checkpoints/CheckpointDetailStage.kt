@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -53,6 +54,7 @@ import studio.hypertext.curfew.checkpoint.QuestionDraft
 import studio.hypertext.curfew.checkpoint.from
 import studio.hypertext.curfew.ui.CurfewAlpha
 import studio.hypertext.curfew.ui.CurfewControls
+import studio.hypertext.curfew.ui.CurfewPaneRatios
 import studio.hypertext.curfew.ui.CurfewRadii
 import studio.hypertext.curfew.ui.CurfewSpacing
 import studio.hypertext.curfew.ui.FoldableOverviewVariant
@@ -347,7 +349,17 @@ private fun DetailHeroStage(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            DetailHeroActions(selected, actions, isCompactHero = isCompactHero, compactActionsRow = compactActionsRow)
+            BoxWithConstraints {
+                val fullLabels =
+                    maxWidth / LocalDensity.current.fontScale >= CurfewPaneRatios.HeroFullActionLabelsMinWidth
+                DetailHeroActions(
+                    selected,
+                    actions,
+                    isCompactHero = isCompactHero,
+                    shortEditLabel = isCompactHero || !fullLabels,
+                    compactActionsRow = compactActionsRow,
+                )
+            }
         }
     }
 }
@@ -359,11 +371,12 @@ private fun DetailHeroActions(
     selected: CheckpointDefinition,
     actions: CheckpointsOverviewActions,
     isCompactHero: Boolean,
+    shortEditLabel: Boolean,
     compactActionsRow: Boolean,
 ) {
     val actionHeight = if (isCompactHero) CurfewControls.MinTouchTarget else CheckpointMetrics.CompactHeroActionHeight
     val editLabel =
-        stringResource(if (isCompactHero) R.string.checkpoint_action_edit else R.string.checkpoint_editor_edit_title)
+        stringResource(if (shortEditLabel) R.string.checkpoint_action_edit else R.string.checkpoint_editor_edit_title)
     FlowRow(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),

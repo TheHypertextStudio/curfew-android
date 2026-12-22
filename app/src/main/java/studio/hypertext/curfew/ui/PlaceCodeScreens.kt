@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardActions
@@ -77,7 +76,7 @@ internal fun PlaceNameScreen(
         Button(
             onClick = submit,
             enabled = !busy && name.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            modifier = Modifier.taskAction(),
         ) { Text(if (busy) "Making your code…" else "Make code") }
     }
 }
@@ -104,9 +103,9 @@ internal fun PlaceCodeScreen(
             doneMessage = "Code saved to Photos.",
             onAction = onSave,
             icon = R.drawable.ic_download_rounded,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            modifier = Modifier.taskAction(),
         )
-        OutlinedButton(onClick = onPrint, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        OutlinedButton(onClick = onPrint, modifier = Modifier.taskAction(CurfewControls.PrimaryActionHeight)) {
             ButtonLeadingIcon(R.drawable.ic_print_rounded)
             Text("Print")
         }
@@ -117,7 +116,7 @@ internal fun PlaceCodeScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
         )
-        FilledTonalButton(onClick = onScan, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+        FilledTonalButton(onClick = onScan, modifier = Modifier.taskAction()) {
             ButtonLeadingIcon(R.drawable.ic_qr_code_scanner_rounded)
             Text("Scan code")
         }
@@ -171,13 +170,13 @@ internal fun PlaceDoneScreen(
     placeName: String,
     onContinue: () -> Unit,
 ) {
-    SetupTaskContent(introduction = {
+    SetupTaskContent(railArt = R.drawable.ic_check_circle_rounded, introduction = {
         SetupIntroduction(
             R.drawable.ic_check_circle_rounded,
             "Your code works",
             "When Sunrise rings, walk to your $placeName code and scan it to turn the alarm off.",
         )
     }) {
-        Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Continue") }
+        Button(onClick = onContinue, modifier = Modifier.taskAction()) { Text("Continue") }
     }
 }

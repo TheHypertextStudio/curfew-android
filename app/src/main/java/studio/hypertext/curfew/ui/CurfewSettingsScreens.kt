@@ -183,9 +183,11 @@ internal fun AlarmReadinessScreen(
             ReadinessAction.ACKNOWLEDGE_LIMITATIONS -> "I understand" to onAcknowledgeLimitations
             null -> (if (inSetup) "Continue" else "Done") to onDone
         }
+    val testingSound = next == ReadinessAction.PLAY_TEST_SOUND || soundState != AlarmSoundCheckState.CLOSED
     SetupTaskContent(
+        railArt = R.drawable.ic_alarm_rounded.takeUnless { testingSound },
         introduction = {
-            if (next == ReadinessAction.PLAY_TEST_SOUND || soundState != AlarmSoundCheckState.CLOSED) {
+            if (testingSound) {
                 Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.sectionHeading())
                 Text(
                     purpose,
@@ -212,24 +214,24 @@ internal fun AlarmReadinessScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (next == ReadinessAction.PLAY_TEST_SOUND || soundState != AlarmSoundCheckState.CLOSED) {
+        if (testingSound) {
             AlarmSoundTestContent(soundState, onPlayTestSound, onConfirmSound, onCancelSound)
         } else {
             Button(
                 onClick = callback,
-                modifier = Modifier.fullWidthHeroAction(),
+                modifier = Modifier.taskAction(),
             ) { Text(label, textAlign = TextAlign.Center) }
         }
         if (readiness.canArm && soundState == AlarmSoundCheckState.CLOSED) {
             TextButton(
                 onClick = onPlayTestSound,
-                modifier = Modifier.fullWidthTouchTarget(),
+                modifier = Modifier.taskAction(CurfewControls.MinTouchTarget),
             ) { Text("Test alarm sound") }
         }
         if (next == null && !inSetup) {
             TextButton(onClick = {
                 showLimits = !showLimits
-            }, modifier = Modifier.fullWidthTouchTarget()) {
+            }, modifier = Modifier.taskAction(CurfewControls.MinTouchTarget)) {
                 Text(if (showLimits) "Hide alarm reliability details" else "What can prevent my alarm?")
             }
             if (showLimits) {
@@ -305,7 +307,7 @@ internal fun AlarmSoundTestContent(
                 Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight)) {
                     Button(
                         onClick = onConfirm,
-                        modifier = Modifier.fullWidthHeroAction(),
+                        modifier = Modifier.taskAction(),
                     ) { Text("I heard it") }
                     TextButton(onClick = onStop) { Text("Close preview") }
                 }
@@ -319,7 +321,10 @@ internal fun AlarmSoundTestContent(
                     actionState == AlarmSoundCheckState.SAVING -> {}
 
                     actionState == AlarmSoundCheckState.PLAYING -> {
-                        OutlinedButton(onClick = onStop, modifier = Modifier.fullWidthPrimaryAction()) {
+                        OutlinedButton(
+                            onClick = onStop,
+                            modifier = Modifier.taskAction(CurfewControls.PrimaryActionHeight),
+                        ) {
                             ButtonLeadingIcon(R.drawable.ic_stop_rounded)
                             Text("Stop preview")
                         }
@@ -327,14 +332,17 @@ internal fun AlarmSoundTestContent(
 
                     actionState == AlarmSoundCheckState.AWAITING_CONFIRMATION ||
                         actionState == AlarmSoundCheckState.SAVE_FAILED -> {
-                        OutlinedButton(onClick = onPlay, modifier = Modifier.fullWidthPrimaryAction()) {
+                        OutlinedButton(
+                            onClick = onPlay,
+                            modifier = Modifier.taskAction(CurfewControls.PrimaryActionHeight),
+                        ) {
                             ButtonLeadingIcon(R.drawable.ic_replay_rounded)
                             Text("Play again")
                         }
                     }
 
                     else -> {
-                        Button(onClick = onPlay, modifier = Modifier.fullWidthHeroAction()) {
+                        Button(onClick = onPlay, modifier = Modifier.taskAction()) {
                             ButtonLeadingIcon(R.drawable.ic_play_arrow_rounded)
                             Text("Play alarm preview")
                         }

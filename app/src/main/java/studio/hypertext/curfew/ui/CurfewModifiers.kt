@@ -38,6 +38,14 @@ internal fun Modifier.fullWidthPrimaryAction(): Modifier =
 internal fun Modifier.fullWidthTouchTarget(): Modifier = fillMaxWidth().heightIn(min = CurfewControls.MinTouchTarget)
 
 /**
+ * Sizes a task's button. It fills the column on a phone; beside the navigation rail it is as wide
+ * as its label, because a wide pane would stretch it far past its text.
+ */
+@Composable
+internal fun Modifier.taskAction(minHeight: Dp = CurfewControls.HeroActionHeight): Modifier =
+    (if (LocalCurfewHasNavigationRail.current) this else fillMaxWidth()).heightIn(min = minHeight)
+
+/**
  * Marks a heading text element for screen readers and keyboard accessibility traversal without
  * adding visual chrome.
  */

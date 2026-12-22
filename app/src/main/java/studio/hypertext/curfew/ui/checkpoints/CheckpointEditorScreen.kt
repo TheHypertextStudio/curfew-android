@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.CheckpointDraft
@@ -58,6 +59,9 @@ private val CompactActionBarTonalElevation = 2.dp
 
 /** Width above which the Checkpoint editor pairs the accordion form beside a persistent live preview. */
 private val EditorWidePreviewMinWidth = 780.dp
+
+/** The same limit for a tablet or an unfolded screen, which is tall enough for two narrower columns. */
+private val EditorRoomyPreviewMinWidth = 700.dp
 
 /** Ratio allocated to the accordion form column when paired beside [CheckpointPromptPreviewStage]. */
 private const val EDITOR_ACCORDION_PANE_WEIGHT = 0.56f
@@ -99,6 +103,7 @@ internal fun CheckpointEditorScreen(
         }
     }
 
+    val roomy = isRoomyEditorWindow()
     val spatialDp = curfewSpatialSpec<androidx.compose.ui.unit.Dp>()
 
     Column(Modifier.fillMaxSize()) {
@@ -114,7 +119,7 @@ internal fun CheckpointEditorScreen(
                     .fillMaxWidth()
                     .predictiveBackSurface(backProgress, backSwipeEdge),
         ) {
-            val isWide = maxWidth >= EditorWidePreviewMinWidth
+            val isWide = maxWidth >= if (roomy) EditorRoomyPreviewMinWidth else EditorWidePreviewMinWidth
             val horizontalPad by animateDpAsState(
                 targetValue =
                     if (maxWidth <
@@ -209,12 +214,17 @@ internal fun CheckpointEditorScreen(
         ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Box(
-                    Modifier
-                        .widthIn(max = CurfewPaneRatios.MaxTaskColumnWidth)
-                        .fillMaxWidth()
-                        .safeBottomInsetPadding()
-                        .imePadding()
-                        .padding(horizontal = CurfewSpacing.ScreenMargin, vertical = CurfewSpacing.Compact),
+                    contentAlignment = if (roomy) Alignment.CenterEnd else Alignment.Center,
+                    modifier =
+                        Modifier
+                            .widthIn(max = if (roomy) Dp.Unspecified else CurfewPaneRatios.MaxTaskColumnWidth)
+                            .fillMaxWidth()
+                            .safeBottomInsetPadding()
+                            .imePadding()
+                            .padding(
+                                horizontal = if (roomy) CurfewSpacing.Comfortable else CurfewSpacing.ScreenMargin,
+                                vertical = CurfewSpacing.Compact,
+                            ),
                 ) {
                     EditorActionButtons(state, actions)
                 }
