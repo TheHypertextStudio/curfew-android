@@ -351,7 +351,6 @@ internal fun SunriseDailyScreen(
 /** The compact alarm and check-in cards used when no navigation rail is showing. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-@Composable
 private fun DailyAlarmCards(
     alarm: SavedSunriseAlarm?,
     conditionLabel: String?,
