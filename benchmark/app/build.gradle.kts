@@ -13,6 +13,9 @@ android {
         minSdk = 33
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Clearing the shader cache wakes the app just before a cold start. Android 15 and later then
+        // send it BOOT_COMPLETED, which can start it again and fail the measurement.
+        testInstrumentationRunnerArguments["androidx.benchmark.dropShaders.enable"] = "false"
     }
     // The app's own flavors, so each distribution is recorded.
     flavorDimensions += "distribution"
