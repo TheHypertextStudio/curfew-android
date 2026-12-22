@@ -326,15 +326,6 @@ internal class CheckpointsViewModel
                     zone = zone,
                 )
             val checkpoints = availableCheckpoints(definitions, monthStored)
-            val earlyEnds =
-                HistoryEarlyEnds.filter(
-                    records = enforcement.exitHistoryFlow.first(),
-                    month = filter.selectedMonth,
-                    checkpointId = filter.selectedCheckpointId,
-                    date = filter.selectedDate,
-                    query = filter.searchQuery,
-                    zone = zone,
-                )
             mutableState.update {
                 it.copy(
                     definitions = definitions,
@@ -354,10 +345,21 @@ internal class CheckpointsViewModel
                         ),
                     trends = monthTrends(scoped, definitions, filter.selectedMonth),
                     records = records,
-                    earlyEnds = earlyEnds,
+                    earlyEnds = earlyEndsFor(filter),
                 )
             }
         }
+
+        /** Work blocks ended early that the current History filter shows. */
+        private suspend fun earlyEndsFor(filter: HistoryFilterState): List<WorkBlockExitRecord> =
+            HistoryEarlyEnds.filter(
+                records = enforcement.exitHistoryFlow.first(),
+                month = filter.selectedMonth,
+                checkpointId = filter.selectedCheckpointId,
+                date = filter.selectedDate,
+                query = filter.searchQuery,
+                zone = zone,
+            )
 
         private fun availableCheckpoints(
             definitions: List<CheckpointDefinition>,
