@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Only the shell, which runs the Baseline Profile journeys, holds DUMP. -->
+        <receiver
+            android:name="studio.hypertext.curfew.profiling.ProfilingSetupReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

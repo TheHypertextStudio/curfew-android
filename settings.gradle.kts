@@ -42,6 +42,7 @@ dependencyResolutionManagement {
 rootProject.name = "Curfew"
 include(":app")
 include(":llm")
+include(":benchmark:app")
 
 providers.environmentVariable("CURFEW_PROTOCOLS_CHECKOUT").orNull?.let { checkout ->
     includeBuild(checkout) {
