@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -84,7 +85,9 @@ class CheckpointPromptScreenInstrumentedTest {
         compose.onNodeWithText("Done").assertIsEnabled().performClick()
 
         // Completion screen removes top header and counter chrome.
-        compose.onNodeWithText("Checkpoint saved").assertIsDisplayed()
+        // The keyboard from the text answer closes on the system's clock, which Compose does not wait for,
+        // and until it is gone the short window can leave no room for the message.
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onNodeWithText("Checkpoint saved").isDisplayed() }
         compose.onAllNodesWithText("Afternoon checkpoint").assertCountEquals(0)
         compose.onAllNodesWithText("3 / 3").assertCountEquals(0)
         compose.onNodeWithText("Close").assertIsEnabled().performClick()
