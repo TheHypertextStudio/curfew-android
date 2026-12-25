@@ -315,11 +315,13 @@ private fun BlockPanelMain(
     wait: BlockExitWait?,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact)) {
-        Text(
-            state.blockedLine,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
+        state.blockedLine?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
         if (state.allowedApps.isNotEmpty()) {
             Text(
                 "Apps you can use",
