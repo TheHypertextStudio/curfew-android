@@ -19,7 +19,6 @@ import studio.hypertext.curfew.security.SecretStore
 class DocketConnection(
     private val secrets: SecretStore,
     httpClient: HttpClient,
-    private val scheme: String,
     private val endpoints: DocketEndpoints = DocketEndpoints.current,
     private val now: () -> Long = System::currentTimeMillis,
 ) : DocketActiveWorkReader {
@@ -30,15 +29,20 @@ class DocketConnection(
     override suspend fun isConnected(): Boolean = secrets.get(REFRESH_TOKEN) != null
 
     /**
-     * Registers a client if needed, saves the PKCE verifier under a fresh state, and returns the
-     * authorization URL for the caller to open in a browser tab.
+     * Registers a client if needed (or when the stored registration belongs to an older redirect
+     * URI), saves the PKCE verifier under a fresh state, and returns the authorization URL for the
+     * caller to open in a browser tab.
      */
     suspend fun beginConnect(): String {
-        val redirect = DocketAuthorization.redirectUri(scheme)
+        val redirect = DocketAuthorization.redirectUri(endpoints)
+        val registeredRedirect = secrets.get(CLIENT_REDIRECT_URI)?.decodeToString()
         val clientId =
-            secrets.get(CLIENT_ID)?.decodeToString()
-                ?: oauth.register(redirect).also { secrets.put(CLIENT_ID, it.toByteArray()) }
-        val request = DocketAuthorization.create(endpoints, clientId, scheme)
+            secrets.get(CLIENT_ID)?.decodeToString()?.takeIf { registeredRedirect == redirect }
+                ?: oauth.register(redirect).also {
+                    secrets.put(CLIENT_ID, it.toByteArray())
+                    secrets.put(CLIENT_REDIRECT_URI, redirect.toByteArray())
+                }
+        val request = DocketAuthorization.create(endpoints, clientId)
         secrets.put(PENDING, "${request.state}\n${request.verifier}".toByteArray())
         return request.url
     }
@@ -52,8 +56,8 @@ class DocketConnection(
         val (state, verifier) = pending
         val clientId =
             secrets.get(CLIENT_ID)?.decodeToString() ?: throw DocketProtocolException("Docket client is not registered")
-        val code = DocketAuthorization.authorizationCode(callbackUrl, scheme, state)
-        val request = DocketAuthorizationRequest("", state, verifier, DocketAuthorization.redirectUri(scheme))
+        val code = DocketAuthorization.authorizationCode(callbackUrl, endpoints, state)
+        val request = DocketAuthorizationRequest("", state, verifier, DocketAuthorization.redirectUri(endpoints))
         save(oauth.exchange(code, request, clientId, now()))
         mcp.reset()
     }
@@ -65,7 +69,7 @@ class DocketConnection(
     }
 
     /** True when [url] is a Docket callback for this build. */
-    fun isCallback(url: String): Boolean = DocketAuthorization.isCallback(url, scheme)
+    fun isCallback(url: String): Boolean = DocketAuthorization.isCallback(url, endpoints)
 
     override suspend fun readActiveWork(): DocketActiveWork {
         val token = validAccessToken(forceRefresh = false)
@@ -102,6 +106,7 @@ class DocketConnection(
 
     private companion object {
         const val CLIENT_ID = "docket:client-id"
+        const val CLIENT_REDIRECT_URI = "docket:client-redirect-uri"
         const val ACCESS_TOKEN = "docket:access-token"
         const val REFRESH_TOKEN = "docket:refresh-token"
         const val EXPIRES_AT = "docket:expires-at"

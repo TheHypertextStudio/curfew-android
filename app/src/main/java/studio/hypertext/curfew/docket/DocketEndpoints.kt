@@ -11,6 +11,7 @@ data class DocketEndpoints(
     val authorizationEndpoint: String,
     val registrationEndpoint: String,
     val tokenEndpoint: String,
+    val webOrigin: String,
 ) {
     /** Endpoint sets and the selection for this build. */
     companion object {
@@ -23,6 +24,7 @@ data class DocketEndpoints(
             authorizationEndpoint = "$webOrigin/api/auth/oauth2/authorize",
             registrationEndpoint = "$apiOrigin/api/auth/oauth2/register",
             tokenEndpoint = "$apiOrigin/api/auth/oauth2/token",
+            webOrigin = webOrigin,
         )
 
         /** Docket production. */

@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import studio.hypertext.curfew.BuildConfig
 import studio.hypertext.curfew.MainActivity
 import studio.hypertext.curfew.docket.DocketConnection
 import studio.hypertext.curfew.enforcement.judge.OnDeviceWorkBlockModels
@@ -183,7 +182,6 @@ class EnforcementHost(
                     DocketConnection(
                         AndroidKeystoreSecretStore(service),
                         CurfewHttpClient.shared,
-                        BuildConfig.OAUTH_REDIRECT_SCHEME,
                     ),
                 wallClock = System::currentTimeMillis,
                 elapsedClock = SystemClock::elapsedRealtime,

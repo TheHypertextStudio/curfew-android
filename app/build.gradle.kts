@@ -54,10 +54,19 @@ fun applyCurfewEnvironment(
     resValueFn: (String, String, String) -> Unit,
     buildConfigFn: (String, String, String) -> Unit,
 ) {
-    placeholders["oauthRedirectScheme"] = appId
     placeholders["oauthCallbackHost"] =
         requireNotNull(URI(accountOrigin).host) {
             "ACCOUNT_ORIGIN must include a host"
+        }
+    val docketWebOrigin =
+        if (environment == "production") {
+            "https://clearthedocket.com"
+        } else {
+            "https://docket-staging.hypertext.studio"
+        }
+    placeholders["docketCallbackHost"] =
+        requireNotNull(URI(docketWebOrigin).host) {
+            "docketWebOrigin must include a host"
         }
     placeholders["syncAuthorityWake"] = "$appId.sync.wake"
     placeholders["actionSystemAddAccount"] = "$appId.action.SYSTEM_ADD_ACCOUNT"
@@ -77,7 +86,6 @@ fun applyCurfewEnvironment(
     buildConfigFn("String", "SYNC_ORIGIN", "\"$syncOrigin\"")
     buildConfigFn("String", "SYNC_SOCKET_ORIGIN", "\"$syncSocketOrigin\"")
     buildConfigFn("String", "ACCOUNT_PORTAL_URL", "\"$accountPortalUrl\"")
-    buildConfigFn("String", "OAUTH_REDIRECT_SCHEME", "\"$appId\"")
     buildConfigFn("boolean", "ACCOUNT_SIGN_IN_ENABLED", signInEnabled.toString())
 }
 
