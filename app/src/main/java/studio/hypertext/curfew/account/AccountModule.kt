@@ -21,6 +21,7 @@ import studio.hypertext.curfew.di.IoDispatcher
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.persistence.SyncOutboxDao
 import studio.hypertext.curfew.security.SecretStore
+import studio.hypertext.curfew.sync.AccountWakeReleaseReader
 import studio.hypertext.curfew.sync.AndroidSystemSyncStatusRepository
 import studio.hypertext.curfew.sync.CurfewAuthenticatedClient
 import studio.hypertext.curfew.sync.CurfewHttpClient
@@ -28,6 +29,7 @@ import studio.hypertext.curfew.sync.CurfewSyncCoordinator
 import studio.hypertext.curfew.sync.SyncStatusRepository
 import studio.hypertext.curfew.sync.WakeOutboxPublisher
 import studio.hypertext.curfew.sync.WakeStatusPublisher
+import studio.hypertext.curfew.sync.androidWakeReleaseReader
 import javax.inject.Singleton
 
 /**
@@ -178,6 +180,14 @@ object AccountModule {
         @ApplicationContext context: Context,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ): WakeOutboxPublisher = WakeOutboxPublisher(context, ioDispatcher)
+
+    @Provides
+    @Singleton
+    internal fun provideWakeReleaseReader(
+        @ApplicationContext context: Context,
+        proofAuthenticator: NativeDeviceProofAuthenticator,
+        httpClient: HttpClient,
+    ): AccountWakeReleaseReader = androidWakeReleaseReader(context, proofAuthenticator, httpClient)
 
     @Provides
     @Singleton

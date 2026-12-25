@@ -6,15 +6,15 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import studio.hypertext.curfew.alarm.AlarmReleasePublisher
 import studio.hypertext.curfew.checkin.CameraAvailabilityChecker
 import studio.hypertext.curfew.checkin.PlaceCheckInAlarmLifecycle
 import studio.hypertext.curfew.checkin.PlaceCheckInApprover
-import studio.hypertext.curfew.checkin.PlaceCheckInPublisher
 import studio.hypertext.curfew.checkin.PlaceCheckInRepository
 import studio.hypertext.curfew.checkin.PlaceCheckInSetupAccess
 import studio.hypertext.curfew.platform.AndroidCameraAvailabilityChecker
 import studio.hypertext.curfew.platform.SunriseScheduler
-import studio.hypertext.curfew.sync.AccountPlaceCheckInPublisher
+import studio.hypertext.curfew.sync.AccountAlarmReleasePublisher
 import javax.inject.Singleton
 
 /**
@@ -48,7 +48,7 @@ object CheckInModule {
     internal fun providePlaceAlarmLifecycle(scheduler: SunriseScheduler): PlaceCheckInAlarmLifecycle = scheduler
 
     @Provides
-    internal fun providePlacePublisher(
+    internal fun provideAlarmReleasePublisher(
         @ApplicationContext context: Context,
-    ): PlaceCheckInPublisher = AccountPlaceCheckInPublisher(context)
+    ): AlarmReleasePublisher = AccountAlarmReleasePublisher(context)
 }

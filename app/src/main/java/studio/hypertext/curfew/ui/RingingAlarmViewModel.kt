@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
@@ -14,9 +15,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 import studio.hypertext.curfew.alarm.AlarmCampaignState
+import studio.hypertext.curfew.alarm.AlarmReleasePublisher
 import studio.hypertext.curfew.alarm.AlarmRuntimeSnapshot
+import studio.hypertext.curfew.alarm.SunriseScheduleLock
 import studio.hypertext.curfew.checkin.CheckInCatalog
+import studio.hypertext.curfew.checkin.PlaceAlarmCompletion
+import studio.hypertext.curfew.checkin.PlaceApprovalResult
 import studio.hypertext.curfew.checkin.PlaceCheckInApprover
 import studio.hypertext.curfew.platform.AlarmRuntimeRepository
 import studio.hypertext.curfew.platform.SunriseScheduler
@@ -45,6 +51,7 @@ internal class RingingAlarmViewModel
         checkIns: CheckInCatalog,
         private val places: PlaceCheckInApprover,
         nextTransition: NextAlarmTransition,
+        private val releases: AlarmReleasePublisher,
     ) : ViewModel() {
         private val requestedCampaign = MutableStateFlow<String?>(null)
         private val scheduledCampaign = scheduler.state.map { it?.occurrence?.campaignId }.catch { emit(null) }
@@ -94,19 +101,19 @@ internal class RingingAlarmViewModel
          * Stops a ringing alarm only when no check-in condition is bound to the campaign, so a
          * code-protected alarm can never bypass its scan or callback.
          */
-        suspend fun stopAlarmWithoutCondition(campaignId: String): studio.hypertext.curfew.checkin.PlaceApprovalResult {
-            var released = false
-            studio.hypertext.curfew.alarm.SunriseScheduleLock.serialized {
+        suspend fun stopAlarmWithoutCondition(campaignId: String): PlaceApprovalResult {
+            var released: Instant? = null
+            SunriseScheduleLock.serialized {
                 runtime.updateExisting(campaignId) { snapshot ->
                     val current = snapshot.state
                     if (current is AlarmCampaignState.Satisfied || current is AlarmCampaignState.Overridden) {
                         return@updateExisting current
                     }
                     check(runtime.callbackId(campaignId) == null) { "This alarm requires its check-in." }
-                    released = true
+                    val stoppedAt = Instant.now().also { released = it }
                     AlarmCampaignState.Satisfied(
                         campaignId = campaignId,
-                        satisfiedAt = Instant.now(),
+                        satisfiedAt = stoppedAt,
                         conditionLabel = "Stopped on phone",
                         devicesToRelease = current.selectedDeviceIds,
                         policy = current.policy,
@@ -114,15 +121,17 @@ internal class RingingAlarmViewModel
                     )
                 }
             }
-            if (!released) return studio.hypertext.curfew.checkin.PlaceApprovalResult.NOT_ACTIVE
-            return kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                when (scheduler.finishOccurrence(campaignId)) {
-                    studio.hypertext.curfew.checkin.PlaceAlarmCompletion.COMPLETE -> {
-                        studio.hypertext.curfew.checkin.PlaceApprovalResult.CHECKED_IN
+            val releasedAt = released ?: return PlaceApprovalResult.NOT_ACTIVE
+            return withContext(NonCancellable) {
+                val completion = scheduler.finishOccurrence(campaignId)
+                releases.publish(campaignId, releasedAt)
+                when (completion) {
+                    PlaceAlarmCompletion.COMPLETE -> {
+                        PlaceApprovalResult.CHECKED_IN
                     }
 
-                    studio.hypertext.curfew.checkin.PlaceAlarmCompletion.NEXT_ALARM_UNAVAILABLE -> {
-                        studio.hypertext.curfew.checkin.PlaceApprovalResult.NEXT_ALARM_UNAVAILABLE
+                    PlaceAlarmCompletion.NEXT_ALARM_UNAVAILABLE -> {
+                        PlaceApprovalResult.NEXT_ALARM_UNAVAILABLE
                     }
                 }
             }

@@ -27,6 +27,10 @@ stores only the token digest; a pending printable draft is encrypted with the
 existing Android Keystore store. The local printed format is not a Sync,
 account, AI-host or offline paired-device credential. Protocol 0.0.13 is unchanged.
 
+A signed-in owner who unlocks another device for the morning also stops this
+alarm, without the code. [One morning unlock opens every
+device](SUNRISE_NETWORK.md#one-morning-unlock-opens-every-device) has the rules.
+
 Changing the selected check-in does not rebind a saved or ringing occurrence.
 Removing a code revokes its local authority and turns off future alarms bound to
 it. It never releases a ringing occurrence. Replacing a code requires another

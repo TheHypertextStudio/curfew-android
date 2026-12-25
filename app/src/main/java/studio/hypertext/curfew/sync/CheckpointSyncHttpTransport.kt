@@ -28,11 +28,17 @@ internal class CheckpointSyncHttpTransport(
     private val authenticator: NativeDeviceProofAuthenticator,
 ) : CheckpointSyncTransport {
     private val devices = NativeAccountRecoveryTransport(context, httpClient)
+    private val preferences = CurfewPreferences(context)
     private val client = CurfewAuthenticatedClient.forContext(context, httpClient, authenticator)
 
     override fun currentDeviceId(): String = authenticator.deviceId()
 
-    override suspend fun listDevices(): List<AccountDeviceEnrollment> = devices.listDevices()
+    override suspend fun listDevices(): List<AccountDeviceEnrollment> =
+        devices.listDevices().also { listed ->
+            listed.firstOrNull { it.deviceId == currentDeviceId() }?.let {
+                preferences.recordAccountKeyEpoch(it.keyEpoch)
+            }
+        }
 
     override suspend fun fetch(namespace: EncryptedRecordNamespace): List<EncryptedRecord> {
         val response =
@@ -60,6 +66,17 @@ internal class CheckpointSyncHttpTransport(
         const val MAX_RECORDS_BYTES = 16 * 1024 * 1024
     }
 }
+
+/** Builds the production [AccountWakeReleaseReader] over the Keystore and the sync service. */
+internal fun androidWakeReleaseReader(
+    appContext: Context,
+    proofAuthenticator: NativeDeviceProofAuthenticator,
+    httpClient: HttpClient = CurfewHttpClient.shared,
+): AccountWakeReleaseReader =
+    AccountWakeReleaseReader(
+        transport = CheckpointSyncHttpTransport(appContext, httpClient, proofAuthenticator),
+        rootKey = { AccountKeyMaterialStore(appContext).accountRootKey() },
+    )
 
 /** Builds the production [CheckpointSynchronizer] over Room, the Keystore, and the sync service. */
 internal fun androidCheckpointSynchronizer(

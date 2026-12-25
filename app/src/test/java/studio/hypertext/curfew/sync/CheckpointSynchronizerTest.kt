@@ -14,23 +14,13 @@ import studio.hypertext.curfew.checkpoint.ResponseStatus
 import studio.hypertext.curfew.persistence.CheckpointRepository
 import studio.hypertext.curfew.persistence.FakeCheckpointDao
 import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
-import studio.hypertext.curfew.protocols.AccountPublicKeyJWK
-import studio.hypertext.curfew.protocols.Crv
 import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
-import studio.hypertext.curfew.protocols.Kty
-import java.math.BigInteger
-import java.security.KeyPair
-import java.security.KeyPairGenerator
-import java.security.Signature
-import java.security.interfaces.ECPublicKey
-import java.security.spec.ECGenParameterSpec
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneOffset
-import java.util.Base64
 
 /** Runs two devices against an in-memory account that enforces the sync service's version and counter rules. */
 class CheckpointSynchronizerTest {
@@ -255,14 +245,14 @@ class CheckpointSynchronizerTest {
         var hasRootKey = true
         val changedDefinitions = mutableSetOf<String>()
         val repository = CheckpointRepository(FakeCheckpointDao()) { now }
-        private val keys = generateKeys()
+        private val keys = generateRecordKeys()
         private var counter = 0L
         private val synchronizer =
             CheckpointSynchronizer(
                 repository = repository,
                 transport = this,
                 rootKey = { if (hasRootKey) ByteArray(32) { it.toByte() } else null },
-                signer = { input -> sign(keys, input) },
+                signer = { input -> signRecord(keys, input) },
                 reserveWriterCounter = { if (outboxBlocked) null else ++counter },
                 historyClearedAt = { clearedAt },
                 onDefinitionsChanged = { changedDefinitions += it },
@@ -270,7 +260,7 @@ class CheckpointSynchronizerTest {
             )
 
         init {
-            account.devices[id] = enrollment(id, keys)
+            account.devices[id] = testEnrollment(id, keys)
         }
 
         suspend fun sync(): SyncRecordDelivery = synchronizer.sync()
@@ -331,36 +321,5 @@ class CheckpointSynchronizerTest {
                     CheckpointSchedule.Interval(LocalTime.of(9, 0), LocalTime.of(17, 0), Duration.ofHours(2)),
                 weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
             )
-
-        fun generateKeys(): KeyPair =
-            KeyPairGenerator.getInstance("EC").run {
-                initialize(ECGenParameterSpec("secp256r1"))
-                generateKeyPair()
-            }
-
-        fun sign(
-            keys: KeyPair,
-            input: ByteArray,
-        ): ByteArray =
-            Signature.getInstance("SHA256withECDSAinP1363Format").run {
-                initSign(keys.private)
-                update(input)
-                sign()
-            }
-
-        // Epoch 3 proves that records carry the device's own epoch and not the default of 1.
-        fun enrollment(
-            id: String,
-            keys: KeyPair,
-        ): AccountDeviceEnrollment {
-            val point = (keys.public as ECPublicKey).w
-            val jwk = AccountPublicKeyJWK(Crv.P256, Kty.Ec, coordinate(point.affineX), coordinate(point.affineY))
-            return AccountDeviceEnrollment(id, jwk, "2026-12-01T00:00:00Z", 3, "0.1", jwk)
-        }
-
-        fun coordinate(value: BigInteger): String {
-            val bytes = value.toByteArray().takeLast(32).toByteArray()
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32 - bytes.size) + bytes)
-        }
     }
 }

@@ -6,7 +6,7 @@ import studio.hypertext.curfew.callback.callbackPollScheduler
 import studio.hypertext.curfew.checkin.PlaceCheckInRepository
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
-import studio.hypertext.curfew.sync.AccountPlaceCheckInPublisher
+import studio.hypertext.curfew.sync.AccountAlarmReleasePublisher
 
 /**
  * Wires the repository for Android entry points and fixtures that construct
@@ -21,7 +21,7 @@ internal fun createAndroidPlaceCheckInRepository(context: Context): PlaceCheckIn
         cameraChecker = AndroidCameraAvailabilityChecker(appContext),
         runtime = AlarmRuntimeRepository(appContext),
         alarms = SunriseScheduler(appContext, appContext.callbackPollScheduler()),
-        publisher = AccountPlaceCheckInPublisher(appContext),
+        publisher = AccountAlarmReleasePublisher(appContext),
         ioDispatcher = Dispatchers.IO,
     )
 }

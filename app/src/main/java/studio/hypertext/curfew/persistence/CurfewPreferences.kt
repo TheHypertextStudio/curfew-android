@@ -117,6 +117,16 @@ class CurfewPreferences(
 
     suspend fun clearCallbackIfSelected(callbackId: String) = callbackSelection.clearIfSelected(callbackId)
 
+    /**
+     * The key epoch the account last listed for this device. Account recovery raises it, and the
+     * service refuses a record sealed with an older one, so an offline release still needs it.
+     */
+    suspend fun accountKeyEpoch(): Long = store.data.first()[ACCOUNT_KEY_EPOCH] ?: INITIAL_KEY_EPOCH
+
+    suspend fun recordAccountKeyEpoch(epoch: Long) {
+        store.edit { it[ACCOUNT_KEY_EPOCH] = epoch }
+    }
+
     suspend fun nextWriterCounter(): Long {
         var next = 0L
         store.edit { preferences ->
@@ -149,6 +159,8 @@ class CurfewPreferences(
         val READINESS_ACKNOWLEDGED = booleanPreferencesKey("readiness_acknowledged")
         val TEST_SOUND_COMPLETED = booleanPreferencesKey("alarm_sound_confirmed")
         val WRITER_COUNTER = longPreferencesKey("device_writer_counter")
+        const val INITIAL_KEY_EPOCH = 1L
+        val ACCOUNT_KEY_EPOCH = longPreferencesKey("account_key_epoch")
         val DEVICE_STATUS_VERSION = longPreferencesKey("device_status_version")
         val CHECKPOINT_HISTORY_CLEARED_AT = longPreferencesKey("checkpoint_history_cleared_at")
         val APPEARANCE_PALETTE = stringPreferencesKey("appearance_palette")

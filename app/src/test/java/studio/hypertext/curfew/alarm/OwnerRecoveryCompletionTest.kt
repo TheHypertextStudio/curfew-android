@@ -32,9 +32,10 @@ class OwnerRecoveryCompletionTest {
                         true
                     },
                     finishOccurrence = { calls += "consumed:$it" },
+                    share = { calls += "shared:$it" },
                 )
             assertEquals(OwnerRecoveryResult.Recovered, completion.complete(approval))
-            assertEquals(listOf("saved:campaign", "consumed:campaign"), calls)
+            assertEquals(listOf("saved:campaign", "consumed:campaign", "shared:campaign"), calls)
         }
 
     @Test
@@ -45,6 +46,7 @@ class OwnerRecoveryCompletionTest {
                 OwnerRecoveryCompletion(
                     save = { throw IOException("disk unavailable") },
                     finishOccurrence = { finished = true },
+                    share = { finished = true },
                 )
             assertEquals(OwnerRecoveryResult.NotSaved, completion.complete(approval))
             assertFalse(finished)
@@ -54,7 +56,12 @@ class OwnerRecoveryCompletionTest {
     fun anAlreadyFinishedAlarmIsNotOverwrittenOrConsumed() =
         runBlocking {
             var finished = false
-            val completion = OwnerRecoveryCompletion(save = { false }, finishOccurrence = { finished = true })
+            val completion =
+                OwnerRecoveryCompletion(
+                    save = { false },
+                    finishOccurrence = { finished = true },
+                    share = { finished = true },
+                )
             assertEquals(OwnerRecoveryResult.NotActive, completion.complete(approval))
             assertFalse(finished)
         }
@@ -63,6 +70,7 @@ class OwnerRecoveryCompletionTest {
     fun schedulingTomorrowCannotUndoTodaysCommittedRecovery() =
         runBlocking {
             var saved = false
+            var shared = false
             val completion =
                 OwnerRecoveryCompletion(
                     save = {
@@ -70,9 +78,11 @@ class OwnerRecoveryCompletionTest {
                         true
                     },
                     finishOccurrence = { throw IOException("cannot schedule tomorrow") },
+                    share = { shared = true },
                 )
             assertEquals(OwnerRecoveryResult.RecoveredNextAlarmUnavailable, completion.complete(approval))
             assertTrue(saved)
+            assertTrue("The owner's other devices still open", shared)
         }
 
     @Test
@@ -91,6 +101,7 @@ class OwnerRecoveryCompletionTest {
                             yield()
                             finished = true
                         },
+                        share = {},
                     ).complete(approval)
                 }
             job.join()
@@ -100,7 +111,8 @@ class OwnerRecoveryCompletionTest {
     @Test
     fun cancellationDoesNotTurnIntoAStorageFailure() =
         runBlocking {
-            val completion = OwnerRecoveryCompletion(save = { throw CancellationException() }, finishOccurrence = {})
+            val completion =
+                OwnerRecoveryCompletion(save = { throw CancellationException() }, finishOccurrence = {}, share = {})
             assertTrue(runCatching { completion.complete(approval) }.exceptionOrNull() is CancellationException)
         }
 }

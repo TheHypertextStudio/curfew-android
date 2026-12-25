@@ -30,7 +30,6 @@ class WakeOutboxPublisher(
         outcome: WakeOutcome,
         writerDeviceId: String,
         version: Long,
-        keyEpoch: Long = 1,
     ): Boolean =
         withContext(ioDispatcher) {
             val rootKey =
@@ -38,7 +37,9 @@ class WakeOutboxPublisher(
                     ?: return@withContext false
             RecordWriterOrder.numberAndEnqueue {
                 val recordId = UUID.randomUUID().toString()
-                val writerCounter = CurfewPreferences(appContext).nextWriterCounter()
+                val preferences = CurfewPreferences(appContext)
+                val writerCounter = preferences.nextWriterCounter()
+                val keyEpoch = preferences.accountKeyEpoch()
                 val fields =
                     buildList<Pair<String, Any>> {
                         outcome.attemptsCompleted?.let { add("attemptsCompleted" to it) }
