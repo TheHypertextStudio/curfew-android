@@ -24,7 +24,8 @@ class LaunchRequestTest {
     @Test
     fun docketCallbackUsesVerifiedHttpsAppLinkAndRejectsCustomScheme() {
         val valid = "${DocketAuthorization.redirectUri(DocketEndpoints.current)}?code=docket-code&state=docket-state"
-        val request = parseLaunchRequest(valid, showAlarm = true, campaignId = "alarm-1") as LaunchRequest.DocketCallback
+        val request =
+            parseLaunchRequest(valid, showAlarm = true, campaignId = "alarm-1") as LaunchRequest.DocketCallback
         assertEquals(valid, request.url)
         assertFalse(request.toString().contains("docket-code"))
         assertFalse(request.toString().contains("docket-state"))
