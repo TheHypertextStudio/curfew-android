@@ -78,7 +78,9 @@ internal fun CollateralWorkBlock(now: ZonedDateTime) {
     val context = LocalContext.current
     val apps =
         remember(context) {
-            CollateralStory.workApps.map { app ->
+            val settings = CollateralStory.workBlocks.settings
+            val allowed = settings.defaultPackages + settings.alwaysAllowedPackages
+            CollateralStory.workApps.filter { it.packageName in allowed }.map { app ->
                 AllowedAppEntry(app.packageName, app.name, drawAppIcon(context, appIcons.getValue(app.name)))
             }
         }
@@ -100,7 +102,7 @@ internal fun CollateralWorkBlock(now: ZonedDateTime) {
                     WorkBlockCopy.blockedLine(
                         appName = CollateralStory.BLOCKED_APP,
                         // The block screen drops AM and PM from this line.
-                        shortEnd = endLabel.substringBefore('\u00A0'),
+                        shortEnd = endLabel.takeWhile { it.isDigit() || it == ':' },
                         task = CollateralStory.TASK,
                     ),
                 allowedApps = apps,
