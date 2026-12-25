@@ -5,7 +5,7 @@ Action: Implement and verify the complete recovery path before accepting P1.
 Date: October 19, 2026.
 Status: Authorization, persistence, migration, native input, and real Android credential success/cancellation passed on the controlled API36 emulator. Physical-device and whole-app acceptance remain incomplete.
 
-Recovery stops the current phone's alarm without claiming that its check-in succeeded. It requires a trimmed reason of at least 50 characters, a three-second confirmation, and fresh Android screen-lock authentication. Curfew records an Overridden outcome and the reason in one local transaction. It does not send a wake-success receipt or release another device.
+Recovery stops the current phone's alarm without claiming that its check-in succeeded. It requires a trimmed reason of at least 50 characters, a three-second confirmation, and fresh Android screen-lock authentication. Curfew records an Overridden outcome and the reason in one local transaction. It does not send a wake-success receipt. When the phone has an account, it does open the owner's other devices for the morning: the encrypted release carries the result `remote_override` and leaves out the reason. See [One morning unlock opens every device](SUNRISE_NETWORK.md#one-morning-unlock-opens-every-device).
 
 ## Authorization
 
@@ -33,7 +33,7 @@ The coordinator must re-read the requested occurrence after Android confirmation
 
 After commitment, cancel the matching transition and callback work, consume the matching saved occurrence, and attempt to schedule the next morning. Failure to schedule tomorrow must not change the recorded result or report that today's recovery failed.
 
-The audit stays in app-private local Room storage. It contains the request ID, occurrence ID, reason, and confirmation time. It is excluded from Android backup by the existing app backup policy. Do not log reasons or publish them through optional account synchronization.
+The audit stays in app-private local Room storage. It contains the request ID, occurrence ID, reason, and confirmation time. It is excluded from Android backup by the existing app backup policy. Do not log reasons or publish them through optional account synchronization. The release sent to other devices holds only the occurrence ID, the time, the result and the device ID.
 
 ## Verification and release impact
 

@@ -250,7 +250,7 @@ internal class CheckpointSynchronizer(
     }
 }
 
-private fun EncryptedRecord.updatedAtOrNull(): Instant? = runCatching { Instant.parse(updatedAt) }.getOrNull()
+internal fun EncryptedRecord.updatedAtOrNull(): Instant? = runCatching { Instant.parse(updatedAt) }.getOrNull()
 
 /** Runs a checkpoint pass and turns an unexpected failure into a retryable result. */
 internal suspend fun CheckpointSynchronizer.syncOrRetryLater(): SyncRecordDelivery =

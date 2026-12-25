@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import studio.hypertext.curfew.alarm.AlarmCampaignState
+import studio.hypertext.curfew.alarm.AlarmReleasePublisher
 import studio.hypertext.curfew.alarm.SunriseScheduleLock
 import studio.hypertext.curfew.di.IoDispatcher
 import studio.hypertext.curfew.persistence.CurfewPreferences
@@ -31,11 +32,6 @@ internal interface PlaceCheckInAlarmLifecycle {
     suspend fun finishOccurrence(campaignId: String): PlaceAlarmCompletion
 }
 
-/** Optionally publishes a local success to the account's other devices. */
-internal fun interface PlaceCheckInPublisher {
-    suspend fun publish(terminal: AlarmCampaignState.Satisfied)
-}
-
 /**
  * Stores place-code drafts and enrollments, and validates scans against the
  * code bound to an active alarm. The local terminal write happens before
@@ -50,7 +46,7 @@ class PlaceCheckInRepository
         private val cameraChecker: CameraAvailabilityChecker,
         private val runtime: AlarmRuntimeRepository,
         private val alarms: PlaceCheckInAlarmLifecycle,
-        private val publisher: PlaceCheckInPublisher,
+        private val publisher: AlarmReleasePublisher,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : PlaceCheckInSetupAccess {
         override fun cameraReady(): Boolean = cameraChecker.isCameraReady()
@@ -150,7 +146,7 @@ class PlaceCheckInRepository
                 withContext(kotlinx.coroutines.NonCancellable) {
                     // The terminal Room write precedes all scheduling and network side effects.
                     val completion = alarms.finishOccurrence(campaignId)
-                    publisher.publish(terminal)
+                    publisher.publish(terminal.campaignId, terminal.satisfiedAt)
                     when (completion) {
                         PlaceAlarmCompletion.COMPLETE -> PlaceApprovalResult.CHECKED_IN
                         PlaceAlarmCompletion.NEXT_ALARM_UNAVAILABLE -> PlaceApprovalResult.NEXT_ALARM_UNAVAILABLE

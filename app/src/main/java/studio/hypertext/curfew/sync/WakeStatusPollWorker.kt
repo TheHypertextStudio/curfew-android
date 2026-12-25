@@ -37,7 +37,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
- * WorkManager worker that polls remote wake-status and active override endpoints for a campaign,
+ * WorkManager worker that stops a started alarm once another of the owner's devices is unlocked for
+ * the morning. It also polls remote wake-status and active override endpoints for a campaign,
  * applying conditional `ETag`/`If-None-Match` caching on `wake-status` polls and completing local
  * occurrence playback once the campaign reaches a terminal state.
  */
@@ -51,6 +52,7 @@ class WakeStatusPollWorker
         private val proofAuthenticator: NativeDeviceProofAuthenticator,
         private val secretStore: SecretStore,
         private val runtime: AlarmRuntimeRepository,
+        private val releases: AccountWakeReleaseReader,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : CoroutineWorker(appContext, workerParameters) {
         constructor(
@@ -67,6 +69,7 @@ class WakeStatusPollWorker
             proofAuthenticator = NativeDeviceProofAuthenticator(appContext, CurfewHttpClient.shared),
             secretStore = AndroidKeystoreSecretStore(appContext),
             runtime = AlarmRuntimeRepository(appContext),
+            releases = androidWakeReleaseReader(appContext, NativeDeviceProofAuthenticator(appContext)),
             ioDispatcher = Dispatchers.IO,
         )
 
@@ -89,6 +92,11 @@ class WakeStatusPollWorker
             } ?: return Result.success()
             val deviceId = withContext(ioDispatcher) { proofAuthenticator.deviceId() }
 
+            suspendRunCatching { releases.release(local) }.getOrNull()?.let { released ->
+                runtime.save(released)
+                return completeCampaign(campaignId)
+            }
+
             val overrideResult = applyActiveOverride(local, campaignId, deviceId)
             if (overrideResult != null) return overrideResult
 
@@ -108,7 +116,7 @@ class WakeStatusPollWorker
                 WakeStatusPollScheduler.schedule(
                     applicationContext,
                     campaignId,
-                    Duration.ofSeconds(60),
+                    pollInterval(local),
                     failureCount = 0,
                 )
                 return Result.success()
@@ -125,7 +133,7 @@ class WakeStatusPollWorker
             WakeStatusPollScheduler.schedule(
                 applicationContext,
                 campaignId,
-                Duration.ofSeconds(60),
+                pollInterval(local),
                 failureCount = 0,
             )
             return Result.success()
@@ -259,6 +267,10 @@ class WakeStatusPollWorker
                 if (status !in 200..299) error("sync returned HTTP $status")
                 Json.decodeFromString(response.body)
             }
+
+        /** The sync socket is closed between rings, so a started alarm asks more often. */
+        private fun pollInterval(local: AlarmCampaignState): Duration =
+            Duration.ofSeconds(if (local is AlarmCampaignState.Quiet) 15 else 60)
 
         private fun retryDelay(failureCount: Int): Duration {
             val seconds = (15L shl failureCount.coerceIn(0, 2)).coerceAtMost(60L)

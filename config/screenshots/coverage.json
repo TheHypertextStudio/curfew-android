@@ -175,7 +175,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/RequestNotificationsEffect.kt": "323f2143a2311f222cdcf60ac621fcb10a28d220b3057cf188a380158c614b9f",
     "app/src/main/java/studio/hypertext/curfew/ui/RestoreOnResumeEffect.kt": "7195f3794b0a475136ad96db8b91a41fd3706aaea424dece5c97ddcdeb2a23d2",
     "app/src/main/java/studio/hypertext/curfew/ui/RingingAlarmPresentation.kt": "a977b2cef5fc857d3b5c3106c911e9e84e2d066dc24dbc14ac8f13b610276989",
-    "app/src/main/java/studio/hypertext/curfew/ui/RingingAlarmViewModel.kt": "2a2ebdbdc5a0f4104958d6c07106733c6796c73c7f16bacc0f1ca7f0a3aff790",
+    "app/src/main/java/studio/hypertext/curfew/ui/RingingAlarmViewModel.kt": "6e0c872182cdfbf3e2e2e5e630363a5964e64d90a5622e809c8d1148c6b9d49e",
     "app/src/main/java/studio/hypertext/curfew/ui/SavedPlaceCodeCard.kt": "c7f0c6c6d58e0e8f1c282ad756265bbee7ec448aa77bcae5481eb7afdcda7ae5",
     "app/src/main/java/studio/hypertext/curfew/ui/SettingsListDetailComponents.kt": "7d18e7f997ca2105b1a32ebf74d56a1c209db67aec53dda87f6a54837bfdebb7",
     "app/src/main/java/studio/hypertext/curfew/ui/SettingsListDetailLayout.kt": "365abd2d9a968e1758ba6b0c917a525dd474d887ee3e6b87bfbc03b066ebe5e7",

@@ -16,6 +16,9 @@ import kotlinx.coroutines.launch
 import studio.hypertext.curfew.alarm.OwnerRecoveryAuthorization
 import studio.hypertext.curfew.alarm.OwnerRecoveryCompletion
 import studio.hypertext.curfew.alarm.OwnerRecoveryResult
+import studio.hypertext.curfew.protocols.Result
+import studio.hypertext.curfew.sync.AccountAlarmReleasePublisher
+import java.time.Instant
 
 class AndroidOwnerRecovery(
     private val activity: ComponentActivity,
@@ -37,6 +40,7 @@ class AndroidOwnerRecovery(
         OwnerRecoveryCompletion(
             save = { AlarmOwnerRecoveryRepository(activity).recover(it) },
             finishOccurrence = { SunriseScheduler(activity).completeOccurrence(it) },
+            share = { AccountAlarmReleasePublisher(activity).publish(it, Instant.now(), Result.RemoteOverride) },
         )
 
     fun beginHold(

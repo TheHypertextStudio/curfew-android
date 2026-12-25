@@ -17,6 +17,8 @@ sealed interface OwnerRecoveryResult {
 class OwnerRecoveryCompletion(
     private val save: suspend (AuthorizedOwnerRecovery) -> Boolean,
     private val finishOccurrence: suspend (String) -> Unit,
+    /** Tells the owner's other devices, whether or not tomorrow's alarm could be set. */
+    private val share: suspend (String) -> Unit,
 ) {
     suspend fun complete(approval: AuthorizedOwnerRecovery): OwnerRecoveryResult =
         withContext(NonCancellable) {
@@ -31,13 +33,16 @@ class OwnerRecoveryCompletion(
                     return@withContext OwnerRecoveryResult.NotSaved
                 }
             if (!saved) return@withContext OwnerRecoveryResult.NotActive
-            try {
-                finishOccurrence(approval.campaignId)
-                OwnerRecoveryResult.Recovered
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                OwnerRecoveryResult.RecoveredNextAlarmUnavailable
-            }
+            val result =
+                try {
+                    finishOccurrence(approval.campaignId)
+                    OwnerRecoveryResult.Recovered
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    OwnerRecoveryResult.RecoveredNextAlarmUnavailable
+                }
+            share(approval.campaignId)
+            result
         }
 }
