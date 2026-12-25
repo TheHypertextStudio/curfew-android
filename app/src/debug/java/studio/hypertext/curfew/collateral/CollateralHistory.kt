@@ -46,6 +46,7 @@ private val afternoons =
         Afternoon(4, "Fundraiser posts for next week."),
         Afternoon(5, "The posts are ready for review."),
         Afternoon(4, "Reading back the fundraiser posts."),
+        Afternoon(4, "Confirming volunteers for story time."),
     )
 
 /** Evenings on which work ran late, by day of the month. */
