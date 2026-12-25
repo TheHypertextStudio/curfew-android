@@ -101,7 +101,7 @@
     "work_app_picker_category"
   ],
   "reviewedSources": {
-    "app/src/main/AndroidManifest.xml": "61ccc87687bb78a950376e0ea6ef31904483a0243b8d4b9146cf387c60000bf3",
+    "app/src/main/AndroidManifest.xml": "3dceb646bc6d2ed074b82835955587aadb097ed26a2585dea5ae8cd81f45e587",
     "app/src/main/java/studio/hypertext/curfew/MainActivity.kt": "f95669c0dcb67551ff9ba918a5d8a468d634c3c82c727a5f7ccd678032e7b1ea",
     "app/src/main/java/studio/hypertext/curfew/account/AccountRecoveryCoordinator.kt": "65983598a39ed827aa703b8d6a772e0b291b59897d148b989a30ef2f938c7eac",
     "app/src/main/java/studio/hypertext/curfew/enforcement/WorkBlockActivity.kt": "0c1e5041682f6eaf7560102fda1e3c90c387f877068195af1022bc323976bd25",
