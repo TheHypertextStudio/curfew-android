@@ -51,24 +51,28 @@ data class DocketAuthorizationRequest(
  * PKCE and callback rules are tested without Android.
  */
 object DocketAuthorization {
-    /** Redirect host and path under the app's own scheme. */
-    const val CALLBACK_HOST = "docket-oauth"
-    private const val CALLBACK_PATH = "/callback"
+    private const val CALLBACK_SCHEME = "https"
+    internal const val CALLBACK_PATH = "/oauth/callback/native/android"
 
-    /** The redirect URI for a build whose OAuth scheme is [scheme]. */
-    fun redirectUri(scheme: String) = "$scheme://$CALLBACK_HOST$CALLBACK_PATH"
+    /** The verified HTTPS App Link redirect URI for [endpoints] (RFC 8252 Section 7.2). */
+    fun redirectUri(endpoints: DocketEndpoints): String {
+        val authority =
+            requireNotNull(URI(endpoints.webOrigin).rawAuthority) {
+                "Docket web origin must include a host"
+            }
+        return "$CALLBACK_SCHEME://$authority$CALLBACK_PATH"
+    }
 
     /** Creates a request with fresh state and verifier unless the caller supplies them. */
     fun create(
         endpoints: DocketEndpoints,
         clientId: String,
-        scheme: String,
         state: String = randomUrlSafe(STATE_BYTES),
         verifier: String = randomUrlSafe(VERIFIER_BYTES),
     ): DocketAuthorizationRequest {
         require(clientId.isNotEmpty() && state.isNotEmpty() && verifier.length in 43..128)
         val challenge = base64Url(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
-        val redirect = redirectUri(scheme)
+        val redirect = redirectUri(endpoints)
         val query =
             listOf(
                 "client_id" to clientId,
@@ -83,14 +87,16 @@ object DocketAuthorization {
         return DocketAuthorizationRequest("${endpoints.authorizationEndpoint}?$query", state, verifier, redirect)
     }
 
-    /** True when [url] is shaped like a Docket callback for [scheme], before any state check. */
+    /** True when [url] matches the exact HTTPS Docket callback for [endpoints], before any state check. */
     fun isCallback(
         url: String,
-        scheme: String,
-    ): Boolean =
-        runCatching { URI(url) }.getOrNull()?.let {
-            it.scheme == scheme && it.rawAuthority == CALLBACK_HOST && it.rawPath == CALLBACK_PATH
+        endpoints: DocketEndpoints = DocketEndpoints.current,
+    ): Boolean {
+        val expectedAuthority = runCatching { URI(endpoints.webOrigin).rawAuthority }.getOrNull() ?: return false
+        return runCatching { URI(url) }.getOrNull()?.let {
+            it.scheme == CALLBACK_SCHEME && it.rawAuthority == expectedAuthority && it.rawPath == CALLBACK_PATH
         } == true
+    }
 
     /**
      * Returns the authorization code from [url] when it carries exactly one [expectedState], one
@@ -98,10 +104,10 @@ object DocketAuthorization {
      */
     fun authorizationCode(
         url: String,
-        scheme: String,
+        endpoints: DocketEndpoints,
         expectedState: String,
     ): String {
-        if (!isCallback(url, scheme)) throw DocketProtocolException("Not a Docket callback")
+        if (!isCallback(url, endpoints)) throw DocketProtocolException("Not a Docket callback")
         val pairs =
             URI(url).rawQuery.orEmpty().split('&').filter(String::isNotEmpty).map {
                 val (key, value) = (it.split('=', limit = 2) + "").take(2)

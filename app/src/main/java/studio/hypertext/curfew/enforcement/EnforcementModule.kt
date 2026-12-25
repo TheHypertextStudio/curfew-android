@@ -7,7 +7,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import studio.hypertext.curfew.BuildConfig
 import studio.hypertext.curfew.docket.DocketConnection
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.sync.CurfewHttpClient
@@ -48,7 +47,6 @@ object EnforcementModule {
         DocketConnection(
             AndroidKeystoreSecretStore(context),
             CurfewHttpClient.shared,
-            BuildConfig.OAUTH_REDIRECT_SCHEME,
         )
 
     @Provides

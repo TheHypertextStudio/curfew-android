@@ -27,7 +27,7 @@ import java.net.URLDecoder
  */
 class DocketConnectionTest {
     private val endpoints = DocketEndpoints.of("https://docket.test", "https://api.docket.test")
-    private val scheme = "studio.hypertext.curfew"
+    private val callbackUrl = "https://docket.test/oauth/callback/native/android"
 
     /** Plain map standing in for the Keystore store. */
     private class MemorySecrets : SecretStore {
@@ -89,12 +89,15 @@ class DocketConnectionTest {
     private var accessTokensIssued = 0
     private val mcpAuthorizations = mutableListOf<String>()
 
+    private var registerCount = 0
+
     private val docket =
         MockEngine { request ->
             val path = request.url.encodedPath
             when {
                 path.endsWith("/register") -> {
-                    json("""{"client_id":"client-1"}""")
+                    registerCount++
+                    json("""{"client_id":"client-$registerCount"}""")
                 }
 
                 path.endsWith("/token") -> {
@@ -147,26 +150,31 @@ class DocketConnectionTest {
 
     @Test
     fun `authorization request asks for work read and offline access with S256 PKCE`() {
-        val request = DocketAuthorization.create(endpoints, "client-1", scheme, state = "s", verifier = "v".repeat(43))
+        val request = DocketAuthorization.create(endpoints, "client-1", state = "s", verifier = "v".repeat(43))
         val q = query(request.url)
         assertTrue(request.url.startsWith("https://docket.test/api/auth/oauth2/authorize?"))
         assertEquals("work:read offline_access", q["scope"])
         assertEquals("S256", q["code_challenge_method"])
         assertEquals("https://api.docket.test/mcp", q["resource"])
-        assertEquals("studio.hypertext.curfew://docket-oauth/callback", q["redirect_uri"])
+        assertEquals(callbackUrl, q["redirect_uri"])
     }
 
     @Test
-    fun `callback with the wrong state, an error, or a repeated code is rejected`() {
-        val base = "studio.hypertext.curfew://docket-oauth/callback"
-        assertEquals("abc", DocketAuthorization.authorizationCode("$base?state=s&code=abc", scheme, "s"))
+    fun `callback with the wrong state, an error, a custom scheme, or a repeated code is rejected`() {
+        assertEquals("abc", DocketAuthorization.authorizationCode("$callbackUrl?state=s&code=abc", endpoints, "s"))
         listOf(
-            "$base?state=x&code=abc",
-            "$base?state=s&code=abc&error=denied",
-            "$base?state=s&code=a&code=b",
+            "$callbackUrl?state=x&code=abc",
+            "$callbackUrl?state=s&code=abc&error=denied",
+            "$callbackUrl?state=s&code=a&code=b",
+            "$callbackUrl/extra?state=s&code=abc",
+            "https://docket.test:8443/oauth/callback/native/android?state=s&code=abc",
+            "https://user@docket.test/oauth/callback/native/android?state=s&code=abc",
+            "https://evil.test/oauth/callback/native/android?state=s&code=abc",
+            "http://docket.test/oauth/callback/native/android?state=s&code=abc",
+            "studio.hypertext.curfew://docket-oauth/callback?state=s&code=abc",
             "evil://docket-oauth/callback?state=s&code=abc",
         ).forEach { url ->
-            assertTrue(url, runCatching { DocketAuthorization.authorizationCode(url, scheme, "s") }.isFailure)
+            assertTrue(url, runCatching { DocketAuthorization.authorizationCode(url, endpoints, "s") }.isFailure)
         }
     }
 
@@ -174,11 +182,11 @@ class DocketConnectionTest {
     fun `connecting then polling reads the running task over MCP`() =
         runBlocking {
             val secrets = MemorySecrets()
-            val connection = DocketConnection(secrets, CurfewHttpClient.create(docket), scheme, endpoints) { 1_000L }
+            val connection = DocketConnection(secrets, CurfewHttpClient.create(docket), endpoints) { 1_000L }
             assertFalse(connection.isConnected())
             val url = connection.beginConnect()
             val state = query(url).getValue("state")
-            connection.completeConnect("studio.hypertext.curfew://docket-oauth/callback?state=$state&code=good")
+            connection.completeConnect("$callbackUrl?state=$state&code=good")
             assertTrue(connection.isConnected())
 
             val work = connection.readActiveWork()
@@ -188,13 +196,27 @@ class DocketConnectionTest {
         }
 
     @Test
+    fun `changing redirect uri registers a fresh client`() =
+        runBlocking {
+            val secrets = MemorySecrets()
+            secrets.put("docket:client-id", "legacy-client".toByteArray())
+            val connection = DocketConnection(secrets, CurfewHttpClient.create(docket), endpoints) { 1_000L }
+            val url = connection.beginConnect()
+            assertEquals("client-1", query(url)["client_id"])
+            assertEquals(callbackUrl, query(url)["redirect_uri"])
+            assertEquals(1, registerCount)
+            connection.beginConnect()
+            assertEquals(1, registerCount)
+        }
+
+    @Test
     fun `an expired access token is refreshed before polling`() =
         runBlocking {
             val secrets = MemorySecrets()
             var now = 1_000L
-            val connection = DocketConnection(secrets, CurfewHttpClient.create(docket), scheme, endpoints) { now }
+            val connection = DocketConnection(secrets, CurfewHttpClient.create(docket), endpoints) { now }
             val state = query(connection.beginConnect()).getValue("state")
-            connection.completeConnect("studio.hypertext.curfew://docket-oauth/callback?state=$state&code=good")
+            connection.completeConnect("$callbackUrl?state=$state&code=good")
             now += 2 * 3_600_000L
             connection.readActiveWork()
             assertEquals("Bearer access-2", mcpAuthorizations.last())

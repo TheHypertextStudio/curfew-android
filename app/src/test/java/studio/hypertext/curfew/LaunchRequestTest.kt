@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import studio.hypertext.curfew.account.AccountOAuthRedirect
+import studio.hypertext.curfew.docket.DocketAuthorization
+import studio.hypertext.curfew.docket.DocketEndpoints
 
 /**
  * Covers launch precedence and validation without an Android runtime, including redaction of
@@ -17,6 +19,24 @@ class LaunchRequestTest {
         assertEquals(url, request.url)
         assertFalse(request.toString().contains("fixture-code"))
         assertFalse(request.toString().contains("fixture-state"))
+    }
+
+    @Test
+    fun docketCallbackUsesVerifiedHttpsAppLinkAndRejectsCustomScheme() {
+        val valid = "${DocketAuthorization.redirectUri(DocketEndpoints.current)}?code=docket-code&state=docket-state"
+        val request = parseLaunchRequest(valid, showAlarm = true, campaignId = "alarm-1") as LaunchRequest.DocketCallback
+        assertEquals(valid, request.url)
+        assertFalse(request.toString().contains("docket-code"))
+        assertFalse(request.toString().contains("docket-state"))
+
+        for (rejected in listOf(
+            "studio.hypertext.curfew://docket-oauth/callback?code=c&state=s",
+            "https://evil.example/oauth/callback/native/android?code=c&state=s",
+            "${DocketAuthorization.redirectUri(DocketEndpoints.current)}/extra?code=c&state=s",
+            "${DocketAuthorization.redirectUri(DocketEndpoints.current)}?code=%zz",
+        )) {
+            assertEquals(LaunchRequest.None, parseLaunchRequest(rejected))
+        }
     }
 
     @Test

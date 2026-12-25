@@ -2,6 +2,7 @@ package studio.hypertext.curfew
 
 import studio.hypertext.curfew.account.AccountOAuthRedirect
 import studio.hypertext.curfew.docket.DocketAuthorization
+import studio.hypertext.curfew.docket.DocketEndpoints
 import java.net.URI
 import java.net.URISyntaxException
 
@@ -89,7 +90,7 @@ internal fun parseLaunchRequest(
             LaunchRequest.OAuthCallback(requireNotNull(data))
         }
 
-        data != null && DocketAuthorization.isCallback(data, BuildConfig.OAUTH_REDIRECT_SCHEME) -> {
+        uri != null && DocketAuthorization.isCallback(requireNotNull(data), DocketEndpoints.current) -> {
             LaunchRequest.DocketCallback(data)
         }
 
