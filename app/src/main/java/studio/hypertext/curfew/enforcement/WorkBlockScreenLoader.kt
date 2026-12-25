@@ -53,7 +53,9 @@ internal class WorkBlockScreenLoader(
                                 .timeLeftText(it - nowMs, DateFormat.getTimeFormat(context).format(Date(it))),
                     )
                 },
-            blockedLine = WorkBlockCopy.blockedLine(blockedPackage?.let(::nameOf), end?.let(::shortTime), task),
+            // Curfew's own stop button opens this screen with nothing blocked, so it names no app.
+            blockedLine =
+                blockedPackage?.let { WorkBlockCopy.blockedLine(nameOf(it), end?.let(::shortTime), task) },
             blockReason = blockReason,
             allowedApps =
                 launchable(block.allowedAppPackages + alwaysAllowed)

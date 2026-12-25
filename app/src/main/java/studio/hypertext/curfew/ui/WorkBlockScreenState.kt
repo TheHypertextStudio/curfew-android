@@ -26,7 +26,7 @@ internal data class WorkBlockScreenState(
     val label: String,
     val taskTitle: String?,
     val timeLeft: BlockTimeLeft?,
-    val blockedLine: String,
+    val blockedLine: String?,
     val allowedApps: List<AllowedAppEntry>,
     val blockReason: String? = null,
     val asking: Boolean = false,
