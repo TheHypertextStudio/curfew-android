@@ -4,14 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.StateFlow
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.alarm.AlarmSetupUiState
 import studio.hypertext.curfew.readiness.AlarmSoundCheckState
-import studio.hypertext.curfew.readiness.AlarmSoundCheckViewModel
 
 /** Collects [alarmState] once at the Daily NavEntry boundary and binds [DailyRoute]. */
 @Composable
@@ -43,11 +41,10 @@ internal fun ReviewEntry(
     actions: AlarmSetupActions,
 ) {
     val state by alarmState.collectAsStateWithLifecycle()
-    val sound: AlarmSoundCheckViewModel = hiltViewModel()
-    LifecycleResumeEffect(sound) {
-        onPauseOrDispose { sound.cancel() }
+    LifecycleResumeEffect(Unit) {
+        onPauseOrDispose { actions.onStopAlarmSound() }
     }
-    ReviewRoute(appState, state, actions, onPlaySound = sound::play)
+    ReviewRoute(appState, state, actions, onPlaySound = actions.onPlayAlarmSound)
 }
 
 /**
