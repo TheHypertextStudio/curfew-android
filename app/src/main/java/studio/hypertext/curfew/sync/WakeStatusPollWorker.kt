@@ -127,12 +127,7 @@ class WakeStatusPollWorker
 
             if (terminal != null) {
                 statusEtags.remove(campaignId)
-                val override = terminal.override
-                if (override == null) {
-                    runtime.save(terminal.state, writerCounter = status.statusVersion)
-                } else {
-                    saveOverride(terminal.state, override, status.statusVersion, deviceId)
-                }
+                saveTerminal(terminal, status.statusVersion, deviceId)
                 return completeCampaign(campaignId)
             }
 
@@ -163,6 +158,19 @@ class WakeStatusPollWorker
             val nextVersion = runtime.statusVersion(campaignId) + 1
             saveOverride(terminal, activeOverride, nextVersion, deviceId)
             return completeCampaign(campaignId)
+        }
+
+        private suspend fun saveTerminal(
+            terminal: RemoteTerminal,
+            writerCounter: Long,
+            deviceId: String,
+        ) {
+            val override = terminal.override
+            if (override == null) {
+                runtime.save(terminal.state, writerCounter = writerCounter)
+            } else {
+                saveOverride(terminal.state, override, writerCounter, deviceId)
+            }
         }
 
         private suspend fun saveOverride(
