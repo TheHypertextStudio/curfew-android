@@ -25,11 +25,12 @@ stop?", and "End in 10 minutes" stays off until the answer contains a letter or
 a digit. Curfew keeps blocking for the next ten minutes while the block screen
 counts down, and "Keep the block" cancels the exit. When the wait runs out the
 block ends, its occurrences are suppressed so the schedule, calendar or Docket
-cannot restart it, and the exit is logged with its reason (the newest 60 exits
-are kept). Checkpoint history shows each logged exit on the day it ended,
+cannot restart it, and the exit is logged with its reason. The reason field
+stops at 500 characters. Checkpoint history shows each exit on the day it ended,
 among that day's checkpoints, as the block's name, the end time, "Ended
 early" and the typed reason. Search matches the reason or the block name, and
-filtering to one checkpoint hides them.
+filtering to one checkpoint hides them. [Checkpoints](CHECKPOINTS.md#early-unlocks)
+explains how the exit reaches the owner's other devices.
 
 The request is stored in `EnforcementPreferences` under
 `work_block_exit_request` and is tied to one session id, so it survives the app

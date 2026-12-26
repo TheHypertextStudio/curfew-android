@@ -33,7 +33,7 @@ The coordinator must re-read the requested occurrence after Android confirmation
 
 After commitment, cancel the matching transition and callback work, consume the matching saved occurrence, and attempt to schedule the next morning. Failure to schedule tomorrow must not change the recorded result or report that today's recovery failed.
 
-The audit stays in app-private local Room storage. It contains the request ID, occurrence ID, reason, and confirmation time. It is excluded from Android backup by the existing app backup policy. Do not log reasons or publish them through optional account synchronization. The release sent to other devices holds only the occurrence ID, the time, the result and the device ID.
+The audit stays in app-private local Room storage. It contains the request ID, occurrence ID, reason, and confirmation time. It is excluded from Android backup by the existing app backup policy. Do not write reasons to the system log. When the phone has an account, the reason syncs only inside an end-to-end encrypted [early unlock record](CHECKPOINTS.md#early-unlocks), which Hypertext Studio cannot read. The reason field stops at the 500 characters that record allows. The release sent to other devices holds only the occurrence ID, the time, the result and the device ID.
 
 ## Verification and release impact
 

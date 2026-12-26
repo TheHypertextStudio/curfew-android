@@ -9,7 +9,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import studio.hypertext.curfew.R
@@ -23,14 +22,15 @@ import studio.hypertext.curfew.checkpoint.DraftCodec
 import studio.hypertext.curfew.checkpoint.DraftResult
 import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.checkpoint.ResponseStatus
-import studio.hypertext.curfew.enforcement.EnforcementPreferences
-import studio.hypertext.curfew.enforcement.WorkBlockExitRecord
 import studio.hypertext.curfew.persistence.CheckpointRepository
 import studio.hypertext.curfew.persistence.CurfewPreferences
+import studio.hypertext.curfew.persistence.UnlockRepository
 import studio.hypertext.curfew.platform.AndroidCheckpointAlarmGateway
 import studio.hypertext.curfew.platform.CheckpointNotifier
 import studio.hypertext.curfew.platform.CheckpointScheduling
+import studio.hypertext.curfew.protocols.UnlockRecordV1
 import studio.hypertext.curfew.sync.WakeSyncScheduler
+import studio.hypertext.curfew.ui.checkpoints.HistoryEarlyEnds.endedAt
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -59,7 +59,7 @@ internal data class CheckpointsModelState(
     val summary: HistoryMonthSummary = HistoryMonthSummary(),
     val trends: List<QuestionTrend> = emptyList(),
     val records: List<HistoryRecord> = emptyList(),
-    val earlyEnds: List<WorkBlockExitRecord> = emptyList(),
+    val earlyEnds: List<UnlockRecordV1> = emptyList(),
 )
 
 /**
@@ -75,7 +75,7 @@ internal class CheckpointsViewModel
         @ApplicationContext private val context: Context,
         private val repository: CheckpointRepository,
         private val preferences: CurfewPreferences,
-        private val enforcement: EnforcementPreferences,
+        private val unlocks: UnlockRepository,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
         private val zone: ZoneId get() = ZoneId.systemDefault()
@@ -299,7 +299,9 @@ internal class CheckpointsViewModel
             val definitions = repository.definitions()
             val currentYear = YearMonth.now(zone).year
             val earliest = repository.earliestResponseInstant()
-            val yearRange = (earliest?.atZone(zone)?.year ?: currentYear).coerceAtMost(currentYear)..currentYear
+            val earlyEnds = unlocks.all().map { it.record }
+            val firstEntry = listOfNotNull(earliest, earlyEnds.minOfOrNull { it.endedAt() }).minOrNull()
+            val yearRange = (firstEntry?.atZone(zone)?.year ?: currentYear).coerceAtMost(currentYear)..currentYear
             val monthStart =
                 filter.selectedMonth
                     .atDay(1)
@@ -345,15 +347,18 @@ internal class CheckpointsViewModel
                         ),
                     trends = monthTrends(scoped, definitions, filter.selectedMonth),
                     records = records,
-                    earlyEnds = earlyEndsFor(filter),
+                    earlyEnds = matchingEarlyEnds(earlyEnds, filter),
                 )
             }
         }
 
-        /** Work blocks ended early that the current History filter shows. */
-        private suspend fun earlyEndsFor(filter: HistoryFilterState): List<WorkBlockExitRecord> =
+        /** The early ends that the current History filter shows. */
+        private fun matchingEarlyEnds(
+            earlyEnds: List<UnlockRecordV1>,
+            filter: HistoryFilterState,
+        ): List<UnlockRecordV1> =
             HistoryEarlyEnds.filter(
-                records = enforcement.exitHistoryFlow.first(),
+                records = earlyEnds,
                 month = filter.selectedMonth,
                 checkpointId = filter.selectedCheckpointId,
                 date = filter.selectedDate,

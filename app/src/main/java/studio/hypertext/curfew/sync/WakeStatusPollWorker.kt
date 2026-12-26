@@ -31,6 +31,7 @@ import studio.hypertext.curfew.protocols.WakeCampaignState
 import studio.hypertext.curfew.protocols.WakeStatus
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.security.SecretStore
+import studio.hypertext.curfew.unlock.EarlyUnlocks
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
@@ -126,7 +127,12 @@ class WakeStatusPollWorker
 
             if (terminal != null) {
                 statusEtags.remove(campaignId)
-                runtime.save(terminal, writerCounter = status.statusVersion)
+                val override = terminal.override
+                if (override == null) {
+                    runtime.save(terminal.state, writerCounter = status.statusVersion)
+                } else {
+                    saveOverride(terminal.state, override, status.statusVersion, deviceId)
+                }
                 return completeCampaign(campaignId)
             }
 
@@ -155,8 +161,19 @@ class WakeStatusPollWorker
                 }.getOrNull() ?: return null
             statusEtags.remove(campaignId)
             val nextVersion = runtime.statusVersion(campaignId) + 1
-            runtime.save(terminal, writerCounter = nextVersion)
+            saveOverride(terminal, activeOverride, nextVersion, deviceId)
             return completeCampaign(campaignId)
+        }
+
+        private suspend fun saveOverride(
+            terminal: AlarmCampaignState,
+            override: RemoteOverride,
+            writerCounter: Long,
+            deviceId: String,
+        ) {
+            val unlock = runCatching { EarlyUnlocks.fromRemoteOverride(override, deviceId) }.getOrNull()
+            runtime.saveOverride(terminal as AlarmCampaignState.Overridden, writerCounter, unlock)
+            if (unlock != null) WakeSyncScheduler.accelerate(applicationContext)
         }
 
         private suspend fun terminalFromStatus(
@@ -164,7 +181,7 @@ class WakeStatusPollWorker
             status: WakeStatus,
             campaignId: String,
             deviceId: String,
-        ): AlarmCampaignState? =
+        ): RemoteTerminal? =
             suspendRunCatching {
                 when (status.state) {
                     WakeCampaignState.Satisfied -> {
@@ -179,7 +196,7 @@ class WakeStatusPollWorker
                                     Instant.parse(status.updatedAt),
                                     "Selected device condition",
                                 )
-                            }
+                            }.let { RemoteTerminal(it) }
                     }
 
                     WakeCampaignState.Overridden -> {
@@ -196,7 +213,7 @@ class WakeStatusPollWorker
                                 override,
                                 status.statusVersion,
                             )
-                            WakeConvergenceReducer().overrideState(local, override)
+                            RemoteTerminal(WakeConvergenceReducer().overrideState(local, override), override)
                         }
                     }
 
@@ -276,6 +293,12 @@ class WakeStatusPollWorker
             val seconds = (15L shl failureCount.coerceIn(0, 2)).coerceAtMost(60L)
             return Duration.ofSeconds(seconds)
         }
+
+        /** How a remote status ended the alarm, with the override when that is what did it. */
+        private class RemoteTerminal(
+            val state: AlarmCampaignState,
+            val override: RemoteOverride? = null,
+        )
 
         companion object {
             const val KEY_CAMPAIGN_ID = "campaign_id"

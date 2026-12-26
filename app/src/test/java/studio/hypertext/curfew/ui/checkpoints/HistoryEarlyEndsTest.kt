@@ -5,6 +5,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.enforcement.WorkBlockExitRecord
+import studio.hypertext.curfew.protocols.UnlockRecordV1
+import studio.hypertext.curfew.protocols.UnlockSubject
+import studio.hypertext.curfew.unlock.EarlyUnlocks
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
@@ -19,19 +22,21 @@ class HistoryEarlyEndsTest {
         hour: Int,
         reason: String = "A call came in",
         label: String = "Deep work",
-    ): WorkBlockExitRecord {
+    ): UnlockRecordV1 {
         val ended = ZonedDateTime.of(day.atTime(hour, 5), zone).toInstant().toEpochMilli()
-        return WorkBlockExitRecord(
-            sessionId = "s-$day-$hour",
-            label = label,
-            reason = reason,
-            requestedEpochMs = ended - 600_000,
-            endedEpochMs = ended,
+        return EarlyUnlocks.fromWorkBlockExit(
+            WorkBlockExitRecord(
+                sessionId = "s-$day-$hour",
+                label = label,
+                reason = reason,
+                requestedEpochMs = ended - 600_000,
+                endedEpochMs = ended,
+            ),
         )
     }
 
     private fun filter(
-        records: List<WorkBlockExitRecord>,
+        records: List<UnlockRecordV1>,
         month: YearMonth = YearMonth.of(2026, 12),
         checkpointId: String? = null,
         date: LocalDate? = null,
@@ -78,7 +83,9 @@ class HistoryEarlyEndsTest {
         val strings =
             mapOf(
                 R.string.history_work_block_title to "Work block",
-                R.string.history_work_block_ended_early to "Ended early",
+                R.string.history_alarm_title to "Alarm",
+                R.string.history_bedtime_title to "Bedtime",
+                R.string.history_ended_early to "Ended early",
             )
         val day = LocalDate.of(2026, 12, 18)
         val clock: (LocalTime) -> String = { it.toString() }
@@ -93,5 +100,13 @@ class HistoryEarlyEndsTest {
         val unnamed =
             HistoryEarlyEnds.toEntry(record(day, 15, label = ""), zone, clock) { strings.getValue(it) }
         assertEquals("Work block", unnamed.title)
+
+        val titles =
+            listOf(UnlockSubject.Alarm, UnlockSubject.Lock).map { kind ->
+                HistoryEarlyEnds
+                    .toEntry(record(day, 15, label = "").copy(kind = kind), zone, clock) { strings.getValue(it) }
+                    .title
+            }
+        assertEquals(listOf("Alarm", "Bedtime"), titles)
     }
 }

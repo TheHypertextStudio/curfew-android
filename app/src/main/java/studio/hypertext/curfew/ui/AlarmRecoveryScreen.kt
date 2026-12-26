@@ -68,6 +68,7 @@ import kotlinx.coroutines.withContext
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.alarm.OWNER_RECOVERY_HOLD_MILLIS
 import studio.hypertext.curfew.alarm.OWNER_RECOVERY_REASON_MINIMUM
+import studio.hypertext.curfew.unlock.UnlockReason
 import kotlin.time.TimeSource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -149,7 +150,7 @@ fun AlarmRecoveryScreen(
                 )
                 OutlinedTextField(
                     value = reason,
-                    onValueChange = { reason = it },
+                    onValueChange = { reason = UnlockReason.limitTyped(it) },
                     enabled = !busy,
                     label = { Text("What happened?") },
                     minLines = 4,

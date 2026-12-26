@@ -5,5 +5,6 @@
 
 table sync_outbox: holds only changes that have not been sent yet
 table alarm_recovery_audit: one row for each alarm the person ended through recovery
+table unlocks: one row for each early unlock
 
 CheckpointDao.closeOpenForCheckpoint: reads only the prompts that are still open

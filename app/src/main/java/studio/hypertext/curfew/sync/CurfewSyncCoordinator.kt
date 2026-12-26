@@ -80,6 +80,7 @@ internal class CurfewSyncCoordinator(
     private val recordLastSyncedAt: suspend (Long) -> Unit,
     private val refreshAccessToken: suspend (String) -> TokenRefreshResult = { TokenRefreshResult.MissingCredentials },
     private val syncCheckpoints: suspend () -> SyncRecordDelivery = { SyncRecordDelivery.DELIVERED },
+    private val syncUnlocks: suspend () -> SyncRecordDelivery = { SyncRecordDelivery.DELIVERED },
     private val reportDeviceStatus: suspend () -> Unit = {},
     private val nowMillis: () -> Long = System::currentTimeMillis,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -111,18 +112,19 @@ internal class CurfewSyncCoordinator(
                                 ?: return@withContext SyncExecutionResult.AuthError
                         deliverBatch(operations, accessToken)
                     }
-                val result = syncCheckpointsAfter(delivered)
+                val result = syncHistoryAfter(delivered)
                 suspendRunCatching { reportDeviceStatus() }
                 result
             }
         }
 
-    /** Syncs checkpoints even when a wake record failed, but never hides that wake failure. */
-    private suspend fun syncCheckpointsAfter(delivered: SyncExecutionResult): SyncExecutionResult {
+    /** Syncs checkpoints and early unlocks even when a wake record failed, but never hides that wake failure. */
+    private suspend fun syncHistoryAfter(delivered: SyncExecutionResult): SyncExecutionResult {
         if (delivered == SyncExecutionResult.AuthError) return delivered
         val checkpoints = syncCheckpoints()
+        val unlocks = if (checkpoints == SyncRecordDelivery.AUTH_ERROR) checkpoints else syncUnlocks()
         if (delivered !is SyncExecutionResult.Success) return delivered
-        return when (checkpoints) {
+        return when (checkpoints.takeUnless { it == SyncRecordDelivery.DELIVERED } ?: unlocks) {
             SyncRecordDelivery.DELIVERED -> delivered
             SyncRecordDelivery.AUTH_ERROR -> SyncExecutionResult.AuthError
             SyncRecordDelivery.PARSE_ERROR -> SyncExecutionResult.ParseError
@@ -228,6 +230,9 @@ internal class CurfewSyncCoordinator(
             val checkpoints by lazy {
                 androidCheckpointSynchronizer(appContext, preferences, outboxDao, proofAuthenticator, httpClient)
             }
+            val unlocks by lazy {
+                androidUnlockSynchronizer(appContext, preferences, outboxDao, proofAuthenticator, httpClient)
+            }
             return CurfewSyncCoordinator(
                 isEnrolled = { preferences.state.first().accountEnrolled },
                 syncPolicy = AndroidSyncPolicy(appContext),
@@ -244,6 +249,7 @@ internal class CurfewSyncCoordinator(
                 recordLastSyncedAt = preferences::recordWakeSync,
                 refreshAccessToken = tokenRefresher::refresh,
                 syncCheckpoints = { checkpoints.syncOrRetryLater() },
+                syncUnlocks = { unlocks.syncOrRetryLater() },
                 reportDeviceStatus = { DeviceStatusPublisher(appContext, httpClient).publish() },
                 ioDispatcher = ioDispatcher,
             )

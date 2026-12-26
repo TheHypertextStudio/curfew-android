@@ -4,12 +4,8 @@ import kotlinx.serialization.decodeFromString
 import studio.hypertext.curfew.alarm.AlarmCampaignEngine
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.campaignStartedAt
-import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
-import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
 import studio.hypertext.curfew.protocols.WakeOutcome
-import studio.hypertext.curfew.security.DeviceSignatureVerifier
-import studio.hypertext.curfew.security.EncryptedRecordOpener
 import java.time.Duration
 import java.time.Instant
 
@@ -38,9 +34,9 @@ internal class AccountWakeReleaseReader(
                     .fetch(EncryptedRecordNamespace.Campaigns)
                     .filter { it.writerDeviceId != self && it.updatedAtOrNull() in accepted }
             if (candidates.isEmpty()) return null
-            val devices = transport.listDevices()
+            val inbox = AccountRecordInbox(transport.listDevices(), key)
             candidates
-                .mapNotNull { open(it, devices, key) }
+                .mapNotNull { inbox.open(it, ::releasedAt) }
                 .filter { it in accepted }
                 .minOrNull()
                 ?.let { AlarmCampaignEngine().satisfy(local, maxOf(it, startedAt), CONDITION_LABEL) }
@@ -49,20 +45,8 @@ internal class AccountWakeReleaseReader(
         }
     }
 
-    private fun open(
-        record: EncryptedRecord,
-        devices: List<AccountDeviceEnrollment>,
-        key: ByteArray,
-    ): Instant? {
-        val writer =
-            devices.firstOrNull { it.deviceId == record.writerDeviceId && it.keyEpoch == record.keyEpoch }
-                ?: return null
-        return runCatching {
-            val verifier = DeviceSignatureVerifier(writer.signingPublicKeyJwk.x, writer.signingPublicKeyJwk.y)
-            val plaintext = EncryptedRecordOpener(verifier).open(record, key).toString(Charsets.UTF_8)
-            Instant.parse(checkpointWireJson.decodeFromString<WakeOutcome>(plaintext).releasedAt)
-        }.getOrNull()
-    }
+    private fun releasedAt(plaintext: String): Instant =
+        Instant.parse(checkpointWireJson.decodeFromString<WakeOutcome>(plaintext).releasedAt)
 
     private operator fun ClosedRange<Instant>.contains(at: Instant?): Boolean =
         at != null && at >= start && at <= endInclusive

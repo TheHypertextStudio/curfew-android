@@ -70,17 +70,14 @@ object WorkBlockExitPolicy {
     /** How long Curfew keeps blocking after the owner asks to leave. */
     const val WAIT_MS: Long = 10 * 60_000L
 
-    /** Longest reason kept; longer text is cut, never refused. */
-    const val MAX_REASON_LENGTH: Int = 280
-
     /** Most exits kept in the log; the oldest drop off first. */
     const val HISTORY_LIMIT: Int = 60
 
     /** True when [reason] says something: at least one letter or digit. */
     fun isValidReason(reason: String): Boolean = reason.any(Char::isLetterOrDigit)
 
-    /** The reason as stored: trimmed and cut to [MAX_REASON_LENGTH]. */
-    fun normalizeReason(reason: String): String = reason.trim().take(MAX_REASON_LENGTH)
+    /** The reason as stored: what the owner typed, without the space around it. */
+    fun normalizeReason(reason: String): String = reason.trim()
 
     /** [history] with [record] added, keeping only the newest [HISTORY_LIMIT]. */
     fun appendRecord(

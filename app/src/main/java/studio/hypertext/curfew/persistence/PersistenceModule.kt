@@ -6,6 +6,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import studio.hypertext.curfew.enforcement.EnforcementPreferences
 import javax.inject.Singleton
 
 /**
@@ -40,6 +41,13 @@ object PersistenceModule {
     @Provides
     @Singleton
     fun provideCheckpointRepository(dao: CheckpointDao): CheckpointRepository = CheckpointRepository(dao)
+
+    @Provides
+    @Singleton
+    internal fun provideUnlockRepository(
+        database: CurfewDatabase,
+        enforcement: EnforcementPreferences,
+    ): UnlockRepository = UnlockRepository(database, enforcement)
 
     @Provides
     @Singleton

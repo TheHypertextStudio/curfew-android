@@ -20,6 +20,8 @@ import studio.hypertext.curfew.alarm.AlarmRuntimeSnapshot
 import studio.hypertext.curfew.persistence.AlarmCampaignDao
 import studio.hypertext.curfew.persistence.AlarmCampaignEntity
 import studio.hypertext.curfew.persistence.CurfewDatabase
+import studio.hypertext.curfew.persistence.toEntity
+import studio.hypertext.curfew.protocols.UnlockRecordV1
 import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
@@ -77,6 +79,25 @@ class AlarmRuntimeRepository
 
         fun observe(campaignId: String): Flow<AlarmCampaignState?> =
             dao.observe(campaignId).map { it?.let(::decode) }.distinctUntilChanged()
+
+        /**
+         * Ends an alarm because of a remote override and keeps [unlock] in history, both or neither.
+         * Nothing is kept when the alarm had already ended another way.
+         */
+        internal suspend fun saveOverride(
+            overridden: AlarmCampaignState.Overridden,
+            writerCounter: Long,
+            unlock: UnlockRecordV1?,
+        ): AlarmCampaignState =
+            withContext(Dispatchers.IO) {
+                database.withTransaction {
+                    save(overridden, writerCounter).also { committed ->
+                        if (committed == overridden && unlock != null) {
+                            database.unlockDao().insertNew(listOf(unlock.toEntity(madeHere = true)))
+                        }
+                    }
+                }
+            }
 
         suspend fun save(
             state: AlarmCampaignState,

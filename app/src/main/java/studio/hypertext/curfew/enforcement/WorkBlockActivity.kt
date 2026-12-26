@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import studio.hypertext.curfew.persistence.CurfewPreferences
+import studio.hypertext.curfew.sync.WakeSyncScheduler
 import studio.hypertext.curfew.ui.BlockExitWait
 import studio.hypertext.curfew.ui.WorkBlockCopy
 import studio.hypertext.curfew.ui.WorkBlockScreen
@@ -227,6 +228,7 @@ class WorkBlockActivity : ComponentActivity() {
     private suspend fun completeExit(preferences: EnforcementPreferences) {
         if (preferences.completeExitIfReady(System.currentTimeMillis(), SystemClock.elapsedRealtime())) {
             EnforcementHost.disarmAll()
+            WakeSyncScheduler.accelerate(this)
         }
     }
 

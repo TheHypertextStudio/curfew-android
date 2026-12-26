@@ -114,7 +114,9 @@
     <string name="checkpoint_trend_empty">No ratings this month</string>
     <string name="checkpoint_status_answered">Answered</string>
     <string name="checkpoint_status_skipped">Skipped</string>
-    <string name="history_work_block_ended_early">Ended early</string>
+    <string name="history_ended_early">Ended early</string>
+    <string name="history_alarm_title">Alarm</string>
+    <string name="history_bedtime_title">Bedtime</string>
     <string name="history_work_block_title">Work block</string>
     <string name="checkpoint_status_no_answer">No answer</string>
     <string name="checkpoint_status_waiting">Waiting</string>

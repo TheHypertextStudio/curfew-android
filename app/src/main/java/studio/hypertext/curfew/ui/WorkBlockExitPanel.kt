@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import studio.hypertext.curfew.enforcement.WorkBlockExitPolicy
+import studio.hypertext.curfew.unlock.UnlockReason
 
 /**
  * Which part of the block screen's panel is showing. [MAIN] is the way back to work, [ASKING]
@@ -61,7 +62,7 @@ internal fun BlockExitQuestion(
         )
         OutlinedTextField(
             value = reason,
-            onValueChange = { reason = it.take(WorkBlockExitPolicy.MAX_REASON_LENGTH) },
+            onValueChange = { reason = UnlockReason.limitTyped(it) },
             placeholder = { Text("A call came in, the task is done…") },
             minLines = 2,
             keyboardOptions =

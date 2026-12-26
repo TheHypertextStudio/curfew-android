@@ -18,6 +18,7 @@ import studio.hypertext.curfew.enforcement.judge.OnDeviceWorkBlockModels
 import studio.hypertext.curfew.enforcement.judge.WorkBlockJudge
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.sync.CurfewHttpClient
+import studio.hypertext.curfew.sync.WakeSyncScheduler
 import java.util.Collections
 
 /**
@@ -185,6 +186,7 @@ class EnforcementHost(
                     ),
                 wallClock = System::currentTimeMillis,
                 elapsedClock = SystemClock::elapsedRealtime,
+                onEndedEarly = { WakeSyncScheduler.accelerate(service) },
             )
         scope.launch(Dispatchers.IO) {
             while (isActive) {
