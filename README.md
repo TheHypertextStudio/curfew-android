@@ -7,31 +7,27 @@ An alarm that keeps ringing until you check in, and a way to block distracting a
   <img src="docs/images/work-block.png" width="280" alt="A work block with 47 minutes left and the apps you can still use">
 </p>
 
-Curfew is free and open source. It works without an account or Google services.
-
-Curfew for Android isn't on Google Play yet, and there is no public download. For now, you can build it from source.
-
-## What it does
-
 - **Alarm.** Print a code and leave it away from your bed. The alarm repeats until you scan it. There is no snooze button. If you can't scan the code, you can stop the alarm with a written reason and your screen lock.
 - **Bedtime.** Start bedtime by hand, and Curfew closes the apps you chose until it ends.
 - **Work blocks.** Only the apps you allow stay open during a block. Blocks can start from a weekly schedule, one of your calendars, or your current task in [Docket](https://clearthedocket.com). Calls, messages and maps always work.
 - **Checkpoints.** Curfew asks you a few questions you wrote, at times you choose, and saves the answers.
 
-An optional account syncs your alarms and history with your other devices, with end-to-end encryption.
+Curfew is free and open source. It works without an account or Google services. An optional account syncs your alarms and history with your other devices, with end-to-end encryption.
 
-## Limits and permissions
+## Status
+
+Curfew for Android isn't on Google Play yet, and there is no public download. For now, you can build it from source. It needs Android 13 or later.
+
+### Limits and permissions
 
 - Blocking apps is new and hasn't been tested on every phone. It is off until you turn it on.
 - Blocking needs either Curfew's accessibility service, or Usage access and permission to display over other apps.
 - The alarm needs permission to schedule exact alarms and show notifications. The camera is used only while you scan a code.
 - Curfew can't stop you from turning off the phone, force stopping the app or uninstalling it. After a restart, alarms resume once you unlock the phone.
 
-[Privacy](docs/PRIVACY.md) and [Security](docs/SECURITY.md) have the details.
+## Build
 
-## Build from source
-
-Curfew needs Android 13 or later. To build it, you need JDK 21 and the Android SDK. The build also needs the source of [curfew-protocols](https://github.com/TheHypertextStudio/curfew-protocols), the data formats Curfew's apps share.
+You need JDK 21 and the Android SDK. The build also needs the source of [curfew-protocols](https://github.com/TheHypertextStudio/curfew-protocols), the data formats Curfew's apps share.
 
 ```sh
 git clone https://github.com/TheHypertextStudio/curfew-protocols
@@ -43,13 +39,31 @@ export CURFEW_PROTOCOLS_CHECKOUT="$PWD/../curfew-protocols"
 
 [Development](docs/DEVELOPMENT.md) covers SDK versions, tests and the two editions of the app.
 
+## Code
+
+The app is written in Kotlin with Jetpack Compose.
+
+| Folder      | Contents                                 |
+| ----------- | ---------------------------------------- |
+| `app`       | The app                                  |
+| `llm`       | Runs a small language model on the phone |
+| `benchmark` | Speed tests                              |
+| `docs`      | Guides and design notes                  |
+
+## Documentation
+
+- [Development](docs/DEVELOPMENT.md)
+- [Architecture](docs/ANDROID_ARCHITECTURE.md)
+- [How blocking works](docs/ANDROID_ENFORCEMENT.md)
+- [Testing](docs/TESTING.md)
+- [Privacy](docs/PRIVACY.md) and [security](docs/SECURITY.md)
+- [Curfew for Mac](https://github.com/TheHypertextStudio/curfew)
+
 ## Contributing
 
 Bug reports and pull requests are welcome. Start with the [contributing guide](https://github.com/TheHypertextStudio/.github/blob/main/CONTRIBUTING.md).
 
 Report security problems [privately on GitHub](https://github.com/TheHypertextStudio/curfew-android/security/advisories/new).
-
-Related project: [Curfew for Mac](https://github.com/TheHypertextStudio/curfew).
 
 ## License
 
