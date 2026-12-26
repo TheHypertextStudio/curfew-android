@@ -1,6 +1,5 @@
 package studio.hypertext.curfew.ui
 
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
