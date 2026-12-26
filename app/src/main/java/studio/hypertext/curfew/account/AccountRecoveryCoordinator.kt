@@ -5,6 +5,7 @@ import studio.hypertext.curfew.protocols.RootKeyEnvelope
 import studio.hypertext.curfew.security.AccountRootKeyRecovery
 import java.security.SecureRandom
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.Base64
 
 interface AccountRecoveryTransport {
@@ -39,7 +40,8 @@ class AccountRecoveryCoordinator(
     private val keySink: AccountRootKeySink,
     private val rootEnvelopeOpener: (RootKeyEnvelope) -> ByteArray,
     private val randomBytes: (Int) -> ByteArray = ::secureRandomBytes,
-    private val now: () -> String = { Instant.now().toString() },
+    // Curfew for Mac up to 0.5 reads this time only in whole seconds, and can't open the account otherwise.
+    private val now: () -> String = { Instant.now().truncatedTo(ChronoUnit.SECONDS).toString() },
 ) {
     suspend fun resumeAfterEnrollment(): AccountRecoveryState {
         transport.getRootEnvelope()?.let { envelope ->
