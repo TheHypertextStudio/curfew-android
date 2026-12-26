@@ -19,7 +19,7 @@ private val ratings =
 private fun Sample(dark: Boolean) {
     val start = LocalDate.of(2026, 11, 27)
     val days = (0 until 30).map { TrendDay(start.plusDays(it.toLong()), ratings[it % ratings.size], 0) }
-    val trend = CheckpointTrend(days, 3.6, days[4])
+    val trend = CheckpointTrend(days, 3.6, days[4].date)
     CurfewTheme(darkTheme = dark, dynamicColor = false) {
         Surface {
             Column { TrendCard(QuestionTrend("a", "Evening check", "b", "How focused did you feel today?", 5, trend)) }
