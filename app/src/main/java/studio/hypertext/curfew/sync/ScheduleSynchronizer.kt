@@ -90,8 +90,13 @@ internal class ScheduleSynchronizer(
         val agreed = week.agreed()
         when {
             agreed == null -> week.remember(AgreedWeek(local, newestAt ?: Instant.EPOCH))
-            local != agreed.plan && newest != null -> publish(local, newest.second, records, self, key)
-            newest != null && newestAt != null && newestAt > agreed.updatedAt -> receive(local, newest.second, newestAt)
+
+            // With no shared week yet, note the edit so it cannot later replace a week written after it.
+            newest == null -> if (local != agreed.plan) week.remember(AgreedWeek(local, agreed.updatedAt))
+
+            local != agreed.plan -> publish(local, newest.second, records, self, key)
+
+            newestAt != null && newestAt > agreed.updatedAt -> receive(local, newest.second, newestAt)
         }
     }
 
