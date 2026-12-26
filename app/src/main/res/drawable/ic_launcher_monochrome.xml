@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The same window as one shape, which the launcher colors to match the wallpaper. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M39.234375,56.3203125a14.765625,14.765625 0,1 0,29.53125 0a14.765625,14.765625 0,1 0,-29.53125 0z" />
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M29.883,33.742A3.859,3.859 0,0 1,33.742,29.883L74.258,29.883A3.859,3.859 0,0 1,78.117,33.742L78.117,74.258A3.859,3.859 0,0 1,74.258,78.117L33.742,78.117A3.859,3.859 0,0 1,29.883,74.258ZM33.742,33.742L74.258,33.742L74.258,50.072L33.742,50.072ZM33.742,53.518L74.258,53.518L74.258,66.541L61.27,66.541A7.318,7.318 0,0 0,46.73,66.541L33.742,66.541Z" />
 </vector>

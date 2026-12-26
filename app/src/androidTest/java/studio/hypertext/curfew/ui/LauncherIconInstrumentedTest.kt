@@ -4,17 +4,20 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.ColorSpace
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.drawable.AdaptiveIconDrawable
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.hypertext.curfew.R
+import kotlin.math.hypot
 
+/**
+ * Checks the packaged launcher and status bar icons, which show a square window with a white sash over the sea.
+ * Colors and positions come from the Mac app's icon. docs/ANDROID_ICON.md lists them.
+ */
 class LauncherIconInstrumentedTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
@@ -108,80 +111,73 @@ class LauncherIconInstrumentedTest {
         }
     }
 
-    @Test fun launcherPreservesTheMacFullSunAndSourceProportions() {
+    @Test fun windowKeepsTheMacColorsInsideEveryLauncherMask() {
         val icon = context.getDrawable(R.mipmap.ic_launcher) as AdaptiveIconDrawable
         val foreground = render(icon.foreground)
-        assertEquals(
-            "The Mac sun stays a complete disc, including its lower half",
-            255,
-            Color.alpha(foreground.getPixel(54, 68)),
-        )
-        assertEquals("The sun keeps the source asset's orange", Color.rgb(238, 135, 59), foreground.getPixel(54, 56))
-        assertEquals("No invented horizon surrounds the Mac sun", 0, Color.alpha(foreground.getPixel(30, 65)))
-        assertEquals("No baked-in Apple tile surrounds the sun", 0, Color.alpha(foreground.getPixel(0, 0)))
-        val mono = render(requireNotNull(icon.monochrome))
-        var weight = 0.0
-        var weightedX = 0.0
-        var weightedY = 0.0
-        var left = 108
-        var right = -1
-        var top = 108
-        var bottom = -1
+        assertEquals("The setting sun", Color.rgb(255, 251, 240), foreground.getPixel(54, 64))
+        assertEquals("The sea", Color.rgb(36, 51, 91), foreground.getPixel(40, 72))
+        val sky = foreground.getPixel(54, 36)
+        assertTrue("The sky is blue at the top", Color.blue(sky) > Color.red(sky) + 80)
+        val dusk = foreground.getPixel(38, 63)
+        assertTrue("The sky is orange above the sea", Color.red(dusk) > Color.blue(dusk) + 80)
+        val bar = foreground.getPixel(40, 52)
+        assertTrue("The white sash crosses the window", minOf(Color.red(bar), Color.green(bar), Color.blue(bar)) > 220)
+        assertEquals("The wall belongs to the background", 0, Color.alpha(foreground.getPixel(24, 54)))
+        val bounds = visibleBounds(foreground)
+        assertEquals("The window is centered", 54f, bounds.centerX(), 1f)
         for (y in 0 until 108) {
             for (x in 0 until 108) {
-                val alpha = Color.alpha(foreground.getPixel(x, y))
-                if (alpha > 0) {
-                    assertTrue(
-                        "The complete sun must survive launcher masks",
-                        (x - 54) * (x - 54) + (y - 54) * (y - 54) <= 33 * 33,
-                    )
-                    left = minOf(left, x)
-                    right = maxOf(right, x)
-                    top = minOf(top, y)
-                    bottom = maxOf(bottom, y)
-                    weight += alpha
-                    weightedX += (x + .5) * alpha
-                    weightedY += (y + .5) * alpha
+                if (Color.alpha(foreground.getPixel(x, y)) > 0) {
+                    val fromCenter = hypot(x + .5f - 54f, y + .5f - 54f)
+                    assertTrue("A launcher mask would cut the window at $x, $y", fromCenter <= SAFE_RADIUS + .5f)
                 }
-                assertEquals("Themed art preserves the full disc silhouette", alpha, Color.alpha(mono.getPixel(x, y)))
             }
         }
-        assertEquals("The sun stays horizontally centered", 54.0, weightedX / weight, .5)
-        assertEquals("The source sun retains its slight vertical offset", 56.32, weightedY / weight, .5)
-        assertTrue(
-            "The source radius maps to about 14.77dp in Android's full layer",
-            right - left in 28..31 && bottom - top in 28..31,
-        )
     }
 
-    @Test fun backgroundPreservesMacDuskWithoutAnInventedLowerBand() {
+    @Test fun wallIsIvoryFromEdgeToEdge() {
         val icon = context.getDrawable(R.mipmap.ic_launcher) as AdaptiveIconDrawable
         val background = render(icon.background)
-        assertEquals(255, Color.alpha(background.getPixel(0, 0)))
-        assertEquals(255, Color.alpha(background.getPixel(107, 107)))
-        val p3 = ColorSpace.get(ColorSpace.Named.DISPLAY_P3)
-        val srgb = ColorSpace.get(ColorSpace.Named.SRGB)
-        val sourceTop = Color.valueOf(.30f, .24f, .42f, 1f, p3).convert(srgb).toArgb()
-        val sourceBottom = Color.valueOf(.93f, .46f, .22f, 1f, p3).convert(srgb).toArgb()
-        for ((reference, actual) in listOf(
-            sourceTop to background.getPixel(54, 0),
-            sourceBottom to background.getPixel(54, 107),
-        )) {
-            assertTrue(
-                "Android preserves the Mac Display P3 gradient as sRGB",
-                kotlin.math.abs(Color.red(reference) - Color.red(actual)) <= 2 &&
-                    kotlin.math.abs(Color.green(reference) - Color.green(actual)) <= 2 &&
-                    kotlin.math.abs(Color.blue(reference) - Color.blue(actual)) <= 2,
-            )
+        assertEquals(Color.rgb(252, 249, 244), background.getPixel(0, 0))
+        assertEquals(Color.rgb(239, 233, 223), background.getPixel(107, 107))
+    }
+
+    @Test fun themedIconKeepsTheWindowReadableInOneColor() {
+        val icon = context.getDrawable(R.mipmap.ic_launcher) as AdaptiveIconDrawable
+        val themed = render(requireNotNull(icon.monochrome))
+        assertEquals("Both icons are the same size", visibleBounds(render(icon.foreground)), visibleBounds(themed))
+        assertEquals("The sky is open", 0, Color.alpha(themed.getPixel(54, 44)))
+        assertEquals("The sun is solid", 255, Color.alpha(themed.getPixel(54, 64)))
+        assertEquals("The sea is solid", 255, Color.alpha(themed.getPixel(40, 72)))
+    }
+
+    @Test fun statusBarIconIsAnOutlineAndNotABlock() {
+        val glyph = render(requireNotNull(context.getDrawable(R.drawable.ic_notification)))
+        // The 24dp drawing fills the 108px canvas, so one of its units is 4.5 pixels.
+        assertEquals("The frame is solid", 255, Color.alpha(glyph.getPixel(13, 60)))
+        assertEquals("The sky is open", 0, Color.alpha(glyph.getPixel(28, 36)))
+        assertEquals("The sun is solid", 255, Color.alpha(glyph.getPixel(54, 31)))
+        assertEquals("The sea is solid", 255, Color.alpha(glyph.getPixel(54, 88)))
+        assertEquals("Nothing fills the corners", 0, Color.alpha(glyph.getPixel(1, 1)))
+    }
+
+    private fun visibleBounds(bitmap: Bitmap): RectF {
+        val bounds = RectF(108f, 108f, 0f, 0f)
+        for (y in 0 until 108) {
+            for (x in 0 until 108) {
+                if (Color.alpha(bitmap.getPixel(x, y)) > 0) {
+                    bounds.left = minOf(bounds.left, x.toFloat())
+                    bounds.top = minOf(bounds.top, y.toFloat())
+                    bounds.right = maxOf(bounds.right, x + 1f)
+                    bounds.bottom = maxOf(bounds.bottom, y + 1f)
+                }
+            }
         }
-        assertNotEquals(background.getPixel(54, 18), background.getPixel(54, 90))
-        val before = background.getPixel(54, 68)
-        val after = background.getPixel(54, 69)
-        assertTrue(
-            "The Mac background remains one continuous gradient",
-            kotlin.math.abs(Color.red(after) - Color.red(before)) < 12 &&
-                kotlin.math.abs(Color.green(after) - Color.green(before)) < 12 &&
-                kotlin.math.abs(Color.blue(after) - Color.blue(before)) < 12,
-        )
+        return bounds
+    }
+
+    private companion object {
+        /** Radius of the circle that every launcher shows, in the icon's 108 units. */
+        const val SAFE_RADIUS = 33f
     }
 }

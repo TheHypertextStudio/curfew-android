@@ -1,7 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The window over the sea, from the Mac app's icon. All of it stays inside the 66dp circle every launcher shows. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#EE873B"
-        android:pathData="M39.234375,56.3203125a14.765625,14.765625 0,1 0,29.53125 0a14.765625,14.765625 0,1 0,-29.53125 0z" />
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Frame -->
+    <path
+        android:fillColor="#DFD6C7"
+        android:pathData="M29.883,33.742A3.859,3.859 0,0 1,33.742,29.883L74.258,29.883A3.859,3.859 0,0 1,78.117,33.742L78.117,74.258A3.859,3.859 0,0 1,74.258,78.117L33.742,78.117A3.859,3.859 0,0 1,29.883,74.258Z" />
+    <!-- Sky -->
+    <path android:pathData="M30.158,33.742A3.583,3.583 0,0 1,33.742,30.158L74.258,30.158A3.583,3.583 0,0 1,77.842,33.742L77.842,74.258A3.583,3.583 0,0 1,74.258,77.842L33.742,77.842A3.583,3.583 0,0 1,30.158,74.258Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="54"
+                android:startY="30.158"
+                android:endX="54"
+                android:endY="66.541"
+                android:type="linear">
+                <item android:color="#3F7CD6" android:offset="0" />
+                <item android:color="#74AFEB" android:offset="0.38" />
+                <item android:color="#E8C5C6" android:offset="0.62" />
+                <item android:color="#F7B368" android:offset="0.82" />
+                <item android:color="#FFE6A5" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Shadow under the sash -->
+    <path
+        android:fillColor="#D0AEA8"
+        android:pathData="M30.158,53.518L77.842,53.518L77.842,54.138L30.158,54.138Z" />
+    <!-- Edge of the sash -->
+    <path
+        android:fillColor="#DFD6C7"
+        android:pathData="M30.158,50.072L77.842,50.072L77.842,50.279L30.158,50.279Z" />
+    <!-- Sash -->
+    <path android:pathData="M30.158,50.279L77.842,50.279L77.842,53.38L30.158,53.38Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="54"
+                android:startY="50.279"
+                android:endX="54"
+                android:endY="53.38"
+                android:type="linear">
+                <item android:color="#FBF8F3" android:offset="0" />
+                <item android:color="#F0EAE0" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Light on the sash -->
+    <path
+        android:fillColor="#FEFDFC"
+        android:pathData="M30.158,53.38L77.842,53.38L77.842,53.518L30.158,53.518Z" />
+    <!-- Sun -->
+    <path
+        android:fillColor="#FFFBF0"
+        android:pathData="M46.73,66.541A7.318,7.318 0,0 1,61.27,66.541Z" />
+    <!-- Sea -->
+    <path
+        android:fillColor="#24335B"
+        android:pathData="M30.158,66.541L77.842,66.541L77.842,74.258A3.583,3.583 0,0 1,74.258,77.842L33.742,77.842A3.583,3.583 0,0 1,30.158,74.258Z" />
 </vector>

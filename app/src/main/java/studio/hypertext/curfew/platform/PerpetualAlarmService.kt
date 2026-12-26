@@ -99,7 +99,7 @@ class PerpetualAlarmService : Service() {
                     STARTUP_NOTIFICATION_ID,
                     NotificationCompat
                         .Builder(this, STATUS_CHANNEL_ID)
-                        .setSmallIcon(R.drawable.ic_launcher_foreground)
+                        .setSmallIcon(R.drawable.ic_notification)
                         .setContentTitle(getString(R.string.app_name))
                         .setSilent(true)
                         .setOngoing(true)
@@ -458,7 +458,7 @@ class PerpetualAlarmService : Service() {
             val builder =
                 NotificationCompat
                     .Builder(context, ALARM_CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_launcher_foreground)
+                    .setSmallIcon(R.drawable.ic_notification)
                     .setContentTitle(context.getString(R.string.alarm_notification_title))
                     .setContentText(
                         if (conditionLabel == null) {
