@@ -82,7 +82,8 @@ internal fun NightEditor(
                             Text("Remove bedtime")
                         }
                     }
-                    TextButton(onClick = { onChange(plan.without(day)) }, enabled = enabled && plan.days != setOf(day)) {
+                    val canTurnOff = enabled && plan.days != setOf(day)
+                    TextButton(onClick = { onChange(plan.without(day)) }, enabled = canTurnOff) {
                         Text("Turn off $dayName")
                     }
                 }
