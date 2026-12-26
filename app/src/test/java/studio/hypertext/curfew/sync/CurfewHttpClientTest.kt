@@ -69,7 +69,7 @@ class CurfewHttpClientTest {
                     if (challengeAttempts == 1) {
                         throw IOException("reset")
                     }
-                    respond("""{"nonce":"n1"}""", HttpStatusCode.OK)
+                    respond("""{"coordinatorNonce":"n1"}""", HttpStatusCode.OK)
                 }
             val challengeClient = CurfewHttpClient.create(challengeEngine, retryBaseDelayMs = 1L)
             val challengeResponse =
@@ -199,7 +199,7 @@ class CurfewHttpClientTest {
                                     headers = headersOf(HttpHeaders.RetryAfter, "1"),
                                 )
                             } else {
-                                respond("""{"nonce":"n2"}""", HttpStatusCode.OK)
+                                respond("""{"coordinatorNonce":"n2"}""", HttpStatusCode.OK)
                             }
                         },
                     retryBaseDelayMs = 1L,
