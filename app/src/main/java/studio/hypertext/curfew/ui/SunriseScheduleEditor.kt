@@ -54,6 +54,7 @@ internal fun SunriseScheduleEditor(
     val effectiveCallbackId = callbackId ?: saved?.callbackId
     val editable = !busy || !isSetup
     SetupTaskContent(
+        centered = isSetup,
         bottomBar = {
             if (error != null) TaskMessage(error, error = true)
             Button(

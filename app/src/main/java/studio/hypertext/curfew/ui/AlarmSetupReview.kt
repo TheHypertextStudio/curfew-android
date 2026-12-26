@@ -39,11 +39,12 @@ internal fun AlarmSetupReview(
     val nextDay = next?.dayOfWeek ?: draft.weekdays.minOrNull() ?: DayOfWeek.MONDAY
     val nextTime = draft.times.wakeTimes[nextDay] ?: draft.wakeTime
     SetupTaskContent(
+        centered = true,
         introduction = {
             SetupIntroduction(
                 R.drawable.ic_alarm_rounded,
-                "Review your alarm",
-                "Check your wake time and check-in before turning the alarm on.",
+                "Your alarm",
+                null,
             )
             Column(
                 Modifier
