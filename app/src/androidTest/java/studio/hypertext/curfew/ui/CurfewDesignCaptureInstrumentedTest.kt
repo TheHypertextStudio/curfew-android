@@ -32,7 +32,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -356,7 +356,7 @@ class CurfewDesignCaptureInstrumentedTest {
                                 locale,
                             ),
                     )
-            compose.onNode(hasText(numeric) and hasClickAction()).performClick()
+            compose.onNode(hasContentDescription("Wake $numeric", substring = true) and hasClickAction()).performClick()
         } else {
             compose.setContent {
                 CurfewTheme(darkTheme = false, dynamicColor = false) {
