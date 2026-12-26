@@ -20,6 +20,7 @@ data class SunriseSchedule(
     val weekdays: Set<DayOfWeek>,
     val enabled: Boolean,
     val callbackId: String? = null,
+    val times: WeeklyTimes = WeeklyTimes.NONE,
 ) {
     init {
         require(id.isNotBlank()) { "a schedule needs an identity" }
@@ -30,7 +31,11 @@ data class SunriseSchedule(
         ) {
             "choose one night or at least one repeating weekday"
         }
+        require(times.coversOnly(weekdays)) { "a day that is off cannot have its own times" }
     }
+
+    /** The alarm time on mornings that fall on [day]. */
+    fun wakeTimeOn(day: DayOfWeek): LocalTime = times.wakeTimes[day] ?: wakeTime
 
     fun nextOccurrence(
         after: Instant,
@@ -48,7 +53,7 @@ data class SunriseSchedule(
                     // Local identity survives timezone reconciliation without creating a second morning.
                     campaignId = UUID.nameUUIDFromBytes("$id:$date".toByteArray(Charsets.UTF_8)).toString(),
                     localDate = date,
-                    startsAt = resolver.resolve(date, wakeTime, zone).toInstant(),
+                    startsAt = resolver.resolve(date, wakeTimeOn(date.dayOfWeek), zone).toInstant(),
                 )
             }.firstOrNull { it.startsAt > after }
     }
