@@ -56,6 +56,20 @@ class UnlockSynchronizerTest {
         }
 
     @Test
+    fun aLongHistoryIsSentAFewRecordsAtATimeUntilAllHaveArrived() =
+        runBlocking {
+            phone.exits += (1..25).map { exit(it) }
+
+            val sent =
+                List(4) {
+                    phone.sync()
+                    account.records.size
+                }
+
+            assertEquals(listOf(10, 20, 25, 25), sent)
+        }
+
+    @Test
     fun aReasonOverTheLimitStaysOnThePhoneWhole() =
         runBlocking {
             phone.exits += exit(1).copy(reason = "a".repeat(501))

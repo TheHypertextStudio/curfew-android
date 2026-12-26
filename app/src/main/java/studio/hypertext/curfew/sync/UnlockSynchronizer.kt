@@ -65,7 +65,7 @@ internal class UnlockSynchronizer(
                 val targets = unlock.targetDeviceIds.ifEmpty { listOf(self.deviceId) }
                 UnlockRecordCodec.encode(unlock.copy(targetDeviceIds = targets))?.let { unlock to it }
             }
-        for ((unlock, plaintext) in sendable.take(MAX_UPLOADS_PER_PASS)) {
+        for ((unlock, plaintext) in sendable.take(CurfewSyncCoordinator.HISTORY_UPLOADS_PER_PASS)) {
             val counter = reserveWriterCounter() ?: return
             val record =
                 sealer.seal(
@@ -89,9 +89,6 @@ internal class UnlockSynchronizer(
 
     private companion object {
         const val HTTP_CONFLICT = 409
-
-        // Each upload is two requests, so a long first copy continues on the next pass.
-        const val MAX_UPLOADS_PER_PASS = 200
     }
 }
 
