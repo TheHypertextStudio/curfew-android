@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.StateFlow
 import studio.hypertext.curfew.R
@@ -40,7 +41,10 @@ internal fun ReviewEntry(
     actions: AlarmSetupActions,
 ) {
     val state by alarmState.collectAsStateWithLifecycle()
-    ReviewRoute(appState, state, actions)
+    LifecycleResumeEffect(Unit) {
+        onPauseOrDispose { actions.onStopAlarmSound() }
+    }
+    ReviewRoute(appState, state, actions, onPlaySound = actions.onPlayAlarmSound)
 }
 
 /**
@@ -181,6 +185,7 @@ internal fun ReviewRoute(
     appState: AlarmSetupJourney,
     state: AlarmSetupUiState,
     actions: AlarmSetupActions,
+    onPlaySound: () -> Unit = {},
 ) {
     val prepared = appState.draft
     if (prepared == null) {
@@ -198,6 +203,7 @@ internal fun ReviewRoute(
             state.alarmBusy || appState.saving,
             alarmSaveMessage(state.alarmError) ?: appState.setupError?.let { stringResource(it) },
             onEdit = { appState.navigate(CurfewDestination.Edit) },
+            onPlaySound = onPlaySound,
         ) {
             if (!state.canArm) {
                 appState.nextSetupTask(state)
