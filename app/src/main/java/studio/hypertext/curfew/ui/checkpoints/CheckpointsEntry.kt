@@ -15,6 +15,7 @@ import studio.hypertext.curfew.readiness.ReadinessAction
 import studio.hypertext.curfew.readiness.ReadinessDisclosure
 import studio.hypertext.curfew.ui.AlarmSetupJourney
 import studio.hypertext.curfew.ui.CurfewDestination
+import studio.hypertext.curfew.ui.checkpoints.HistoryEarlyEnds.endedAt
 import studio.hypertext.curfew.ui.formatTimeFor
 import studio.hypertext.curfew.ui.rememberAppLocale
 import studio.hypertext.curfew.ui.rememberUse24HourFormat
@@ -116,7 +117,7 @@ internal fun CheckpointHistoryEntry(
                 }
             val endedEarly =
                 state.earlyEnds.map { record ->
-                    record.endedEpochMs to
+                    record.endedAt().toEpochMilli() to
                         HistoryEarlyEnds.toEntry(
                             record = record,
                             formatTime = { formatTimeFor(it, use24Hour, locale) },

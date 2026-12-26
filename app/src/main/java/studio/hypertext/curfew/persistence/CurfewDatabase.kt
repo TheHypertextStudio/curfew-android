@@ -115,12 +115,15 @@ interface AlarmRecoveryAuditDao {
     @Query("SELECT * FROM alarm_recovery_audit WHERE campaignId = :campaignId ORDER BY confirmedAt")
     suspend fun forCampaign(campaignId: String): List<AlarmRecoveryAuditEntity>
 
+    @Query("SELECT * FROM alarm_recovery_audit")
+    suspend fun all(): List<AlarmRecoveryAuditEntity>
+
     @Query("DELETE FROM alarm_recovery_audit WHERE campaignId = :campaignId")
     suspend fun deleteForCampaign(campaignId: String)
 }
 
 /**
- * The app's private Room database, file `curfew-private.db`. It includes the four checkpoint entities and [checkpointDao], added in schema version 3 through an auto-migration. Version 4 indexes checkpoint responses by time. [open] returns one process-wide instance, so callers must not close it.
+ * The app's private Room database, file `curfew-private.db`. It includes the four checkpoint entities and [checkpointDao], added in schema version 3 through an auto-migration. Version 4 indexes checkpoint responses by time. Version 5 adds early unlocks. [open] returns one process-wide instance, so callers must not close it.
  */
 @Database(
     entities = [
@@ -132,12 +135,14 @@ interface AlarmRecoveryAuditDao {
         CheckpointQuestionEntity::class,
         CheckpointResponseEntity::class,
         CheckpointAnswerEntity::class,
+        UnlockEntity::class,
     ],
-    version = 4,
+    version = 5,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5),
     ],
     exportSchema = true,
 )
@@ -151,6 +156,8 @@ abstract class CurfewDatabase : RoomDatabase() {
     abstract fun callbackDefinitionDao(): CallbackDefinitionDao
 
     abstract fun checkpointDao(): CheckpointDao
+
+    abstract fun unlockDao(): UnlockDao
 
     companion object {
         @Volatile

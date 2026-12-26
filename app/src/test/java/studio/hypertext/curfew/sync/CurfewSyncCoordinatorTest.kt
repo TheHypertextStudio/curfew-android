@@ -154,6 +154,32 @@ class CurfewSyncCoordinatorTest {
             assertEquals(SyncExecutionResult.IoError, coordinator.syncWake(manual = false))
         }
 
+    @Test
+    fun unlocksSyncAfterCheckpointsAndNeverHideTheirFailure() =
+        runBlocking {
+            var checkpoints = SyncRecordDelivery.DELIVERED
+            var unlocks = SyncRecordDelivery.IO_ERROR
+            var unlockPasses = 0
+            val coordinator =
+                testCoordinator(
+                    deliver = { _, _ -> SyncRecordDelivery.DELIVERED },
+                    syncCheckpoints = { checkpoints },
+                    syncUnlocks = {
+                        unlockPasses += 1
+                        unlocks
+                    },
+                )
+
+            assertEquals(SyncExecutionResult.IoError, coordinator.syncWake(manual = false))
+            checkpoints = SyncRecordDelivery.PARSE_ERROR
+            unlocks = SyncRecordDelivery.DELIVERED
+            assertEquals(SyncExecutionResult.ParseError, coordinator.syncWake(manual = false))
+            assertEquals(2, unlockPasses)
+            checkpoints = SyncRecordDelivery.AUTH_ERROR
+            assertEquals(SyncExecutionResult.AuthError, coordinator.syncWake(manual = false))
+            assertEquals(2, unlockPasses)
+        }
+
     private fun testCoordinator(
         enrolled: Boolean = true,
         autoSyncAllowed: Boolean = true,
@@ -163,6 +189,7 @@ class CurfewSyncCoordinatorTest {
         deliver: suspend (SyncOutboxEntity, String) -> SyncRecordDelivery,
         onRecordedSync: (Long) -> Unit = {},
         syncCheckpoints: suspend () -> SyncRecordDelivery = { SyncRecordDelivery.DELIVERED },
+        syncUnlocks: suspend () -> SyncRecordDelivery = { SyncRecordDelivery.DELIVERED },
         nowMillis: () -> Long = { 1_700_000_000_000L },
     ): CurfewSyncCoordinator =
         CurfewSyncCoordinator(
@@ -184,6 +211,7 @@ class CurfewSyncCoordinatorTest {
             recordLastSyncedAt = onRecordedSync,
             refreshAccessToken = refreshAccessToken,
             syncCheckpoints = syncCheckpoints,
+            syncUnlocks = syncUnlocks,
             nowMillis = nowMillis,
         )
 

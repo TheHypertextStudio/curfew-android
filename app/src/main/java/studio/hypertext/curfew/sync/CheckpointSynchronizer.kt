@@ -7,8 +7,6 @@ import studio.hypertext.curfew.persistence.SyncableEntry
 import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
 import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
-import studio.hypertext.curfew.security.DeviceSignatureVerifier
-import studio.hypertext.curfew.security.EncryptedRecordOpener
 import studio.hypertext.curfew.security.EncryptedRecordSealer
 import studio.hypertext.curfew.security.RecordSigner
 import java.time.Instant
@@ -208,15 +206,17 @@ internal class CheckpointSynchronizer(
 
     /** Verifies, decrypts, and decodes account records. A record that fails any step yields null. */
     private class Inbox(
-        private val devices: List<AccountDeviceEnrollment>,
-        private val key: ByteArray,
+        devices: List<AccountDeviceEnrollment>,
+        key: ByteArray,
     ) {
+        private val records = AccountRecordInbox(devices, key)
+
         /** [known] supplies the body for a tombstone that carries only an id. */
         fun definition(
             record: EncryptedRecord,
             known: SyncableCheckpoint?,
         ): SyncableCheckpoint? {
-            val decoded = open(record) { CheckpointSyncCodec.decodeDefinition(it) } ?: return null
+            val decoded = records.open(record) { CheckpointSyncCodec.decodeDefinition(it) } ?: return null
             val definition = decoded.definition ?: known?.definition?.takeIf { decoded.deleted } ?: return null
             if (!definition.id.equals(record.recordId, ignoreCase = true)) return null
             val updatedAt = record.updatedAtOrNull() ?: return null
@@ -224,22 +224,9 @@ internal class CheckpointSynchronizer(
         }
 
         fun entry(record: EncryptedRecord): SyncableEntry? {
-            val decoded = open(record) { CheckpointEntryCodec.decodeEntry(it) } ?: return null
+            val decoded = records.open(record) { CheckpointEntryCodec.decodeEntry(it) } ?: return null
             if (!decoded.response.id.equals(record.recordId, ignoreCase = true)) return null
             return SyncableEntry(decoded, record.updatedAtOrNull() ?: return null)
-        }
-
-        private fun <T> open(
-            record: EncryptedRecord,
-            decode: (String) -> T,
-        ): T? {
-            val writer =
-                devices.firstOrNull { it.deviceId == record.writerDeviceId && it.keyEpoch == record.keyEpoch }
-                    ?: return null
-            return runCatching {
-                val verifier = DeviceSignatureVerifier(writer.signingPublicKeyJwk.x, writer.signingPublicKeyJwk.y)
-                decode(EncryptedRecordOpener(verifier).open(record, key).toString(Charsets.UTF_8))
-            }.getOrNull()
         }
     }
 

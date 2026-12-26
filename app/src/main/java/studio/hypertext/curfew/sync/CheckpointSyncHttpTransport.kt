@@ -13,6 +13,7 @@ import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.persistence.CheckpointRepository
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.persistence.SyncOutboxDao
+import studio.hypertext.curfew.persistence.UnlockRepository
 import studio.hypertext.curfew.platform.CheckpointNotifier
 import studio.hypertext.curfew.platform.CheckpointScheduling
 import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
@@ -103,3 +104,21 @@ internal fun androidCheckpointSynchronizer(
         },
     )
 }
+
+/** Builds the production [UnlockSynchronizer] over Room, the Keystore, and the sync service. */
+internal fun androidUnlockSynchronizer(
+    appContext: Context,
+    preferences: CurfewPreferences,
+    outboxDao: SyncOutboxDao,
+    proofAuthenticator: NativeDeviceProofAuthenticator,
+    httpClient: HttpClient,
+): UnlockSynchronizer =
+    UnlockSynchronizer(
+        repository = UnlockRepository(appContext),
+        transport = CheckpointSyncHttpTransport(appContext, httpClient, proofAuthenticator),
+        rootKey = { AccountKeyMaterialStore(appContext).accountRootKey() },
+        signer = AndroidDeviceSigner(),
+        reserveWriterCounter = {
+            RecordWriterOrder.reserveWhenDrained(outboxDao::oldest, preferences::nextWriterCounter)
+        },
+    )

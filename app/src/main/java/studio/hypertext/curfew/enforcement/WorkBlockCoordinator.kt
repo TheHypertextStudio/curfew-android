@@ -66,6 +66,8 @@ class WorkBlockCoordinator(
     private val wallClock: () -> Long,
     private val elapsedClock: () -> Long,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
+    /** Runs after a waited-out exit ended a block, so its record can reach the other devices. */
+    private val onEndedEarly: () -> Unit = {},
 ) {
     private val docketCache = DocketObservationCache()
 
@@ -73,7 +75,7 @@ class WorkBlockCoordinator(
     suspend fun tick(): Long {
         val now = wallClock()
         // Finish a waited-out exit first, so this pass cannot extend the block it ends.
-        preferences.completeExitIfReady(now, elapsedClock())
+        if (preferences.completeExitIfReady(now, elapsedClock())) onEndedEarly()
         val settings = preferences.readWorkBlockSettings()
         val events =
             settings.calendarId

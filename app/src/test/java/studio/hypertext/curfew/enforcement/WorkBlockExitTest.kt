@@ -112,6 +112,17 @@ class WorkBlockExitTest {
         }
 
     @Test
+    fun `a long reason is stored whole, without the space around it`() =
+        runBlocking {
+            withStore { store ->
+                store.saveSession(workBlock)
+                val reason = "a".repeat(500)
+                store.requestExit("  $reason ", start + hour, 2_000_000L)
+                assertEquals(reason, store.readExitRequest()?.reason)
+            }
+        }
+
+    @Test
     fun `the wait survives a new process`() =
         runBlocking {
             val asked = start + hour
