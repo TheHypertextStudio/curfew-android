@@ -3,16 +3,22 @@ package studio.hypertext.curfew.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.R
@@ -23,7 +29,12 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.time.format.TextStyle
 
+/**
+ * The last setup step: when the alarm next rings, the week behind it, how it is turned off, and a
+ * way to hear it before turning it on.
+ */
 @Composable
 internal fun AlarmSetupReview(
     draft: AlarmSetupDraft,
@@ -31,6 +42,7 @@ internal fun AlarmSetupReview(
     busy: Boolean,
     error: String?,
     onEdit: () -> Unit = {},
+    onPlaySound: () -> Unit = {},
     onActivate: () -> Unit,
 ) {
     val locale = rememberAppLocale()
@@ -38,6 +50,9 @@ internal fun AlarmSetupReview(
         draft.toSchedule(callbackId = null).nextOccurrence(Instant.now(), ZoneId.systemDefault())?.localDate
     val nextDay = next?.dayOfWeek ?: draft.weekdays.minOrNull() ?: DayOfWeek.MONDAY
     val nextTime = draft.times.wakeTimes[nextDay] ?: draft.wakeTime
+    val nextLabel =
+        draft.onceDate?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+            ?: "Next alarm, ${nextDay.getDisplayName(TextStyle.FULL, locale)}"
     SetupTaskContent(
         centered = true,
         introduction = {
@@ -51,44 +66,53 @@ internal fun AlarmSetupReview(
                     .fillMaxWidth()
                     .clickable(enabled = !busy, role = Role.Button, onClick = onEdit)
                     .semantics { contentDescription = "Edit wake time" },
-                verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().curfewSharedBounds("alarm-time"),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                    DailyAlarmTime(
-                        nextTime,
-                        modifier = Modifier.padding(24.dp),
-                        maxFontSize = 76f,
-                    )
-                }
-                draft.onceDate?.let { date ->
-                    Text(
-                        date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            }
-            if (draft.onceDate == null) {
-                val plan = WeekPlan.of(draft.wakeTime, draft.weekdays, draft.times)
-                WeekChart(plan, nextDay, enabled = !busy, onSelect = { onEdit() })
+                DailyAlarmTime(
+                    nextTime,
+                    modifier = Modifier.curfewSharedBounds("alarm-time"),
+                    maxFontSize = 76f,
+                )
+                Text(nextLabel, style = MaterialTheme.typography.bodyLarge)
             }
         },
     ) {
-        if (conditionLabel != null) {
-            CheckInSummary(conditionLabel, verified = true)
-            Text("The alarm rings until you check in.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            Text(
-                "Tap Stop alarm when Sunrise rings. You can add a walk-to-dismiss code later.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        if (draft.onceDate == null) {
+            ReviewRow("Schedule") {
+                TextButton(onClick = onEdit, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Edit")
+                }
+            }
+            val plan = WeekPlan.of(draft.wakeTime, draft.weekdays, draft.times)
+            WeekChart(plan, nextDay, enabled = !busy, onSelect = { onEdit() })
+        }
+        ReviewRow("Check-in") {
+            Text(conditionLabel ?: "None", style = MaterialTheme.typography.titleMedium)
+        }
+        ReviewRow("Alarm sound") {
+            TextButton(onClick = onPlaySound, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                Icon(painterResource(R.drawable.ic_play_arrow_rounded), contentDescription = null)
+                Text("Play", Modifier.padding(start = 4.dp))
+            }
         }
         if (error != null) TaskMessage(error, error = true)
         Button(onClick = onActivate, enabled = !busy, modifier = Modifier.taskAction()) {
             Text(if (busy) "Turning on…" else "Turn on alarm")
         }
+    }
+}
+
+/** One fact about the alarm: its name at the start and its value or action at the end. */
+@Composable
+private fun ReviewRow(
+    label: String,
+    value: @Composable () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { heading() })
+        value()
     }
 }
