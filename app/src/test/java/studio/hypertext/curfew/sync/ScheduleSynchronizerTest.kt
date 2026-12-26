@@ -57,6 +57,18 @@ class ScheduleSynchronizerTest {
         }
 
     @Test
+    fun aWeekSharedAfterAnEarlierPhoneEditIsTaken() =
+        runBlocking {
+            phone.sync()
+            phone.plan = week(6)
+            phone.sync()
+            seed(5)
+            phone.sync()
+
+            assertEquals(week(5), phone.plan)
+        }
+
+    @Test
     fun anEditReachesTheOtherDeviceEncrypted() =
         runBlocking {
             settle()
