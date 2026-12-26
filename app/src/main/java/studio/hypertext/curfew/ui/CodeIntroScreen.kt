@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -165,7 +166,7 @@ private fun CodeIntroCopyBlock(
     ) {
         Text(
             CodeIntroCopy.TITLE,
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.displaySmall.copy(lineBreak = LineBreak.Heading),
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 520.dp).sunriseEntrance(motion, 16.dp).semantics { heading() },
         )
