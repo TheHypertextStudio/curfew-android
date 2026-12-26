@@ -1,0 +1,36 @@
+package studio.hypertext.curfew.ui.checkpoints
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import studio.hypertext.curfew.checkpoint.TrendDay
+import java.time.LocalDate
+
+class TrendSeriesTest {
+    private val start = LocalDate.of(2026, 1, 5)
+
+    private fun days(vararg marks: Char) =
+        marks.mapIndexed { index, mark ->
+            TrendDay(
+                date = start.plusDays(index.toLong()),
+                average = mark.digitToIntOrNull()?.toDouble(),
+                skippedOrMissed = if (mark == 'x') 1 else 0,
+            )
+        }
+
+    @Test
+    fun aDayWithNoCheckpointKeepsTheLineGoing() {
+        assertEquals(listOf(listOf(0, 1, 4)), trendRuns(days('3', '4', '-', '-', '5')))
+    }
+
+    @Test
+    fun aMissedDayBreaksTheLine() {
+        assertEquals(listOf(listOf(0), listOf(2, 3)), trendRuns(days('3', 'x', '4', '5')))
+    }
+
+    @Test
+    fun aTouchPicksTheClosestAnsweredDay() {
+        assertEquals(3, nearestAnsweredDay(days('3', 'x', '-', '4'), 1.8f))
+        assertNull(nearestAnsweredDay(days('x', '-'), 0f))
+    }
+}
