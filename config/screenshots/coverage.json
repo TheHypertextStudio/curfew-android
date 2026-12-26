@@ -141,7 +141,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/CheckpointPromptAnswers.kt": "0934682d1aa784d726c29d45a15abc898feefa4e3da1356cea84ef7f414cb2c1",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckpointPromptFinished.kt": "0c6c029392986176cdd93051e806855e0b11be22c9026db3eb139df9a37e92dd",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckpointPromptScreen.kt": "4b16e25b6206821209dc8be6b7a525b04bf88bea46f1aea325296d18fda5c0fa",
-    "app/src/main/java/studio/hypertext/curfew/ui/CodeIntroScreen.kt": "dc477d67803df8501a1c8538c2e972eb02742cc02f80ea4a413fe263d059afd9",
+    "app/src/main/java/studio/hypertext/curfew/ui/CodeIntroScreen.kt": "13568de739aef062a3bc12c915ec9b3ef1d5c5d4f140f3b0f2ecf22e5bdd85bd",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewApp.kt": "ccfa5478218fa20f666e879ae6cff47754e06312f5867de1a7d4f73f5ef28548",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewDestination.kt": "89a24b1b284a79bbcd56e5310c3bdd9b09850008571c993f8a50021439c5b8c3",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewJourney.kt": "f9a8f88811517774f1c388085cc0103bf14ffde5f501e2aed4fb3448476d15db",
