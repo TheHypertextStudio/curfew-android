@@ -41,6 +41,7 @@ import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -289,7 +290,10 @@ internal fun DailyEditableTime(
                 occurrenceLabel?.let { stateDescription = it }
             },
     ) {
-        DailyAlarmTime(schedule.wakeTime, Modifier.fillMaxWidth(), maxFontSize)
+        val wakeTime =
+            alarm.occurrence?.let { schedule.wakeTimeOn(it.localDate.dayOfWeek) }
+                ?: schedule.upcomingWakeTime(Instant.now(), ZoneId.systemDefault())
+        DailyAlarmTime(wakeTime, Modifier.fillMaxWidth(), maxFontSize)
     }
 }
 

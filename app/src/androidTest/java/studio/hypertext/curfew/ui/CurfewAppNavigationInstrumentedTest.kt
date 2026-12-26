@@ -8,8 +8,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -172,10 +170,10 @@ class CurfewAppNavigationInstrumentedTest {
         captureResponsiveWindow("daily")
         compose.onNode(hasContentDescription("Edit alarm") and inDestination).performClick()
         compose
-            .onNodeWithText("Repeats on")
+            .onNodeWithText("Schedule")
             .revealed()
             .assertIsDisplayed()
-        compose.onNodeWithContentDescription("Repeat on Sunday").revealed().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Sunday,", substring = true).revealed().assertIsDisplayed()
         captureResponsiveWindow("editor")
         compose.onNodeWithText("Save alarm").revealed().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
@@ -294,10 +292,10 @@ class CurfewAppNavigationInstrumentedTest {
     fun editBackDiscardsAllDraftChanges() {
         show()
         compose.onNodeWithContentDescription("Edit alarm").performClick()
-        compose.onNodeWithContentDescription("Repeat on Sunday").performClick()
+        compose.turnOffSunday()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Edit alarm").performClick()
-        compose.onNodeWithContentDescription("Repeat on Sunday").assertIsOn()
+        compose.assertSundayOn()
         compose.runOnIdle { assertEquals(0, saves) }
     }
 
@@ -305,10 +303,10 @@ class CurfewAppNavigationInstrumentedTest {
     fun failedSaveKeepsDraftAndEditorOpen() {
         show(failSave = true)
         compose.onNodeWithContentDescription("Edit alarm").performClick()
-        compose.onNodeWithContentDescription("Repeat on Sunday").performClick()
+        compose.turnOffSunday()
         compose.onNodeWithText("Save alarm").revealed().performClick()
         compose.onNodeWithText("Couldn’t save the alarm. Try again.").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Repeat on Sunday").assertIsOff()
+        compose.assertSundayOff()
         compose.onNodeWithText("Save alarm").assertIsDisplayed()
         compose.runOnIdle { assertEquals(1, saves) }
     }
@@ -331,7 +329,7 @@ class CurfewAppNavigationInstrumentedTest {
     fun setupReturnsToTheDraftAndBackStillLeavesTheEditor() {
         show(required = setOf(ReadinessAction.RAISE_ALARM_VOLUME))
         compose.onNodeWithContentDescription("Edit alarm").performClick()
-        compose.onNodeWithContentDescription("Repeat on Sunday").performClick()
+        compose.turnOffSunday()
         compose.onNodeWithText("Continue alarm setup").revealed().performClick()
         compose
             .onNodeWithText("Turn up alarm volume")
@@ -343,7 +341,7 @@ class CurfewAppNavigationInstrumentedTest {
             .revealed()
             .assertIsDisplayed()
             .performClick()
-        compose.onNodeWithContentDescription("Repeat on Sunday").assertIsOff()
+        compose.assertSundayOff()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Edit alarm").assertIsDisplayed()
         compose.runOnIdle { assertEquals(0, saves) }
@@ -400,7 +398,7 @@ class CurfewAppNavigationInstrumentedTest {
         compose.onNodeWithContentDescription("Settings").assertDoesNotExist()
         compose.onNodeWithContentDescription("Back").assertIsDisplayed().performClick()
         compose.onNodeWithContentDescription("Edit alarm").assertIsDisplayed().performClick()
-        compose.onNodeWithContentDescription("Repeat on Sunday").performClick()
+        compose.turnOffSunday()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Settings").assertIsDisplayed()
         compose.onNodeWithContentDescription("Edit alarm").assertIsDisplayed()

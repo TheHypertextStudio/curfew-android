@@ -71,6 +71,7 @@ internal fun AlarmTimePicker(
     initialInputMode: Boolean = false,
     initialHourText: String? = null,
     initialMinuteText: String? = null,
+    title: String = "Wake time",
 ) {
     val locale = rememberAppLocale()
     val use24Hour = rememberUse24HourFormat()
@@ -85,7 +86,7 @@ internal fun AlarmTimePicker(
         mutableStateOf(initialMinuteText ?: state.minute.toString().padStart(2, '0'))
     }
     var afternoon by rememberSaveable(state.hour) { mutableStateOf(state.hour >= 12) }
-    AlarmPickerSurface("Wake time", onCancel) { compact ->
+    AlarmPickerSurface(title, onCancel) { compact ->
         val showInput = compact || inputMode
         LaunchedEffect(compact) { if (compact) inputMode = true }
         val hour = hourText.toIntOrNull()?.takeIf { it in if (use24Hour) 0..23 else 1..12 }

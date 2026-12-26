@@ -9,14 +9,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -27,10 +25,8 @@ import studio.hypertext.curfew.readiness.AlarmPresentation
 import studio.hypertext.curfew.readiness.AlarmReadiness
 import studio.hypertext.curfew.readiness.ReadinessAction
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.TextStyle
 
 class TaskLayoutPolishInstrumentedTest {
     @get:Rule val compose = createComposeRule()
@@ -68,17 +64,6 @@ class TaskLayoutPolishInstrumentedTest {
         )
     }
 
-    @Test fun repeatDaysShareOneRowOnA360dpPhone() {
-        val rows = repeatDayRows(fontScale = 1f)
-        assertEquals("All seven wake days must share one row at 100% text: $rows", listOf(7), rows)
-    }
-
-    @Test fun enlargedRepeatDaysWrapWithoutLeavingSundayAlone() {
-        val rows = repeatDayRows(fontScale = 2f)
-        assertTrue("Enlarged wake days must wrap: $rows", rows.size > 1)
-        assertTrue("A week must not end in an isolated day: $rows", rows.all { it > 1 })
-    }
-
     @Test fun setupContinueStaysFullyVisibleInAShortWindow() {
         compose.setContent {
             CurfewTheme {
@@ -93,49 +78,6 @@ class TaskLayoutPolishInstrumentedTest {
             "Continue must sit wholly inside the window without scrolling: $button in $viewport",
             button.top >= viewport.top && button.bottom <= viewport.bottom + 1f,
         )
-    }
-
-    /** Counts the wake-day toggles on each line of a 360dp editor at [fontScale]. */
-    private fun repeatDayRows(fontScale: Float): List<Int> {
-        val locale =
-            InstrumentationRegistry
-                .getInstrumentation()
-                .targetContext.resources.configuration.locales[0]
-        compose.setContent {
-            val density = LocalDensity.current.density
-            CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
-                CurfewTheme {
-                    Box(Modifier.size(360.dp, 800.dp)) {
-                        SunriseScheduleEditor(
-                            SavedSunriseAlarm(
-                                schedule.copy(onceDate = null, weekdays = DayOfWeek.entries.toSet()),
-                                null,
-                            ),
-                            "check-in",
-                            true,
-                            false,
-                            null,
-                            {},
-                            {},
-                        )
-                    }
-                }
-            }
-        }
-        return DayOfWeek.entries
-            .map { day ->
-                compose
-                    .onNodeWithContentDescription("Repeat on ${day.getDisplayName(TextStyle.FULL, locale)}")
-                    .fetchSemanticsNode()
-                    .layoutInfo.coordinates
-                    .positionInRoot()
-                    .y
-                    .toInt()
-            }.groupingBy { it }
-            .eachCount()
-            .toSortedMap()
-            .values
-            .toList()
     }
 
     @Test fun enlargedPermissionButtonCentersEveryLine() {
