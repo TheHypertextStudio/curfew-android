@@ -22,6 +22,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      # The same setup the pipeline runs before building the app.
+      - run: ./run setup --component app
       - run: ./gradlew updateGmsDebugScreenshotTest updatePlainDebugScreenshotTest
       - name: Push the recorded references
         run: |
