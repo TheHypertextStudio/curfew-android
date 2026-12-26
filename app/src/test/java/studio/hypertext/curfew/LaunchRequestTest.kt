@@ -69,6 +69,8 @@ class LaunchRequestTest {
             parseLaunchRequest(action = action, interceptedPackage = "example.entertainment"),
         )
         assertEquals(LaunchRequest.None, parseLaunchRequest(interceptedPackage = "example.entertainment"))
+        assertEquals(LaunchRequest.Enforcement(null, true), parseLaunchRequest(action = action, askToStop = true))
+        assertEquals(LaunchRequest.None, parseLaunchRequest(askToStop = true))
     }
 
     @Test

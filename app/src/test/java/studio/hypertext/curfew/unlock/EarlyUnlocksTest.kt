@@ -5,6 +5,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.hypertext.curfew.enforcement.EnforcementPurpose
 import studio.hypertext.curfew.enforcement.WorkBlockExitRecord
 import studio.hypertext.curfew.persistence.AlarmRecoveryAuditEntity
 import studio.hypertext.curfew.protocols.AuthorizedBy
@@ -43,6 +44,19 @@ class EarlyUnlocksTest {
         )
         assertEquals(id, EarlyUnlocks.fromWorkBlockExit(exit.copy()).id)
         assertNotEquals(id, EarlyUnlocks.fromWorkBlockExit(exit.copy(sessionId = "other")).id)
+    }
+
+    @Test
+    fun `a bedtime ended early is recorded as a lock, with its reason and no name`() {
+        val bedtime = exit.copy(label = "", purpose = EnforcementPurpose.BEDTIME)
+        val record = EarlyUnlocks.fromWorkBlockExit(bedtime)
+        assertEquals(UnlockSubject.Lock, record.kind)
+        assertEquals(UnlockAuthority.Device, record.authorizedBy)
+        assertEquals("A call came in", record.reason)
+        assertNull(record.label)
+        assertNotEquals(EarlyUnlocks.fromWorkBlockExit(exit).id, record.id)
+        val sent = record.copy(targetDeviceIds = listOf(phone))
+        assertEquals(sent, UnlockRecordCodec.encode(sent)?.let(UnlockRecordCodec::decode))
     }
 
     @Test

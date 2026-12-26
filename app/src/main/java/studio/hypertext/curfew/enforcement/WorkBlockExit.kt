@@ -50,8 +50,9 @@ data class WorkBlockExitRequest(
 }
 
 /**
- * One work block the owner ended early, kept for the day's look back. [label] is the block's
- * name when it ended. Persisted as JSON; the field names are stable.
+ * One work block or bedtime the owner ended early, kept for the day's look back. [label] is the
+ * block's name when it ended, and is empty for bedtime. Persisted as JSON; the field names are
+ * stable, and entries written before [purpose] existed are all work blocks.
  */
 @Serializable
 data class WorkBlockExitRecord(
@@ -60,11 +61,12 @@ data class WorkBlockExitRecord(
     val reason: String,
     val requestedEpochMs: Long,
     val endedEpochMs: Long,
+    val purpose: EnforcementPurpose = EnforcementPurpose.PROTECTED_WORK,
 )
 
 /**
  * Rules for leaving a work block early (spec A2, decision D1): type a reason, wait ten minutes,
- * and the block ends unless the owner keeps it. Bedtime keeps its instant stop.
+ * and the block ends unless the owner keeps it. Bedtime has its own rule, [BedtimeStopPolicy].
  */
 object WorkBlockExitPolicy {
     /** How long Curfew keeps blocking after the owner asks to leave. */

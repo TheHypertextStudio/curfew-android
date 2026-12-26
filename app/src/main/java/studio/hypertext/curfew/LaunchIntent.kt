@@ -26,6 +26,7 @@ internal fun Intent.toLaunchRequest(context: Context): LaunchRequest {
         showAlarm = getBooleanExtra(MainActivity.EXTRA_SHOW_ALARM, false),
         campaignId = getStringExtra(AndroidAlarmClockGateway.EXTRA_CAMPAIGN_ID),
         interceptedPackage = getStringExtra(CurfewAccessibilityService.EXTRA_INTERCEPTED_PACKAGE),
+        askToStop = getBooleanExtra(CurfewAccessibilityService.EXTRA_ASK_TO_STOP, false),
         accountAction = accountAction,
     )
 }

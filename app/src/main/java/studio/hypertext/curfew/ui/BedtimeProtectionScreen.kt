@@ -45,8 +45,9 @@ private const val SIDE_BY_SIDE_MAX_FONT_SCALE = 1.3f
 
 /**
  * Displays opt-in protection, chosen apps, and the active session. It uses the supplied
- * controls for start and emergency stop rather than issuing platform commands itself. Beside the
- * navigation rail, [workBlocks] fills the wide sheet and everything else stays in view next to it.
+ * controls for starting and stopping rather than issuing platform commands itself. [stopQuestion]
+ * takes the place of the stop button once the owner asks to stop bedtime. Beside the navigation
+ * rail, [workBlocks] fills the wide sheet and everything else stays in view next to it.
  */
 @Composable
 internal fun BedtimeProtectionScreen(
@@ -64,6 +65,7 @@ internal fun BedtimeProtectionScreen(
         if (isAccessibilityReady) ProtectionAvailability.READY else ProtectionAvailability.NEEDS_ACCESS,
     onAllowSlowerMode: () -> Unit = {},
     pickerSource: AppPickerSource = AppPickerSource(emptyList()),
+    stopQuestion: (@Composable () -> Unit)? = null,
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
     if (picking) {
@@ -93,6 +95,7 @@ internal fun BedtimeProtectionScreen(
             availability = availability,
             onAllowSlowerMode = onAllowSlowerMode,
             pickerSource = pickerSource,
+            stopQuestion = stopQuestion,
         )
     }
     CurfewSupportingPaneLayout(
@@ -149,6 +152,7 @@ private fun ColumnScope.BedtimeNowCards(
     availability: ProtectionAvailability,
     onAllowSlowerMode: () -> Unit,
     pickerSource: AppPickerSource,
+    stopQuestion: (@Composable () -> Unit)?,
 ) {
     val buttonWidth = if (besideRail) Modifier else Modifier.fillMaxWidth()
     if (interceptedPackage != null) {
@@ -182,8 +186,10 @@ private fun ColumnScope.BedtimeNowCards(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    TextButton(onClick = onEmergencyStop) {
-                        Text("Emergency stop")
+                    if (stopQuestion == null) {
+                        TextButton(onClick = onEmergencyStop) {
+                            Text("End early")
+                        }
                     }
                     Button(onClick = onDismissInterceptionBanner) {
                         Text("Back to Curfew")
@@ -246,17 +252,21 @@ private fun ColumnScope.BedtimeNowCards(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
-                Button(
-                    onClick = onEmergencyStop,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                        ),
-                    modifier = buttonWidth,
-                ) {
-                    ButtonLeadingIcon(R.drawable.ic_stop_circle_rounded)
-                    Text("Emergency stop")
+                if (stopQuestion != null) {
+                    stopQuestion()
+                } else {
+                    Button(
+                        onClick = onEmergencyStop,
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError,
+                            ),
+                        modifier = buttonWidth,
+                    ) {
+                        ButtonLeadingIcon(R.drawable.ic_stop_circle_rounded)
+                        Text("End early")
+                    }
                 }
             }
         }

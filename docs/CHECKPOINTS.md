@@ -86,11 +86,11 @@ The Mac app asks its questions at the start and end of the day. Android has no m
 
 History also shows every time the owner ended a work block, an alarm or bedtime early, with the reason they gave. The shared format is `UnlockRecordV1` from `curfew-protocols`, stored encrypted in the account's `unlocks` namespace. A normal morning unlock is not one of these.
 
-Work block exits and alarm recoveries keep their own local logs, written in the same step that ends the block or the alarm. `UnlockRepository` copies those logs into the `unlocks` table each time it reads, which also brings over history from older versions. Each ID comes from the entry itself, so copying again adds nothing. A remote override has no local log, so `AlarmRuntimeRepository.saveOverride` writes its record in the transaction that ends the alarm. Its ID is the override's, and only the first target device writes it.
+Work block exits, bedtime stops and alarm recoveries keep their own local logs, written in the same step that ends the block, bedtime or the alarm. `UnlockRepository` copies those logs into the `unlocks` table each time it reads, which also brings over history from older versions. Each ID comes from the entry itself, so copying again adds nothing. A remote override has no local log, so `AlarmRuntimeRepository.saveOverride` writes its record in the transaction that ends the alarm. Its ID is the override's, and only the first target device writes it.
 
 `UnlockSynchronizer` runs after the checkpoints in each pass. It fetches the namespace, keeps records signed by an enrolled device under its current key epoch, and uploads this phone's records that the account lacks. Nothing is queued. A conflict means the account already has the record, and a service that refuses the namespace does not count as a failed sync, so neither can hold up other records. A reason longer than 500 characters stays on the phone whole and is not uploaded.
 
-Stopping bedtime asks for no reason, so it leaves no record on Android. Bedtime rows come from the owner's other devices. Clearing the checkpoint history keeps early unlocks.
+Clearing the checkpoint history keeps early unlocks.
 
 ## Code layout
 

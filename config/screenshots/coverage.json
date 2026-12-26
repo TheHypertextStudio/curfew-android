@@ -92,6 +92,8 @@
     "bedtime_access_required",
     "bedtime_ready",
     "bedtime_active",
+    "bedtime_stop_question",
+    "bedtime_stop_ready",
     "bedtime_interrupted",
     "work_block_screen",
     "work_blocks_settings",
@@ -101,7 +103,7 @@
     "work_app_picker_category"
   ],
   "reviewedSources": {
-    "app/src/main/AndroidManifest.xml": "3dceb646bc6d2ed074b82835955587aadb097ed26a2585dea5ae8cd81f45e587",
+    "app/src/main/AndroidManifest.xml": "8afe9956c4e1499872b2bcc9e3f6fe2499d636658bd48086e06ee6bf00a8da48",
     "app/src/main/java/studio/hypertext/curfew/MainActivity.kt": "f95669c0dcb67551ff9ba918a5d8a468d634c3c82c727a5f7ccd678032e7b1ea",
     "app/src/main/java/studio/hypertext/curfew/account/AccountRecoveryCoordinator.kt": "65983598a39ed827aa703b8d6a772e0b291b59897d148b989a30ef2f938c7eac",
     "app/src/main/java/studio/hypertext/curfew/enforcement/WorkBlockActivity.kt": "e56a449785bf37fbf49aceefc3b3814a5532745b79c9be0303a7664eeae84076",
@@ -115,7 +117,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/ActionButton.kt": "59dca6e5c0e9e8792c25beaaea0bd7f77e0f174eb4fd09ac09cbfec0b75ea71e",
     "app/src/main/java/studio/hypertext/curfew/ui/AlarmNavRoutes.kt": "3c5e822ff77b929754201f10a60e2081fcbbe12560e20cae55e094d0489ac9db",
     "app/src/main/java/studio/hypertext/curfew/ui/AlarmPickers.kt": "1761b1e449a76449b0fb65e2a1c79b832fdf3e559623e94e3228c55270b8a7fa",
-    "app/src/main/java/studio/hypertext/curfew/ui/AlarmRecoveryScreen.kt": "8c66d1e73f782caf88c491fe5df75d4e689786c3dea3e6f8ccdccbf6830c84a9",
+    "app/src/main/java/studio/hypertext/curfew/ui/AlarmRecoveryScreen.kt": "5462ae10d7d7c257ea4573cbc3011dd59c35234ab46a14fe1e98c9d3d7297fb4",
     "app/src/main/java/studio/hypertext/curfew/ui/AlarmRingingHost.kt": "cecaeeaa4d87aa024a38c3f25aecca0663f98c682db7eb8e3f39479cb8158451",
     "app/src/main/java/studio/hypertext/curfew/ui/AlarmRingingScreen.kt": "3fbd02dc6b04f6ad18e66066fe7b3705882b6499a32fcb8ddd856a5fccd16147",
     "app/src/main/java/studio/hypertext/curfew/ui/AlarmSaveError.kt": "45e075b274da920881f506a5b21859431ef8d2aecd9f09247f402aafec8bea46",
@@ -128,8 +130,9 @@
     "app/src/main/java/studio/hypertext/curfew/ui/AppPickerModel.kt": "95f6004bd408ea7ea0dc3069dc656d1ff0da54deff8c732247547df67e08955d",
     "app/src/main/java/studio/hypertext/curfew/ui/AppearanceSettingsSection.kt": "e08b973393276cc2976bc1c01a867895c1f298e102844a669a8bdee4f832250e",
     "app/src/main/java/studio/hypertext/curfew/ui/AppearanceViewModel.kt": "704299ffa9f2b3d4326b333684164dc68967adcbda74a9cf42016a85fab30929",
-    "app/src/main/java/studio/hypertext/curfew/ui/BedtimeNavRoutes.kt": "19f601f055d0349915f31cbed69bd1a1c75fa73c43b1c295a2dad46376139a8a",
-    "app/src/main/java/studio/hypertext/curfew/ui/BedtimeProtectionScreen.kt": "6d8f10d9a7727a2e3cc8d4deb9d7f3e157c93283c448bd976e21a349299424af",
+    "app/src/main/java/studio/hypertext/curfew/ui/BedtimeNavRoutes.kt": "492e369ae87bceff323687f7f201724785d43bd5020785fb3e011931d09337fe",
+    "app/src/main/java/studio/hypertext/curfew/ui/BedtimeProtectionScreen.kt": "9d99fa6a2d70ee79a0b9b8d6bbeefa115cabadeb1248aebec4c2383adfe36ff5",
+    "app/src/main/java/studio/hypertext/curfew/ui/BedtimeStopQuestion.kt": "e662e521e17ab9bd80a173605ccd77ede46e134894fa29a255c351bf13990151",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckInNavRoutes.kt": "13a7469f1c0f0cba9c671bf88728a2d9fa07a9d6361f43abd320f9a3ed51413d",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckInScreen.kt": "aecb3f6bc47aed594898a2f819bf056be6d0b978a5b6bfe0a67cbf847ee3acd6",
     "app/src/main/java/studio/hypertext/curfew/ui/CheckInSummary.kt": "6274dca0b8f52a7462a9b7ef2a7aefee79efd7a259720515a39b99732cd17a40",
@@ -224,8 +227,8 @@
     "app/src/main/java/studio/hypertext/curfew/ui/theme/CurfewAppearance.kt": "c022b33214b27246589dd7bf587a114840e76f397f49942c9e84738e6d4cfce2",
     "app/src/main/java/studio/hypertext/curfew/ui/theme/Theme.kt": "ff52df4d5311025ca89e940fb7840f6ff233959b69f2d5f59d3991b75dfc48e8",
     "app/src/main/java/studio/hypertext/curfew/ui/theme/Type.kt": "d777de48b9eb016992bebc1a0e9981e12bb32ebf81ed614d98169dbdfd39141b",
-    "app/src/main/res/values/strings.xml": "02bac780e78a840793293ca4e1a4a478947c237867a41f6f56825930e6700c30",
-    "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogFixtures.kt": "3663c2904838d1633f13c78ff38bcd85a6f20620d3ed5a19f5078fa51cefc062"
+    "app/src/main/res/values/strings.xml": "9220544becbaf168a8d2afac949559587f6dba0927e1cacdd7e2308ff291b1b3",
+    "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogFixtures.kt": "33712806ca158ceadd3d675cd4fcf0f2c6596405f198baa33e57c50d13280b81"
   },
   "notes": [
     "PR #18 screen content uses production composables; app navigation and IME are covered by native capture scripts.",
@@ -235,7 +238,7 @@
     "MainActivity hides a stale recovery state when signed out; account_local represents the resulting signed-out content. Signed-in recovery_empty, recovery_entered and recovery_save fixtures preserve recovery content. These direct composable fixtures do not exercise the activity's signed-out/stale-recovery transition; installed account-navigation acceptance remains missing.",
     "CurfewSettingsScreens routes Sign in (account_local) and Continue setup (account_pending: signed in, unenrolled) to native enrollment; account_enrolled retains Manage account. Existing recovery_empty/recovery_entered/recovery_save fixtures cover the other account branches. The process-recreation AccountSessionPreferences regression covers needsEnrollment state, but screenshot fixtures use empty callbacks and do not prove actual click routing or native account recovery.",
     "These fingerprints record source and fixture review only. Fresh complete screenshot and native CI matrices remain required for this source/coverage version; prior mismatched captures must not be reused. Python coverage-contract checks do not establish rendered appearance, native sign-in, installed behavior or device acceptance.",
-    "Bedtime protection is represented by bedtime_access_required, bedtime_ready, bedtime_active and bedtime_interrupted through the production composable with direct state. A protected-work session differs from bedtime_active only in its heading. The navigation rail, landscape navigation bar and top bar are app chrome around these screens and are not screen-content fixtures; their phone, tablet and foldable capture remains outstanding. Route, ViewModel, effect and host files moved out of MainActivity without adding screen states, and their fingerprints record that review only.",
+    "Bedtime protection is represented by bedtime_access_required, bedtime_ready, bedtime_active, bedtime_stop_question, bedtime_stop_ready and bedtime_interrupted through the production composable with direct state. A protected-work session differs from bedtime_active only in its heading. The navigation rail, landscape navigation bar and top bar are app chrome around these screens and are not screen-content fixtures; their phone, tablet and foldable capture remains outstanding. Route, ViewModel, effect and host files moved out of MainActivity without adding screen states, and their fingerprints record that review only.",
     "Work blocks are represented by work_block_screen (the block screen over a blocked app), work_blocks_settings (sources card while a block runs), work_blocks_unavailable (Advanced Protection refuses the accessibility service and slower mode is not granted) and work_blocks_slower (a block running through the Usage access fallback) through production composables in WorkBlockCatalogFixtures.kt. The full-screen app picker is represented by work_app_picker and work_app_picker_category through AppPickerContent, the picker page without its dialog window. The weekly-window editor is a dialog whose rendering and From/To time buttons are checked on the physical Pixel; WorkBlockActivity is an activity host around WorkBlockScreen and adds no screen state.",
     "Welcome offers account sign-in only in builds that can use it: welcome represents the screen without that action and welcome_sign_in with it. The verified HTTPS return link, the browser sign-in it starts and the route callbacks add no screen state and remain installed acceptance."
   ]

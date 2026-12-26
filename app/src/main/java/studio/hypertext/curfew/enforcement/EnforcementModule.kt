@@ -10,6 +10,7 @@ import dagger.hilt.components.SingletonComponent
 import studio.hypertext.curfew.docket.DocketConnection
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.sync.CurfewHttpClient
+import studio.hypertext.curfew.sync.WakeSyncScheduler
 import javax.inject.Singleton
 
 /**
@@ -50,12 +51,16 @@ object EnforcementModule {
         )
 
     @Provides
-    internal fun provideProtectionRuntime(): ProtectionRuntime =
+    internal fun provideProtectionRuntime(
+        @ApplicationContext context: Context,
+    ): ProtectionRuntime =
         object : ProtectionRuntime {
             override fun wallClockMillis() = System.currentTimeMillis()
 
             override fun elapsedRealtimeMillis() = SystemClock.elapsedRealtime()
 
             override fun disarm() = EnforcementHost.disarmAll()
+
+            override fun syncSoon() = WakeSyncScheduler.accelerate(context)
         }
 }

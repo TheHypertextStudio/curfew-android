@@ -50,5 +50,8 @@ class CurfewAccessibilityService : AccessibilityService() {
     companion object {
         const val ACTION_SHOW_ENFORCEMENT = studio.hypertext.curfew.ACTION_SHOW_ENFORCEMENT
         const val EXTRA_INTERCEPTED_PACKAGE = "studio.hypertext.curfew.extra.INTERCEPTED_PACKAGE"
+
+        /** Opens the Bedtime screen with the question that stopping bedtime takes. */
+        const val EXTRA_ASK_TO_STOP = "studio.hypertext.curfew.extra.ASK_TO_STOP"
     }
 }

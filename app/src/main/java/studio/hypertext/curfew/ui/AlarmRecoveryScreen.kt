@@ -119,7 +119,8 @@ fun AlarmRecoveryScreen(
                 }
                 if (credentialAvailable) {
                     key(trimmed) {
-                        RecoveryHoldButton(
+                        HoldToConfirmButton(
+                            label = "Hold for 3 seconds",
                             enabled = length >= OWNER_RECOVERY_REASON_MINIMUM && !busy,
                             busy = busy,
                             onBegin = { onBeginHold(trimmed) },
@@ -179,8 +180,13 @@ fun AlarmRecoveryScreen(
     }
 }
 
+/**
+ * Confirms after a real three-second hold, by touch or a held key. A screen reader's activation
+ * starts the same three seconds and offers to cancel them. [label] says what the hold does.
+ */
 @Composable
-private fun RecoveryHoldButton(
+internal fun HoldToConfirmButton(
+    label: String,
     enabled: Boolean,
     busy: Boolean,
     onBegin: () -> Unit,
@@ -289,7 +295,7 @@ private fun RecoveryHoldButton(
                 } else if (accessibleHold) {
                     "Cancel confirmation"
                 } else {
-                    "Hold for 3 seconds"
+                    label
                 },
             )
             if (timer != null) {

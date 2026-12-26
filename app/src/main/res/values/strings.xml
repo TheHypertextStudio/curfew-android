@@ -85,9 +85,7 @@
     <string name="enforcement_notification_work_until_time">Only allowed apps until %1$s. Calls, messages and maps still work.</string>
     <string name="enforcement_notification_work_until_task">Only allowed apps until you finish “%1$s”.</string>
     <string name="enforcement_notification_work_until_time_and_task">Only allowed apps until %1$s, and longer while “%2$s” is running.</string>
-    <string name="enforcement_notification_body">Chosen apps are interrupted. Emergency stop is always available.</string>
-    <string name="enforcement_emergency_stop">Emergency stop</string>
-    <string name="enforcement_notification_action_stop">Stop now</string>
+    <string name="enforcement_notification_body">Chosen apps are interrupted until bedtime ends.</string>
     <string name="enforcement_notification_action_end_early">End early</string>
     <string name="settings_appearance_title">Appearance</string>
     <string name="settings_appearance_palette_heading">Color palette</string>

@@ -221,14 +221,6 @@
             </intent-filter>
         </receiver>
 
-        <receiver
-            android:name=".enforcement.EnforcementEmergencyReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="studio.hypertext.curfew.action.EMERGENCY_STOP" />
-            </intent-filter>
-        </receiver>
-
         <service
             android:name=".account.system.CurfewAuthenticatorService"
             android:exported="false">

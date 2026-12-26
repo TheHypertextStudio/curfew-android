@@ -19,6 +19,7 @@ import studio.hypertext.curfew.ui.AlarmSetupReview
 import studio.hypertext.curfew.ui.AlarmSoundCheckDialog
 import studio.hypertext.curfew.ui.AlarmTimePicker
 import studio.hypertext.curfew.ui.BedtimeProtectionScreen
+import studio.hypertext.curfew.ui.BedtimeStopQuestion
 import studio.hypertext.curfew.ui.CheckInScreen
 import studio.hypertext.curfew.ui.CheckInState
 import studio.hypertext.curfew.ui.CurfewAccountScreen
@@ -127,6 +128,8 @@ enum class CatalogState {
     BEDTIME_ACCESS_REQUIRED,
     BEDTIME_READY,
     BEDTIME_ACTIVE,
+    BEDTIME_STOP_QUESTION,
+    BEDTIME_STOP_READY,
     BEDTIME_INTERRUPTED,
     WORK_BLOCK_SCREEN,
     WORK_BLOCKS_SETTINGS,
@@ -442,7 +445,7 @@ fun CatalogFixture(
                             isAccessibilityReady = id != "bedtime_access_required",
                             activeSession =
                                 bedtimeSession.takeIf {
-                                    id in setOf("bedtime_active", "bedtime_interrupted")
+                                    id !in setOf("bedtime_access_required", "bedtime_ready")
                                 },
                             chosenApps = chosenEntertainmentApps,
                             onSetChosenApps = {},
@@ -451,6 +454,21 @@ fun CatalogFixture(
                             onEmergencyStop = {},
                             interceptedPackage = "com.zhiliaoapp.musically".takeIf { id == "bedtime_interrupted" },
                             pickerSource = catalogPickerSource,
+                            stopQuestion =
+                                if (id.startsWith("bedtime_stop_")) {
+                                    {
+                                        BedtimeStopQuestion(
+                                            onEnd = {},
+                                            onNotNow = {},
+                                            initialReason =
+                                                BEDTIME_STOP_REASON
+                                                    .takeIf { id == "bedtime_stop_ready" }
+                                                    .orEmpty(),
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
                         )
                     }
                 }
