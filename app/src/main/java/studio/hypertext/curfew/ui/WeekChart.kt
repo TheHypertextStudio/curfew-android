@@ -243,7 +243,8 @@ private fun NightTrack(
         // The bar never shrinks below its times.
         val content =
             bar.minIntrinsicHeight(constraints.maxWidth).takeIf { vertical }
-                ?: bar.minIntrinsicWidth(constraints.maxHeight)
+                // The minimum width of "7:00" breaks after the colon, so ask for the unwrapped width.
+                ?: bar.maxIntrinsicWidth(constraints.maxHeight)
         val size = ((end - start) * length).toInt().coerceAtLeast(content).coerceAtMost(length)
         // A night without a bedtime ends at its alarm.
         val wakeOnly = night != null && bed == null
