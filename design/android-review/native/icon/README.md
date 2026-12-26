@@ -1,11 +1,12 @@
 # Adaptive icon review
 
 Reader: The Android maintainer reviewing launcher artwork.
-Action: Compare the same Curfew sun under Android launcher masks.
+Action: Compare the Curfew window under Android launcher masks.
 
-`launcher-icon-review.png` is rendered by Android Canvas from packaged
-adaptive vector resources on API36. It shows circle, squircle, rounded-square,
-and sample wallpaper-themed masks. The themed colors are a preview palette;
-the installed launcher chooses its own wallpaper colors. No Apple tile,
-glass, or shadow is baked into the resources. Geometry stays inside Android's
-safe circle. `LauncherIconInstrumentedTest` also checks the packaged layers.
+`launcher-icon-review.png` shows the icon in a circle, a squircle, a rounded
+square and a teardrop, in full color and in one color. The purple is a sample; a
+launcher takes the color from the wallpaper.
+
+This copy was drawn in a browser from the packaged vector files. To draw it with
+Android, run `LauncherIconInstrumentedTest`, which saves the same sheet in the
+app's files folder.

@@ -109,7 +109,7 @@ class AlarmNotificationInstrumentedTest {
             0,
             NotificationCompat
                 .Builder(context, PerpetualAlarmService.ALARM_CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle("Time to get up.")
                 .setContentText("Waiting for your check-in")
                 .setContentIntent(previous)
