@@ -45,9 +45,13 @@ internal sealed interface LaunchRequest {
         val campaignId: String,
     ) : LaunchRequest
 
-    /** Opens protection; a notification entry has no intercepted package to display. */
+    /**
+     * Opens protection; a notification entry has no intercepted package to display. [askToStop]
+     * shows the question that stopping bedtime takes.
+     */
     data class Enforcement(
         val interceptedPackage: String?,
+        val askToStop: Boolean = false,
     ) : LaunchRequest
 
     /** Opens Account, Recovery Key, or web portal from Android system Settings. */
@@ -77,6 +81,7 @@ internal fun parseLaunchRequest(
     showAlarm: Boolean = false,
     campaignId: String? = null,
     interceptedPackage: String? = null,
+    askToStop: Boolean = false,
     accountAction: AccountLaunchMode? = null,
 ): LaunchRequest {
     val uri =
@@ -99,7 +104,7 @@ internal fun parseLaunchRequest(
         }
 
         action == ACTION_SHOW_ENFORCEMENT -> {
-            LaunchRequest.Enforcement(interceptedPackage?.takeUnless(String::isBlank))
+            LaunchRequest.Enforcement(interceptedPackage?.takeUnless(String::isBlank), askToStop)
         }
 
         accountAction != null -> {

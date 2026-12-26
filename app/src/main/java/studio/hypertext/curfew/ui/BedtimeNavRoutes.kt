@@ -55,9 +55,11 @@ internal fun BedtimeEntry(
     }
     val entry by entries.collectAsStateWithLifecycle()
     var interceptedPackage by rememberSaveable { mutableStateOf<String?>(null) }
+    var askingToStop by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(entry) {
         entry?.let {
             interceptedPackage = it.interceptedPackage
+            askingToStop = it.askToStop
             onEntryConsumed(it)
         }
     }
@@ -87,6 +89,7 @@ internal fun BedtimeEntry(
         },
         onAllowSlowerMode = systemSettings::openSlowerModeAccess,
         onStartSession = { purpose, minutes ->
+            askingToStop = false
             // Focus sessions are work blocks: allow-list mode with the default apps.
             if (purpose ==
                 EnforcementPurpose.PROTECTED_WORK
@@ -97,18 +100,41 @@ internal fun BedtimeEntry(
             }
         },
         onEmergencyStop = {
-            // An enforcing work block ends only after its wait, so ask on the block screen.
-            val session = state.session
-            if (session?.purpose == EnforcementPurpose.PROTECTED_WORK && state.availability.canBlock) {
-                context.startActivity(WorkBlockActivity.exitIntent(context))
-            } else {
-                model.emergencyStop()
+            // An enforcing session asks for a reason first: a work block on the block screen, which
+            // also starts its wait, and bedtime here. One that cannot block anything just ends.
+            when {
+                !state.availability.canBlock -> {
+                    model.emergencyStop()
+                }
+
+                state.session?.purpose == EnforcementPurpose.PROTECTED_WORK -> {
+                    context.startActivity(WorkBlockActivity.exitIntent(context))
+                }
+
+                else -> {
+                    askingToStop = true
+                }
             }
         },
         interceptedPackage = interceptedPackage,
         onDismissInterception = { interceptedPackage = null },
         workBlocks = { WorkBlocksSection(workState, workActions, state.availability) },
         pickerSource = workState.platform.pickerSource(workState.settings.alwaysAllowedPackages),
+        stopQuestion =
+            if (askingToStop && state.session?.purpose == EnforcementPurpose.BEDTIME) {
+                {
+                    BedtimeStopQuestion(
+                        onEnd = {
+                            askingToStop = false
+                            interceptedPackage = null
+                            model.endBedtime(it)
+                        },
+                        onNotNow = { askingToStop = false },
+                    )
+                }
+            } else {
+                null
+            },
     )
 }
 
@@ -128,6 +154,7 @@ internal fun BedtimeRoute(
     workBlocks: @Composable ColumnScope.() -> Unit = {},
     onAllowSlowerMode: () -> Unit = {},
     pickerSource: AppPickerSource = AppPickerSource(emptyList()),
+    stopQuestion: (@Composable () -> Unit)? = null,
 ) {
     BedtimeProtectionScreen(
         isAccessibilityReady = state.accessibilityEnabled,
@@ -143,5 +170,6 @@ internal fun BedtimeRoute(
         onDismissInterceptionBanner = onDismissInterception,
         workBlocks = workBlocks,
         pickerSource = pickerSource,
+        stopQuestion = stopQuestion,
     )
 }

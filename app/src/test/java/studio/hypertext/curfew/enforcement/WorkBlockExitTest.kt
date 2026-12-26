@@ -20,7 +20,8 @@ import java.io.File
 /**
  * Specifies leaving a work block early (spec A2): a reason is required, the block keeps running
  * for ten minutes, the wait survives a new process and a reboot, the owner can keep the block,
- * changing the clock cannot skip the wait, the exit is logged, and bedtime is untouched.
+ * changing the clock cannot skip the wait, and the exit is logged. Bedtime takes a longer reason
+ * and no wait.
  */
 class WorkBlockExitTest {
     @get:Rule
@@ -30,6 +31,7 @@ class WorkBlockExitTest {
     private val minute = 60_000L
     private val hour = 60 * minute
     private val wait = WorkBlockExitPolicy.WAIT_MS
+    private val longReason = "My sister is stranded at the airport and needs a room tonight."
 
     private val claim =
         WorkBlockClaim(
@@ -193,9 +195,44 @@ class WorkBlockExitTest {
         runBlocking {
             withStore { store ->
                 store.saveSession(workBlock.copy(purpose = EnforcementPurpose.BEDTIME, claims = emptyList()))
-                assertFalse(store.requestExit("Tired", start + hour, 2_000_000L))
-                store.emergencyStop()
+                assertFalse(store.requestExit(longReason, start + hour, 2_000_000L))
+                assertTrue(store.endBedtime(longReason, start + hour))
                 assertEquals(EnforcementSessionState.CANCELLED_EMERGENCY, store.readSession()?.state)
+            }
+        }
+
+    @Test
+    fun `ending bedtime keeps the reason beside earlier work block exits`() =
+        runBlocking {
+            withStore { store ->
+                store.saveSession(workBlock.copy(purpose = EnforcementPurpose.BEDTIME, claims = emptyList()))
+                assertTrue(store.endBedtime("  $longReason ", start + hour))
+                assertFalse(store.endBedtime(longReason, start + 2 * hour))
+                val record = store.exitHistoryFlow.first().single()
+                assertEquals(EnforcementPurpose.BEDTIME, record.purpose)
+                assertEquals(longReason, record.reason)
+                assertEquals(start + hour, record.endedEpochMs)
+            }
+        }
+
+    @Test
+    fun `a reason under 50 characters leaves bedtime running and records nothing`() =
+        runBlocking {
+            withStore { store ->
+                store.saveSession(workBlock.copy(purpose = EnforcementPurpose.BEDTIME, claims = emptyList()))
+                assertFalse(store.endBedtime("a".repeat(49) + "   ", start + hour))
+                assertEquals(EnforcementSessionState.ACTIVE, store.readSession()?.state)
+                assertTrue(store.exitHistoryFlow.first().isEmpty())
+            }
+        }
+
+    @Test
+    fun `the bedtime question cannot end a work block`() =
+        runBlocking {
+            withStore { store ->
+                store.saveSession(workBlock)
+                assertFalse(store.endBedtime(longReason, start + hour))
+                assertEquals(EnforcementSessionState.ACTIVE, store.readSession()?.state)
             }
         }
 

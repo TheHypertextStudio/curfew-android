@@ -104,11 +104,53 @@ class EnforcementPreferences(
     /**
      * Ends the active session now. For a work block it also suppresses every occurrence that
      * held the block, so the schedule, calendar or Docket cannot restart it on the next tick.
-     * Bedtime's stop and a block that cannot enforce use this directly; an enforcing work block
-     * ends through [requestExit] and [completeExitIfReady] instead, which add the wait.
+     * Only a session that cannot enforce uses this directly, because it blocks nothing. Bedtime
+     * ends through [endBedtime], which keeps the reason. An enforcing work block ends through
+     * [requestExit] and [completeExitIfReady], which add the wait.
      */
     suspend fun emergencyStop() {
         dataStore.edit { endActiveSession(it) }
+    }
+
+    /**
+     * Ends the running bedtime at [nowEpochMs] and logs [reason] in the same write. Returns false,
+     * and writes nothing, when no bedtime is active or the reason is too short.
+     */
+    suspend fun endBedtime(
+        reason: String,
+        nowEpochMs: Long,
+    ): Boolean {
+        if (!BedtimeStopPolicy.isValidReason(reason)) return false
+        var ended = false
+        dataStore.edit { prefs ->
+            val bedtime =
+                decodeSession(prefs)?.takeIf {
+                    it.state == EnforcementSessionState.ACTIVE && it.purpose == EnforcementPurpose.BEDTIME
+                } ?: return@edit
+            appendExit(
+                prefs,
+                WorkBlockExitRecord(
+                    sessionId = bedtime.sessionId,
+                    label = bedtime.label,
+                    reason = WorkBlockExitPolicy.normalizeReason(reason),
+                    requestedEpochMs = nowEpochMs,
+                    endedEpochMs = nowEpochMs,
+                    purpose = EnforcementPurpose.BEDTIME,
+                ),
+            )
+            endActiveSession(prefs)
+            ended = true
+        }
+        return ended
+    }
+
+    /** Adds [record] to the log of early ends, inside the caller's edit. */
+    private fun appendExit(
+        prefs: MutablePreferences,
+        record: WorkBlockExitRecord,
+    ) {
+        val history = prefs[EXIT_HISTORY]?.let(::decodeHistory).orEmpty()
+        prefs[EXIT_HISTORY] = json.encodeToString(historySerializer, WorkBlockExitPolicy.appendRecord(history, record))
     }
 
     /** Marks an active session cancelled and suppresses its claims, inside the caller's edit. */
@@ -127,7 +169,7 @@ class EnforcementPreferences(
     /** Reads the pending exit request once. */
     suspend fun readExitRequest(): WorkBlockExitRequest? = exitRequestFlow.first()
 
-    /** Work blocks the owner ended early, oldest first, bounded by [WorkBlockExitPolicy.HISTORY_LIMIT]. */
+    /** Work blocks and bedtimes the owner ended early, oldest first, bounded by [WorkBlockExitPolicy.HISTORY_LIMIT]. */
     val exitHistoryFlow: Flow<List<WorkBlockExitRecord>> =
         dataStore.data.map { prefs -> prefs[EXIT_HISTORY]?.let(::decodeHistory).orEmpty() }
 
@@ -201,9 +243,7 @@ class EnforcementPreferences(
                             requestedEpochMs = request.requestedEpochMs,
                             endedEpochMs = nowEpochMs,
                         )
-                    val history = prefs[EXIT_HISTORY]?.let(::decodeHistory).orEmpty()
-                    prefs[EXIT_HISTORY] =
-                        json.encodeToString(historySerializer, WorkBlockExitPolicy.appendRecord(history, record))
+                    appendExit(prefs, record)
                     endActiveSession(prefs)
                     ended = true
                 }

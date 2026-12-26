@@ -39,6 +39,9 @@ internal fun alarm(
 /** Two catalog apps chosen for the bedtime fixtures; both are entries in the reviewed list. */
 internal val chosenEntertainmentApps = setOf("com.zhiliaoapp.musically", "com.google.android.youtube")
 
+/** A reason long enough to end bedtime. */
+internal const val BEDTIME_STOP_REASON = "My sister’s flight was cancelled and I’m helping her find a room."
+
 /** An active eight-hour bedtime session; the catalog never evaluates its expiry. */
 internal val bedtimeSession =
     EnforcementSession(

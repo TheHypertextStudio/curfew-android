@@ -13,7 +13,7 @@ import java.util.Date
 
 /**
  * Builds the ongoing protection notification, including its route back to Curfew and the
- * emergency stop action. Android delivery lives here rather than in the policy engine.
+ * "End early" action. Android delivery lives here rather than in the policy engine.
  */
 object EnforcementNotificationHelper {
     const val ENFORCEMENT_CHANNEL_ID = "curfew_enforcement"
@@ -86,9 +86,9 @@ object EnforcementNotificationHelper {
     }
 
     /**
-     * The notification's stop button. Bedtime stops at once through [EnforcementEmergencyReceiver].
-     * A work block opens the block screen's exit question instead, so the notification is not a
-     * way around the ten-minute wait ([WorkBlockExitPolicy]).
+     * The notification's "End early" button. It opens the question that stopping takes, in Curfew
+     * for bedtime ([BedtimeStopPolicy]) and on the block screen for a work block
+     * ([WorkBlockExitPolicy]), so the notification is not a way around the reason.
      */
     private fun stopAction(
         context: Context,
@@ -96,12 +96,14 @@ object EnforcementNotificationHelper {
     ): Pair<String, PendingIntent> =
         when (purpose) {
             EnforcementPurpose.BEDTIME -> {
-                context.getString(R.string.enforcement_notification_action_stop) to
-                    PendingIntent.getBroadcast(
+                context.getString(R.string.enforcement_notification_action_end_early) to
+                    PendingIntent.getActivity(
                         context,
                         1,
-                        Intent(context, EnforcementEmergencyReceiver::class.java).apply {
-                            action = EnforcementEmergencyReceiver.ACTION_EMERGENCY_STOP
+                        Intent(context, MainActivity::class.java).apply {
+                            action = CurfewAccessibilityService.ACTION_SHOW_ENFORCEMENT
+                            putExtra(CurfewAccessibilityService.EXTRA_ASK_TO_STOP, true)
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
                         },
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                     )

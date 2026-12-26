@@ -41,9 +41,16 @@ moving the clock forward cannot skip it, and moving it back restarts it. After a
 reboot elapsed time restarts, so the wall clock alone decides.
 
 During a work block the notification's button reads "End early" and opens the
-same question, and so does the stop button inside Curfew. The bedtime stop
-receiver ignores work blocks. Bedtime keeps its instant stop, and a work block
-that Curfew cannot enforce (access turned off) still ends at once from the app.
+same question, and so does the stop button inside Curfew.
+
+Ending bedtime early asks "What can’t wait?", as Curfew for Mac does before it
+opens a locked Mac. It takes at least 50 characters (`BedtimeStopPolicy`) and a
+three-second hold, then bedtime ends at once. The Mac also waits five minutes;
+Android does not. `EnforcementPreferences.endBedtime` saves the reason in the
+same log as work block exits, in the write that ends the session. The
+notification's "End early" button opens this question in Curfew. A session that
+Curfew cannot enforce (access turned off) blocks nothing, so it still ends at
+once from the app and records no reason.
 
 Covering an app does not stop its picture-in-picture window. YouTube shrinks
 into picture-in-picture when the block screen covers it, and only an
@@ -275,7 +282,7 @@ the lazy injection: `LOCKED_BOOT_COMPLETED` started the process 5 s after boot,
 and the process crashed opening the keystore secret store. The unlock came 25 s
 later, and the block returned through `BOOT_COMPLETED` 70 s after the unlock. It stops itself when the accessibility service
 comes on, and the accessibility service stops it on bind, so two hosts never
-tick the work-block loop at once. Emergency stop reaches whichever host runs
+tick the work-block loop at once. Ending early reaches whichever host runs
 through `EnforcementHost.disarmAll`.
 
 Curfew reads `AdvancedProtectionManager.isAdvancedProtectionEnabled()` (API 36
@@ -373,10 +380,11 @@ approval. Recheck policy and target-device restrictions before adding the servic
    deterministic local policy on each event. When enabled and eligible, request
    Home and show the current session in Curfew; if the action fails, report
    protection unavailable. No repeated foreground-stealing loop or system UI trap.
-6. Provide an always-reachable emergency stop in Curfew and the ongoing session
-   notification. It immediately persists cancellation before any further
-   interception, without account access, network, PIN, waiting period, secret,
-   or another device. Keep Android disable/uninstall controls reachable. A
+6. Provide an always-reachable way to end early in Curfew and the ongoing
+   session notification. Bedtime asks for a written reason and a three-second
+   hold; a work block asks for a reason and waits ten minutes. Neither needs
+   account access, network, PIN, secret or another device. Bedtime's stop has no
+   waiting period and persists cancellation before any further interception. Keep Android disable/uninstall controls reachable. A
    failed cancellation write disarms the in-memory actuator and reports the
    persistence failure; never assert success while interception continues.
 7. Use elapsed-time bounds for a running session and a conservative wall-clock
@@ -401,7 +409,7 @@ After the owner explicitly consents to installation and each sensitive access,
 verify on the actual phone: blocked chosen app, untouched protected apps, active
 call/navigation behavior, locked-screen and split-screen cases, reboot and
 force-stop disclosure, revoked service, clock/timezone change, offline use,
-notification stop, emergency stop during an interception and after process
+ending early from the notification, ending early during an interception and after process
 recreation. Verify the phone's existing VPN and Sunrise alarms still work.
 
 Review both decline and revoke flows and the complete phone/tablet/foldable

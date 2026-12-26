@@ -14,8 +14,8 @@ import java.util.UUID
 import javax.inject.Inject
 
 /**
- * Provides the two time sources needed for bounded protection sessions and an immediate
- * in-memory disarm. Keeping these calls behind a port lets the model avoid direct Android
+ * Provides the two time sources needed for bounded protection sessions, an immediate in-memory
+ * disarm, and a prompt sync after an early stop. Keeping these calls behind a port lets the model avoid direct Android
  * service calls.
  */
 internal interface ProtectionRuntime {
@@ -24,6 +24,8 @@ internal interface ProtectionRuntime {
     fun elapsedRealtimeMillis(): Long
 
     fun disarm()
+
+    fun syncSoon()
 }
 
 /**
@@ -40,8 +42,8 @@ internal data class BedtimeProtectionUiState(
 
 /**
  * Owns session start and stop and edits to the chosen app list while the protection entry
- * exists. App selection is saved atomically; emergency stop disarms the service before writing
- * the cancelled state.
+ * exists. App selection is saved atomically; both ways of stopping disarm the service before
+ * writing the cancelled state.
  */
 @HiltViewModel
 internal class BedtimeProtectionViewModel
@@ -99,6 +101,16 @@ internal class BedtimeProtectionViewModel
             }
         }
 
+        /** Stops bedtime at once and keeps [reason]; a reason that is too short stops nothing. */
+        fun endBedtime(reason: String) {
+            if (!BedtimeStopPolicy.isValidReason(reason)) return
+            viewModelScope.launch {
+                runtime.disarm()
+                if (preferences.endBedtime(reason, runtime.wallClockMillis())) runtime.syncSoon()
+            }
+        }
+
+        /** Ends a stored session that cannot block anything right now, so there is no reason to ask for. */
         fun emergencyStop() {
             viewModelScope.launch {
                 runtime.disarm()

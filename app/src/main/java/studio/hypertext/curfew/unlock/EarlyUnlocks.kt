@@ -1,5 +1,6 @@
 package studio.hypertext.curfew.unlock
 
+import studio.hypertext.curfew.enforcement.EnforcementPurpose
 import studio.hypertext.curfew.enforcement.WorkBlockExitRecord
 import studio.hypertext.curfew.persistence.AlarmRecoveryAuditEntity
 import studio.hypertext.curfew.protocols.AuthorizedBy
@@ -23,15 +24,21 @@ internal object EarlyUnlocks {
 
     private val canonicalId = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
 
-    /** A work block the owner ended before its planned end. */
-    fun fromWorkBlockExit(exit: WorkBlockExitRecord): UnlockRecordV1 =
-        madeHere(
-            id = derivedId("work_block:${exit.sessionId}:${exit.endedEpochMs}"),
-            kind = UnlockSubject.WorkBlock,
+    /** A work block or a bedtime the owner ended before its planned end. */
+    fun fromWorkBlockExit(exit: WorkBlockExitRecord): UnlockRecordV1 {
+        val kind =
+            when (exit.purpose) {
+                EnforcementPurpose.BEDTIME -> UnlockSubject.Lock
+                EnforcementPurpose.PROTECTED_WORK -> UnlockSubject.WorkBlock
+            }
+        return madeHere(
+            id = derivedId("${kind.value}:${exit.sessionId}:${exit.endedEpochMs}"),
+            kind = kind,
             reason = exit.reason,
             at = exit.endedEpochMs,
             label = exit.label,
         )
+    }
 
     /** An alarm the owner stopped on this phone without finishing its check-in. */
     fun fromAlarmRecovery(entry: AlarmRecoveryAuditEntity): UnlockRecordV1 =
