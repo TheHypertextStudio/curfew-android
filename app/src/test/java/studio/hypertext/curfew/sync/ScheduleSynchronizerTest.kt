@@ -78,8 +78,8 @@ class ScheduleSynchronizerTest {
 
             assertEquals(week(6), tablet.plan)
             assertFalse(
-                records.values
-                    .single()
+                records
+                    .getValue(phone.id)
                     .toString()
                     .contains("lockTime"),
             )
