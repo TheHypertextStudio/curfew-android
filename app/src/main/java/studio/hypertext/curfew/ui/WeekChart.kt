@@ -6,15 +6,17 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -25,19 +27,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import studio.hypertext.curfew.alarm.Night
 import studio.hypertext.curfew.alarm.WeekAxis
 import studio.hypertext.curfew.alarm.WeekPlan
 import studio.hypertext.curfew.platform.formatLocalizedTime
 import java.time.DayOfWeek
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -76,6 +85,7 @@ internal fun WeekChart(
                     vertical = vertical,
                     selected = day == selected,
                     enabled = enabled,
+                    use24Hour = use24Hour,
                     locale = locale,
                     onSelect = onSelect,
                     modifier = itemModifier,
@@ -128,16 +138,17 @@ private fun WeekNight(
     vertical: Boolean,
     selected: Boolean,
     enabled: Boolean,
+    use24Hour: Boolean,
     locale: Locale,
     onSelect: (DayOfWeek) -> Unit,
     modifier: Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val container by animateColorAsState(
         colors.surfaceContainerHighest.takeIf { selected } ?: Color.Transparent,
         curfewEffectsSpec(),
     )
-    val bar by animateColorAsState(colors.primary.takeIf { selected } ?: colors.primaryContainer, curfewEffectsSpec())
     Surface(
         color = container,
         shape = MaterialTheme.shapes.medium,
@@ -155,7 +166,8 @@ private fun WeekNight(
             )
         }
         val track: @Composable (Modifier) -> Unit = { trackModifier ->
-            NightTrack(night, axis, vertical, bar, trackModifier.clearAndSetSemantics {})
+            val silent = trackModifier.clearAndSetSemantics {}
+            NightTrack(night, axis, vertical, selected, use24Hour, locale, silent)
         }
         val asColumn: @Composable () -> Unit = {
             Column(
@@ -174,7 +186,7 @@ private fun WeekNight(
                 horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
             ) {
                 name(Modifier.widthIn(min = CurfewWeekChart.DayLabelWidth))
-                track(Modifier.weight(1f).height(CurfewWeekChart.RowBarHeight))
+                track(Modifier.weight(1f).height(CurfewWeekChart.RowBarHeight * fontScale))
             }
         }
         (asColumn.takeIf { vertical } ?: asRow)()
@@ -182,44 +194,129 @@ private fun WeekNight(
 }
 
 /**
- * The bar from bedtime to alarm, placed on the week's shared [axis]. A night without a bedtime
- * shows only a mark at its alarm, and a day that is off shows an outline.
+ * The bar from bedtime to alarm, placed on the week's shared [axis] and labeled with both times. A
+ * night without a bedtime is a short bar holding its alarm time, and a day that is off is a dashed
+ * outline where a usual night would be.
  */
 @Composable
 private fun NightTrack(
     night: Night?,
     axis: WeekAxis,
     vertical: Boolean,
-    color: Color,
+    selected: Boolean,
+    use24Hour: Boolean,
+    locale: Locale,
     modifier: Modifier,
 ) {
+    val colors = MaterialTheme.colorScheme
     val motion = curfewEffectsSpec<Float>()
-    val end by animateFloatAsState(night?.let(axis::wakeFraction) ?: 1f, motion, label = "night_end")
+    val shown = night ?: Night(WeekPlan.DEFAULT_WAKE, WeekPlan.DEFAULT_BEDTIME)
+    val end by animateFloatAsState(axis.wakeFraction(shown).coerceIn(0f, 1f), motion, label = "night_end")
     val start by animateFloatAsState(
-        night?.let { axis.bedtimeFraction(it) } ?: end.takeIf { night != null } ?: 0f,
+        (axis.bedtimeFraction(shown) ?: end).coerceIn(0f, 1f),
         motion,
         label = "night_start",
     )
-    val outline = BorderStroke(CurfewWeekChart.OffOutline, MaterialTheme.colorScheme.outlineVariant)
+    val fill by animateColorAsState(colors.primary.takeIf { selected } ?: colors.primaryContainer, curfewEffectsSpec())
+    val ink by animateColorAsState(
+        colors.onPrimary.takeIf { selected } ?: colors.onPrimaryContainer,
+        curfewEffectsSpec(),
+    )
+    val outline = colors.outline
+    val bed = night?.bedtime?.let { barTime(it, use24Hour, locale) }
+    val wake = night?.let { barTime(it.wake, use24Hour, locale) }
     Layout(
         content = {
             Surface(
                 shape = MaterialTheme.shapes.small,
-                color = color.takeIf { night != null } ?: Color.Transparent,
-                border = outline.takeIf { night == null },
-            ) {}
+                color = fill.takeIf { night != null } ?: Color.Transparent,
+                contentColor = ink.takeIf { night != null } ?: colors.onSurfaceVariant,
+                modifier = Modifier.dashedOutline(outline.takeIf { night == null }),
+            ) {
+                NightLabels(bed, wake, vertical)
+            }
         },
         modifier = modifier,
     ) { measurables, constraints ->
         val length = constraints.maxHeight.takeIf { vertical } ?: constraints.maxWidth
-        val mark = CurfewWeekChart.AlarmMark.roundToPx()
-        val size = ((end - start) * length).toInt().coerceAtLeast(mark)
-        val offset = (start * length).toInt().coerceIn(0, length - size)
+        val bar = measurables.single()
+        // The bar never shrinks below its times.
+        val content =
+            bar.minIntrinsicHeight(constraints.maxWidth).takeIf { vertical }
+                ?: bar.minIntrinsicWidth(constraints.maxHeight)
+        val size = ((end - start) * length).toInt().coerceAtLeast(content).coerceAtMost(length)
+        // A night without a bedtime ends at its alarm.
+        val wakeOnly = night != null && bed == null
+        val from = (end * length).toInt() - size.takeIf { wakeOnly }.let { it ?: 0 }
+        val offset = (from.takeIf { wakeOnly } ?: (start * length).toInt()).coerceIn(0, length - size)
         val width = constraints.maxWidth.takeIf { vertical } ?: size
         val height = size.takeIf { vertical } ?: constraints.maxHeight
-        val bar = measurables.single().measure(Constraints.fixed(width, height))
+        val placed = bar.measure(Constraints.fixed(width, height))
         layout(constraints.maxWidth, constraints.maxHeight) {
-            bar.placeRelative(0.takeIf { vertical } ?: offset, offset.takeIf { vertical } ?: 0)
+            placed.placeRelative(0.takeIf { vertical } ?: offset, offset.takeIf { vertical } ?: 0)
         }
     }
 }
+
+/** A bar's text: bedtime at its start and alarm at its end, or "Off" in the middle. */
+@Composable
+private fun NightLabels(
+    bedtime: String?,
+    wake: String?,
+    vertical: Boolean,
+) {
+    val labels: @Composable () -> Unit = {
+        val style = MaterialTheme.typography.labelMedium
+        bedtime?.let {
+            Text(it, style = style, maxLines = 1)
+            Spacer(Modifier.size(CurfewSpacing.Tight))
+        }
+        Text(
+            wake ?: "Off",
+            style = style,
+            fontWeight = FontWeight.Bold.takeIf { wake != null },
+            maxLines = 1,
+        )
+    }
+    val spread = Arrangement.SpaceBetween.takeIf { bedtime != null && wake != null }
+    val stacked: @Composable () -> Unit = {
+        Column(
+            Modifier.fillMaxSize().padding(vertical = CurfewSpacing.Tight),
+            verticalArrangement = spread ?: Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) { labels() }
+    }
+    val inline: @Composable () -> Unit = {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = CurfewSpacing.Tight),
+            horizontalArrangement = spread ?: Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) { labels() }
+    }
+    (stacked.takeIf { vertical } ?: inline)()
+}
+
+/** A time as a bar shows it: hours and minutes, with the half of day left to the bar's position. */
+private fun barTime(
+    time: LocalTime,
+    use24Hour: Boolean,
+    locale: Locale,
+): String = time.format(DateTimeFormatter.ofPattern("HH:mm".takeIf { use24Hour } ?: "h:mm", locale))
+
+/** Draws a dashed rounded outline in [color], or nothing when it is null. */
+private fun Modifier.dashedOutline(color: Color?): Modifier =
+    drawWithContent {
+        drawContent()
+        if (color != null) {
+            val dash = CurfewWeekChart.OffDash.toPx()
+            drawRoundRect(
+                color = color,
+                cornerRadius = CornerRadius(CurfewWeekChart.OffCorner.toPx()),
+                style =
+                    Stroke(
+                        width = CurfewWeekChart.OffOutline.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+                    ),
+            )
+        }
+    }
