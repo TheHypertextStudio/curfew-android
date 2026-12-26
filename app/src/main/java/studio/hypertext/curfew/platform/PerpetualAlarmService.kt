@@ -39,6 +39,8 @@ import studio.hypertext.curfew.callback.CallbackConfigurationRepository
 import studio.hypertext.curfew.callback.CallbackPollScheduler
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.di.suspendRunCatching
+import studio.hypertext.curfew.nearby.NearbyAlarmUnlock
+import studio.hypertext.curfew.nearby.NearbyUnlockWorker
 import studio.hypertext.curfew.protocols.CallbackDefinition
 import studio.hypertext.curfew.security.SecretStore
 import studio.hypertext.curfew.sync.CurfewHttpClient
@@ -72,6 +74,7 @@ class PerpetualAlarmService : Service() {
     private var stickyRecoveryRequested = false
     private var foregroundEntered = false
     private var syncCampaignId: String? = null
+    private var nearbyUnlock: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -227,6 +230,7 @@ class PerpetualAlarmService : Service() {
         wakeSocket?.close()
         wakeSocket = null
         serviceScope.cancel()
+        syncCampaignId?.let { NearbyUnlockWorker.continueQuietly(this, it) }
         super.onDestroy()
     }
 
@@ -268,6 +272,9 @@ class PerpetualAlarmService : Service() {
 
     private fun beginActiveSync(campaignId: String) {
         syncCampaignId = campaignId
+        NearbyUnlockWorker.cancel(this)
+        nearbyUnlock?.cancel()
+        nearbyUnlock = serviceScope.launch { NearbyAlarmUnlock(this@PerpetualAlarmService).run(campaignId) }
         wakeSocket?.close()
         wakeSocket = null
         pollRunnable?.let(mainHandler::removeCallbacks)

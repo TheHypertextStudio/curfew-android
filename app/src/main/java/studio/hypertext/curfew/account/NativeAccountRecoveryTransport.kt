@@ -7,6 +7,7 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import studio.hypertext.curfew.config.ProductionServices
+import studio.hypertext.curfew.nearby.SavedAccountDevices
 import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
 import studio.hypertext.curfew.protocols.RecoveryKeyEnvelope
 import studio.hypertext.curfew.protocols.RootKeyEnvelope
@@ -23,6 +24,7 @@ class NativeAccountRecoveryTransport(
     private val authenticator = NativeDeviceProofAuthenticator(appContext, httpClient)
     private val authenticatedClient =
         CurfewAuthenticatedClient.forContext(appContext, httpClient, authenticator)
+    private val savedDevices = SavedAccountDevices(appContext)
     private val json = Json { ignoreUnknownKeys = false }
 
     override suspend fun getRootEnvelope(): RootKeyEnvelope? {
@@ -57,7 +59,7 @@ class NativeAccountRecoveryTransport(
     override suspend fun listDevices(): List<AccountDeviceEnrollment> =
         get<List<AccountDeviceEnrollment>>(
             "${ProductionServices.SYNC_ORIGIN}/sync/devices",
-        ) ?: emptyList()
+        )?.also(savedDevices::save) ?: emptyList()
 
     override suspend fun putRootEnvelope(envelope: RootKeyEnvelope) {
         val endpoint =

@@ -26,11 +26,41 @@ the alarm when all of these hold:
   canceled alarm is worse than an extra one.
 
 The two devices don't need the same campaign ID, because each one keeps its own
-schedule. Without a network the alarm keeps going and every local way to stop it
+schedule. Without any network the alarm keeps going and every local way to stop it
 still works. Turning off automatic sync turns this off in both directions.
 
 The other device's own rules decide what counts as an unlock there. A Mac that is
 answered, or left with Hold Esc, also stops an alarm that has a place code.
+
+## When the internet is down
+
+The phone also sends and hears morning unlocks over its own Wi-Fi or Ethernet
+network. This runs beside the account service, so nothing waits for a failure
+first. The packet format and the reasons behind it are in curfew-protocols,
+`docs/nearby-unlock.md`. The code is in the `nearby` package.
+
+- While the alarm rings, `PerpetualAlarmService` sends a packet every 2 to 4
+  seconds and listens. When it stops, `NearbyUnlockWorker` takes over, both
+  between rings and after the alarm. That run ends on a five-minute mark.
+- After an unlock on this phone, the worker repeats it for 30 seconds about every
+  15 minutes, for about two hours, to reach a computer that is opened later.
+- A nearby unlock passes the same checks as one from the account service. The
+  phone asks the service for the current device list first and waits up to four
+  seconds. Only when the service can't be reached does it use the list it last
+  received, and only for seven days. If the service refuses the phone, the saved
+  list doesn't count.
+- Packets are the same size with or without an unlock, so someone watching the
+  Wi-Fi can't read anything in them. They could still tell to within about ten
+  minutes when an alarm ended.
+- Mobile data and VPN connections are never used. Signing out deletes the saved
+  device list and stops the worker.
+
+Both devices must be on the same network. Guest networks and some public ones
+block traffic between devices, and then only the account service works.
+
+Apps that target Android 17 (API 37) need the owner's permission to use the local
+network. Curfew targets API 36, which gets access through `INTERNET`. Raising the
+target to 37 must add `ACCESS_LOCAL_NETWORK` and ask for it in setup.
 
 ## Current safety correction
 
