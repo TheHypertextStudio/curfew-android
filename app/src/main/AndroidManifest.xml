@@ -163,6 +163,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".platform.BedtimeReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".platform.AlarmTransitionReceiver"
             android:exported="false" />
 
