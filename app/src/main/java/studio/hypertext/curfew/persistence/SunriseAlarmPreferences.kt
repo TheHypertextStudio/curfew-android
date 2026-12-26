@@ -13,6 +13,7 @@ import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.SunriseScheduleStore
+import studio.hypertext.curfew.alarm.WeeklyTimes
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -38,6 +39,8 @@ class SunriseAlarmPreferences(
                     .map { it.name }
                     .toSet()
             alarm.schedule.onceDate?.let { preferences[ONCE_DATE] = it.toString() }
+            preferences[DAY_WAKE_TIMES] = WeeklyTimes.encode(alarm.schedule.times.wakeTimes)
+            preferences[DAY_BEDTIMES] = WeeklyTimes.encode(alarm.schedule.times.bedtimes)
             alarm.occurrence?.let {
                 preferences[CAMPAIGN_ID] = it.campaignId
                 preferences[OCCURRENCE_DATE] = it.localDate.toString()
@@ -57,6 +60,12 @@ class SunriseAlarmPreferences(
                 weekdays = requireNotNull(preferences[WEEKDAYS]).map(DayOfWeek::valueOf).toSet(),
                 enabled = requireNotNull(preferences[ENABLED]),
                 callbackId = preferences[CALLBACK_ID],
+                // Alarms saved before days could differ have neither entry.
+                times =
+                    WeeklyTimes(
+                        WeeklyTimes.decode(preferences[DAY_WAKE_TIMES].orEmpty()),
+                        WeeklyTimes.decode(preferences[DAY_BEDTIMES].orEmpty()),
+                    ),
             )
         val occurrence =
             preferences[CAMPAIGN_ID]?.let {
@@ -78,6 +87,8 @@ class SunriseAlarmPreferences(
         val WAKE_TIME = stringPreferencesKey("wake_time")
         val ONCE_DATE = stringPreferencesKey("once_date")
         val WEEKDAYS = stringSetPreferencesKey("weekdays")
+        val DAY_WAKE_TIMES = stringSetPreferencesKey("day_wake_times")
+        val DAY_BEDTIMES = stringSetPreferencesKey("day_bedtimes")
         val ENABLED = booleanPreferencesKey("enabled")
         val CALLBACK_ID = stringPreferencesKey("callback_id")
         val CAMPAIGN_ID = stringPreferencesKey("campaign_id")
