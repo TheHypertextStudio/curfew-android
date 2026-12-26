@@ -3,6 +3,7 @@ package studio.hypertext.curfew.account
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.hypertext.curfew.protocols.CipherSuite
 import studio.hypertext.curfew.protocols.Kdf
@@ -80,6 +81,23 @@ class AccountRecoveryCoordinatorTest {
                 rootKey,
                 AccountRootKeyRecovery.openRecoveryEnvelope(uploaded, recoveryKey),
             )
+        }
+
+    @Test
+    fun newAccountRecordsItsTimeInWholeSecondsSoAMacCanOpenIt() =
+        runBlocking {
+            val transport = FakeTransport()
+            val coordinator =
+                AccountRecoveryCoordinator(
+                    transport = transport,
+                    keySink = FakeSink(),
+                    rootEnvelopeOpener = { error("no peer envelope") },
+                )
+
+            coordinator.resumeAfterEnrollment()
+
+            val createdAt = requireNotNull(transport.uploadedRecoveryEnvelope).createdAt
+            assertTrue(createdAt, Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z""").matches(createdAt))
         }
 
     @Test
