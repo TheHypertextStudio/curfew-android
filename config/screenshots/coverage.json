@@ -194,7 +194,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseDailyStage.kt": "8e6478e7b5f41127b0ca421ad5c83e21637d55a050ea642c56a6360d33022738",
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseScenery.kt": "dcb589d39fbe44445f2487e1c202d597fd99c03f46e7418f8da8a6de7ad807ef",
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseScheduleEditor.kt": "1bc544774cc8bf7847d5fa00813109a125a07bc779777d9234e52ae567a21a26",
-    "app/src/main/java/studio/hypertext/curfew/ui/WeekChart.kt": "f0f564bd3db1c674c90f241e769941ef78eb32943d83d8547361f6b0e2e6f484",
+    "app/src/main/java/studio/hypertext/curfew/ui/WeekChart.kt": "7365b0fde3f173ce804965de8be0e5f1f3fb16071fd0f0d3c44361ed05860ea4",
     "app/src/main/java/studio/hypertext/curfew/ui/WelcomeNavRoutes.kt": "bea311d692f686e061032efabc615c0d6f89be9a207f635bfaf2a769e9ed422e",
     "app/src/main/java/studio/hypertext/curfew/ui/WorkBlockExitPanel.kt": "d6c423faff2f23770d675508fe4c79427f81279650855608b8c48250740918e4",
     "app/src/main/java/studio/hypertext/curfew/ui/WorkBlockScreen.kt": "ff2f3334ce496f4d2a15a1a321fe5528c54fc0883546ed96437820e99f17edfb",
