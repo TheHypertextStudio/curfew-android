@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import java.time.LocalDate
 
 /**
  * The single DataStore delegate for protection preferences in this process. All readers and
@@ -80,6 +81,28 @@ class EnforcementPreferences(
     /** Writes [session] over the stored one. */
     suspend fun saveSession(session: EnforcementSession) {
         dataStore.edit { prefs -> writeSession(prefs, session) }
+    }
+
+    /**
+     * Starts [session] for the scheduled night that ends on [morning], with the apps chosen for
+     * bedtime. Returns false, and writes nothing, when that night already started once, when no
+     * app is chosen, or while another session is still running. Ending a night early therefore
+     * keeps it ended.
+     */
+    suspend fun startScheduledBedtime(
+        morning: LocalDate,
+        session: EnforcementSession,
+    ): Boolean {
+        var started = false
+        dataStore.edit { prefs ->
+            val apps = prefs[CONFIG_CHOSEN_APPS].orEmpty()
+            val running = decodeSession(prefs)?.isExpired(session.startEpochMs, session.elapsedRealtimeStartMs) == false
+            if (prefs[BEDTIME_NIGHT] == morning.toString() || apps.isEmpty() || running) return@edit
+            writeSession(prefs, session.copy(chosenAppPackages = apps))
+            prefs[BEDTIME_NIGHT] = morning.toString()
+            started = true
+        }
+        return started
     }
 
     /** Writes every session field into [prefs] inside the caller's edit transaction. */
@@ -343,6 +366,7 @@ class EnforcementPreferences(
         private val SESSION_LABEL = stringPreferencesKey("session_label")
         private val ALLOWED_APPS = stringSetPreferencesKey("allowed_apps")
         private val CLAIMS = stringPreferencesKey("session_claims")
+        private val BEDTIME_NIGHT = stringPreferencesKey("scheduled_bedtime_night")
         private val SUPPRESSED_CLAIM_KEYS = stringSetPreferencesKey("suppressed_claim_keys")
         private val WORK_BLOCK_SETTINGS = stringPreferencesKey("work_block_settings")
         private val ACCESSIBILITY_ENABLE_REQUESTED = booleanPreferencesKey("accessibility_enable_requested")

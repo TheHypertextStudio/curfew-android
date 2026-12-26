@@ -48,6 +48,7 @@ internal class SunriseScheduler(
     private val preferences = SunriseAlarmPreferences(this.context.sunriseAlarmDataStore)
     private val repository = AlarmRuntimeRepository(this.context)
     val state = preferences.state
+    private val bedtime by lazy { ScheduledBedtime(this.context) }
 
     private val runtime by lazy {
         val campaigns =
@@ -94,19 +95,28 @@ internal class SunriseScheduler(
         schedule: SunriseSchedule,
         now: Instant = Instant.now(),
         zone: ZoneId = ZoneId.systemDefault(),
-    ): SavedSunriseAlarm = withContext(ioDispatcher) { controller.save(schedule, now, zone) }
+    ): SavedSunriseAlarm =
+        withContext(ioDispatcher) {
+            controller.save(schedule, now, zone).also { bedtime.apply(it.schedule, now, zone) }
+        }
 
     override suspend fun revokeCondition(
         id: String,
         revoke: suspend () -> Unit,
     ) = withContext(ioDispatcher) {
         controller.revokeCondition(id, Instant.now(), ZoneId.systemDefault(), revoke)
+        bedtime.apply(preferences.read()?.schedule)
     }
 
     suspend fun restore(
         now: Instant = Instant.now(),
         zone: ZoneId = ZoneId.systemDefault(),
-    ): SavedSunriseAlarm? = withContext(ioDispatcher) { controller.restore(now, zone) }
+    ): SavedSunriseAlarm? =
+        withContext(ioDispatcher) {
+            // Bedtime does not depend on whether the morning alarm can still be armed.
+            bedtime.apply(preferences.read()?.schedule, now, zone)
+            controller.restore(now, zone)
+        }
 
     suspend fun consume(campaignId: String): SavedSunriseAlarm? =
         withContext(ioDispatcher) { controller.consume(campaignId) }
