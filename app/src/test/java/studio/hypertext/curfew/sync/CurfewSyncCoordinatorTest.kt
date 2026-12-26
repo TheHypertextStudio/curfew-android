@@ -138,6 +138,33 @@ class CurfewSyncCoordinatorTest {
         }
 
     @Test
+    fun theMorningUnlockGoesBeforeAllOtherSyncWork() =
+        runBlocking {
+            val order = mutableListOf<String>()
+            val coordinator =
+                testCoordinator(
+                    operations = listOf(sampleOperation("unlock")),
+                    distributePeerKeys = { order += "keys" },
+                    deliver = { operation, _ ->
+                        order += operation.operationId
+                        SyncRecordDelivery.DELIVERED
+                    },
+                    syncCheckpoints = {
+                        order += "checkpoints"
+                        SyncRecordDelivery.DELIVERED
+                    },
+                    syncUnlocks = {
+                        order += "history"
+                        SyncRecordDelivery.DELIVERED
+                    },
+                )
+
+            coordinator.syncWake(manual = false)
+
+            assertEquals(listOf("unlock", "keys", "checkpoints", "history"), order)
+        }
+
+    @Test
     fun checkpointsSyncWithAnEmptyOutboxAndReportTheirFailure() =
         runBlocking {
             var passes = 0

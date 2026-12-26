@@ -216,6 +216,22 @@ class CheckpointSynchronizerTest {
         }
 
     @Test
+    fun recordsTheAccountRefusesDoNotHoldBackTheRest() =
+        runBlocking {
+            phone.repository.save(definition())
+            repeat(12) {
+                phone.now = phone.now.plusSeconds(3_600)
+                phone.answer(rating = 4)
+            }
+            account.refuseNext = CurfewSyncCoordinator.HISTORY_UPLOADS_PER_PASS
+
+            assertEquals(SyncRecordDelivery.DELIVERED, phone.sync())
+            assertEquals(0, account.records.size)
+            assertEquals(SyncRecordDelivery.DELIVERED, phone.sync())
+            assertEquals(3, account.records.size)
+        }
+
+    @Test
     fun aSignedOutDeviceDoesNothing() =
         runBlocking {
             phone.repository.save(definition())
@@ -290,10 +306,16 @@ class CheckpointSynchronizerTest {
         val records = linkedMapOf<String, EncryptedRecord>()
         var uploads = 0
         var forcedStatus: Int? = null
+
+        /** Refuses this many new records for good, as the service does with one it calls malformed. */
+        var refuseNext = 0
+        private val refused = mutableSetOf<String>()
         private val counters = mutableMapOf<String, Long>()
 
         fun store(record: EncryptedRecord): Int {
             forcedStatus?.let { return it }
+            if (refused.size < refuseNext) refused += record.recordId
+            if (record.recordId in refused) return 422
             val storedVersion = records[record.recordId]?.version ?: 0L
             if (record.version != storedVersion + 1L) return 409
             if (record.writerCounter <= (counters[record.writerDeviceId] ?: 0L)) return 409

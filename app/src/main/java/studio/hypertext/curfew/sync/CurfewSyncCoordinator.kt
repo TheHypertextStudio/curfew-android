@@ -100,7 +100,7 @@ internal class CurfewSyncCoordinator(
                     return@withContext SyncExecutionResult.SkippedDisabled
                 }
                 val now = nowMillis()
-                distributePeerKeysIfDue(now, manual)
+                // The outbox holds the morning unlock that opens the other devices, so it always goes first.
                 val operations = loadOldestOutbox(OUTBOX_BATCH_LIMIT)
                 val delivered =
                     if (operations.isEmpty()) {
@@ -112,6 +112,7 @@ internal class CurfewSyncCoordinator(
                                 ?: return@withContext SyncExecutionResult.AuthError
                         deliverBatch(operations, accessToken)
                     }
+                distributePeerKeysIfDue(now, manual)
                 val result = syncHistoryAfter(delivered)
                 suspendRunCatching { reportDeviceStatus() }
                 result
@@ -200,6 +201,13 @@ internal class CurfewSyncCoordinator(
 
     companion object {
         private const val OUTBOX_BATCH_LIMIT = 20
+
+        /**
+         * Most saved records one kind of history sends in a pass. Checkpoints and early unlocks each
+         * have this limit, so together they stay at 20 records, or 40 requests. The service allows
+         * 120 requests a minute, and an unlock made during a long first copy needs its share.
+         */
+        internal const val HISTORY_UPLOADS_PER_PASS = 10
         internal const val PEER_KEY_DISTRIBUTION_INTERVAL_MS = 1_800_000L
 
         @Volatile

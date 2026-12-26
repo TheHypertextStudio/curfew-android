@@ -50,6 +50,9 @@ internal class CheckpointSynchronizer(
     private val onDefinitionsChanged: suspend (Set<String>) -> Unit,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
 ) {
+    /** Records the account did not take. They go last, so they cannot use up every pass and hold back the rest. */
+    private val refused = mutableSetOf<String>()
+
     suspend fun sync(): SyncRecordDelivery {
         val key = rootKey() ?: return SyncRecordDelivery.DELIVERED
         return try {
@@ -115,9 +118,14 @@ internal class CheckpointSynchronizer(
         writer: Writer,
     ) {
         var conflicts = 0
-        for (item in outgoing.take(MAX_UPLOADS_PER_PASS)) {
+        val next = outgoing.sortedBy { it.recordId in refused }.take(CurfewSyncCoordinator.HISTORY_UPLOADS_PER_PASS)
+        for (item in next) {
             val counter = reserveWriterCounter() ?: return
-            val record = runCatching { writer.seal(item, counter) }.getOrNull() ?: continue
+            val record = runCatching { writer.seal(item, counter) }.getOrNull()
+            if (record == null) {
+                refused += item.recordId
+                continue
+            }
             when (val status = transport.upload(record)) {
                 // Another device wrote first. The next pass reads its version and compares again.
                 409 -> {
@@ -127,9 +135,13 @@ internal class CheckpointSynchronizer(
 
                 else -> {
                     val delivery = CurfewSyncCoordinator.classifyHttpStatus(status)
-                    // One record the server calls malformed must not hold back the others.
-                    if (delivery != SyncRecordDelivery.DELIVERED && delivery != SyncRecordDelivery.PARSE_ERROR) {
-                        throw CheckpointSyncException(delivery)
+                    when (delivery) {
+                        SyncRecordDelivery.DELIVERED -> refused -= item.recordId
+
+                        // One record the server calls malformed must not hold back the others.
+                        SyncRecordDelivery.PARSE_ERROR -> refused += item.recordId
+
+                        else -> throw CheckpointSyncException(delivery)
                     }
                 }
             }
@@ -150,17 +162,22 @@ internal class CheckpointSynchronizer(
         (updatedAtOrNull() ?: return false).toEpochMilli() > local.toEpochMilli()
 
     private sealed interface Outgoing {
+        val recordId: String
         val version: Long
 
         data class Definition(
             val checkpoint: SyncableCheckpoint,
             override val version: Long,
-        ) : Outgoing
+        ) : Outgoing {
+            override val recordId get() = checkpoint.definition.id
+        }
 
         data class Entry(
             val entry: SyncableEntry,
             override val version: Long,
-        ) : Outgoing
+        ) : Outgoing {
+            override val recordId get() = entry.record.response.id
+        }
     }
 
     private inner class Writer(
@@ -231,8 +248,6 @@ internal class CheckpointSynchronizer(
     }
 
     private companion object {
-        // Each upload is two requests, so a long first backfill continues on the next pass.
-        const val MAX_UPLOADS_PER_PASS = 200
         const val MAX_CONFLICTS_PER_PASS = 3
     }
 }
