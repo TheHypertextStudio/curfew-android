@@ -127,6 +127,14 @@ class CurfewPreferences(
         store.edit { it[ACCOUNT_KEY_EPOCH] = epoch }
     }
 
+    /** The week this phone and the account last agreed on, or null before the first schedule pass. */
+    suspend fun sharedWeek(): String? = store.data.first()[SHARED_WEEK]
+
+    /** Stores the week this phone and the account now agree on. */
+    suspend fun recordSharedWeek(week: String) {
+        store.edit { it[SHARED_WEEK] = week }
+    }
+
     suspend fun nextWriterCounter(): Long {
         var next = 0L
         store.edit { preferences ->
@@ -163,6 +171,7 @@ class CurfewPreferences(
         val ACCOUNT_KEY_EPOCH = longPreferencesKey("account_key_epoch")
         val DEVICE_STATUS_VERSION = longPreferencesKey("device_status_version")
         val CHECKPOINT_HISTORY_CLEARED_AT = longPreferencesKey("checkpoint_history_cleared_at")
+        val SHARED_WEEK = stringPreferencesKey("shared_week")
         val APPEARANCE_PALETTE = stringPreferencesKey("appearance_palette")
     }
 }

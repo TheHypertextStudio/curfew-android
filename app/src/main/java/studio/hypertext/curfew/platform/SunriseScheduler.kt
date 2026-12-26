@@ -118,6 +118,9 @@ internal class SunriseScheduler(
             controller.restore(now, zone)
         }
 
+    /** The saved alarm, or null before the first one is set. */
+    suspend fun saved(): SavedSunriseAlarm? = withContext(ioDispatcher) { preferences.read() }
+
     suspend fun consume(campaignId: String): SavedSunriseAlarm? =
         withContext(ioDispatcher) { controller.consume(campaignId) }
 
