@@ -40,6 +40,8 @@ The coordinator receives ciphertext and routing metadata, never account setting 
 
 Account sync uses optimistic record versions and device writer counters. Android rejects stale counters and accepts wake success only from selected devices within the campaign’s deterministic time window.
 
+A morning unlock heard over the local network needs a key only the account's devices hold, and the signature of a device on the account's list. A phone without internet uses the list it last received for up to seven days, so a device removed in that time can still stop this phone's alarm until the phone is online again.
+
 ## Platform limits
 
 Android offers no supported way to make an app literally unstoppable. Force-stop, uninstall, power-off, exact-alarm revocation, notification changes, audio routing, Do Not Disturb, and manufacturer battery controls can interfere. Curfew checks the supported readiness surface, uses `setAlarmClock()`, and recovers persisted work after reboot, replacement, time changes, and timezone changes. It never silently changes system volume.

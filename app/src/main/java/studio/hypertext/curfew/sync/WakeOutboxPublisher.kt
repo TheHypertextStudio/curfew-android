@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import studio.hypertext.curfew.nearby.NearbyUnlockWorker
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.persistence.SyncOutboxEntity
@@ -18,7 +19,8 @@ import studio.hypertext.curfew.security.canonicalJson
 import java.util.UUID
 
 /**
- * Seals wake outcomes into encrypted campaign records and enqueues them in the Room sync outbox.
+ * Seals wake outcomes into encrypted campaign records, enqueues them in the Room sync outbox, and
+ * offers them to the account's other devices on the same Wi-Fi.
  */
 class WakeOutboxPublisher(
     context: Context,
@@ -60,15 +62,19 @@ class WakeOutboxPublisher(
                         writerCounter = writerCounter,
                         writerDeviceId = writerDeviceId,
                     )
+                val sealed = Json.encodeToString(record)
                 CurfewDatabase.open(appContext).syncOutboxDao().enqueue(
                     SyncOutboxEntity(
                         operationId = recordId,
                         namespace = EncryptedRecordNamespace.Campaigns.value,
-                        encryptedPayload = Json.encodeToString(record).toByteArray(),
+                        encryptedPayload = sealed.toByteArray(),
                         createdAt = System.currentTimeMillis(),
                         attemptCount = 0,
                     ),
                 )
+                if (AndroidSyncPolicy(appContext).isAutoSyncAllowed()) {
+                    NearbyUnlockWorker.offer(appContext, sealed, java.time.Instant.parse(outcome.releasedAt))
+                }
             }
             true
         }

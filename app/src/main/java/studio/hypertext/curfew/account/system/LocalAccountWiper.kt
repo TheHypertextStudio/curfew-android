@@ -10,6 +10,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import studio.hypertext.curfew.account.CURFEW_ANDROID_CLIENT_ID
 import studio.hypertext.curfew.account.CurfewOidcClient
 import studio.hypertext.curfew.config.ProductionServices
+import studio.hypertext.curfew.nearby.NearbyUnlockWorker
+import studio.hypertext.curfew.nearby.SavedAccountDevices
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
@@ -30,7 +32,8 @@ fun interface AccountWiper {
 /**
  * Production [AccountWiper] that best-effort revokes the stored refresh token via RFC 7009 and
  * clears hardware-backed Keystore secrets, Room `sync_outbox`, scheduled WorkManager sync/poll
- * work, and [CurfewPreferences] account flags. Local alarms and check-in callbacks remain intact.
+ * work, the saved device list, and [CurfewPreferences] account flags. Local alarms and check-in
+ * callbacks remain intact.
  */
 internal class LocalAccountWiper(
     private val secretStore: SecretStore,
@@ -50,6 +53,8 @@ internal class LocalAccountWiper(
             val appContext = context.applicationContext
             WakeSyncScheduler.cancelAll(appContext)
             WakeStatusPollScheduler.cancelAll(appContext)
+            NearbyUnlockWorker.cancel(appContext)
+            SavedAccountDevices(appContext).clear()
         },
         revokeRemoteSession = {
             revokeStoredRefreshToken(
