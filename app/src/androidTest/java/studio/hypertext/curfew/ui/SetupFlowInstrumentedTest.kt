@@ -86,7 +86,7 @@ class SetupFlowInstrumentedTest {
         compose.onNodeWithText("Turn on alarm").revealed().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Turn on alarm").assertDoesNotExist()
-        compose.onNodeWithText("Repeats on").revealed().assertIsDisplayed()
+        compose.onNodeWithText("Set your week").revealed().assertIsDisplayed()
         compose.runOnIdle { assertEquals(0, saves) }
     }
 
@@ -105,13 +105,13 @@ class SetupFlowInstrumentedTest {
         show()
         compose.onNodeWithText("Turn on alarm").revealed().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("Repeats on").revealed().assertIsDisplayed()
+        compose.onNodeWithText("Set your week").revealed().assertIsDisplayed()
     }
 
     @Test fun welcomeAdvancesWithoutWritingPreferences() {
         show(welcome = true, resume = false, draft = null)
         compose.onNodeWithText("Get started").performClick()
-        compose.onNodeWithText("Repeats on").assertExists()
+        compose.onNodeWithText("Set your week").assertExists()
         compose.onNodeWithText("Couldn’t save your wake time. Try again.").assertDoesNotExist()
         compose.onNodeWithText("Not now").assertDoesNotExist()
     }

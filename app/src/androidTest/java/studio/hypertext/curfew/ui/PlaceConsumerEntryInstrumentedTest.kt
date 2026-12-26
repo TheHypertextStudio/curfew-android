@@ -28,7 +28,7 @@ class PlaceConsumerEntryInstrumentedTest {
             ActivityScenario.launch(MainActivity::class.java).use {
                 // Setup cannot be skipped, so a first-run owner reaches the check-in through the wake time.
                 compose.waitUntil(10_000) {
-                    compose.onAllNodesWithText("Repeats on").fetchSemanticsNodes().isNotEmpty()
+                    compose.onAllNodesWithText("Set your week").fetchSemanticsNodes().isNotEmpty()
                 }
                 compose.onNodeWithText("Continue").performClick()
                 compose.waitUntil(10_000) {

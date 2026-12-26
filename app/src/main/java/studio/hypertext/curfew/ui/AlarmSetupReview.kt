@@ -3,10 +3,8 @@ package studio.hypertext.curfew.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -19,9 +17,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
+import studio.hypertext.curfew.alarm.WeekPlan
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.time.format.TextStyle
 
 @Composable
 internal fun AlarmSetupReview(
@@ -33,6 +34,10 @@ internal fun AlarmSetupReview(
     onActivate: () -> Unit,
 ) {
     val locale = rememberAppLocale()
+    val next =
+        draft.toSchedule(callbackId = null).nextOccurrence(Instant.now(), ZoneId.systemDefault())?.localDate
+    val nextDay = next?.dayOfWeek ?: draft.weekdays.minOrNull() ?: DayOfWeek.MONDAY
+    val nextTime = draft.times.wakeTimes[nextDay] ?: draft.wakeTime
     SetupTaskContent(
         introduction = {
             SetupIntroduction(
@@ -53,31 +58,21 @@ internal fun AlarmSetupReview(
                     color = MaterialTheme.colorScheme.secondaryContainer,
                 ) {
                     DailyAlarmTime(
-                        draft.wakeTime,
+                        nextTime,
                         modifier = Modifier.padding(24.dp),
                         maxFontSize = 76f,
                     )
                 }
-                if (draft.onceDate != null) {
+                draft.onceDate?.let { date ->
                     Text(
-                        draft.onceDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)),
+                        date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)),
                         style = MaterialTheme.typography.bodyLarge,
                     )
-                } else {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        draft.weekdays.sortedBy { it.value }.forEach { day ->
-                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                                Text(
-                                    day.getDisplayName(TextStyle.SHORT, locale),
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                )
-                            }
-                        }
-                    }
                 }
+            }
+            if (draft.onceDate == null) {
+                val plan = WeekPlan.of(draft.wakeTime, draft.weekdays, draft.times)
+                WeekChart(plan, nextDay, enabled = !busy, onSelect = { onEdit() })
             }
         },
     ) {

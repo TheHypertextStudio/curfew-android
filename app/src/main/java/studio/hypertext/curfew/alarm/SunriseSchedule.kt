@@ -37,6 +37,18 @@ data class SunriseSchedule(
     /** The alarm time on mornings that fall on [day]. */
     fun wakeTimeOn(day: DayOfWeek): LocalTime = times.wakeTimes[day] ?: wakeTime
 
+    /**
+     * The alarm time on the next repeating morning after [now], whether or not the alarm is on. A
+     * one-night alarm that has passed keeps its usual time.
+     */
+    fun upcomingWakeTime(
+        now: Instant,
+        zone: ZoneId,
+    ): LocalTime {
+        val next = copy(enabled = true).nextOccurrence(now, zone) ?: return wakeTime
+        return wakeTimeOn(next.localDate.dayOfWeek)
+    }
+
     fun nextOccurrence(
         after: Instant,
         zone: ZoneId,

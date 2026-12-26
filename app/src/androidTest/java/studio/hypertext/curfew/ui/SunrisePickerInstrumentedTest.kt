@@ -18,6 +18,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import studio.hypertext.curfew.alarm.SunriseSchedule
+import studio.hypertext.curfew.alarm.WeeklyTimes
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -44,7 +45,8 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
         confirmTime(8, 15)
         compose.runOnIdle { assertEquals(null, saved) }
         saveEditor()
-        compose.runOnIdle { assertEquals(schedule.copy(wakeTime = LocalTime.of(8, 15)), saved) }
+        val monday = WeeklyTimes(wakeTimes = mapOf(DayOfWeek.MONDAY to LocalTime.of(8, 15)))
+        compose.runOnIdle { assertEquals(schedule.copy(times = monday), saved) }
     }
 
     @Test fun cancellingTimeDiscardsThePickerChange() {
