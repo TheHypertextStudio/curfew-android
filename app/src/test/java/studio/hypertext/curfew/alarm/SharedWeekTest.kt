@@ -14,10 +14,11 @@ class SharedWeekTest {
     private val wake = LocalTime.of(7, 0)
     private val evening = LocalTime.of(23, 0)
     private val afterMidnight = LocalTime.of(0, 30)
+    private val allOff = DayOfWeek.entries.associateWith { SharedDay(off = true, lock = evening, unlock = wake) }
 
     @Test
     fun aBedtimeInTheEveningBelongsToTheDayBefore() {
-        val shared = plan(DayOfWeek.MONDAY to Night(wake, evening)).sharedOver(emptyMap())!!
+        val shared = plan(DayOfWeek.MONDAY to Night(wake, evening)).sharedOver(allOff)!!
 
         assertEquals(SharedDay(off = false, lock = evening, unlock = wake), shared[DayOfWeek.SUNDAY])
         assertTrue(shared.filterKeys { it != DayOfWeek.SUNDAY }.values.all { it.off })
@@ -25,31 +26,54 @@ class SharedWeekTest {
 
     @Test
     fun aBedtimeAfterMidnightBelongsToTheMorningItself() {
-        val shared = plan(DayOfWeek.MONDAY to Night(wake, afterMidnight)).sharedOver(emptyMap())!!
+        val shared = plan(DayOfWeek.MONDAY to Night(wake, afterMidnight)).sharedOver(allOff)!!
 
         assertFalse(shared.getValue(DayOfWeek.MONDAY).off)
     }
 
     @Test
-    fun aWeekComesBackAsItWasWritten() {
-        val plan =
-            plan(
-                DayOfWeek.MONDAY to Night(wake, evening),
-                DayOfWeek.WEDNESDAY to Night(LocalTime.of(8, 0), afterMidnight),
-                DayOfWeek.SUNDAY to Night(wake, evening),
-            )
+    fun aDefaultMacWeekTurnsNoPhoneAlarmOnOrOff() {
+        // The Mac's weekend is Saturday and Sunday evenings, so no shared night ends on Monday.
+        val mac =
+            DayOfWeek.entries.associateWith {
+                SharedDay(off = it >= DayOfWeek.SATURDAY, lock = LocalTime.of(22, 0), unlock = LocalTime.of(6, 0))
+            }
+        val phone = WeekPlan(DayOfWeek.entries.take(5).associateWith { Night(wake, evening) })
 
-        assertEquals(plan, weekPlanOf(plan.sharedOver(emptyMap())!!))
+        val result = phone.takingTimesFrom(mac)!!
+
+        assertEquals(phone.days, result.days)
+        assertEquals(Night(wake), result.nights[DayOfWeek.MONDAY])
+        assertEquals(Night(LocalTime.of(6, 0), LocalTime.of(22, 0)), result.nights[DayOfWeek.TUESDAY])
     }
 
     @Test
     fun aMorningWithoutABedtimeKeepsTheSharedLockTime() {
-        val previous = plan(DayOfWeek.MONDAY to Night(wake, LocalTime.of(21, 45))).sharedOver(emptyMap())!!
+        val previous = plan(DayOfWeek.MONDAY to Night(wake, LocalTime.of(21, 45))).sharedOver(allOff)!!
 
         val shared = plan(DayOfWeek.MONDAY to Night(LocalTime.of(6, 0))).sharedOver(previous)!!
 
         assertEquals(LocalTime.of(21, 45), shared.getValue(DayOfWeek.SUNDAY).lock)
         assertEquals(LocalTime.of(6, 0), shared.getValue(DayOfWeek.SUNDAY).unlock)
+    }
+
+    @Test
+    fun aPhoneNeverTurnsASharedNightOffOrOnWithoutABedtime() {
+        val previous = plan(DayOfWeek.MONDAY to Night(wake, evening)).sharedOver(allOff)!!
+
+        val shared = plan(DayOfWeek.FRIDAY to Night(wake)).sharedOver(previous)!!
+
+        assertEquals(previous, shared)
+    }
+
+    @Test
+    fun aBedtimeMovedPastMidnightLeavesItsOldDay() {
+        val previous = plan(DayOfWeek.MONDAY to Night(wake, evening)).sharedOver(allOff)!!
+
+        val shared = plan(DayOfWeek.MONDAY to Night(wake, afterMidnight)).sharedOver(previous)!!
+
+        assertTrue(shared.getValue(DayOfWeek.SUNDAY).off)
+        assertFalse(shared.getValue(DayOfWeek.MONDAY).off)
     }
 
     @Test
@@ -60,14 +84,7 @@ class SharedWeekTest {
                 DayOfWeek.TUESDAY to Night(wake, evening),
             )
 
-        assertNull(plan.sharedOver(emptyMap()))
-    }
-
-    @Test
-    fun aWeekWithEveryNightOffHasNoPhoneWeek() {
-        val off = DayOfWeek.entries.associateWith { SharedDay(off = true, lock = evening, unlock = wake) }
-
-        assertNull(weekPlanOf(off))
+        assertNull(plan.sharedOver(allOff))
     }
 
     @Test

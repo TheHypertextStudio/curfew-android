@@ -3,7 +3,7 @@ package studio.hypertext.curfew.sync
 import studio.hypertext.curfew.alarm.WeekPlan
 import studio.hypertext.curfew.alarm.loosensWithin
 import studio.hypertext.curfew.alarm.sharedOver
-import studio.hypertext.curfew.alarm.weekPlanOf
+import studio.hypertext.curfew.alarm.takingTimesFrom
 import studio.hypertext.curfew.di.suspendRunCatching
 import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
 import studio.hypertext.curfew.protocols.AccountScheduleV1
@@ -44,8 +44,10 @@ internal interface SharedWeekStore {
  * Shares the week of bedtimes and alarms with the account's other devices.
  *
  * Signing in changes neither side: the first pass only notes what both have. After that, an edit on
- * this phone is sent, and a newer week from another device replaces this phone's. A week that would
- * drop or delay an alarm or a bedtime due in the next 24 hours waits until it no longer would.
+ * this phone is written over the account's week, and a newer week from another device sets this
+ * phone's times. Neither ever turns this phone's alarm on or off, and the phone does not start a
+ * shared week where the account has none. A change that would drop or delay an alarm or a bedtime
+ * due in the next 24 hours waits until it no longer would.
  */
 internal class ScheduleSynchronizer(
     private val week: SharedWeekStore,
@@ -88,7 +90,7 @@ internal class ScheduleSynchronizer(
         val agreed = week.agreed()
         when {
             agreed == null -> week.remember(AgreedWeek(local, newestAt ?: Instant.EPOCH))
-            local != agreed.plan -> publish(local, newest?.second, records, self, key)
+            local != agreed.plan && newest != null -> publish(local, newest.second, records, self, key)
             newest != null && newestAt != null && newestAt > agreed.updatedAt -> receive(local, newest.second, newestAt)
         }
     }
@@ -98,8 +100,8 @@ internal class ScheduleSynchronizer(
         schedule: AccountScheduleV1,
         writtenAt: Instant,
     ) {
-        val remote = weekPlanOf(SharedScheduleCodec.days(schedule))
-        // A week this phone cannot hold, such as one with every night off, leaves its alarm alone.
+        val remote = local.takingTimesFrom(SharedScheduleCodec.days(schedule))
+        // A week this phone cannot hold leaves its alarm alone.
         if (remote == null) {
             week.remember(AgreedWeek(local, writtenAt))
             return
@@ -112,13 +114,13 @@ internal class ScheduleSynchronizer(
 
     private suspend fun publish(
         local: WeekPlan,
-        previous: AccountScheduleV1?,
+        previous: AccountScheduleV1,
         records: List<EncryptedRecord>,
         self: AccountDeviceEnrollment,
         key: ByteArray,
     ) {
         val writtenAt = now()
-        val days = local.sharedOver(previous?.let(SharedScheduleCodec::days).orEmpty())
+        val days = local.sharedOver(SharedScheduleCodec.days(previous))
         // A week the shared format cannot hold stays on this phone.
         if (days == null) {
             week.remember(AgreedWeek(local, writtenAt))

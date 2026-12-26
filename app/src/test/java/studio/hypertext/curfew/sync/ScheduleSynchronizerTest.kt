@@ -4,13 +4,17 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.hypertext.curfew.alarm.Night
+import studio.hypertext.curfew.alarm.SharedDay
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.WeekPlan
+import studio.hypertext.curfew.alarm.sharedOver
 import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
 import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
+import studio.hypertext.curfew.security.EncryptedRecordSealer
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
@@ -25,6 +29,10 @@ class ScheduleSynchronizerTest {
     private var clock = Instant.parse("2026-12-26T12:00:00Z")
     private val phone = Device("dddddddd-0000-4000-8000-000000000001", week(7))
     private val tablet = Device("dddddddd-0000-4000-8000-000000000002", week(9))
+    private val allOff =
+        DayOfWeek.entries.associateWith {
+            SharedDay(off = true, lock = LocalTime.of(23, 0), unlock = LocalTime.of(7, 0))
+        }
 
     @Test
     fun signingInChangesNeitherDevice() =
@@ -35,6 +43,16 @@ class ScheduleSynchronizerTest {
 
             assertEquals(week(7), phone.plan)
             assertEquals(week(9), tablet.plan)
+            assertEquals(0, records.size)
+        }
+
+    @Test
+    fun aPhoneDoesNotStartASharedWeek() =
+        runBlocking {
+            phone.sync()
+            phone.plan = week(6)
+            phone.sync()
+
             assertEquals(0, records.size)
         }
 
@@ -116,11 +134,11 @@ class ScheduleSynchronizerTest {
             phone.outboxBlocked = true
             phone.plan = week(6)
             phone.sync()
-            assertEquals(0, records.size)
+            assertFalse(phone.id in records)
 
             phone.outboxBlocked = false
             phone.sync()
-            assertEquals(1, records.size)
+            assertTrue(phone.id in records)
         }
 
     @Test
@@ -135,7 +153,31 @@ class ScheduleSynchronizerTest {
             assertEquals(WeekPlan(mapOf(DayOfWeek.MONDAY to Night(LocalTime.of(7, 0)))), store.localPlan())
         }
 
+    /** Stores the week another device wrote before these two signed in. */
+    private fun seed(hour: Int) {
+        val keys = generateRecordKeys()
+        val id = "dddddddd-0000-4000-8000-00000000000a"
+        devices[id] = testEnrollment(id, keys)
+        val days = requireNotNull(week(hour).sharedOver(allOff))
+        records[id] =
+            EncryptedRecordSealer { signRecord(keys, it) }.seal(
+                plaintextCanonical =
+                    SharedScheduleCodec.encode(SharedScheduleCodec.schedule(days, null)).toByteArray(),
+                rootKey = rootKey(),
+                namespace = EncryptedRecordNamespace.AccountSettings,
+                keyEpoch = TEST_KEY_EPOCH,
+                recordId = id,
+                updatedAt = clock.minusSeconds(60),
+                version = 1,
+                writerCounter = 1,
+                writerDeviceId = id,
+            )
+    }
+
+    private fun rootKey() = ByteArray(32) { it.toByte() }
+
     private suspend fun settle() {
+        seed(9)
         phone.sync()
         tablet.sync()
         tick()
@@ -166,7 +208,7 @@ class ScheduleSynchronizerTest {
             ScheduleSynchronizer(
                 week = this,
                 transport = this,
-                rootKey = { ByteArray(32) { it.toByte() } },
+                rootKey = ::rootKey,
                 signer = { signRecord(keys, it) },
                 reserveWriterCounter = { if (outboxBlocked) null else ++counter },
                 now = { clock },

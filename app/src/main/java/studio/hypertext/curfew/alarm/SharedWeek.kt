@@ -25,38 +25,51 @@ data class SharedDay(
 }
 
 /**
- * The shared week as this phone's mornings. Returns null when no night is on, or when two nights end
- * on the same morning, because the phone has one alarm a day.
+ * This phone's week with the times of the shared week. The shared week changes times and bedtimes
+ * and adds bedtimes, but never turns an alarm on or off: the two weeks start from different
+ * defaults, so a night missing from one says nothing about the other's alarm. A morning with no
+ * shared night keeps its alarm and loses its bedtime.
+ *
+ * Returns null when two shared nights end on the same morning, because the phone has one alarm a day.
  *
  * @param days Every day of the shared week.
  */
-fun weekPlanOf(days: Map<DayOfWeek, SharedDay>): WeekPlan? {
-    val nights =
+fun WeekPlan.takingTimesFrom(days: Map<DayOfWeek, SharedDay>): WeekPlan? {
+    val shared =
         days
             .filterValues { !it.off }
-            .map { (day, shared) -> shared.morningAfter(day) to Night(shared.unlock, shared.lock) }
-    val byMorning = nights.toMap()
-    return if (byMorning.isEmpty() || byMorning.size != nights.size) null else WeekPlan(byMorning)
+            .map { (day, value) -> value.morningAfter(day) to Night(value.unlock, value.lock) }
+    val byMorning = shared.toMap()
+    if (byMorning.size != shared.size) return null
+    return WeekPlan(nights.mapValues { (morning, night) -> byMorning[morning] ?: night.copy(bedtime = null) })
 }
 
 /**
- * This phone's week written over the shared week. A morning without a bedtime keeps the lock time the
- * shared week already had for it. Returns null when two mornings need the same day, because the
- * shared week has one night a day.
+ * This phone's week written over the shared week. The phone turns a shared night on only for a
+ * bedtime it has, and never turns one off. Returns null when the shared week cannot hold the result,
+ * which has one night a day.
  *
- * @param previous The shared week being replaced, or an empty map when the account has none.
+ * @param previous Every day of the shared week being replaced.
  */
 fun WeekPlan.sharedOver(previous: Map<DayOfWeek, SharedDay>): Map<DayOfWeek, SharedDay>? {
     val written = mutableMapOf<DayOfWeek, SharedDay>()
     for ((morning, night) in nights) {
-        val lock = night.bedtime ?: previous.lockEndingOn(morning) ?: WeekPlan.DEFAULT_BEDTIME
+        val lock = night.bedtime ?: previous.lockEndingOn(morning) ?: continue
         val day = if (lock < night.wake) morning else morning.minus(1)
         if (written.put(day, SharedDay(off = false, lock = lock, unlock = night.wake)) != null) return null
     }
-    return DayOfWeek.entries.associateWith { day ->
-        written[day]
-            ?: previous[day]?.copy(off = true)
-            ?: SharedDay(off = true, lock = WeekPlan.DEFAULT_BEDTIME, unlock = WeekPlan.DEFAULT_WAKE)
+    val covered = written.map { (day, shared) -> shared.morningAfter(day) }.toSet()
+
+    // A night the phone did not write must not be replaced by one it did.
+    val replaced =
+        written.keys.any { day ->
+            val old = previous.getValue(day)
+            !old.off && old.morningAfter(day) !in covered
+        }
+    if (replaced) return null
+    return previous.mapValues { (day, old) ->
+        // A bedtime that moved across midnight leaves its old day.
+        written[day] ?: old.copy(off = old.off || old.morningAfter(day) in covered)
     }
 }
 

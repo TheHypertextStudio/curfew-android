@@ -51,6 +51,8 @@ internal object SharedScheduleCodec {
     /**
      * [days] as a schedule, keeping the mode, hours limit, and exception that [previous] had for
      * each day.
+     *
+     * @param previous The schedule being replaced, or null to write one from [days] alone.
      */
     fun schedule(
         days: Map<DayOfWeek, SharedDay>,
@@ -69,7 +71,8 @@ internal object SharedScheduleCodec {
                 hoursLimitMinutes = old?.hoursLimitMinutes,
                 isDayOff = shared.off,
                 lockTime = shared.lock.toString(),
-                mode = old?.mode?.takeUnless { hoursOnly } ?: AccountScheduleModeV1.Time,
+                // A bedtime on a day limited by hours keeps the limit too.
+                mode = if (hoursOnly) AccountScheduleModeV1.Combined else old?.mode ?: AccountScheduleModeV1.Time,
                 unlockTime = shared.unlock.toString(),
             )
         }
