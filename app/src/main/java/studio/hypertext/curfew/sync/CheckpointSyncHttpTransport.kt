@@ -16,6 +16,7 @@ import studio.hypertext.curfew.persistence.SyncOutboxDao
 import studio.hypertext.curfew.persistence.UnlockRepository
 import studio.hypertext.curfew.platform.CheckpointNotifier
 import studio.hypertext.curfew.platform.CheckpointScheduling
+import studio.hypertext.curfew.platform.SunriseScheduler
 import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
 import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
@@ -122,3 +123,29 @@ internal fun androidUnlockSynchronizer(
             RecordWriterOrder.reserveWhenDrained(outboxDao::oldest, preferences::nextWriterCounter)
         },
     )
+
+/** Builds the production [ScheduleSynchronizer] over the saved alarm, the Keystore, and the sync service. */
+internal fun androidScheduleSynchronizer(
+    appContext: Context,
+    preferences: CurfewPreferences,
+    outboxDao: SyncOutboxDao,
+    proofAuthenticator: NativeDeviceProofAuthenticator,
+    httpClient: HttpClient,
+): ScheduleSynchronizer {
+    val scheduler = SunriseScheduler(appContext)
+    return ScheduleSynchronizer(
+        week =
+            AlarmSharedWeekStore(
+                readAlarm = { scheduler.saved()?.schedule },
+                saveAlarm = { scheduler.save(it) },
+                readAgreed = preferences::sharedWeek,
+                writeAgreed = preferences::recordSharedWeek,
+            ),
+        transport = CheckpointSyncHttpTransport(appContext, httpClient, proofAuthenticator),
+        rootKey = { AccountKeyMaterialStore(appContext).accountRootKey() },
+        signer = AndroidDeviceSigner(),
+        reserveWriterCounter = {
+            RecordWriterOrder.reserveWhenDrained(outboxDao::oldest, preferences::nextWriterCounter)
+        },
+    )
+}
