@@ -1,9 +1,9 @@
 # Android launch boundary
 
-Android currently delivers the local Sunrise alarm workflow. Bedtime and
-protected-work app interruption are not implemented. See the concrete
-[phone-enforcement design](ANDROID_ENFORCEMENT.md) for the smallest next slice,
-permission boundary, emergency exit and physical-device acceptance.
+Android delivers the local Sunrise alarm workflow. Bedtime sessions and work
+blocks can also interrupt apps, and both are off until a person turns them on.
+See [bedtime and protected work time](ANDROID_ENFORCEMENT.md) for the permission
+boundary, emergency exit and physical-device acceptance.
 
 ## Account and sync routing
 
