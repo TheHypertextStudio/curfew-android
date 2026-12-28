@@ -6,8 +6,10 @@ import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.campaignStartedAt
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
 import studio.hypertext.curfew.protocols.WakeOutcome
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /**
  * Finds a morning unlock made on another of the owner's devices, so this phone's alarm can stop.
@@ -19,7 +21,7 @@ import java.time.Instant
 internal class AccountWakeReleaseReader(
     private val transport: CheckpointSyncTransport,
     private val rootKey: () -> ByteArray?,
-    private val now: () -> Instant = Instant::now,
+    private val now: () -> Instant = Clock.System::now,
 ) {
     /** The state [local] ends in because of an unlock elsewhere, or null when it keeps going. */
     suspend fun release(local: AlarmCampaignState): AlarmCampaignState? {
@@ -53,7 +55,7 @@ internal class AccountWakeReleaseReader(
 
     private companion object {
         /** Covers two devices whose clocks disagree a little when the owner unlocks one as the alarm starts. */
-        val CLOCK_SKEW: Duration = Duration.ofMinutes(2)
+        val CLOCK_SKEW: Duration = 2.minutes
         const val CONDITION_LABEL = "Unlocked on another device"
     }
 }

@@ -10,9 +10,10 @@ import studio.hypertext.curfew.sync.AccountWakeReleaseReader
 import studio.hypertext.curfew.sync.CheckpointSyncTransport
 import studio.hypertext.curfew.sync.checkpointWireJson
 import java.io.IOException
-import java.time.Instant
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /**
  * Checks an unlock heard over the local network by the same rules as one from the account service.
@@ -24,7 +25,7 @@ internal class NearbyWakeReleaseReader(
     private val account: CheckpointSyncTransport,
     private val savedDevices: () -> List<AccountDeviceEnrollment>?,
     private val rootKey: () -> ByteArray?,
-    private val now: () -> Instant = Instant::now,
+    private val now: () -> Instant = Clock.System::now,
     private val serviceTimeout: Duration = 4.seconds,
 ) {
     /** The state [local] ends in because of [recordJson], or null when it keeps going. */

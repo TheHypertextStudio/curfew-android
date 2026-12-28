@@ -1,11 +1,14 @@
 package studio.hypertext.curfew.alarm
 
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import java.util.UUID
+import kotlin.time.Instant
 
 data class SunriseOccurrence(
     val campaignId: String,
@@ -43,7 +46,7 @@ data class SunriseSchedule(
      */
     fun upcomingWakeTime(
         now: Instant,
-        zone: ZoneId,
+        zone: TimeZone,
     ): LocalTime {
         val next = copy(enabled = true).nextOccurrence(now, zone) ?: return wakeTime
         return wakeTimeOn(next.localDate.dayOfWeek)
@@ -51,11 +54,12 @@ data class SunriseSchedule(
 
     fun nextOccurrence(
         after: Instant,
-        zone: ZoneId,
+        zone: TimeZone,
     ): SunriseOccurrence? {
         if (!enabled) return null
-        val firstDate = onceDate ?: after.atZone(zone).toLocalDate()
-        val dates = if (onceDate != null) listOf(firstDate) else (0L..7L).map(firstDate::plusDays)
+        val firstDate = onceDate ?: after.toLocalDateTime(zone).date
+        val dates =
+            if (onceDate != null) listOf(firstDate) else (0L..7L).map { firstDate.plus(it, DateTimeUnit.DAY) }
         val resolver = WakeScheduleResolver()
         return dates
             .asSequence()
@@ -65,7 +69,7 @@ data class SunriseSchedule(
                     // Local identity survives timezone reconciliation without creating a second morning.
                     campaignId = UUID.nameUUIDFromBytes("$id:$date".toByteArray(Charsets.UTF_8)).toString(),
                     localDate = date,
-                    startsAt = resolver.resolve(date, wakeTimeOn(date.dayOfWeek), zone).toInstant(),
+                    startsAt = resolver.resolve(date, wakeTimeOn(date.dayOfWeek), zone),
                 )
             }.firstOrNull { it.startsAt > after }
     }

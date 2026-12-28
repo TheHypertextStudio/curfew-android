@@ -1,10 +1,10 @@
 package studio.hypertext.curfew.checkpoint
 
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.DayOfWeek
-import java.time.LocalTime
 
 /**
  * Pins that editor drafts survive encoding and that malformed input decodes to null.
@@ -17,11 +17,11 @@ class DraftCodecTest {
                 id = "chk-1",
                 name = "Afternoon\ncheck",
                 kind = ScheduleKind.INTERVAL,
-                fixedTime = LocalTime.of(15, 30),
-                windowStart = LocalTime.of(14, 0),
-                windowEnd = LocalTime.of(16, 45),
-                intervalFrom = LocalTime.of(9, 15),
-                intervalUntil = LocalTime.of(18, 0),
+                fixedTime = LocalTime(15, 30),
+                windowStart = LocalTime(14, 0),
+                windowEnd = LocalTime(16, 45),
+                intervalFrom = LocalTime(9, 15),
+                intervalUntil = LocalTime(18, 0),
                 everyMinutes = 90,
                 weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY, DayOfWeek.SUNDAY),
                 cue = CheckpointCue.VIBRATE,

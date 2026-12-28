@@ -36,12 +36,15 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toJavaDayOfWeek
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toLocalDateTime
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseSchedule
-import java.time.DayOfWeek
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
@@ -224,7 +227,9 @@ internal fun DailyAlarmCard(
                 }
                 saved.onceDate?.let { date ->
                     Text(
-                        date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
+                        date
+                            .toJavaLocalDate()
+                            .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
                         style =
                             if (metrics.isTablet) {
                                 MaterialTheme.typography.bodyLarge
@@ -291,7 +296,7 @@ internal fun DailyEditableTime(
     ) {
         val wakeTime =
             alarm.occurrence?.let { schedule.wakeTimeOn(it.localDate.dayOfWeek) }
-                ?: schedule.upcomingWakeTime(currentInstant(), ZoneId.systemDefault())
+                ?: schedule.upcomingWakeTime(currentInstant(), TimeZoneContext.System.currentTimeZone())
         DailyAlarmTime(wakeTime, Modifier.fillMaxWidth(), maxFontSize)
     }
 }
@@ -352,7 +357,7 @@ internal fun DailyWeekdayRow(
             val dayCd =
                 stringResource(
                     if (selected) R.string.daily_weekday_selected else R.string.daily_weekday_not_selected,
-                    day.getDisplayName(TextStyle.FULL, locale),
+                    day.toJavaDayOfWeek().getDisplayName(TextStyle.FULL, locale),
                 )
             Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.extraLarge, color = chipBg) {
                 Box(
@@ -363,7 +368,9 @@ internal fun DailyWeekdayRow(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        day.getDisplayName(if (metrics.isTablet) TextStyle.SHORT else TextStyle.NARROW, locale),
+                        day
+                            .toJavaDayOfWeek()
+                            .getDisplayName(if (metrics.isTablet) TextStyle.SHORT else TextStyle.NARROW, locale),
                         style = MaterialTheme.typography.labelLarge,
                         color = chipFg,
                         textAlign = TextAlign.Center,
@@ -437,7 +444,8 @@ internal fun DailySecondarySection(
 @Composable
 private fun formatOccurrenceStateDescription(occurrence: SunriseOccurrence): String {
     val locale = rememberAppLocale()
-    val zoned = occurrence.startsAt.atZone(ZoneId.systemDefault())
-    val dateText = zoned.toLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
-    return stringResource(R.string.daily_occurrence_state, dateText, timeLabel(zoned.toLocalTime()))
+    val zoned = occurrence.startsAt.toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+    val dateText =
+        zoned.date.toJavaLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+    return stringResource(R.string.daily_occurrence_state, dateText, timeLabel(zoned.time))
 }

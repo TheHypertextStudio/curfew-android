@@ -1,12 +1,12 @@
 package studio.hypertext.curfew.checkpoint
 
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.DayOfWeek
-import java.time.Duration
-import java.time.LocalTime
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Pins how editor drafts validate and convert to and from definitions, including stable question ids.
@@ -70,7 +70,7 @@ class CheckpointDraftTest {
     fun aReversedWindowIsReported() {
         val reversed =
             draft {
-                copy(kind = ScheduleKind.WINDOW, windowStart = LocalTime.of(16, 0), windowEnd = LocalTime.of(14, 0))
+                copy(kind = ScheduleKind.WINDOW, windowStart = LocalTime(16, 0), windowEnd = LocalTime(14, 0))
             }
         assertTrue(DraftError.WindowOrder in reversed.errors())
     }
@@ -87,14 +87,14 @@ class CheckpointDraftTest {
             draft {
                 copy(
                     kind = ScheduleKind.INTERVAL,
-                    intervalFrom = LocalTime.of(9, 0),
-                    intervalUntil = LocalTime.of(17, 0),
+                    intervalFrom = LocalTime(9, 0),
+                    intervalUntil = LocalTime(17, 0),
                     everyMinutes = 120,
                     weekdays = setOf(DayOfWeek.MONDAY),
                 )
             }.build() as DraftResult.Valid
         assertEquals(
-            CheckpointSchedule.Interval(LocalTime.of(9, 0), LocalTime.of(17, 0), Duration.ofMinutes(120)),
+            CheckpointSchedule.Interval(LocalTime(9, 0), LocalTime(17, 0), 120.minutes),
             interval.definition.schedule,
         )
     }
@@ -133,8 +133,8 @@ class CheckpointDraftTest {
                     questions = listOf(QuestionDraft(prompt = "")),
                     weekdays = emptySet(),
                     kind = ScheduleKind.WINDOW,
-                    windowStart = LocalTime.of(16, 0),
-                    windowEnd = LocalTime.of(14, 0),
+                    windowStart = LocalTime(16, 0),
+                    windowEnd = LocalTime(14, 0),
                 )
             }
         assertEquals(

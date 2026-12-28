@@ -9,15 +9,15 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.SunriseScheduleStore
 import studio.hypertext.curfew.alarm.WeeklyTimes
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
+import kotlin.time.Instant
 
 class SunriseAlarmPreferences(
     private val dataStore: DataStore<Preferences>,

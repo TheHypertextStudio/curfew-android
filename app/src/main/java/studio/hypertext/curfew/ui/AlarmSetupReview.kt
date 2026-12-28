@@ -15,11 +15,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toJavaLocalDate
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
 import studio.hypertext.curfew.alarm.WeekPlan
-import java.time.DayOfWeek
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -40,7 +41,10 @@ internal fun AlarmSetupReview(
 ) {
     val locale = rememberAppLocale()
     val next =
-        draft.toSchedule(callbackId = null).nextOccurrence(currentInstant(), ZoneId.systemDefault())?.localDate
+        draft
+            .toSchedule(callbackId = null)
+            .nextOccurrence(currentInstant(), TimeZoneContext.System.currentTimeZone())
+            ?.localDate
     val nextDay = next?.dayOfWeek ?: draft.weekdays.minOrNull() ?: DayOfWeek.MONDAY
     val nextTime = draft.times.wakeTimes[nextDay] ?: draft.wakeTime
     SetupTaskContent(
@@ -70,7 +74,9 @@ internal fun AlarmSetupReview(
                 }
                 draft.onceDate?.let { date ->
                     Text(
-                        date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)),
+                        date
+                            .toJavaLocalDate()
+                            .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }

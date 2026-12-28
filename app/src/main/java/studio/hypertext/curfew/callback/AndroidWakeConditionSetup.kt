@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.protocols.CallbackDefinition
-import java.time.Instant
+import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
 class AndroidWakeConditionSetup(
@@ -36,7 +36,7 @@ class AndroidWakeConditionSetup(
             },
         ) { definition ->
             // A setup challenge is never a saved alarm occurrence and cannot release one.
-            val now = Instant.now()
+            val now = Clock.System.now()
             HttpsCallbackClient(InMemoryNonceLedger()).poll(
                 definition,
                 Uuid.random().toString(),

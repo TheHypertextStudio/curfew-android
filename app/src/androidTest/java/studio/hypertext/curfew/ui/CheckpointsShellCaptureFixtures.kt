@@ -1,6 +1,13 @@
 package studio.hypertext.curfew.ui
 
 import androidx.compose.runtime.Composable
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.minus
+import kotlinx.datetime.onDay
+import kotlinx.datetime.yearMonth
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.CheckpointQuestion
 import studio.hypertext.curfew.checkpoint.CheckpointSchedule
@@ -14,10 +21,6 @@ import studio.hypertext.curfew.ui.checkpoints.HistoryDayGroup
 import studio.hypertext.curfew.ui.checkpoints.HistoryEntry
 import studio.hypertext.curfew.ui.checkpoints.HistoryFilterState
 import studio.hypertext.curfew.ui.checkpoints.HistoryMonthSummary
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.YearMonth
 
 /** Sample checkpoint definitions shared by the visual matrix capture tests. */
 internal val captureCheckpointDefinitions: List<CheckpointDefinition> =
@@ -31,14 +34,14 @@ internal val captureCheckpointDefinitions: List<CheckpointDefinition> =
                     CheckpointQuestion.Text("q2", "What is taking your attention?"),
                     CheckpointQuestion.YesNo("q3", "Did you wrap up your main task?"),
                 ),
-            schedule = CheckpointSchedule.Fixed(LocalTime.of(15, 0)),
+            schedule = CheckpointSchedule.Fixed(LocalTime(15, 0)),
             weekdays = DayOfWeek.entries.toSet() - setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY),
         ),
         CheckpointDefinition(
             id = "evening",
             name = "Evening checkpoint",
             questions = listOf(CheckpointQuestion.YesNo("q3", "Did you step away from work?")),
-            schedule = CheckpointSchedule.Window(LocalTime.of(19, 0), LocalTime.of(21, 0)),
+            schedule = CheckpointSchedule.Window(LocalTime(19, 0), LocalTime(21, 0)),
             weekdays = DayOfWeek.entries.toSet(),
         ),
     )
@@ -48,10 +51,10 @@ internal fun captureHistoryState(
     today: LocalDate,
     searchQuery: String = "",
 ): CheckpointHistoryUiState {
-    val month = YearMonth.from(today)
+    val month = today.yearMonth
     val activity =
-        (1..today.dayOfMonth).associate { day ->
-            month.atDay(day) to DayActivity.entries[day % DayActivity.entries.size]
+        (1..today.day).associate { day ->
+            month.onDay(day) to DayActivity.entries[day % DayActivity.entries.size]
         }
     val entries = captureHistoryEntries(today, searchQuery)
     return CheckpointHistoryUiState(
@@ -91,7 +94,7 @@ private fun captureHistoryEntries(
         HistoryEntry(
             "r2",
             "evening",
-            today.minusDays(1),
+            today.minus(1, DateTimeUnit.DAY),
             "Evening checkpoint",
             "7:42 PM",
             listOf(HistoryAnswerPreview("Did you step away from work?", "Yes")),
@@ -101,7 +104,7 @@ private fun captureHistoryEntries(
         HistoryEntry(
             "r3",
             "afternoon",
-            today.minusDays(1),
+            today.minus(1, DateTimeUnit.DAY),
             "Afternoon checkpoint",
             "3:00 PM",
             emptyList(),

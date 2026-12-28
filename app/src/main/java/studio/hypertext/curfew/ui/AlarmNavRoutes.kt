@@ -6,9 +6,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.datetime.TimeZoneContext
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.alarm.AlarmSetupUiState
 import studio.hypertext.curfew.readiness.AlarmSoundCheckState
+import kotlin.time.Clock
 
 /** Collects [alarmState] once at the Daily NavEntry boundary and binds [DailyRoute]. */
 @Composable
@@ -203,7 +205,7 @@ internal fun ReviewRoute(
                 appState.nextSetupTask(state)
             } else {
                 val schedule = prepared.toSchedule(state.callbackId.takeIf { state.conditionVerified })
-                if (schedule.nextOccurrence(java.time.Instant.now(), java.time.ZoneId.systemDefault()) == null) {
+                if (schedule.nextOccurrence(Clock.System.now(), TimeZoneContext.System.currentTimeZone()) == null) {
                     appState.setupError = R.string.setup_choose_future_time
                 } else {
                     appState.setupError = null

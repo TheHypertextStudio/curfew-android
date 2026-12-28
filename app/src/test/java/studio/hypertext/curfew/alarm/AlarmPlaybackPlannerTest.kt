@@ -3,7 +3,8 @@ package studio.hypertext.curfew.alarm
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class AlarmPlaybackPlannerTest {
     private val start = Instant.parse("2026-10-20T07:00:00Z")
@@ -22,15 +23,16 @@ class AlarmPlaybackPlannerTest {
     @Test
     fun `sticky restart recovers the saved active attempt immediately`() {
         val result =
-            AlarmPlaybackPlanner().restore(null, listOf(snapshot(ringing)), start.plusSeconds(30), 31000, "boot")
+            AlarmPlaybackPlanner().restore(null, listOf(snapshot(ringing)), start.plus(30.seconds), 31000, "boot")
         assertEquals(ringing, result)
     }
 
     @Test
     fun `delayed service start respects the quiet interval instead of ringing stale extras`() {
         val result =
-            AlarmPlaybackPlanner().restore("morning", listOf(snapshot(ringing)), start.plusSeconds(125), 126000, "boot")
-        assertEquals(engine.advanceTo(ringing, start.plusSeconds(125)), result)
+            AlarmPlaybackPlanner()
+                .restore("morning", listOf(snapshot(ringing)), start.plus(125.seconds), 126000, "boot")
+        assertEquals(engine.advanceTo(ringing, start.plus(125.seconds)), result)
     }
 
     @Test
@@ -45,19 +47,19 @@ class AlarmPlaybackPlannerTest {
 
     @Test
     fun `terminal state cannot become ringing after delayed delivery`() {
-        val terminal = engine.satisfy(ringing, start.plusSeconds(1), "Verified")
+        val terminal = engine.satisfy(ringing, start.plus(1.seconds), "Verified")
         val result =
-            AlarmPlaybackPlanner().restore("morning", listOf(snapshot(terminal)), start.plusSeconds(30), 31000, "boot")
+            AlarmPlaybackPlanner().restore("morning", listOf(snapshot(terminal)), start.plus(30.seconds), 31000, "boot")
         assertEquals(terminal, result)
     }
 
     @Test
     fun `sticky restart chooses the most recently persisted active campaign`() {
-        val newer = snapshot(ringing.copyCampaign("newer")).copy(persistedAtWall = start.plusSeconds(1))
+        val newer = snapshot(ringing.copyCampaign("newer")).copy(persistedAtWall = start.plus(1.seconds))
         assertEquals(
             "newer",
             AlarmPlaybackPlanner()
-                .restore(null, listOf(snapshot(ringing), newer), start.plusSeconds(2), 1000, "boot")
+                .restore(null, listOf(snapshot(ringing), newer), start.plus(2.seconds), 1000, "boot")
                 ?.campaignId,
         )
     }
@@ -99,12 +101,12 @@ class AlarmPlaybackPlannerTest {
             AlarmPlaybackPlanner().restore(
                 "released",
                 listOf(snapshot(ringing)),
-                start.plusSeconds(125),
+                start.plus(125.seconds),
                 126000,
                 "boot",
                 setOf("morning"),
             )
-        assertEquals(engine.advanceTo(ringing, start.plusSeconds(125)), result)
+        assertEquals(engine.advanceTo(ringing, start.plus(125.seconds)), result)
     }
 
     @Test

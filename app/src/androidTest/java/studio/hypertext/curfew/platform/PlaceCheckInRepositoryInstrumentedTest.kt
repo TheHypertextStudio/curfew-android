@@ -15,7 +15,8 @@ import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 /**
@@ -78,13 +79,13 @@ class PlaceCheckInRepositoryInstrumentedTest {
             val other = Uuid.random().toString()
             try {
                 places.enroll(draft.enrollment.id, draft.payload)
-                val now = Instant.now()
+                val now = Clock.System.now()
                 val state =
                     AlarmCampaignState.Ringing(
                         id,
                         1,
-                        now.minusSeconds(5),
-                        now.plusSeconds(115),
+                        now.minus(5.seconds),
+                        now.plus(115.seconds),
                         AlarmRecurrencePolicy.default(),
                         setOf("fixture-phone"),
                     )

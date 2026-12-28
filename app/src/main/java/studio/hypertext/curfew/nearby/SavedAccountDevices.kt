@@ -7,8 +7,10 @@ import kotlinx.serialization.json.Json
 import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
 import java.io.File
 import java.io.IOException
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 
 /**
  * The account's device list as the service last sent it, for checking a nearby unlock while the
@@ -19,14 +21,14 @@ import java.time.Instant
  */
 internal class SavedAccountDevices(
     private val file: File,
-    private val now: () -> Instant = Instant::now,
+    private val now: () -> Instant = Clock.System::now,
 ) {
     constructor(context: Context) : this(File(context.applicationContext.noBackupFilesDir, FILE_NAME))
 
     fun save(devices: List<AccountDeviceEnrollment>) {
         try {
             val pending = File(file.path + ".new")
-            pending.writeText(Json.encodeToString(Saved(now().toEpochMilli(), devices)))
+            pending.writeText(Json.encodeToString(Saved(now().toEpochMilliseconds(), devices)))
             if (!pending.renameTo(file)) pending.delete()
         } catch (_: IOException) {
             // The next read of the device list saves it again.
@@ -38,7 +40,7 @@ internal class SavedAccountDevices(
         try {
             Json
                 .decodeFromString<Saved>(file.readText())
-                .takeIf { Duration.between(Instant.ofEpochMilli(it.savedAtMillis), now()) <= MAX_AGE }
+                .takeIf { (now() - Instant.fromEpochMilliseconds(it.savedAtMillis)) <= MAX_AGE }
                 ?.devices
         } catch (_: IOException) {
             null
@@ -58,6 +60,6 @@ internal class SavedAccountDevices(
 
     internal companion object {
         const val FILE_NAME = "account-devices.json"
-        val MAX_AGE: Duration = Duration.ofDays(7)
+        val MAX_AGE: Duration = 7.days
     }
 }

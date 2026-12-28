@@ -22,10 +22,11 @@ import studio.hypertext.curfew.persistence.AlarmCampaignEntity
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.persistence.toEntity
 import studio.hypertext.curfew.protocols.UnlockRecordV1
-import java.time.Duration
-import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 /**
  * Persists alarm campaign states and their clock checkpoints in Room. It exposes a live
@@ -123,13 +124,13 @@ class AlarmRuntimeRepository
                             existing?.let {
                                 AlarmRuntimeSnapshot(
                                     requireNotNull(stored),
-                                    Instant.ofEpochMilli(it.persistedAtWall),
+                                    Instant.fromEpochMilliseconds(it.persistedAtWall),
                                     it.persistedAtElapsed,
                                     it.bootId,
                                 )
                             },
                             state,
-                            Instant.now(),
+                            Clock.System.now(),
                             SystemClock.elapsedRealtime(),
                             bootId(),
                         )
@@ -141,7 +142,7 @@ class AlarmRuntimeRepository
                             // This legacy column has no release-deadline authority in persistent campaigns.
                             finalDeadlineAt = Long.MAX_VALUE,
                             // An active interval keeps its elapsed-time anchor across wall-clock changes.
-                            persistedAtWall = checkpoint.persistedAtWall.toEpochMilli(),
+                            persistedAtWall = checkpoint.persistedAtWall.toEpochMilliseconds(),
                             persistedAtElapsed = checkpoint.persistedAtElapsedMillis,
                             bootId = checkpoint.bootId,
                             writerCounter = maxOf(writerCounter ?: 0, existing?.writerCounter ?: 0),
@@ -170,7 +171,7 @@ class AlarmRuntimeRepository
         private fun snapshotOf(entity: AlarmCampaignEntity) =
             AlarmRuntimeSnapshot(
                 decode(entity),
-                Instant.ofEpochMilli(entity.persistedAtWall),
+                Instant.fromEpochMilliseconds(entity.persistedAtWall),
                 entity.persistedAtElapsed,
                 entity.bootId,
             )
@@ -179,7 +180,7 @@ class AlarmRuntimeRepository
             updateExisting(campaignId) {
                 AlarmRecoveryPlanner(AlarmCampaignEngine()).recover(
                     it,
-                    Instant.now(),
+                    Clock.System.now(),
                     SystemClock.elapsedRealtime(),
                     bootId(),
                 )
@@ -199,7 +200,7 @@ class AlarmRuntimeRepository
 
         suspend fun nextTransitionAt(campaignId: String): Instant? =
             snapshot(campaignId)?.let {
-                AlarmRuntimeClock.nextTransitionAt(it, Instant.now(), SystemClock.elapsedRealtime(), bootId())
+                AlarmRuntimeClock.nextTransitionAt(it, Clock.System.now(), SystemClock.elapsedRealtime(), bootId())
             }
 
         fun currentBootId(): String = bootId()
@@ -218,8 +219,8 @@ class AlarmRuntimeRepository
             JSONObject().apply {
                 put("campaignId", state.campaignId)
                 put("kind", state.storageName())
-                put("ringMillis", state.policy.ringDuration.toMillis())
-                put("quietMillis", state.policy.quietDuration.toMillis())
+                put("ringMillis", state.policy.ringDuration.inWholeMilliseconds)
+                put("quietMillis", state.policy.quietDuration.inWholeMilliseconds)
                 put("devices", JSONArray(state.selectedDeviceIds.toList()))
                 when (state) {
                     is AlarmCampaignState.Scheduled -> {
@@ -254,8 +255,8 @@ class AlarmRuntimeRepository
             val json = JSONObject(entity.protocolJson)
             val policy =
                 AlarmRecurrencePolicy(
-                    ringDuration = Duration.ofMillis(json.getLong("ringMillis")),
-                    quietDuration = Duration.ofMillis(json.getLong("quietMillis")),
+                    ringDuration = (json.getLong("ringMillis")).milliseconds,
+                    quietDuration = (json.getLong("quietMillis")).milliseconds,
                 )
             val devices =
                 json.getJSONArray("devices").let { array ->

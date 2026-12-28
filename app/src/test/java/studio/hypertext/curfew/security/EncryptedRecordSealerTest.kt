@@ -3,8 +3,8 @@ package studio.hypertext.curfew.security
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
-import java.time.Instant
 import kotlin.io.encoding.Base64
+import kotlin.time.Instant
 
 class EncryptedRecordSealerTest {
     @Test

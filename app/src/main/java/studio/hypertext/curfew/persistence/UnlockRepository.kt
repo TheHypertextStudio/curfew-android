@@ -12,7 +12,7 @@ import studio.hypertext.curfew.enforcement.EnforcementPreferences
 import studio.hypertext.curfew.enforcement.WorkBlockExitRecord
 import studio.hypertext.curfew.protocols.UnlockRecordV1
 import studio.hypertext.curfew.unlock.EarlyUnlocks
-import java.time.Instant
+import kotlin.time.Instant
 
 /** One early unlock. [madeHere] is false for a record that came from the account. */
 @Entity(tableName = "unlocks", primaryKeys = ["unlockId"])
@@ -78,7 +78,7 @@ internal class UnlockRepository(
 internal fun UnlockRecordV1.toEntity(madeHere: Boolean): UnlockEntity =
     UnlockEntity(
         unlockId = id,
-        startsAt = Instant.parse(startsAt).toEpochMilli(),
+        startsAt = Instant.parse(startsAt).toEpochMilliseconds(),
         recordJson = Json.encodeToString(UnlockRecordV1.serializer(), this),
         madeHere = madeHere,
     )

@@ -1,5 +1,10 @@
 package studio.hypertext.curfew.collateral
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -12,16 +17,12 @@ import studio.hypertext.curfew.checkpoint.CheckpointScheduler
 import studio.hypertext.curfew.checkpoint.ResponseStatus
 import studio.hypertext.curfew.ui.SetupDestinations
 import java.io.File
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZonedDateTime
 
 /** Checks the release capture list against the screens and content the debug app can draw. */
 class CollateralMomentTest {
-    private val zone = ZoneId.of("America/Los_Angeles")
+    private val zone = TimeZoneContext.System.get("America/Los_Angeles")
 
-    private fun at(time: String): ZonedDateTime = LocalDateTime.parse(time).atZone(zone)
+    private fun at(time: String) = LocalDateTime.parse(time).toInstant(zone)
 
     @Test
     fun `every captured screen can be drawn and every drawable screen is captured`() {
@@ -60,33 +61,33 @@ class CollateralMomentTest {
 
     @Test
     fun `the alarm is set for the next workday`() {
-        val tuesday = CollateralStory.alarm(at("2026-01-06T09:41:00"))
-        val friday = CollateralStory.alarm(at("2026-01-09T09:41:00"))
+        val tuesday = CollateralStory.alarm(at("2026-01-06T09:41:00"), zone)
+        val friday = CollateralStory.alarm(at("2026-01-09T09:41:00"), zone)
 
-        assertEquals(LocalDate.of(2026, 1, 7), tuesday.occurrence?.localDate)
-        assertEquals(LocalDate.of(2026, 1, 12), friday.occurrence?.localDate)
-        assertEquals(at("2026-01-07T07:00:00").toInstant(), tuesday.occurrence?.startsAt)
+        assertEquals(LocalDate(2026, 1, 7), tuesday.occurrence?.localDate)
+        assertEquals(LocalDate(2026, 1, 12), friday.occurrence?.localDate)
+        assertEquals(at("2026-01-07T07:00:00"), tuesday.occurrence?.startsAt)
     }
 
     @Test
     fun `the afternoon checkpoint is next at the captured time`() {
         val now = at("2026-01-06T09:41:00")
-        val next = CheckpointScheduler().next(CollateralStory.checkpoints.first(), now.toInstant(), zone)
+        val next = CheckpointScheduler().next(CollateralStory.checkpoints.first(), now, zone)
 
-        assertEquals(at("2026-01-06T15:00:00").toInstant(), next)
+        assertEquals(at("2026-01-06T15:00:00"), next)
     }
 
     @Test
     fun `history has prompts for every day through yesterday, with some left unanswered`() {
-        val records = collateralRecords(LocalDate.of(2026, 1, 27), zone)
+        val records = collateralRecords(LocalDate(2026, 1, 27), zone)
         val dates =
             records.map {
                 it.response.firedAt
-                    .atZone(zone)
-                    .toLocalDate()
+                    .toLocalDateTime(zone)
+                    .date
             }
 
-        assertEquals((1..26).map { LocalDate.of(2026, 1, it) }, dates.distinct())
+        assertEquals((1..26).map { LocalDate(2026, 1, it) }, dates.distinct())
         assertEquals(
             setOf(ResponseStatus.ANSWERED, ResponseStatus.SKIPPED, ResponseStatus.MISSED),
             records.map { it.response.status }.toSet(),

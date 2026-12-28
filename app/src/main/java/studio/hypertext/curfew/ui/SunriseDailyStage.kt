@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import kotlinx.datetime.toJavaLocalDate
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import java.time.format.DateTimeFormatter
@@ -172,7 +173,7 @@ private fun DailyStageDays(
         DailyWeekdayRow(schedule.weekdays, metrics)
     } else {
         Text(
-            date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
+            date.toJavaLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

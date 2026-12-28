@@ -15,6 +15,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -25,13 +27,11 @@ import studio.hypertext.curfew.readiness.AlarmPresentation
 import studio.hypertext.curfew.readiness.AlarmReadiness
 import studio.hypertext.curfew.readiness.ReadinessAction
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.time.LocalDate
-import java.time.LocalTime
 
 class TaskLayoutPolishInstrumentedTest {
     @get:Rule val compose = createComposeRule()
     private val schedule =
-        SunriseSchedule("layout", LocalTime.of(7, 0), LocalDate.of(2026, 10, 20), emptySet(), true, "check-in")
+        SunriseSchedule("layout", LocalTime(7, 0), LocalDate(2026, 10, 20), emptySet(), true, "check-in")
 
     @Test fun shortDailyViewportShowsTheWholeCheckInRow() {
         compose.setContent {

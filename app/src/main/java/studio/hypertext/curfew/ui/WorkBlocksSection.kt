@@ -28,12 +28,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.toJavaDayOfWeek
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.enforcement.ProtectionAvailability
 import studio.hypertext.curfew.enforcement.WeeklyWorkWindow
 import studio.hypertext.curfew.enforcement.WorkBlockPlatformState
 import studio.hypertext.curfew.enforcement.WorkBlocksUiState
-import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -346,7 +347,7 @@ private fun dayLabel(days: Set<Int>): String =
 
         else -> {
             days.sorted().joinToString(" ") {
-                DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                DayOfWeek(it).toJavaDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.getDefault())
             }
         }
     }

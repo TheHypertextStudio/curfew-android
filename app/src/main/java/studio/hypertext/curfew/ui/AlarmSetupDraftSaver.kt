@@ -1,11 +1,12 @@
 package studio.hypertext.curfew.ui
 
 import androidx.compose.runtime.saveable.Saver
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.isoDayNumber
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
 import studio.hypertext.curfew.alarm.WeeklyTimes
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
 
 internal val AlarmSetupDraftSaver =
     Saver<AlarmSetupDraft?, List<String>>(
@@ -15,7 +16,7 @@ internal val AlarmSetupDraftSaver =
                     it.id,
                     it.wakeTime.toString(),
                     it.onceDate?.toString().orEmpty(),
-                    it.weekdays.joinToString(",") { day -> day.value.toString() },
+                    it.weekdays.joinToString(",") { day -> day.isoDayNumber.toString() },
                     WeeklyTimes.encode(it.times.wakeTimes).joinToString(","),
                     WeeklyTimes.encode(it.times.bedtimes).joinToString(","),
                 )
@@ -29,7 +30,7 @@ internal val AlarmSetupDraftSaver =
                 values[3]
                     .takeIf(String::isNotBlank)
                     ?.split(",")
-                    ?.map { DayOfWeek.of(it.toInt()) }
+                    ?.map { DayOfWeek(it.toInt()) }
                     ?.toSet() ?: emptySet(),
                 WeeklyTimes(savedTimes(values[4]), savedTimes(values[5])),
             )

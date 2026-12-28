@@ -26,7 +26,8 @@ import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.callback.callbackPollScheduler
 import studio.hypertext.curfew.persistence.CurfewDatabase
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 /**
@@ -131,7 +132,7 @@ class OwnerRecoveryJourneyInstrumentedTest {
         runBlocking {
             shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
             shell("appops set ${context.packageName} SCHEDULE_EXACT_ALARM allow")
-            val now = Instant.now()
+            val now = Clock.System.now()
             runtime.save(
                 AlarmCampaignEngine().advanceTo(
                     AlarmCampaignState.Scheduled(id, now, AlarmRecurrencePolicy.default(), setOf("fixture")),
@@ -231,7 +232,12 @@ class OwnerRecoveryJourneyInstrumentedTest {
                     runtime
                         .save(
                             AlarmCampaignEngine()
-                                .override(state, Instant.now(), "fixture-cleanup", Instant.now().plusSeconds(1)),
+                                .override(
+                                    state,
+                                    Clock.System.now(),
+                                    "fixture-cleanup",
+                                    Clock.System.now().plus(1.seconds),
+                                ),
                         )
                 }
             }

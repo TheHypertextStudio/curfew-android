@@ -1,5 +1,7 @@
 package studio.hypertext.curfew.sync
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonArrayBuilder
 import kotlinx.serialization.json.JsonObject
@@ -14,8 +16,7 @@ import studio.hypertext.curfew.checkpoint.Answer
 import studio.hypertext.curfew.checkpoint.CheckpointResponse
 import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.checkpoint.ResponseStatus
-import java.time.Instant
-import java.time.ZoneId
+import kotlin.time.Instant
 
 /** Encodes and decodes finished checkpoint history as `CheckpointEntryV1` JSON. It performs no I/O. */
 object CheckpointEntryCodec {
@@ -33,7 +34,7 @@ object CheckpointEntryCodec {
      */
     fun encodeEntry(
         record: HistoryRecord,
-        zoneId: ZoneId,
+        zoneId: TimeZone,
     ): String? {
         val response = record.response
         val status =
@@ -53,8 +54,8 @@ object CheckpointEntryCodec {
                 put(
                     "askedOn",
                     response.firedAt
-                        .atZone(zoneId)
-                        .toLocalDate()
+                        .toLocalDateTime(zoneId)
+                        .date
                         .toString(),
                 )
                 put("status", status)

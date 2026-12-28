@@ -9,6 +9,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -17,8 +22,7 @@ import studio.hypertext.curfew.readiness.AlarmPresentation
 import studio.hypertext.curfew.readiness.AlarmReadiness
 import studio.hypertext.curfew.readiness.ReadinessAction
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.time.LocalDate
-import java.time.LocalTime
+import kotlin.time.Clock
 
 /**
  * Exercises setup navigation and activation with in-memory feature state, independent of
@@ -29,7 +33,17 @@ class SetupFlowInstrumentedTest {
     private val required = mutableStateOf<Set<ReadinessAction>>(emptySet())
     private var saves = 0
     private val alarm = mutableStateOf<studio.hypertext.curfew.alarm.SavedSunriseAlarm?>(null)
-    private val draft = AlarmSetupDraft("draft", LocalTime.of(7, 0), LocalDate.now().plusDays(1), emptySet())
+    private val draft =
+        AlarmSetupDraft(
+            "draft",
+            LocalTime(7, 0),
+            Clock.System
+                .now()
+                .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+                .date
+                .plus(1, DateTimeUnit.DAY),
+            emptySet(),
+        )
 
     private fun show(
         welcome: Boolean = false,

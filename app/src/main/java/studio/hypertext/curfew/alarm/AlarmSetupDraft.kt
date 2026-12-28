@@ -1,8 +1,7 @@
 package studio.hypertext.curfew.alarm
-
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
 data class AlarmSetupDraft(
     val id: String,

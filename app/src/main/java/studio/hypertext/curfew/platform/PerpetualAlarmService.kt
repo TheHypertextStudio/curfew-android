@@ -46,8 +46,8 @@ import studio.hypertext.curfew.security.SecretStore
 import studio.hypertext.curfew.sync.CurfewHttpClient
 import studio.hypertext.curfew.sync.ForegroundWakeSocket
 import studio.hypertext.curfew.sync.WakeStatusPollScheduler
-import java.time.Instant
 import javax.inject.Inject
+import kotlin.time.Clock
 
 /**
  * Maintains foreground playback for an active alarm and stops it during quiet or terminal
@@ -138,7 +138,7 @@ class PerpetualAlarmService : Service() {
                         .restore(
                             request.requestedId,
                             repository.pendingSnapshots(),
-                            Instant.now(),
+                            Clock.System.now(),
                             SystemClock.elapsedRealtime(),
                             repository.currentBootId(),
                             request.previouslyRequestedIds,

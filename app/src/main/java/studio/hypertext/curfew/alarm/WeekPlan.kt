@@ -1,7 +1,6 @@
 package studio.hypertext.curfew.alarm
-
-import java.time.DayOfWeek
-import java.time.LocalTime
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 
 /**
  * One morning that rings, and the bedtime that leads into it.
@@ -70,10 +69,10 @@ data class WeekPlan(
 
     companion object {
         /** The wake time offered before a person chooses one. */
-        val DEFAULT_WAKE: LocalTime = LocalTime.of(7, 0)
+        val DEFAULT_WAKE: LocalTime = LocalTime(7, 0)
 
         /** The bedtime offered when a new alarm is set up. */
-        val DEFAULT_BEDTIME: LocalTime = LocalTime.of(23, 0)
+        val DEFAULT_BEDTIME: LocalTime = LocalTime(23, 0)
 
         /** The plan a new alarm starts from: every day, with a bedtime. */
         val NEW = WeekPlan(DayOfWeek.entries.associateWith { Night(DEFAULT_WAKE, DEFAULT_BEDTIME) })

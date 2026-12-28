@@ -1,5 +1,7 @@
 package studio.hypertext.curfew.sync
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import studio.hypertext.curfew.alarm.WeekPlan
 import studio.hypertext.curfew.alarm.loosensWithin
 import studio.hypertext.curfew.alarm.sharedOver
@@ -11,8 +13,8 @@ import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
 import studio.hypertext.curfew.security.EncryptedRecordSealer
 import studio.hypertext.curfew.security.RecordSigner
-import java.time.Instant
-import java.time.ZoneId
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * The week this phone and the account last agreed on.
@@ -56,8 +58,8 @@ internal class ScheduleSynchronizer(
     private val signer: RecordSigner,
     /** Reserves the next writer counter, or returns null while an older record still waits for delivery. */
     private val reserveWriterCounter: suspend () -> Long?,
-    private val now: () -> Instant = Instant::now,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val now: () -> Instant = Clock.System::now,
+    private val zone: () -> TimeZone = TimeZoneContext.System::currentTimeZone,
 ) {
     suspend fun sync(): SyncRecordDelivery {
         val local = week.localPlan() ?: return SyncRecordDelivery.DELIVERED
@@ -89,7 +91,7 @@ internal class ScheduleSynchronizer(
         val newestAt = newest?.let { Instant.parse(it.first.updatedAt) }
         val agreed = week.agreed()
         when {
-            agreed == null -> week.remember(AgreedWeek(local, newestAt ?: Instant.EPOCH))
+            agreed == null -> week.remember(AgreedWeek(local, newestAt ?: Instant.fromEpochSeconds(0)))
 
             // With no shared week yet, note the edit so it cannot later replace a week written after it.
             newest == null -> if (local != agreed.plan) week.remember(AgreedWeek(local, agreed.updatedAt))

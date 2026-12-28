@@ -3,6 +3,11 @@ package studio.hypertext.curfew.ui.checkpoints
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.datetime.toJavaDayOfWeek
+import kotlinx.datetime.toLocalDateTime
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.CheckpointCue
 import studio.hypertext.curfew.checkpoint.CheckpointDraft
@@ -11,9 +16,8 @@ import studio.hypertext.curfew.ui.currentInstant
 import studio.hypertext.curfew.ui.describeMinutes
 import studio.hypertext.curfew.ui.formatTime
 import studio.hypertext.curfew.ui.rememberAppLocale
-import java.time.Instant
-import java.time.ZoneId
 import java.time.format.TextStyle
+import kotlin.time.Instant
 
 /**
  * Drawable resource for the icon representing [cue].
@@ -33,15 +37,15 @@ internal fun cueIconRes(cue: CheckpointCue): Int =
 @Composable
 internal fun describeNextDayLabel(
     instant: Instant,
-    zone: ZoneId,
+    zone: TimeZone,
 ): String {
     val locale = rememberAppLocale()
-    val today = currentInstant().atZone(zone).toLocalDate()
-    val date = instant.atZone(zone).toLocalDate()
+    val today = currentInstant().toLocalDateTime(zone).date
+    val date = instant.toLocalDateTime(zone).date
     return when (date) {
         today -> stringResource(R.string.checkpoint_next_up_today)
-        today.plusDays(1) -> stringResource(R.string.checkpoint_next_up_tomorrow)
-        else -> date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+        today.plus(1, DateTimeUnit.DAY) -> stringResource(R.string.checkpoint_next_up_tomorrow)
+        else -> date.dayOfWeek.toJavaDayOfWeek().getDisplayName(TextStyle.FULL, locale)
     }
 }
 

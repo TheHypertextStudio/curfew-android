@@ -27,9 +27,10 @@ import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.callback.callbackPollScheduler
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.sync.WakeStatusPollWorker
-import java.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 /**
@@ -79,7 +80,7 @@ class AlarmServiceIsolationInstrumentedTest {
                         .readBytes()
                 }
             }
-            val now = Instant.now()
+            val now = Clock.System.now()
             val engine = AlarmCampaignEngine()
             repository.save(
                 engine.advanceTo(
@@ -90,7 +91,7 @@ class AlarmServiceIsolationInstrumentedTest {
             repository.save(
                 engine.satisfy(
                     AlarmCampaignState
-                        .Scheduled(oldId, now.minusSeconds(60), AlarmRecurrencePolicy.default(), setOf("fixture")),
+                        .Scheduled(oldId, now.minus(60.seconds), AlarmRecurrencePolicy.default(), setOf("fixture")),
                     now,
                     "Previous morning",
                 ),
@@ -141,7 +142,7 @@ class AlarmServiceIsolationInstrumentedTest {
                         .readBytes()
                 }
             }
-            val now = Instant.now()
+            val now = Clock.System.now()
             val engine = AlarmCampaignEngine()
             repository.save(
                 engine.advanceTo(
@@ -152,7 +153,7 @@ class AlarmServiceIsolationInstrumentedTest {
             repository.save(
                 engine.satisfy(
                     AlarmCampaignState
-                        .Scheduled(oldId, now.minusSeconds(60), AlarmRecurrencePolicy.default(), setOf("fixture")),
+                        .Scheduled(oldId, now.minus(60.seconds), AlarmRecurrencePolicy.default(), setOf("fixture")),
                     now,
                     "Previous morning",
                 ),
@@ -199,7 +200,7 @@ class AlarmServiceIsolationInstrumentedTest {
     fun aLateTransitionForAnOldReleasedAlarmCannotStopCurrentPlayback() =
         runBlocking {
             grantNotificationPermission()
-            val now = Instant.now()
+            val now = Clock.System.now()
             val engine = AlarmCampaignEngine()
             val current =
                 engine.advanceTo(
@@ -210,7 +211,7 @@ class AlarmServiceIsolationInstrumentedTest {
             repository.save(
                 engine.satisfy(
                     AlarmCampaignState
-                        .Scheduled(oldId, now.minusSeconds(60), AlarmRecurrencePolicy.default(), setOf("fixture")),
+                        .Scheduled(oldId, now.minus(60.seconds), AlarmRecurrencePolicy.default(), setOf("fixture")),
                     now,
                     "Previous morning",
                 ),

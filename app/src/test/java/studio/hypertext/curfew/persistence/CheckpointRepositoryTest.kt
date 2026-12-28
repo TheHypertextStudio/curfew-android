@@ -11,8 +11,10 @@ import studio.hypertext.curfew.checkpoint.Answer
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.CheckpointExpiry
 import studio.hypertext.curfew.checkpoint.ResponseStatus
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /**
  * Pins repository behavior (sync versions, tombstones, response lifecycle, history queries) against an in-memory fake DAO and a fixed clock.
@@ -29,12 +31,12 @@ class CheckpointRepositoryTest {
             repo.save(def)
             assertEquals(1L, dao.rawDefinition("c1")?.syncVersion)
 
-            now = now.plusSeconds(60)
+            now = now.plus(60.seconds)
             repo.save(def.copy(name = "Renamed"))
             assertEquals(2L, dao.rawDefinition("c1")?.syncVersion)
             assertEquals("Renamed", repo.definition("c1")?.name)
 
-            now = now.plusSeconds(60)
+            now = now.plus(60.seconds)
             repo.delete("c1")
             assertNull(repo.definition("c1"))
             assertTrue(repo.definitions().isEmpty())
@@ -48,7 +50,7 @@ class CheckpointRepositoryTest {
     fun openingClosesEarlierOpenResponseForSameCheckpointEvenWithinTimeout() =
         runBlocking {
             val firstId = repo.open("c1", "Afternoon", now)
-            now = now.plus(Duration.ofMinutes(5))
+            now = now.plus(5.minutes)
             val secondId = repo.open("c1", "Afternoon", now)
 
             assertEquals(ResponseStatus.MISSED, repo.response(firstId)?.status)
@@ -72,7 +74,7 @@ class CheckpointRepositoryTest {
         runBlocking {
             val def = CheckpointDefinition.default("c1", starterQuestionId = "q1")
             val id = repo.open("c1", def.name, now)
-            now = now.plusSeconds(35)
+            now = now.plus(35.seconds)
 
             assertTrue(repo.resolve(id, ResponseStatus.ANSWERED, def.questions, mapOf("q1" to Answer.Rating(5))))
             assertFalse(repo.resolve(id, ResponseStatus.SKIPPED, def.questions, emptyMap()))
@@ -87,10 +89,10 @@ class CheckpointRepositoryTest {
             val oldId = repo.open("c1", def.name, now)
             repo.resolve(oldId, ResponseStatus.ANSWERED, def.questions, mapOf("q1" to Answer.Rating(3)))
 
-            now = now.plus(Duration.ofDays(40))
+            now = now.plus(40.days)
             repo.recordMissed("c1", def.name, now)
 
-            assertEquals(1, repo.history(now.minus(Duration.ofDays(7))).size)
+            assertEquals(1, repo.history(now.minus(7.days)).size)
             assertEquals(2, repo.allHistory().size)
         }
 

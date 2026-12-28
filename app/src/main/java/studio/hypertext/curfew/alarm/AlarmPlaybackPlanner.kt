@@ -1,6 +1,5 @@
 package studio.hypertext.curfew.alarm
-
-import java.time.Instant
+import kotlin.time.Instant
 
 class AlarmPlaybackPlanner {
     fun restore(

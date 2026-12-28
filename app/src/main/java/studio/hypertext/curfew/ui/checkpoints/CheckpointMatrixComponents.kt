@@ -24,6 +24,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.toJavaDayOfWeek
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.CheckpointSchedule
@@ -33,7 +35,6 @@ import studio.hypertext.curfew.ui.CurfewSpacing
 import studio.hypertext.curfew.ui.circularBadge
 import studio.hypertext.curfew.ui.curfewEffectsSpec
 import studio.hypertext.curfew.ui.rememberAppLocale
-import java.time.DayOfWeek
 import java.time.format.TextStyle
 
 /** Number of hourly columns rendered across the 24-hour rhythm dot matrix. */
@@ -138,7 +139,7 @@ private fun activeHoursSet(definitions: List<CheckpointDefinition>): Set<Int> {
                 val endMin = schedule.until.hour * MINUTES_PER_HOUR + schedule.until.minute
                 val step =
                     schedule.every
-                        .toMinutes()
+                        .inWholeMinutes
                         .toInt()
                         .coerceAtLeast(MIN_INTERVAL_STEP_MINUTES)
                 while (minute <= endMin) {
@@ -195,7 +196,7 @@ internal fun WeekdayDotStrip(
                 val cd =
                     stringResource(
                         if (on) R.string.checkpoint_weekday_on else R.string.checkpoint_weekday_off,
-                        day.getDisplayName(TextStyle.FULL, locale),
+                        day.toJavaDayOfWeek().getDisplayName(TextStyle.FULL, locale),
                     )
                 Box(
                     modifier =
@@ -205,7 +206,7 @@ internal fun WeekdayDotStrip(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = day.getDisplayName(TextStyle.NARROW, locale),
+                        text = day.toJavaDayOfWeek().getDisplayName(TextStyle.NARROW, locale),
                         style = MaterialTheme.typography.labelSmall,
                         color = contentColor,
                         maxLines = 1,
@@ -230,7 +231,7 @@ internal fun WeekdayDotStrip(
                 val cd =
                     stringResource(
                         if (on) R.string.checkpoint_weekday_on else R.string.checkpoint_weekday_off,
-                        day.getDisplayName(TextStyle.FULL, locale),
+                        day.toJavaDayOfWeek().getDisplayName(TextStyle.FULL, locale),
                     )
                 val containerColor by animateColorAsState(
                     targetValue =
@@ -266,7 +267,7 @@ internal fun WeekdayDotStrip(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = day.getDisplayName(TextStyle.NARROW, locale),
+                            text = day.toJavaDayOfWeek().getDisplayName(TextStyle.NARROW, locale),
                             style = MaterialTheme.typography.labelLarge,
                             color = contentColor,
                             maxLines = 1,

@@ -17,8 +17,9 @@ import studio.hypertext.curfew.sync.readBoundedBody
 import java.io.IOException
 import java.net.URI
 import java.security.SecureRandom
-import java.time.Instant
 import kotlin.io.encoding.Base64
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** Transport failure raised when an HTTPS wake callback request fails or violates bounds. */
 class CallbackTransportException(
@@ -36,7 +37,7 @@ class HttpsCallbackClient(
         definition: CallbackDefinition,
         campaignId: String,
         campaignStartedAt: Instant,
-        now: Instant = Instant.now(),
+        now: Instant = Clock.System.now(),
     ): CallbackReceiptAcceptance {
         val nonce =
             ByteArray(16).also(SecureRandom()::nextBytes).let {
@@ -79,7 +80,7 @@ class HttpsCallbackClient(
                 } catch (_: IllegalArgumentException) {
                     throw CallbackTransportException("callback response is too large")
                 }
-            authenticator.verifyJson(definition, challenge, body, Instant.now())
+            authenticator.verifyJson(definition, challenge, body, Clock.System.now())
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (exception: CallbackVerificationException) {

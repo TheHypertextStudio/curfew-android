@@ -49,11 +49,13 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toJavaDayOfWeek
+import kotlinx.datetime.toJavaLocalDate
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseSchedule
-import java.time.DayOfWeek
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
@@ -255,7 +257,7 @@ internal fun timeLabel(time: LocalTime): String = formatTime(time)
 internal fun recurrenceLabel(schedule: SunriseSchedule): String {
     val locale = rememberAppLocale()
     schedule.onceDate?.let {
-        return it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+        return it.toJavaLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
     }
     if (schedule.weekdays.size == FULL_WEEK_DAY_COUNT) return stringResource(R.string.daily_recurrence_every_day)
     if (schedule.weekdays == DayOfWeek.entries.take(WORKWEEK_DAY_COUNT).toSet()) {
@@ -264,7 +266,7 @@ internal fun recurrenceLabel(schedule: SunriseSchedule): String {
     return DayOfWeek.entries
         .filter {
             it in schedule.weekdays
-        }.joinToString(", ") { it.getDisplayName(TextStyle.SHORT, locale) }
+        }.joinToString(", ") { it.toJavaDayOfWeek().getDisplayName(TextStyle.SHORT, locale) }
 }
 
 /**

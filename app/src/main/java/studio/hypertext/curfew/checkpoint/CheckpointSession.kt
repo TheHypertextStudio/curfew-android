@@ -1,6 +1,7 @@
 package studio.hypertext.curfew.checkpoint
-
-import java.time.Duration
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * A user's answer to one question. The subtype must match the question kind. [Choice.index] points into the question's options.
@@ -95,13 +96,13 @@ data class CheckpointSession(
     fun skipAvailable(elapsed: Duration): Boolean = elapsed >= SKIP_DELAY
 
     fun secondsUntilSkip(elapsed: Duration): Int {
-        val remainingMillis = (SKIP_DELAY - elapsed).toMillis()
+        val remainingMillis = (SKIP_DELAY - elapsed).inWholeMilliseconds
         if (remainingMillis <= 0) return 0
         return ((remainingMillis + 999) / 1000).toInt()
     }
 
     companion object {
-        val SKIP_DELAY: Duration = Duration.ofSeconds(30)
+        val SKIP_DELAY: Duration = 30.seconds
     }
 }
 
@@ -109,7 +110,7 @@ data class CheckpointSession(
  * The rule for how long a fired prompt stays answerable. After [TIMEOUT] a prompt is recorded as missed.
  */
 object CheckpointExpiry {
-    val TIMEOUT: Duration = Duration.ofMinutes(30)
+    val TIMEOUT: Duration = 30.minutes
 
     fun isExpired(sinceFired: Duration): Boolean = sinceFired >= TIMEOUT
 }

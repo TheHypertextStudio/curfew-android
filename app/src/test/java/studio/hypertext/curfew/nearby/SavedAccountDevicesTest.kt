@@ -5,8 +5,9 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** The phone trusts the last device list it received for a week, and only that one. */
 class SavedAccountDevicesTest {
@@ -27,10 +28,10 @@ class SavedAccountDevicesTest {
     @Test
     fun aListOlderThanAWeekDoesNotCount() {
         saved.save(devices)
-        now = now.plus(Duration.ofDays(7))
+        now = now.plus(7.days)
         assertEquals(devices, saved.load())
 
-        now = now.plusSeconds(1)
+        now = now.plus(1.seconds)
         assertNull(saved.load())
     }
 

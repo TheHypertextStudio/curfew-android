@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.right
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -24,14 +26,12 @@ import org.junit.Test
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.time.DayOfWeek
-import java.time.LocalTime
 
 class ResponsiveAlarmLayoutInstrumentedTest {
     @get:Rule val compose = createComposeRule()
     private val alarm =
         SavedSunriseAlarm(
-            SunriseSchedule("responsive", LocalTime.of(7, 0), null, DayOfWeek.entries.toSet(), false, "check-in"),
+            SunriseSchedule("responsive", LocalTime(7, 0), null, DayOfWeek.entries.toSet(), false, "check-in"),
             null,
         )
 

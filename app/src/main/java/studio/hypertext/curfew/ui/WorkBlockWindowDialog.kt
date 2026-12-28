@@ -20,10 +20,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.toJavaDayOfWeek
+import kotlinx.datetime.toJavaLocalTime
 import studio.hypertext.curfew.enforcement.ScheduleWorkSource
 import studio.hypertext.curfew.enforcement.WeeklyWorkWindow
-import java.time.DayOfWeek
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
@@ -53,11 +56,17 @@ internal fun WorkBlockWindowDialog(
             Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Compact)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tiny)) {
                     DayOfWeek.entries.forEach { day ->
-                        val on = day.value in days
+                        val on = day.isoDayNumber in days
                         FilterChip(
                             selected = on,
-                            onClick = { days = if (on) days - day.value else days + day.value },
-                            label = { Text(day.getDisplayName(TextStyle.SHORT, LocalLocale.current.platformLocale)) },
+                            onClick = { days = if (on) days - day.isoDayNumber else days + day.isoDayNumber },
+                            label = {
+                                Text(
+                                    day
+                                        .toJavaDayOfWeek()
+                                        .getDisplayName(TextStyle.SHORT, LocalLocale.current.platformLocale),
+                                )
+                            },
                         )
                     }
                 }
@@ -86,8 +95,10 @@ internal fun WorkBlockWindowDialog(
     picking?.let { which ->
         AlarmTimePicker(
             initial =
-                LocalTime
-                    .of((if (which == "start") start else end) / 60 % 24, (if (which == "start") start else end) % 60),
+                LocalTime(
+                    (if (which == "start") start else end) / 60 % 24,
+                    (if (which == "start") start else end) % 60,
+                ),
             onCancel = { picking = null },
             onDone = { time ->
                 val minute = time.hour * 60 + time.minute
@@ -119,7 +130,9 @@ internal fun minuteLabel(minute: Int): String =
     if (minute >= MINUTES_PER_DAY) {
         "midnight"
     } else {
-        LocalTime.of(minute / 60, minute % 60).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+        LocalTime(minute / 60, minute % 60)
+            .toJavaLocalTime()
+            .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
     }
 
 private const val DEFAULT_START = 9 * 60

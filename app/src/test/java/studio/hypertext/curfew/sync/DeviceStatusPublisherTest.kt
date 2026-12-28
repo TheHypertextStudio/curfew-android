@@ -14,11 +14,11 @@ import org.junit.Test
 import studio.hypertext.curfew.enforcement.EnforcementPurpose
 import studio.hypertext.curfew.enforcement.EnforcementSession
 import studio.hypertext.curfew.enforcement.EnforcementSessionState
-import java.time.Instant
+import kotlin.time.Instant
 
 class DeviceStatusPublisherTest {
     private val deviceId = "11111111-2222-4333-8444-555555555555"
-    private val nowMs = Instant.parse("2026-12-20T09:00:00Z").toEpochMilli()
+    private val nowMs = Instant.parse("2026-12-20T09:00:00Z").toEpochMilliseconds()
     private val elapsedMs = 100_000L
     private val digestRegex = Regex("^[A-Za-z0-9_-]{43}$")
     private val cursorRegex = Regex("^[A-Za-z0-9_-]{22,128}$")

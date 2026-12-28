@@ -16,6 +16,7 @@ import studio.hypertext.curfew.security.AccountKeyMaterialStore
 import studio.hypertext.curfew.security.AndroidDeviceSigner
 import studio.hypertext.curfew.security.EncryptedRecordSealer
 import studio.hypertext.curfew.security.canonicalJson
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
@@ -57,7 +58,7 @@ class WakeOutboxPublisher(
                         namespace = EncryptedRecordNamespace.Campaigns,
                         keyEpoch = keyEpoch,
                         recordId = recordId,
-                        updatedAt = java.time.Instant.parse(outcome.releasedAt),
+                        updatedAt = Instant.parse(outcome.releasedAt),
                         version = version,
                         writerCounter = writerCounter,
                         writerDeviceId = writerDeviceId,
@@ -73,7 +74,7 @@ class WakeOutboxPublisher(
                     ),
                 )
                 if (AndroidSyncPolicy(appContext).isAutoSyncAllowed()) {
-                    NearbyUnlockWorker.offer(appContext, sealed, java.time.Instant.parse(outcome.releasedAt))
+                    NearbyUnlockWorker.offer(appContext, sealed, Instant.parse(outcome.releasedAt))
                 }
             }
             true

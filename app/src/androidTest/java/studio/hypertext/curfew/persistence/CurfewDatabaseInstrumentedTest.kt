@@ -18,8 +18,9 @@ import studio.hypertext.curfew.checkpoint.Answer
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.CheckpointExpiry
 import studio.hypertext.curfew.checkpoint.ResponseStatus
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /**
  * Room instrumented tests against an in-memory [CurfewDatabase] for alarm campaign, outbox and checkpoint persistence round trips.
@@ -47,8 +48,8 @@ class CurfewDatabaseInstrumentedTest {
                     campaignId = "campaign-1",
                     protocolJson = "{\"campaignId\":\"campaign-1\"}",
                     state = "ringing_attempt",
-                    finalDeadlineAt = Instant.parse("2026-08-10T14:16:00Z").toEpochMilli(),
-                    persistedAtWall = Instant.parse("2026-08-10T14:00:00Z").toEpochMilli(),
+                    finalDeadlineAt = Instant.parse("2026-08-10T14:16:00Z").toEpochMilliseconds(),
+                    persistedAtWall = Instant.parse("2026-08-10T14:00:00Z").toEpochMilliseconds(),
                     persistedAtElapsed = 100L,
                     bootId = "boot-a",
                     writerCounter = 4,
@@ -140,11 +141,11 @@ class CurfewDatabaseInstrumentedTest {
             assertEquals(listOf(def), repo.definitions())
 
             val open1 = repo.open(def.id, def.name, now)
-            now = now.plus(Duration.ofMinutes(2))
+            now = now.plus(2.minutes)
             val open2 = repo.open(def.id, def.name, now)
             assertEquals(ResponseStatus.MISSED, repo.response(open1)?.status)
 
-            now = now.plusSeconds(35)
+            now = now.plus(35.seconds)
             assertTrue(repo.resolve(open2, ResponseStatus.ANSWERED, def.questions, mapOf("q-1" to Answer.Rating(4))))
             val history = repo.allHistory()
             assertEquals(2, history.size)

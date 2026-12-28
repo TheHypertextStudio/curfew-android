@@ -12,8 +12,9 @@ import studio.hypertext.curfew.di.ApplicationScope
 import studio.hypertext.curfew.di.IoDispatcher
 import studio.hypertext.curfew.di.goAsyncBounded
 import studio.hypertext.curfew.di.suspendRunCatching
-import java.time.Instant
 import javax.inject.Inject
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Reconciles saved alarms after foreground recovery and relevant Android broadcasts under bounded
@@ -68,7 +69,7 @@ class AlarmRecoveryReceiver : BroadcastReceiver() {
 
                         // BOOT_COMPLETED cannot directly launch a media-playback FGS on Android 15+.
                         // A user-visible alarm-clock transition immediately re-enters the normal path.
-                        is AlarmCampaignState.Ringing -> Instant.now().plusSeconds(5)
+                        is AlarmCampaignState.Ringing -> Clock.System.now().plus(5.seconds)
 
                         is AlarmCampaignState.Quiet -> repository.nextTransitionAt(state.campaignId)
 

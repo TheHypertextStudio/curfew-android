@@ -8,6 +8,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
@@ -24,8 +26,8 @@ import studio.hypertext.curfew.checkin.PlaceCheckInAlarmLifecycle
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.persistence.SunriseAlarmPreferences
-import java.time.Instant
-import java.time.ZoneId
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * Single DataStore delegate for the Sunrise schedule journal. Reusing it keeps Activity,
@@ -93,8 +95,8 @@ internal class SunriseScheduler(
 
     suspend fun save(
         schedule: SunriseSchedule,
-        now: Instant = Instant.now(),
-        zone: ZoneId = ZoneId.systemDefault(),
+        now: Instant = Clock.System.now(),
+        zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
     ): SavedSunriseAlarm =
         withContext(ioDispatcher) {
             controller.save(schedule, now, zone).also { bedtime.apply(it.schedule, now, zone) }
@@ -104,13 +106,13 @@ internal class SunriseScheduler(
         id: String,
         revoke: suspend () -> Unit,
     ) = withContext(ioDispatcher) {
-        controller.revokeCondition(id, Instant.now(), ZoneId.systemDefault(), revoke)
+        controller.revokeCondition(id, Clock.System.now(), TimeZoneContext.System.currentTimeZone(), revoke)
         bedtime.apply(preferences.read()?.schedule)
     }
 
     suspend fun restore(
-        now: Instant = Instant.now(),
-        zone: ZoneId = ZoneId.systemDefault(),
+        now: Instant = Clock.System.now(),
+        zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
     ): SavedSunriseAlarm? =
         withContext(ioDispatcher) {
             // Bedtime does not depend on whether the morning alarm can still be armed.

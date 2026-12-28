@@ -10,7 +10,7 @@ import studio.hypertext.curfew.alarm.AuthorizedOwnerRecovery
 import studio.hypertext.curfew.alarm.campaignStartedAt
 import studio.hypertext.curfew.persistence.AlarmRecoveryAuditEntity
 import studio.hypertext.curfew.persistence.CurfewDatabase
-import java.time.Instant
+import kotlin.time.Clock
 
 class AlarmOwnerRecoveryRepository(
     context: Context,
@@ -25,7 +25,7 @@ class AlarmOwnerRecoveryRepository(
                 if (current !is AlarmCampaignState.Ringing && current !is AlarmCampaignState.Quiet) {
                     return@withTransaction false
                 }
-                val now = Instant.now()
+                val now = Clock.System.now()
                 // A clock correction must not block local credential recovery. Keep the
                 // engine observation valid while recording the actual wall time in the audit.
                 val observedAt = maxOf(now, current.campaignStartedAt())
@@ -38,7 +38,7 @@ class AlarmOwnerRecoveryRepository(
                         approval.requestId,
                         approval.campaignId,
                         approval.reason,
-                        now.toEpochMilli(),
+                        now.toEpochMilliseconds(),
                     ),
                 )
                 true

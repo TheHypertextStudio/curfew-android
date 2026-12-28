@@ -1,5 +1,8 @@
 package studio.hypertext.curfew.persistence
 
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.isoDayNumber
 import studio.hypertext.curfew.checkpoint.Answer
 import studio.hypertext.curfew.checkpoint.CheckpointCue
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
@@ -8,10 +11,8 @@ import studio.hypertext.curfew.checkpoint.CheckpointResponse
 import studio.hypertext.curfew.checkpoint.CheckpointSchedule
 import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.checkpoint.ResponseStatus
-import java.time.DayOfWeek
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalTime
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /** Converts between domain types and Room rows. It has no Android dependency so JVM tests cover it. */
 object CheckpointMapper {
@@ -40,7 +41,7 @@ object CheckpointMapper {
                         "interval",
                         minutes(schedule.from),
                         minutes(schedule.until),
-                        schedule.every.toMinutes().toInt(),
+                        schedule.every.inWholeMinutes.toInt(),
                     )
                 }
             }
@@ -52,7 +53,7 @@ object CheckpointMapper {
                 startMinute = start,
                 endMinute = end,
                 intervalMinutes = every,
-                weekdayMask = definition.weekdays.fold(0) { mask, day -> mask or (1 shl (day.value - 1)) },
+                weekdayMask = definition.weekdays.fold(0) { mask, day -> mask or (1 shl (day.isoDayNumber - 1)) },
                 cue = definition.cue.name,
                 enabled = definition.enabled,
                 createdAt = createdAt,
@@ -99,7 +100,7 @@ object CheckpointMapper {
                     CheckpointSchedule.Interval(
                         time(entity.startMinute),
                         time(entity.endMinute),
-                        Duration.ofMinutes(entity.intervalMinutes.toLong()),
+                        (entity.intervalMinutes.toLong()).minutes,
                     )
                 }
 
@@ -112,7 +113,7 @@ object CheckpointMapper {
             name = entity.name,
             questions = questions.sortedBy { it.position }.map(::toQuestion),
             schedule = schedule,
-            weekdays = DayOfWeek.values().filter { entity.weekdayMask and (1 shl (it.value - 1)) != 0 }.toSet(),
+            weekdays = DayOfWeek.entries.filter { entity.weekdayMask and (1 shl (it.isoDayNumber - 1)) != 0 }.toSet(),
             cue = CheckpointCue.valueOf(entity.cue),
             enabled = entity.enabled,
         )
@@ -120,14 +121,14 @@ object CheckpointMapper {
 
     fun toResponseEntity(
         response: CheckpointResponse,
-        updatedAt: Long = response.resolvedAt?.toEpochMilli() ?: response.firedAt.toEpochMilli(),
+        updatedAt: Long = response.resolvedAt?.toEpochMilliseconds() ?: response.firedAt.toEpochMilliseconds(),
         syncVersion: Long = 1L,
     ) = CheckpointResponseEntity(
         responseId = response.id,
         checkpointId = response.checkpointId,
         checkpointName = response.checkpointName,
-        firedAt = response.firedAt.toEpochMilli(),
-        resolvedAt = response.resolvedAt?.toEpochMilli(),
+        firedAt = response.firedAt.toEpochMilliseconds(),
+        resolvedAt = response.resolvedAt?.toEpochMilliseconds(),
         status = response.status.name,
         updatedAt = updatedAt,
         syncVersion = syncVersion,
@@ -208,10 +209,10 @@ object CheckpointMapper {
                 CheckpointResponse(
                     id = entity.responseId,
                     checkpointId = entity.checkpointId,
-                    firedAt = Instant.ofEpochMilli(entity.firedAt),
+                    firedAt = Instant.fromEpochMilliseconds(entity.firedAt),
                     status = ResponseStatus.valueOf(entity.status),
                     answers = answers,
-                    resolvedAt = entity.resolvedAt?.let(Instant::ofEpochMilli),
+                    resolvedAt = entity.resolvedAt?.let(Instant::fromEpochMilliseconds),
                     checkpointName = entity.checkpointName,
                 ),
             prompts = ordered.associate { it.questionId to it.prompt },
@@ -252,5 +253,5 @@ object CheckpointMapper {
 
     private fun minutes(time: LocalTime): Int = time.hour * 60 + time.minute
 
-    private fun time(minuteOfDay: Int): LocalTime = LocalTime.of(minuteOfDay / 60, minuteOfDay % 60)
+    private fun time(minuteOfDay: Int): LocalTime = LocalTime(minuteOfDay / 60, minuteOfDay % 60)
 }

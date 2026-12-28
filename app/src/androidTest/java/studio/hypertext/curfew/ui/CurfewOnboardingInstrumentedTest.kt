@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -67,8 +69,8 @@ class CurfewOnboardingInstrumentedTest {
                 AlarmSetupReview(
                     AlarmSetupDraft(
                         "draft-1",
-                        java.time.LocalTime.of(7, 0),
-                        java.time.LocalDate.of(2026, 10, 21),
+                        LocalTime(7, 0),
+                        LocalDate(2026, 10, 21),
                         emptySet(),
                     ),
                     "Morning check-in",

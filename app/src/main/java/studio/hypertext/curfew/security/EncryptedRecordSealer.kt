@@ -6,12 +6,12 @@ import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
 import studio.hypertext.curfew.protocols.SignatureAlgorithm
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.time.Instant
 import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import kotlin.io.encoding.Base64
+import kotlin.time.Instant
 
 fun interface RecordSigner {
     /** Returns a 64-byte IEEE P1363 r || s ES256 signature. */

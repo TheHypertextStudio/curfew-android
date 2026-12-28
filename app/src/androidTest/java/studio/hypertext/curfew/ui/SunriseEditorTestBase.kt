@@ -27,16 +27,18 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.view.WindowCompat
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toJavaLocalTime
 import org.junit.Rule
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import kotlin.time.Instant
 
 /**
  * Shared Compose rule, fixtures, and picker helpers for the Sunrise schedule editor
@@ -49,7 +51,7 @@ abstract class SunriseEditorTestBase {
     protected val schedule =
         SunriseSchedule(
             "sunrise-1",
-            LocalTime.of(7, 0),
+            LocalTime(7, 0),
             null,
             DayOfWeek.entries.toSet(),
             true,
@@ -60,7 +62,7 @@ abstract class SunriseEditorTestBase {
             schedule,
             SunriseOccurrence(
                 "morning-1",
-                LocalDate.of(2026, 10, 20),
+                LocalDate(2026, 10, 20),
                 Instant.parse("2026-10-20T14:00:00Z"),
             ),
         )
@@ -69,7 +71,7 @@ abstract class SunriseEditorTestBase {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val locale = context.resources.configuration.locales[0]
         val numeric =
-            time.format(
+            time.toJavaLocalTime().format(
                 DateTimeFormatter.ofPattern(
                     if (android.text.format.DateFormat
                             .is24HourFormat(context)
@@ -159,7 +161,7 @@ abstract class SunriseEditorTestBase {
                 .distinct()
         val digits =
             order.joinToString("") { part ->
-                date.format(
+                date.toJavaLocalDate().format(
                     DateTimeFormatter.ofPattern(
                         when (part) {
                             'y' -> "yyyy"
@@ -252,8 +254,8 @@ abstract class SunriseEditorTestBase {
         minuteInput.performTextReplacement(minute.toString().padStart(2, '0'))
         if (!use24Hour) {
             val label =
-                LocalTime
-                    .of(hour, minute)
+                LocalTime(hour, minute)
+                    .toJavaLocalTime()
                     .format(DateTimeFormatter.ofPattern("a", context.resources.configuration.locales[0]))
             compose.onNode(hasText(label) and hasAnyAncestor(isDialog()), useUnmergedTree = true).performClick()
         }

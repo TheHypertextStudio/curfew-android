@@ -12,6 +12,10 @@ import androidx.work.Data
 import androidx.work.testing.TestListenableWorkerBuilder
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,10 +32,9 @@ import studio.hypertext.curfew.callback.LocalHttpsVerifier
 import studio.hypertext.curfew.callback.callbackPollScheduler
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.persistence.CurfewPreferences
-import java.time.Duration
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 /**
@@ -88,7 +91,7 @@ class PersistentCadenceJourneyInstrumentedTest {
         val entry =
             JSONObject()
                 .put("phase", phase)
-                .put("observedAt", Instant.now().toString())
+                .put("observedAt", Clock.System.now().toString())
                 .put("elapsedMillis", SystemClock.elapsedRealtime())
                 .put("campaignId", state.campaignId)
                 .put("alarmAudioActive", audioActive())
@@ -202,28 +205,23 @@ class PersistentCadenceJourneyInstrumentedTest {
                 val delaySeconds =
                     InstrumentationRegistry.getArguments().getString("fixtureDelaySeconds")?.toLong() ?: 10L
                 require(delaySeconds in 10L..7_200L)
-                val start = Instant.now().plusSeconds(delaySeconds).atZone(ZoneId.systemDefault())
+                val zone = TimeZoneContext.System.currentTimeZone()
+                val start =
+                    Clock.System
+                        .now()
+                        .plus(delaySeconds.seconds)
+                        .toLocalDateTime(zone)
                 val scheduleId = "cadence-process-loss-${Uuid.random()}"
-                val saved =
-                    scheduler
-                        .save(
-                            SunriseSchedule(
-                                scheduleId,
-                                start.toLocalTime(),
-                                start.toLocalDate(),
-                                emptySet(),
-                                true,
-                                definition.callbackId,
-                            ),
-                            zone = start.zone,
-                        )
+                val schedule =
+                    SunriseSchedule(scheduleId, start.time, start.date, emptySet(), true, definition.callbackId)
+                val saved = scheduler.save(schedule, zone = zone)
                 campaignId = requireNotNull(saved.occurrence).campaignId
                 marker.writeText(
                     JSONObject()
                         .put("scheduleId", scheduleId)
                         .put("campaignId", campaignId)
                         .put("callbackId", definition.callbackId)
-                        .put("startsAt", start.toInstant().toString())
+                        .put("startsAt", start.toInstant(zone).toString())
                         .toString(),
                 )
                 // Keeping instrumentation alive would hide Android's normal process lifecycle.
@@ -266,20 +264,24 @@ class PersistentCadenceJourneyInstrumentedTest {
         }
 
     private suspend fun scheduleCadenceAlarm(callbackId: String): Pair<String, String> {
-        val start = Instant.now().plusSeconds(4).atZone(ZoneOffset.UTC)
+        val start =
+            Clock.System
+                .now()
+                .plus(4.seconds)
+                .toLocalDateTime(TimeZone.UTC)
         val scheduleId = "cadence-${Uuid.random()}"
         val saved =
             scheduler
                 .save(
                     SunriseSchedule(
                         scheduleId,
-                        start.toLocalTime(),
-                        start.toLocalDate(),
+                        start.time,
+                        start.date,
                         emptySet(),
                         true,
                         callbackId,
                     ),
-                    zone = ZoneOffset.UTC,
+                    zone = TimeZone.UTC,
                 )
         return scheduleId to requireNotNull(saved.occurrence).campaignId
     }
@@ -290,8 +292,8 @@ class PersistentCadenceJourneyInstrumentedTest {
         }
         val first = runtime.load(id) as AlarmCampaignState.Ringing
         assertEquals(1, first.attempt)
-        assertEquals(Duration.ofMinutes(2), first.policy.ringDuration)
-        assertEquals(Duration.ofMinutes(1), first.policy.quietDuration)
+        assertEquals(2.minutes, first.policy.ringDuration)
+        assertEquals(1.minutes, first.policy.quietDuration)
         record("first-ring", first)
         return first
     }
@@ -317,8 +319,8 @@ class PersistentCadenceJourneyInstrumentedTest {
         }
         val quiet = runtime.load(id) as AlarmCampaignState.Quiet
         assertEquals(1, quiet.completedAttempt)
-        assertEquals(first.ringEndsAt.plusSeconds(60), quiet.nextAttemptAt)
-        assertFalse("The ring must not end early", Instant.now() < first.ringEndsAt)
+        assertEquals(first.ringEndsAt.plus(60.seconds), quiet.nextAttemptAt)
+        assertFalse("The ring must not end early", Clock.System.now() < first.ringEndsAt)
         record("quiet", quiet)
         return quiet
     }
@@ -347,7 +349,7 @@ class PersistentCadenceJourneyInstrumentedTest {
     ) {
         campaignId?.let { id ->
             val state = runtime.load(id)
-            if (state is AlarmCampaignState.Scheduled && Instant.now() < state.startsAt) {
+            if (state is AlarmCampaignState.Scheduled && Clock.System.now() < state.startsAt) {
                 scheduler.state
                     .first()
                     ?.takeIf { it.occurrence?.campaignId == id }
@@ -363,7 +365,7 @@ class PersistentCadenceJourneyInstrumentedTest {
                         else -> error("Expected a pending fixture")
                     }
                 // Clock-change acceptance must still remove its controlled occurrence after a rewind.
-                val cleanupAt = maxOf(Instant.now(), earliest)
+                val cleanupAt = maxOf(Clock.System.now(), earliest)
                 runtime
                     .save(
                         AlarmCampaignEngine()
@@ -371,7 +373,7 @@ class PersistentCadenceJourneyInstrumentedTest {
                                 requireNotNull(state),
                                 cleanupAt,
                                 "cadence-test-cleanup",
-                                cleanupAt.plusSeconds(60),
+                                cleanupAt.plus(60.seconds),
                             ),
                     )
             }

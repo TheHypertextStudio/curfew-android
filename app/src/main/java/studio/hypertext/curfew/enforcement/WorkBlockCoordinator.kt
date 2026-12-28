@@ -1,7 +1,8 @@
 package studio.hypertext.curfew.enforcement
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import studio.hypertext.curfew.docket.DocketActiveWork
-import java.time.ZoneId
 import kotlin.uuid.Uuid
 
 /**
@@ -65,7 +66,7 @@ class WorkBlockCoordinator(
     private val docket: DocketActiveWorkReader?,
     private val wallClock: () -> Long,
     private val elapsedClock: () -> Long,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val zone: () -> TimeZone = TimeZoneContext.System::currentTimeZone,
     /** Runs after a waited-out exit ended a block, so its record can reach the other devices. */
     private val onEndedEarly: () -> Unit = {},
 ) {

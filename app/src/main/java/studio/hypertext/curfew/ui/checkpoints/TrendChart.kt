@@ -31,11 +31,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.toJavaLocalDate
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.TrendDay
 import studio.hypertext.curfew.ui.CurfewSpacing
 import studio.hypertext.curfew.ui.rememberAppLocale
-import java.time.DayOfWeek
 import java.time.format.DateTimeFormatter
 
 private val ChartHeight = 168.dp
@@ -179,7 +180,7 @@ private fun DrawScope.drawWeekDates(
 ) {
     days.forEachIndexed { index, day ->
         if (day.date.dayOfWeek == DayOfWeek.MONDAY) {
-            val label = measurer.measure(format.format(day.date), style)
+            val label = measurer.measure(format.format(day.date.toJavaLocalDate()), style)
             val x = (scale.x(index) - label.size.width / 2f).coerceIn(0f, size.width - label.size.width)
             drawText(label, topLeft = Offset(x, size.height - label.size.height))
         }

@@ -5,7 +5,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import studio.hypertext.curfew.readiness.AlarmPresentation
 import studio.hypertext.curfew.readiness.AlarmReadiness
-import java.time.Instant
+import kotlin.time.Instant
 
 class AlarmSchedulingCoordinatorTest {
     @Test

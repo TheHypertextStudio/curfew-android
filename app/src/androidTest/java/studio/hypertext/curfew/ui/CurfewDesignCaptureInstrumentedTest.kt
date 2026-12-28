@@ -47,6 +47,10 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toJavaLocalTime
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Rule
@@ -59,11 +63,9 @@ import studio.hypertext.curfew.readiness.AlarmReadiness
 import studio.hypertext.curfew.readiness.ReadinessAction
 import studio.hypertext.curfew.ui.theme.CurfewTheme
 import java.io.File
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlin.concurrent.atomics.AtomicInt
+import kotlin.time.Instant
 
 /**
  * Renders synthetic fixtures across the requested Android windows and themes.
@@ -88,15 +90,15 @@ class CurfewDesignCaptureInstrumentedTest {
         SavedSunriseAlarm(
             SunriseSchedule(
                 "design-alarm",
-                LocalTime.of(7, 0),
+                LocalTime(7, 0),
                 null,
-                java.time.DayOfWeek.entries
+                DayOfWeek.entries
                     .take(5)
                     .toSet(),
                 true,
                 "design-check-in",
             ),
-            SunriseOccurrence("design-morning", LocalDate.of(2026, 10, 20), Instant.parse("2026-10-20T14:00:00Z")),
+            SunriseOccurrence("design-morning", LocalDate(2026, 10, 20), Instant.parse("2026-10-20T14:00:00Z")),
         )
 
     @Test fun captureDaily() = capture("daily")
@@ -341,8 +343,8 @@ class CurfewDesignCaptureInstrumentedTest {
             compose.onNodeWithContentDescription("Edit alarm").performClick()
             val locale = context.resources.configuration.locales[0]
             val numeric =
-                LocalTime
-                    .of(7, 0)
+                LocalTime(7, 0)
+                    .toJavaLocalTime()
                     .format(
                         DateTimeFormatter
                             .ofPattern(
@@ -360,7 +362,7 @@ class CurfewDesignCaptureInstrumentedTest {
         } else {
             compose.setContent {
                 CurfewTheme(darkTheme = false, dynamicColor = false) {
-                    AlarmDatePicker(LocalDate.of(2026, 10, 20), {}, {})
+                    AlarmDatePicker(LocalDate(2026, 10, 20), {}, {})
                 }
             }
         }

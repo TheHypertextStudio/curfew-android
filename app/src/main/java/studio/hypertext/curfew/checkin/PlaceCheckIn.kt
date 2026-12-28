@@ -4,8 +4,8 @@ import studio.hypertext.curfew.alarm.AlarmCampaignEngine
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.time.Instant
 import kotlin.io.encoding.Base64
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 data class PlaceEnrollment(
