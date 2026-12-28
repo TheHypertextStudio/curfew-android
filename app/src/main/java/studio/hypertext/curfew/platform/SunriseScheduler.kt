@@ -123,6 +123,19 @@ internal class SunriseScheduler(
     /** The saved alarm, or null before the first one is set. */
     suspend fun saved(): SavedSunriseAlarm? = withContext(ioDispatcher) { preferences.read() }
 
+    /** Resolves the next scheduled wake instant strictly after [after], or null when none is enabled. */
+    suspend fun nextScheduledUnlock(
+        after: Instant,
+        zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
+    ): Instant? =
+        withContext(ioDispatcher) {
+            preferences
+                .read()
+                ?.schedule
+                ?.nextOccurrence(after, zone)
+                ?.startsAt
+        }
+
     suspend fun consume(campaignId: String): SavedSunriseAlarm? =
         withContext(ioDispatcher) { controller.consume(campaignId) }
 

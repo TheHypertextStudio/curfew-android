@@ -82,6 +82,7 @@ internal class CurfewSyncCoordinator(
     private val syncCheckpoints: suspend () -> SyncRecordDelivery = { SyncRecordDelivery.DELIVERED },
     private val syncUnlocks: suspend () -> SyncRecordDelivery = { SyncRecordDelivery.DELIVERED },
     private val syncSchedule: suspend () -> SyncRecordDelivery = { SyncRecordDelivery.DELIVERED },
+    private val reconcileRemoteCommands: suspend () -> Boolean = { false },
     private val reportDeviceStatus: suspend () -> Unit = {},
     private val nowMillis: () -> Long = System::currentTimeMillis,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -115,7 +116,11 @@ internal class CurfewSyncCoordinator(
                     }
                 distributePeerKeysIfDue(now, manual)
                 val result = syncHistoryAfter(delivered)
-                suspendRunCatching { reportDeviceStatus() }
+                val statusAlreadyPublished =
+                    suspendRunCatching { reconcileRemoteCommands() }.getOrDefault(false)
+                if (!statusAlreadyPublished) {
+                    suspendRunCatching { reportDeviceStatus() }
+                }
                 result
             }
         }
@@ -265,6 +270,7 @@ internal class CurfewSyncCoordinator(
                 syncCheckpoints = { checkpoints.syncOrRetryLater() },
                 syncUnlocks = { unlocks.syncOrRetryLater() },
                 syncSchedule = { schedule.syncOrRetryLater() },
+                reconcileRemoteCommands = { RemoteCommandReconciler(appContext, httpClient, ioDispatcher).reconcile() },
                 reportDeviceStatus = { DeviceStatusPublisher(appContext, httpClient).publish() },
                 ioDispatcher = ioDispatcher,
             )

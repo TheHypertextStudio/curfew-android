@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
 import studio.hypertext.curfew.config.ProductionServices
@@ -103,6 +104,9 @@ internal class DeviceStatusReporter(
     private val readVersion: suspend () -> Long,
     private val saveVersion: suspend (Long) -> Unit,
     private val executePost: suspend (endpoint: String, jsonBody: String) -> Int,
+    private val saveStatus: suspend (version: Long, scheduleDigest: String) -> Unit = { version, _ ->
+        saveVersion(version)
+    },
     private val nowEpochMs: () -> Long = System::currentTimeMillis,
     private val elapsedRealtimeMs: () -> Long = SystemClock::elapsedRealtime,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -125,7 +129,8 @@ internal class DeviceStatusReporter(
                 val jsonBody = Json.encodeToString(JsonObject.serializer(), payload)
                 val statusCode = executePost(endpoint, jsonBody)
                 if (statusCode in 200..299) {
-                    saveVersion(nextVersion)
+                    val digest = payload["scheduleDigest"]!!.jsonPrimitive.content
+                    saveStatus(nextVersion, digest)
                     true
                 } else {
                     false
@@ -153,6 +158,9 @@ class DeviceStatusPublisher(
             resolveDeviceId = { NativeDeviceProofAuthenticator(appContext, httpClient).deviceId() },
             readVersion = { CurfewPreferences(appContext).deviceStatusVersion() },
             saveVersion = { CurfewPreferences(appContext).recordDeviceStatusVersion(it) },
+            saveStatus = { version, digest ->
+                CurfewPreferences(appContext).recordDeviceStatus(version, digest)
+            },
             executePost = { endpoint, jsonBody ->
                 CurfewAuthenticatedClient
                     .forContext(appContext, httpClient)
