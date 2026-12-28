@@ -8,15 +8,16 @@ An alarm that keeps ringing until you check in, and a way to block distracting a
 </p>
 
 - **Alarm.** Print a code and leave it away from your bed. The alarm repeats until you scan it. There is no snooze button. If you can't scan the code, you can stop the alarm with a written reason and your screen lock.
-- **Bedtime.** Start bedtime by hand, and Curfew closes the apps you chose until it ends.
+- **Bedtime.** Set a bedtime for each night and view your week on a chart, or start bedtime by hand. Curfew closes the apps you chose until your morning alarm ends it. When you end bedtime early, Curfew asks for a written reason and shares it with your other devices.
 - **Work blocks.** Only the apps you allow stay open during a block. Blocks can start from a weekly schedule, one of your calendars, or your current task in [Docket](https://clearthedocket.com). Calls, messages and maps always work.
-- **Checkpoints.** Curfew asks you a few questions you wrote, at times you choose, and saves the answers.
+- **Checkpoints.** Curfew asks you a few questions you wrote, at times you choose, and plots ratings on a trend chart.
+- **Morning and early-unlock sync.** With an optional account, unlocking one device in the morning opens your other devices and stops ringing alarms—including over the same Wi-Fi with no internet. Early unlocks and their reasons appear in history on all devices.
 
-Curfew is free and open source. It works without an account or Google services. An optional account syncs your alarms and history with your other devices, with end-to-end encryption.
+Curfew is free and open source. It works without an account or Google services. An optional Curfew Account syncs your weekly schedule, alarms, checkpoints and history with your other devices using end-to-end encryption.
 
 ## Status
 
-Curfew for Android isn't on Google Play yet, and there is no public download. For now, you can build it from source. It needs Android 13 or later.
+Curfew for Android is in beta. It isn't on Google Play yet, and there is no public download. For now, you can build it from source. It needs Android 13 or later.
 
 ### Limits and permissions
 
