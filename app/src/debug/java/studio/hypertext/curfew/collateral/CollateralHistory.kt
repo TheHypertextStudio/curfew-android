@@ -3,6 +3,7 @@ package studio.hypertext.curfew.collateral
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -185,7 +186,7 @@ private fun record(
     status: ResponseStatus,
     answers: Map<String, Answer>,
 ): HistoryRecord {
-    val fired = date.atTime(time).toInstant(zone)
+    val fired = date.atTime(time).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
     return HistoryRecord(
         response =
             CheckpointResponse(

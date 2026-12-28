@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.json.JSONObject
@@ -221,7 +222,7 @@ class PersistentCadenceJourneyInstrumentedTest {
                         .put("scheduleId", scheduleId)
                         .put("campaignId", campaignId)
                         .put("callbackId", definition.callbackId)
-                        .put("startsAt", start.toInstant(zone).toString())
+                        .put("startsAt", start.toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE).toString())
                         .toString(),
                 )
                 // Keeping instrumentation alive would hide Android's normal process lifecycle.

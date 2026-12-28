@@ -4,6 +4,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
 import org.junit.Assert.assertEquals
@@ -18,7 +19,8 @@ import kotlin.time.Instant
  */
 class CheckpointPlannerTest {
     private val zone = TimeZoneContext.System.get("America/Los_Angeles")
-    private val now: Instant = LocalDate.parse("2026-11-30").atTime(LocalTime(9, 0)).toInstant(zone)
+    private val now: Instant =
+        LocalDate.parse("2026-11-30").atTime(LocalTime(9, 0)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
 
     private class FakeGateway : CheckpointAlarmGateway {
         val scheduled = mutableMapOf<String, Instant>()
@@ -63,7 +65,7 @@ class CheckpointPlannerTest {
         val gateway = FakeGateway()
         CheckpointPlanner(CheckpointScheduler(), gateway) { now }.reschedule(definition("a"), zone)
         assertEquals(
-            LocalDate.parse("2026-11-30").atTime(LocalTime(15, 0)).toInstant(zone),
+            LocalDate.parse("2026-11-30").atTime(LocalTime(15, 0)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE),
             gateway.scheduled["a"],
         )
     }
@@ -90,13 +92,14 @@ class CheckpointPlannerTest {
 
     @Test
     fun rescheduleAfterFireMovesPastScheduledMinuteWhenDeliveredSlightlyEarly() {
-        val scheduled = LocalDate.parse("2026-11-30").atTime(LocalTime(15, 0)).toInstant(zone)
+        val scheduled =
+            LocalDate.parse("2026-11-30").atTime(LocalTime(15, 0)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
         val slightlyEarly = scheduled.minus(400.milliseconds)
         val gateway = FakeGateway()
         val planner = CheckpointPlanner(CheckpointScheduler(), gateway) { slightlyEarly }
         planner.rescheduleAfterFire(definition("a"), scheduled, zone)
         assertEquals(
-            LocalDate.parse("2026-12-01").atTime(LocalTime(15, 0)).toInstant(zone),
+            LocalDate.parse("2026-12-01").atTime(LocalTime(15, 0)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE),
             gateway.scheduled["a"],
         )
     }

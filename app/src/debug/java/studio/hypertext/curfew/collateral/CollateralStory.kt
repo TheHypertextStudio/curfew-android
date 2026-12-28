@@ -4,6 +4,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atTime
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
@@ -93,7 +94,7 @@ internal object CollateralStory {
                 SunriseOccurrence(
                     campaignId = "weekday-alarm-next",
                     localDate = next,
-                    startsAt = next.atTime(WAKE_TIME).toInstant(zone),
+                    startsAt = next.atTime(WAKE_TIME).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE),
                 ),
             completedThrough = today,
         )

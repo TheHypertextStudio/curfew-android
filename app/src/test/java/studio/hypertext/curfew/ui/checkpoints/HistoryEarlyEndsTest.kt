@@ -4,6 +4,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.atTime
 import kotlinx.datetime.minus
@@ -26,7 +27,7 @@ class HistoryEarlyEndsTest {
         reason: String = "A call came in",
         label: String = "Deep work",
     ): UnlockRecordV1 {
-        val ended = day.atTime(hour, 5).toInstant(zone).toEpochMilliseconds()
+        val ended = day.atTime(hour, 5).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE).toEpochMilliseconds()
         return EarlyUnlocks.fromWorkBlockExit(
             WorkBlockExitRecord(
                 sessionId = "s-$day-$hour",

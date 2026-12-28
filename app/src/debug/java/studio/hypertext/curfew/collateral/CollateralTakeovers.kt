@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.graphics.createBitmap
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -93,8 +94,16 @@ internal fun CollateralWorkBlock(
         }
     val today = now.toLocalDateTime(zone).date
     val nowMs = now.toEpochMilliseconds()
-    val startMs = today.atTime(CollateralStory.BLOCK_START).toInstant(zone).toEpochMilliseconds()
-    val endMs = today.atTime(CollateralStory.BLOCK_END).toInstant(zone).toEpochMilliseconds()
+    val startMs =
+        today
+            .atTime(CollateralStory.BLOCK_START)
+            .toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
+            .toEpochMilliseconds()
+    val endMs =
+        today
+            .atTime(CollateralStory.BLOCK_END)
+            .toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
+            .toEpochMilliseconds()
     val endLabel = formatTime(CollateralStory.BLOCK_END)
     WorkBlockScreen(
         state =

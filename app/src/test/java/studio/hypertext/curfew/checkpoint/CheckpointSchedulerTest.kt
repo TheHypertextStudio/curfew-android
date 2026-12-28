@@ -4,6 +4,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -38,7 +39,7 @@ class CheckpointSchedulerTest {
     private fun at(
         date: String,
         time: String,
-    ) = LocalDate.parse(date).atTime(LocalTime.parse(time)).toInstant(zone)
+    ) = LocalDate.parse(date).atTime(LocalTime.parse(time)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
 
     @Test
     fun fixedScheduleFiresLaterTheSameDay() {
