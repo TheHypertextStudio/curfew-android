@@ -11,10 +11,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
 import java.security.KeyStore
-import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlin.uuid.Uuid
 
 @RunWith(AndroidJUnit4::class)
 class AndroidKeystoreSecretStoreInstrumentedTest {
@@ -41,9 +41,9 @@ class AndroidKeystoreSecretStoreInstrumentedTest {
         val workers = Executors.newFixedThreadPool(2)
         try {
             repeat(12) { round ->
-                val alias = "curfew-test-concurrent-${UUID.randomUUID()}"
+                val alias = "curfew-test-concurrent-${Uuid.random()}"
                 val stores = List(2) { AndroidKeystoreSecretStore(context, alias) }
-                val ids = List(2) { "concurrent-$round-${UUID.randomUUID()}" }
+                val ids = List(2) { "concurrent-$round-${Uuid.random()}" }
                 val start = CountDownLatch(1)
                 try {
                     val writes =
@@ -70,7 +70,7 @@ class AndroidKeystoreSecretStoreInstrumentedTest {
 
     @Test
     fun simultaneousAuthenticatorsReturnTheSamePersistedDeviceIdentity() {
-        val directory = context.noBackupFilesDir.resolve("identity-race-${UUID.randomUUID()}").apply { mkdirs() }
+        val directory = context.noBackupFilesDir.resolve("identity-race-${Uuid.random()}").apply { mkdirs() }
         val isolated =
             object : ContextWrapper(context) {
                 override fun getNoBackupFilesDir() = directory

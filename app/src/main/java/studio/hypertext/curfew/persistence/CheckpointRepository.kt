@@ -10,7 +10,7 @@ import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.checkpoint.ResponseStatus
 import java.time.Duration
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * The checkpoint storage API for the UI, receiver, and planner. It maps between domain types and Room entities and stamps sync metadata using [clock]. Methods are `suspend` and must run off the main thread. The [Context] constructor opens the process-wide database.
@@ -60,7 +60,7 @@ class CheckpointRepository(
     ): String {
         expireStale()
         dao.closeOpenForCheckpoint(checkpointId, clock().toEpochMilli())
-        val id = UUID.randomUUID().toString()
+        val id = Uuid.random().toString()
         dao.upsertResponse(
             CheckpointMapper.toResponseEntity(
                 response =
@@ -90,7 +90,7 @@ class CheckpointRepository(
             CheckpointMapper.toResponseEntity(
                 response =
                     CheckpointResponse(
-                        id = UUID.randomUUID().toString(),
+                        id = Uuid.random().toString(),
                         checkpointId = checkpointId,
                         firedAt = firedAt,
                         status = ResponseStatus.MISSED,

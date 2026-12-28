@@ -16,7 +16,7 @@ import studio.hypertext.curfew.enforcement.UsageAccessEnforcementService
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * Turns the saved week's bedtimes into protection sessions. It starts the night that is running
@@ -54,7 +54,7 @@ internal class ScheduledBedtime(
             EnforcementPreferences(context).startScheduledBedtime(
                 window.morning,
                 EnforcementSession(
-                    sessionId = UUID.randomUUID().toString(),
+                    sessionId = Uuid.random().toString(),
                     purpose = EnforcementPurpose.BEDTIME,
                     startEpochMs = now.toEpochMilli(),
                     elapsedRealtimeStartMs = SystemClock.elapsedRealtime(),

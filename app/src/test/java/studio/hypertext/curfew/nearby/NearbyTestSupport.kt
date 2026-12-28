@@ -6,7 +6,7 @@ import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
 import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
 import studio.hypertext.curfew.sync.CheckpointSyncTransport
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 /** Samples from curfew-protocols that Curfew for Mac tests against too. */
 @Serializable
@@ -39,7 +39,8 @@ internal class NearbyUnlockSamples(
                 checkNotNull(NearbyUnlockSamples::class.java.getResource("/nearby-unlock.json")).readText(),
             )
 
-        private fun decode(value: String): ByteArray = Base64.getUrlDecoder().decode(value)
+        private fun decode(value: String): ByteArray =
+            Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(value)
     }
 }
 

@@ -6,7 +6,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.util.SplittableRandom
+import kotlin.random.Random
 
 /**
  * Computes when a checkpoint next fires. It is pure and deterministic for a given definition and time, so it can be recomputed after a reboot or time-zone change. Wall-clock resolution goes through [resolver] to handle daylight-saving gaps.
@@ -56,7 +56,7 @@ class CheckpointScheduler(
     ): LocalTime {
         val minutes = Duration.between(window.start, window.end).toMinutes().toInt()
         val seed = id.hashCode().toLong() * SEED_MIX + date.toEpochDay()
-        return window.start.plusMinutes(SplittableRandom(seed).nextInt(minutes).toLong())
+        return window.start.plusMinutes(Random(seed).nextInt(minutes).toLong())
     }
 
     // Integer minute-of-day iteration avoids LocalTime wraparound around midnight.

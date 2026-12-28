@@ -3,12 +3,11 @@ package studio.hypertext.curfew.security
 import studio.hypertext.curfew.protocols.CipherSuite
 import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.SignatureAlgorithm
-import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import kotlin.io.encoding.Base64
 
 fun interface RecordVerifier {
     /** Returns true when [signature] is a valid 64-byte IEEE P1363 r || s ES256 signature for [canonicalInput]. */
@@ -66,7 +65,7 @@ class EncryptedRecordOpener(
             "version" to record.version,
             "writerCounter" to record.writerCounter,
             "writerDeviceId" to record.writerDeviceId,
-        ).toByteArray(StandardCharsets.UTF_8)
+        ).toByteArray(Charsets.UTF_8)
 
     private fun buildSignatureInput(record: EncryptedRecord): ByteArray =
         canonicalJson(
@@ -82,7 +81,7 @@ class EncryptedRecordOpener(
             "version" to record.version,
             "writerCounter" to record.writerCounter,
             "writerDeviceId" to record.writerDeviceId,
-        ).toByteArray(StandardCharsets.UTF_8)
+        ).toByteArray(Charsets.UTF_8)
 
     private fun decrypt(
         record: EncryptedRecord,
@@ -93,10 +92,10 @@ class EncryptedRecordOpener(
         val namespaceKey =
             hkdfSha256(
                 inputKeyMaterial = rootKey,
-                salt = "curfew-encrypted-record-v2".toByteArray(StandardCharsets.UTF_8),
+                salt = "curfew-encrypted-record-v2".toByteArray(Charsets.UTF_8),
                 info =
                     "namespace=${record.namespace.value};keyEpoch=${record.keyEpoch}"
-                        .toByteArray(StandardCharsets.UTF_8),
+                        .toByteArray(Charsets.UTF_8),
                 length = 32,
             )
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -108,4 +107,5 @@ class EncryptedRecordOpener(
     }
 }
 
-internal fun decodeBase64Url(value: String): ByteArray = Base64.getUrlDecoder().decode(value)
+internal fun decodeBase64Url(value: String): ByteArray =
+    Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(value)

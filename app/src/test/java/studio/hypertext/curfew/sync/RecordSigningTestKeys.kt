@@ -10,7 +10,7 @@ import java.security.KeyPairGenerator
 import java.security.Signature
 import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 /** Epoch 3 proves that records carry the device's own epoch and not the default of 1. */
 internal const val TEST_KEY_EPOCH = 3L
@@ -42,5 +42,5 @@ internal fun testEnrollment(
 
 private fun coordinate(value: BigInteger): String {
     val bytes = value.toByteArray().takeLast(32).toByteArray()
-    return Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32 - bytes.size) + bytes)
+    return Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(ByteArray(32 - bytes.size) + bytes)
 }

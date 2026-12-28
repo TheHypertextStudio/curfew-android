@@ -21,7 +21,7 @@ import studio.hypertext.curfew.platform.AndroidAlarmClockGateway
 import studio.hypertext.curfew.platform.cleanupAlarmFixture
 import java.time.Instant
 import java.util.Date
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 class AlarmClockPresentationInstrumentedTest {
     @Test
@@ -33,7 +33,7 @@ class AlarmClockPresentationInstrumentedTest {
             val now = Instant.now()
             val nextWall = Instant.ofEpochSecond(((now.epochSecond - 15) / 30) * 30 + 75)
             val logicalNow = now.minusSeconds(300)
-            val id = UUID.randomUUID().toString()
+            val id = Uuid.random().toString()
             val dao = CurfewDatabase.open(context).alarmCampaignDao()
             try {
                 repository

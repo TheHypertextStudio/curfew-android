@@ -2,7 +2,7 @@ package studio.hypertext.curfew.enforcement
 
 import studio.hypertext.curfew.docket.DocketActiveWork
 import java.time.ZoneId
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * Reads Docket's active work for the signed-in owner. [isConnected] is false until the owner
@@ -93,7 +93,7 @@ class WorkBlockCoordinator(
                 suppressedKeys = preferences.readSuppressedClaimKeys(),
                 nowEpochMs = now,
                 nowElapsedMs = elapsedClock(),
-                newSessionId = { UUID.randomUUID().toString() },
+                newSessionId = { Uuid.random().toString() },
             )
         if (result.changed) preferences.saveReconciliation(result.session, result.suppressedKeys)
         return nextDelay(settings, events, result.session, now, preferences.readExitRequest()?.readyEpochMs)

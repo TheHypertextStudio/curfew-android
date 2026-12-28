@@ -35,8 +35,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
-import java.util.UUID
 import javax.inject.Inject
+import kotlin.uuid.Uuid
 
 /** A rating question's per-day trend for the selected History month. */
 internal data class QuestionTrend(
@@ -102,7 +102,7 @@ internal class CheckpointsViewModel
                 CheckpointEditorUiState(
                     draft =
                         CheckpointDraft.blank(
-                            id = UUID.randomUUID().toString(),
+                            id = Uuid.random().toString(),
                             defaultName = context.getString(R.string.checkpoint_default_name),
                             starterPrompt = context.getString(R.string.checkpoint_default_prompt),
                             lowLabel = context.getString(R.string.checkpoint_default_low_label),

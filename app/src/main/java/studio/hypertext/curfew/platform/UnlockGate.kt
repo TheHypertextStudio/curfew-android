@@ -1,6 +1,6 @@
 package studio.hypertext.curfew.platform
 
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicBoolean
 
 /**
  * Defers work until the owner first unlocks the phone, and runs it exactly once. [register]

@@ -18,7 +18,7 @@ import java.io.IOException
 import java.net.URI
 import java.security.SecureRandom
 import java.time.Instant
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 /** Transport failure raised when an HTTPS wake callback request fails or violates bounds. */
 class CallbackTransportException(
@@ -40,7 +40,7 @@ class HttpsCallbackClient(
     ): CallbackReceiptAcceptance {
         val nonce =
             ByteArray(16).also(SecureRandom()::nextBytes).let {
-                Base64.getUrlEncoder().withoutPadding().encodeToString(it)
+                Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(it)
             }
         val authenticator = CallbackAuthenticator(nonceLedger, json)
         val challenge =

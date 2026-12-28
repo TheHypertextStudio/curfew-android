@@ -16,7 +16,7 @@ import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.security.NativeDeviceProofFactory
 import studio.hypertext.curfew.sync.CurfewHttpClient
 import studio.hypertext.curfew.sync.readBoundedBody
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /** Typed `/sync/device-proof/challenge` request body identifying this enrolled device. */
 @Serializable
@@ -44,7 +44,7 @@ class NativeDeviceProofAuthenticator(
     fun deviceId(): String =
         secrets
             .getOrPut(DEVICE_ID_KEY) {
-                UUID.randomUUID().toString().toByteArray(Charsets.UTF_8)
+                Uuid.random().toString().toByteArray(Charsets.UTF_8)
             }.toString(Charsets.UTF_8)
 
     suspend fun proof(

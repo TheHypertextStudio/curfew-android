@@ -23,7 +23,7 @@ import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 /** Docket access for the work-block source: read active work, and refresh without a browser. */
 val DOCKET_SCOPES = listOf("work:read", "offline_access")
@@ -130,7 +130,7 @@ object DocketAuthorization {
 
     private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
 
-    private fun base64Url(bytes: ByteArray) = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+    private fun base64Url(bytes: ByteArray) = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(bytes)
 
     private fun randomUrlSafe(byteCount: Int) = base64Url(ByteArray(byteCount).also(SecureRandom()::nextBytes))
 

@@ -9,8 +9,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
-import java.util.UUID
 import java.util.concurrent.TimeUnit
+import kotlin.uuid.Uuid
 
 /**
  * Uses real WorkManager to check that duplicate first polls are kept and continuations append
@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 class CallbackPollSchedulerInstrumentedTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val manager = WorkManager.getInstance(context)
-    private val campaignId = UUID.randomUUID().toString()
+    private val campaignId = Uuid.random().toString()
     private val name = "curfew-callback-$campaignId"
     private val delay = Duration.ofMinutes(10)
 

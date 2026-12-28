@@ -3,7 +3,7 @@ package studio.hypertext.curfew.checkpoint
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalTime
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * One question in a checkpoint prompt.
@@ -153,7 +153,7 @@ data class CheckpointDefinition(
         fun default(
             id: String,
             name: String = "Afternoon checkpoint",
-            starterQuestionId: String = UUID.randomUUID().toString(),
+            starterQuestionId: String = Uuid.random().toString(),
             starterPrompt: String = "How is your day going?",
             lowLabel: String = "Rough",
             highLabel: String = "Great",

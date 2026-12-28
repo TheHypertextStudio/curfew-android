@@ -303,7 +303,7 @@ class PerpetualAlarmService : Service() {
             val campaign =
                 java.net.URLEncoder.encode(
                     campaignId,
-                    java.nio.charset.StandardCharsets.UTF_8,
+                    Charsets.UTF_8,
                 )
             val credentials =
                 acquireActiveSyncCredentials(

@@ -22,7 +22,7 @@ import studio.hypertext.curfew.persistence.CurfewPreferences
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneOffset
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * Checks that a terminal occurrence left by an interrupted recovery can finish and schedule
@@ -60,7 +60,7 @@ class RecoveryCompletionResumeInstrumentedTest {
                 val saved =
                     scheduler.save(
                         SunriseSchedule(
-                            UUID.randomUUID().toString(),
+                            Uuid.random().toString(),
                             start.toLocalTime(),
                             null,
                             DayOfWeek.entries.toSet(),

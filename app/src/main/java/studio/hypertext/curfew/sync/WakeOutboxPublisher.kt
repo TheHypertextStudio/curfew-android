@@ -16,7 +16,7 @@ import studio.hypertext.curfew.security.AccountKeyMaterialStore
 import studio.hypertext.curfew.security.AndroidDeviceSigner
 import studio.hypertext.curfew.security.EncryptedRecordSealer
 import studio.hypertext.curfew.security.canonicalJson
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * Seals wake outcomes into encrypted campaign records, enqueues them in the Room sync outbox, and
@@ -38,7 +38,7 @@ class WakeOutboxPublisher(
                 AccountKeyMaterialStore(appContext).accountRootKey()
                     ?: return@withContext false
             RecordWriterOrder.numberAndEnqueue {
-                val recordId = UUID.randomUUID().toString()
+                val recordId = Uuid.random().toString()
                 val preferences = CurfewPreferences(appContext)
                 val writerCounter = preferences.nextWriterCounter()
                 val keyEpoch = preferences.accountKeyEpoch()

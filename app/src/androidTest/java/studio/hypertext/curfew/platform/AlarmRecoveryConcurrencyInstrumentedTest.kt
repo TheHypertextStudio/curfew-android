@@ -16,13 +16,13 @@ import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 class AlarmRecoveryConcurrencyInstrumentedTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val repository = AlarmRuntimeRepository(context)
     private val dao = CurfewDatabase.open(context).alarmCampaignDao()
-    private val id = "recovery-race-${UUID.randomUUID()}"
+    private val id = "recovery-race-${Uuid.random()}"
     private val scheduled =
         AlarmCampaignState.Scheduled(
             id,

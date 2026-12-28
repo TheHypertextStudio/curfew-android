@@ -9,9 +9,7 @@ import java.io.Closeable
 import java.net.InetAddress
 import java.security.KeyStore
 import java.time.Instant
-import java.util.Base64
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import javax.net.ssl.HttpsURLConnection
@@ -21,6 +19,9 @@ import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.io.encoding.Base64
 
 /** A loopback TLS peer. Its certificate is trusted only inside this instrumentation process. */
 internal class LocalHttpsVerifier : Closeable {
@@ -31,7 +32,7 @@ internal class LocalHttpsVerifier : Closeable {
     @Volatile var definition: CallbackDefinition? = null
 
     @Volatile var mode = "pending"
-    val requests = AtomicInteger()
+    val requests = AtomicInt(0)
     private var replayApproval: JSONObject? = null
 
     init {
@@ -79,7 +80,7 @@ internal class LocalHttpsVerifier : Closeable {
         check(challenge.getString("callbackId") == configured.callbackId)
         val unsignedChallenge = JSONObject(challenge.toString()).apply { remove("mac") }
         check(sign(configured, "curfew-callback-request-v1", unsignedChallenge) == challenge.getString("mac"))
-        requests.incrementAndGet()
+        requests.incrementAndFetch()
         val responseMode = mode
         val response = unsignedResponse(challenge, responseMode)
         if (responseMode == "replay-seed") {
@@ -183,13 +184,17 @@ internal class LocalHttpsVerifier : Closeable {
                 init(SecretKeySpec(key, "HmacSHA256"))
                 doFinal(data)
             }
-        val extracted = hmac(definition.callbackId.toByteArray(), Base64.getUrlDecoder().decode(definition.secret))
+        val extracted =
+            hmac(
+                definition.callbackId.toByteArray(),
+                Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(definition.secret),
+            )
         val key = hmac(extracted, info.toByteArray() + byteArrayOf(1))
         val canonical =
             body.keys().asSequence().toList().sorted().joinToString(",", "{", "}") {
                 JSONObject.quote(it) + ":" + JSONObject.quote(body.getString(it))
             }
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(hmac(key, canonical.toByteArray()))
+        return Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(hmac(key, canonical.toByteArray()))
     }
 
     override fun close() {

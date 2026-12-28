@@ -24,7 +24,7 @@ import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.callback.CallbackConfigurationRepository
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 class AlarmNotificationInstrumentedTest {
     @Test
@@ -36,7 +36,7 @@ class AlarmNotificationInstrumentedTest {
             grantNotificationPermission(context)
             val callbacks = CallbackConfigurationRepository(context)
             val definition = callbacks.save("Morning stretch", "https://fixture.example.test/wake", null)
-            val id = "notification-${UUID.randomUUID()}"
+            val id = "notification-${Uuid.random()}"
             val now = Instant.now()
             val manager = context.getSystemService(NotificationManager::class.java)
             PerpetualAlarmService.ensureChannels(context)
