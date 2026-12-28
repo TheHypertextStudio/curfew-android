@@ -21,7 +21,8 @@ import studio.hypertext.curfew.callback.CallbackConfigurationRepository
 import studio.hypertext.curfew.platform.AlarmRuntimeRepository
 import studio.hypertext.curfew.platform.AndroidAlarmClockGateway
 import studio.hypertext.curfew.platform.cleanupAlarmFixture
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 /**
@@ -53,7 +54,7 @@ class LiveAlarmPresentationInstrumentedTest {
                 Intent(context, MainActivity::class.java)
                     .putExtra(MainActivity.EXTRA_SHOW_ALARM, true)
                     .putExtra(AndroidAlarmClockGateway.EXTRA_CAMPAIGN_ID, id)
-            val now = Instant.now()
+            val now = Clock.System.now()
             val policy = AlarmRecurrencePolicy.default()
             val devices = setOf("fixture-device")
             try {
@@ -62,13 +63,13 @@ class LiveAlarmPresentationInstrumentedTest {
                 ActivityScenario.launch<MainActivity>(intent).use { scenario ->
                     runtime
                         .save(
-                            AlarmCampaignState.Ringing(id, 1, now, now.plusSeconds(120), policy, devices),
+                            AlarmCampaignState.Ringing(id, 1, now, now.plus(120.seconds), policy, devices),
                             callbackId = connection.callbackId,
                         )
                     awaitText("Waiting for Fixture check-in")
                     compose.onNodeWithText("Open check-in").assertIsDisplayed()
 
-                    runtime.save(AlarmCampaignState.Quiet(id, 1, now.plusSeconds(180), policy, devices))
+                    runtime.save(AlarmCampaignState.Quiet(id, 1, now.plus(180.seconds), policy, devices))
                     awaitText("Next ring at", substring = true)
                     compose.onNodeWithText("Open check-in").assertIsDisplayed()
 

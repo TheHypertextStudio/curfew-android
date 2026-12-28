@@ -13,6 +13,8 @@ import androidx.work.Data
 import androidx.work.testing.TestListenableWorkerBuilder
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -36,8 +38,8 @@ import studio.hypertext.curfew.platform.PerpetualAlarmService
 import studio.hypertext.curfew.platform.SunriseScheduler
 import studio.hypertext.curfew.platform.createAndroidPlaceCheckInRepository
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
-import java.time.Instant
-import java.time.ZoneOffset
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 /**
@@ -116,18 +118,22 @@ class SunriseReleaseJourneyInstrumentedTest {
     }
 
     private suspend fun scheduleOneShotAlarm(callbackId: String): String {
-        val start = Instant.now().plusSeconds(4).atZone(ZoneOffset.UTC)
+        val start =
+            Clock.System
+                .now()
+                .plus(4.seconds)
+                .toLocalDateTime(TimeZone.UTC)
         val saved =
             scheduler.save(
                 SunriseSchedule(
                     id = Uuid.random().toString(),
-                    wakeTime = start.toLocalTime(),
-                    onceDate = start.toLocalDate(),
+                    wakeTime = start.time,
+                    onceDate = start.date,
                     weekdays = emptySet(),
                     enabled = true,
                     callbackId = callbackId,
                 ),
-                zone = ZoneOffset.UTC,
+                zone = TimeZone.UTC,
             )
         return requireNotNull(saved.occurrence).campaignId
     }
@@ -189,9 +195,9 @@ class SunriseReleaseJourneyInstrumentedTest {
             runtime.save(
                 AlarmCampaignEngine().override(
                     remaining,
-                    Instant.now(),
+                    Clock.System.now(),
                     "test-cleanup",
-                    Instant.now().plusSeconds(60),
+                    Clock.System.now().plus(60.seconds),
                 ),
             )
         }

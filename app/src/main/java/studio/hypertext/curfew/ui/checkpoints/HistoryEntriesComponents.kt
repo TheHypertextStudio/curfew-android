@@ -17,6 +17,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
+import kotlinx.datetime.toJavaLocalDate
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.platform.formatLocalizedYearMonth
 import studio.hypertext.curfew.ui.CurfewRadii
@@ -24,8 +29,6 @@ import studio.hypertext.curfew.ui.CurfewSpacing
 import studio.hypertext.curfew.ui.rememberAppLocale
 import studio.hypertext.curfew.ui.rememberToday
 import studio.hypertext.curfew.ui.sectionHeading
-import java.time.LocalDate
-import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -40,7 +43,7 @@ internal fun DayGroupHeader(date: LocalDate) {
     val label =
         when (date) {
             today -> stringResource(R.string.checkpoint_history_day_today)
-            today.minusDays(1) -> stringResource(R.string.checkpoint_history_day_yesterday)
+            today.minus(1, DateTimeUnit.DAY) -> stringResource(R.string.checkpoint_history_day_yesterday)
             else -> formatShortDate(date)
         }
     Text(
@@ -210,5 +213,5 @@ internal fun formatYearMonthLabel(month: YearMonth): String = formatLocalizedYea
 @Composable
 internal fun formatShortDate(date: LocalDate): String {
     val locale = rememberAppLocale()
-    return DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(date)
+    return DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(date.toJavaLocalDate())
 }

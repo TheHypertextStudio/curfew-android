@@ -1,7 +1,6 @@
 package studio.hypertext.curfew.alarm
-
-import java.time.DayOfWeek
-import java.time.LocalTime
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 
 /**
  * The times that differ from day to day in a repeating schedule. Every day is keyed by the morning

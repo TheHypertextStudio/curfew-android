@@ -1,26 +1,27 @@
 package studio.hypertext.curfew.alarm
 
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class SunriseScheduleTest {
-    private val zone = ZoneId.of("America/Los_Angeles")
+    private val zone = TimeZoneContext.System.get("America/Los_Angeles")
     private val monday = Instant.parse("2026-10-19T13:00:00Z")
 
     @Test
     fun `one night resolves only its selected date`() {
-        val alarm = once(LocalDate.of(2026, 10, 19))
+        val alarm = once(LocalDate(2026, 10, 19))
 
         assertEquals(Instant.parse("2026-10-19T14:00:00Z"), alarm.nextOccurrence(monday, zone)?.startsAt)
         assertNull(alarm.nextOccurrence(Instant.parse("2026-10-19T14:00:00Z"), zone))
-        assertNull(alarm.nextOccurrence(monday.plusSeconds(86_400), zone))
+        assertNull(alarm.nextOccurrence(monday.plus(86_400.seconds), zone))
     }
 
     @Test
@@ -46,7 +47,7 @@ class SunriseScheduleTest {
     fun `recovery does not generate another identity for the same morning`() {
         val alarm = repeating(DayOfWeek.entries.toSet())
         val first = requireNotNull(alarm.nextOccurrence(monday, zone))
-        val restored = requireNotNull(alarm.nextOccurrence(monday.plusSeconds(30), zone))
+        val restored = requireNotNull(alarm.nextOccurrence(monday.plus(30.seconds), zone))
         val tomorrow = requireNotNull(alarm.nextOccurrence(first.startsAt, zone))
 
         assertEquals(first.campaignId, restored.campaignId)
@@ -64,7 +65,7 @@ class SunriseScheduleTest {
             alarm
                 .nextOccurrence(
                     now,
-                    ZoneId.of("America/New_York"),
+                    TimeZoneContext.System.get("America/New_York"),
                 )?.startsAt,
         )
         assertEquals(
@@ -72,14 +73,14 @@ class SunriseScheduleTest {
             alarm
                 .nextOccurrence(
                     now,
-                    ZoneId.of("America/New_York"),
+                    TimeZoneContext.System.get("America/New_York"),
                 )?.campaignId,
         )
     }
 
     @Test
     fun `spring gap rings at first valid instant`() {
-        val alarm = once(LocalDate.of(2026, 3, 8)).copy(wakeTime = LocalTime.of(2, 30))
+        val alarm = once(LocalDate(2026, 3, 8)).copy(wakeTime = LocalTime(2, 30))
 
         assertEquals(
             Instant.parse("2026-03-08T10:00:00Z"),
@@ -93,7 +94,7 @@ class SunriseScheduleTest {
 
     @Test
     fun `fall overlap never creates a second alarm for the same morning`() {
-        val alarm = once(LocalDate.of(2026, 11, 1)).copy(wakeTime = LocalTime.of(1, 30))
+        val alarm = once(LocalDate(2026, 11, 1)).copy(wakeTime = LocalTime(1, 30))
 
         assertEquals(
             Instant.parse("2026-11-01T08:30:00Z"),
@@ -108,7 +109,7 @@ class SunriseScheduleTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun `one night cannot also repeat`() {
-        once(LocalDate.of(2026, 10, 19)).copy(weekdays = setOf(DayOfWeek.MONDAY))
+        once(LocalDate(2026, 10, 19)).copy(weekdays = setOf(DayOfWeek.MONDAY))
     }
 
     @Test(expected = IllegalArgumentException::class)
@@ -136,7 +137,7 @@ class SunriseScheduleTest {
     private fun once(date: LocalDate) =
         SunriseSchedule(
             id = "sunrise-1",
-            wakeTime = LocalTime.of(7, 0),
+            wakeTime = LocalTime(7, 0),
             onceDate = date,
             weekdays = emptySet(),
             enabled = true,
@@ -146,7 +147,7 @@ class SunriseScheduleTest {
     private fun repeating(days: Set<DayOfWeek>) =
         SunriseSchedule(
             id = "sunrise-1",
-            wakeTime = LocalTime.of(7, 0),
+            wakeTime = LocalTime(7, 0),
             onceDate = null,
             weekdays = days,
             enabled = true,

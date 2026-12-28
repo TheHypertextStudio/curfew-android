@@ -1,6 +1,12 @@
 package studio.hypertext.curfew.alarm
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -8,18 +14,16 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalTime
-import java.time.ZoneId
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class SunriseScheduleControllerTest {
     private val now = Instant.parse("2026-10-19T13:00:00Z")
-    private val zone = ZoneId.of("America/Los_Angeles")
+    private val zone = TimeZoneContext.System.get("America/Los_Angeles")
     private val schedule =
         SunriseSchedule(
             "alarm-1",
-            LocalTime.of(7, 0),
+            LocalTime(7, 0),
             null,
             DayOfWeek.entries.toSet(),
             true,
@@ -47,7 +51,7 @@ class SunriseScheduleControllerTest {
             val existing = initial()
             runtime.ready = false
 
-            assertFailure { controller.save(schedule.copy(wakeTime = LocalTime.of(8, 0)), now, zone) }
+            assertFailure { controller.save(schedule.copy(wakeTime = LocalTime(8, 0)), now, zone) }
 
             assertEquals(existing, store.value)
             assertTrue(runtime.scheduled.isEmpty())
@@ -60,7 +64,7 @@ class SunriseScheduleControllerTest {
             val existing = initial()
             runtime.failArm = true
 
-            assertFailure { controller.save(schedule.copy(wakeTime = LocalTime.of(8, 0)), now, zone) }
+            assertFailure { controller.save(schedule.copy(wakeTime = LocalTime(8, 0)), now, zone) }
 
             assertEquals(existing, store.value)
             assertTrue(runtime.cancelled.isEmpty())
@@ -72,7 +76,7 @@ class SunriseScheduleControllerTest {
             val existing = initial()
             store.failWrite = true
 
-            assertFailure { controller.save(schedule.copy(wakeTime = LocalTime.of(8, 0)), now, zone) }
+            assertFailure { controller.save(schedule.copy(wakeTime = LocalTime(8, 0)), now, zone) }
 
             assertEquals(existing, store.value)
             assertEquals(occurrence, runtime.scheduled[occurrence.campaignId]?.first)
@@ -135,9 +139,9 @@ class SunriseScheduleControllerTest {
             initial()
             runtime.phases[occurrence.campaignId] = SunriseOccurrencePhase.FINISHED
 
-            val saved = requireNotNull(controller.restore(now.plusSeconds(7_200), zone))
+            val saved = requireNotNull(controller.restore(now.plus(7_200.seconds), zone))
             assertEquals(occurrence.localDate, saved.completedThrough)
-            assertEquals(occurrence.localDate.plusDays(1), saved.occurrence?.localDate)
+            assertEquals(occurrence.localDate.plus(1, DateTimeUnit.DAY), saved.occurrence?.localDate)
 
             val afterRewind = requireNotNull(controller.restore(now, zone))
             assertEquals(saved.occurrence, afterRewind.occurrence)
@@ -151,7 +155,7 @@ class SunriseScheduleControllerTest {
             store.value = SavedSunriseAlarm(once, occurrence)
             runtime.phases[occurrence.campaignId] = SunriseOccurrencePhase.FINISHED
 
-            val first = requireNotNull(controller.restore(now.plusSeconds(7_200), zone))
+            val first = requireNotNull(controller.restore(now.plus(7_200.seconds), zone))
             assertNull(first.occurrence)
             val second = requireNotNull(controller.restore(now, zone))
             assertNull(second.occurrence)
@@ -176,7 +180,7 @@ class SunriseScheduleControllerTest {
             initial()
             runtime.phases.clear()
 
-            val saved = requireNotNull(controller.restore(now.plusSeconds(7_200), zone))
+            val saved = requireNotNull(controller.restore(now.plus(7_200.seconds), zone))
 
             assertEquals(occurrence, saved.occurrence)
             assertNotNull(runtime.scheduled[occurrence.campaignId])
@@ -192,7 +196,7 @@ class SunriseScheduleControllerTest {
     @Test
     fun `a new one night alarm in the past is rejected instead of saved as armed`() =
         runBlocking {
-            val past = schedule.copy(onceDate = occurrence.localDate.minusDays(1), weekdays = emptySet())
+            val past = schedule.copy(onceDate = occurrence.localDate.minus(1, DateTimeUnit.DAY), weekdays = emptySet())
 
             assertFailure { controller.save(past, now, zone) }
 
@@ -244,7 +248,7 @@ class SunriseScheduleControllerTest {
         runBlocking {
             val once = schedule.copy(onceDate = occurrence.localDate, weekdays = emptySet())
             store.value = SavedSunriseAlarm(once, null, completedThrough = occurrence.localDate)
-            val replacement = once.copy(id = "alarm-2", wakeTime = LocalTime.of(8, 0))
+            val replacement = once.copy(id = "alarm-2", wakeTime = LocalTime(8, 0))
 
             val saved = controller.save(replacement, now, zone)
 
@@ -259,7 +263,7 @@ class SunriseScheduleControllerTest {
             val once = schedule.copy(onceDate = occurrence.localDate, weekdays = emptySet())
             store.value = SavedSunriseAlarm(once, occurrence)
             runtime.phases[occurrence.campaignId] = SunriseOccurrencePhase.FINISHED
-            val replacement = once.copy(id = "alarm-2", wakeTime = LocalTime.of(8, 0))
+            val replacement = once.copy(id = "alarm-2", wakeTime = LocalTime(8, 0))
 
             val saved = controller.save(replacement, now, zone)
 

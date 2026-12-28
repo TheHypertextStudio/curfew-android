@@ -8,8 +8,8 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Duration
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 
 /**
@@ -21,7 +21,7 @@ class CallbackPollSchedulerInstrumentedTest {
     private val manager = WorkManager.getInstance(context)
     private val campaignId = Uuid.random().toString()
     private val name = "curfew-callback-$campaignId"
-    private val delay = Duration.ofMinutes(10)
+    private val delay = 10.minutes
 
     @After
     fun cancelFixture() {

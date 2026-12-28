@@ -9,7 +9,7 @@ import studio.hypertext.curfew.protocols.UnlockRecordV1
 import studio.hypertext.curfew.security.EncryptedRecordSealer
 import studio.hypertext.curfew.security.RecordSigner
 import studio.hypertext.curfew.unlock.UnlockRecordCodec
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * Shares early unlocks between the account's devices.

@@ -32,10 +32,11 @@ import studio.hypertext.curfew.protocols.WakeStatus
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.security.SecretStore
 import studio.hypertext.curfew.unlock.EarlyUnlocks
-import java.time.Duration
-import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /**
  * WorkManager worker that stops a started alarm once another of the owner's devices is unlocked for
@@ -295,11 +296,11 @@ class WakeStatusPollWorker
 
         /** The sync socket is closed between rings, so a started alarm asks more often. */
         private fun pollInterval(local: AlarmCampaignState): Duration =
-            Duration.ofSeconds(if (local is AlarmCampaignState.Quiet) 15 else 60)
+            (if (local is AlarmCampaignState.Quiet) 15 else 60).seconds
 
         private fun retryDelay(failureCount: Int): Duration {
             val seconds = (15L shl failureCount.coerceIn(0, 2)).coerceAtMost(60L)
-            return Duration.ofSeconds(seconds)
+            return (seconds).seconds
         }
 
         /** How a remote status ended the alarm, with the override when that is what did it. */
@@ -337,7 +338,7 @@ object WakeStatusPollScheduler {
                         .putString(WakeStatusPollWorker.KEY_CAMPAIGN_ID, campaignId)
                         .putInt(WakeStatusPollWorker.KEY_FAILURE_COUNT, failureCount)
                         .build(),
-                ).setInitialDelay(delay.toMillis(), TimeUnit.MILLISECONDS)
+                ).setInitialDelay(delay.inWholeMilliseconds, TimeUnit.MILLISECONDS)
                 .build()
         WorkManager.getInstance(appContext).enqueueUniqueWork(
             "curfew-wake-status-$campaignId",

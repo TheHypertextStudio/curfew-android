@@ -5,12 +5,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toJavaZoneId
 import studio.hypertext.curfew.ui.LocalFixedInstant
 import studio.hypertext.curfew.ui.LocalMotionEnabled
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.util.TimeZone
 
 /** Set to "1" by the capture tool. Without it the activity closes. */
 private const val EXTRA_ENABLED = "hypertext_collateral"
@@ -40,19 +41,20 @@ class CollateralActivity : ComponentActivity() {
             return
         }
         val moment = CollateralMoment.of(intent.getStringExtra(EXTRA_MOMENT))
-        val zone = ZoneId.of(checkNotNull(intent.getStringExtra(EXTRA_TIMEZONE)) { "No timezone was given" })
+        val zone =
+            TimeZoneContext.System.get(checkNotNull(intent.getStringExtra(EXTRA_TIMEZONE)) { "No timezone was given" })
         val time = LocalDateTime.parse(checkNotNull(intent.getStringExtra(EXTRA_CLOCK)) { "No clock was given" })
         // Screens format times in the default zone, which on an emulator is the host's.
-        TimeZone.setDefault(TimeZone.getTimeZone(zone))
-        val now = time.atZone(zone)
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(zone.toJavaZoneId()))
+        val now = time.toInstant(zone)
         enableEdgeToEdge()
         setContent {
             CompositionLocalProvider(
-                LocalFixedInstant provides now.toInstant(),
+                LocalFixedInstant provides now,
                 // Entrances and pulsing would leave each capture at a different frame.
                 LocalMotionEnabled provides false,
             ) {
-                CurfewTheme { CollateralScreen(moment = moment, now = now) }
+                CurfewTheme { CollateralScreen(moment = moment, now = now, zone = zone) }
             }
         }
     }

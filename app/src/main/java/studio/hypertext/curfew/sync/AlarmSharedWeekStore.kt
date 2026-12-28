@@ -2,7 +2,7 @@ package studio.hypertext.curfew.sync
 
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.WeekPlan
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * [SharedWeekStore] over the phone's saved alarm. Only a repeating alarm that is on is shared, so

@@ -10,12 +10,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.protocols.DeviceProofClaims
 import java.security.MessageDigest
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 class NativeDeviceProofFactory(
     private val signer: RecordSigner,
-    private val now: () -> Instant = Instant::now,
+    private val now: () -> Instant = Clock.System::now,
     private val uuid: () -> String = { Uuid.random().toString() },
 ) {
     fun create(

@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -13,15 +15,13 @@ import studio.hypertext.curfew.persistence.FirstUseChoice
 import studio.hypertext.curfew.persistence.FirstUseLoadState
 import studio.hypertext.curfew.persistence.FirstUseState
 import java.io.IOException
-import java.time.LocalDate
-import java.time.LocalTime
 
 /**
  * Covers the cold-launch decision when the saved alarm or the first-use record cannot be read,
  * which must show the retry screen instead of starting setup over an existing alarm.
  */
 class SavedAlarmReadTest {
-    private val draft = AlarmSetupDraft("draft", LocalTime.of(7, 0), LocalDate.of(2030, 10, 23), emptySet())
+    private val draft = AlarmSetupDraft("draft", LocalTime(7, 0), LocalDate(2030, 10, 23), emptySet())
     private val alarm = SavedSunriseAlarm(draft.toSchedule("check-in"), null)
     private val startedWithDraft = FirstUseLoadState.Ready(FirstUseState(FirstUseChoice.STARTED, draft))
 

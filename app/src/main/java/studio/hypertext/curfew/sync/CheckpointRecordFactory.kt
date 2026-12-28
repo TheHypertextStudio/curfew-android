@@ -1,12 +1,12 @@
 package studio.hypertext.curfew.sync
 
+import kotlinx.datetime.TimeZone
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
 import studio.hypertext.curfew.security.EncryptedRecordSealer
-import java.time.Instant
-import java.time.ZoneId
+import kotlin.time.Instant
 
 /** Seals checkpoint definitions and finished entries as end-to-end encrypted account records. */
 internal object CheckpointRecordFactory {
@@ -40,7 +40,7 @@ internal object CheckpointRecordFactory {
 
     fun buildEntryRecord(
         record: HistoryRecord,
-        zoneId: ZoneId,
+        zoneId: TimeZone,
         rootKey: ByteArray,
         writerDeviceId: String,
         writerCounter: Long,

@@ -1,7 +1,7 @@
 package studio.hypertext.curfew.platform
 
 import studio.hypertext.curfew.readiness.AlarmReadiness
-import java.time.Instant
+import kotlin.time.Instant
 
 interface AlarmClockGateway {
     fun canScheduleExactAlarms(): Boolean

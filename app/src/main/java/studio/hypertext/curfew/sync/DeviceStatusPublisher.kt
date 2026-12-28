@@ -8,6 +8,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -20,9 +21,8 @@ import studio.hypertext.curfew.enforcement.EnforcementSession
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.time.Instant
-import java.time.ZoneId
 import kotlin.io.encoding.Base64
+import kotlin.time.Instant
 
 /**
  * Builds `DeviceStatusPublication` JSON matching `curfew-protocols/schemas/sync.json`
@@ -44,13 +44,13 @@ object DeviceStatusFactory {
         statusVersion: Long,
         nowEpochMs: Long,
         elapsedRealtimeMs: Long,
-        timeZoneId: String = ZoneId.systemDefault().id,
+        timeZoneId: String = TimeZoneContext.System.currentTimeZone().id,
         cursor: String = randomCursor(),
     ): JsonObject {
         require(statusVersion >= 1L) { "statusVersion must be positive" }
         val activeSession = session?.takeUnless { it.isExpired(nowEpochMs, elapsedRealtimeMs) }
         val phase = if (activeSession != null) "locked" else "working"
-        val lockoutEndsAt = activeSession?.let { Instant.ofEpochMilli(it.wallClockExpiryEpochMs).toString() }
+        val lockoutEndsAt = activeSession?.let { Instant.fromEpochMilliseconds(it.wallClockExpiryEpochMs).toString() }
         val normalizedZone = timeZoneId.takeIf { IANA_ZONE_REGEX.matches(it) } ?: "Etc/UTC"
         val digest = scheduleDigest(activeSession)
         return buildJsonObject {
@@ -61,7 +61,7 @@ object DeviceStatusFactory {
             put("timeZone", normalizedZone)
             put("scheduleDigest", digest)
             put("statusVersion", statusVersion)
-            put("observedAt", Instant.ofEpochMilli(nowEpochMs).toString())
+            put("observedAt", Instant.fromEpochMilliseconds(nowEpochMs).toString())
             if (lockoutEndsAt != null) {
                 put("activeLockoutEndsAt", lockoutEndsAt)
             } else {

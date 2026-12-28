@@ -13,7 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
-import java.time.LocalTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toJavaLocalTime
 import java.time.format.DateTimeFormatter
 
 /** Upper font-size ceiling in sp when auto-fitting the hero wake time inside [DailyAlarmTime]. */
@@ -46,8 +47,8 @@ internal fun DailyAlarmTime(
 ) {
     val use24Hour = rememberUse24HourFormat()
     val locale = rememberAppLocale()
-    val numeric = time.format(DateTimeFormatter.ofPattern(if (use24Hour) "HH:mm" else "h:mm", locale))
-    val period = if (use24Hour) null else time.format(DateTimeFormatter.ofPattern("a", locale))
+    val numeric = time.toJavaLocalTime().format(DateTimeFormatter.ofPattern(if (use24Hour) "HH:mm" else "h:mm", locale))
+    val period = if (use24Hour) null else time.toJavaLocalTime().format(DateTimeFormatter.ofPattern("a", locale))
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val numericStyle =

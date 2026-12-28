@@ -96,7 +96,7 @@ object CheckpointNotifier {
                 ).setContentIntent(open)
                 // Kept active until answered, skipped, or expired so pressing Home never strands the prompt.
                 .setAutoCancel(false)
-                .setTimeoutAfter(CheckpointExpiry.TIMEOUT.toMillis())
+                .setTimeoutAfter(CheckpointExpiry.TIMEOUT.inWholeMilliseconds)
         // On Android 14 and later the system withholds full-screen access from apps that are not
         // alarms or calls, so this is optional and the heads-up opens the same screen.
         if (Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent()) {

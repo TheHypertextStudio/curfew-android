@@ -1,19 +1,19 @@
 package studio.hypertext.curfew.alarm
 
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalTime
-import java.time.ZoneOffset
+import kotlin.time.Instant
 
 class SharedWeekTest {
-    private val wake = LocalTime.of(7, 0)
-    private val evening = LocalTime.of(23, 0)
-    private val afterMidnight = LocalTime.of(0, 30)
+    private val wake = LocalTime(7, 0)
+    private val evening = LocalTime(23, 0)
+    private val afterMidnight = LocalTime(0, 30)
     private val allOff = DayOfWeek.entries.associateWith { SharedDay(off = true, lock = evening, unlock = wake) }
 
     @Test
@@ -36,7 +36,7 @@ class SharedWeekTest {
         // The Mac's weekend is Saturday and Sunday evenings, so no shared night ends on Monday.
         val mac =
             DayOfWeek.entries.associateWith {
-                SharedDay(off = it >= DayOfWeek.SATURDAY, lock = LocalTime.of(22, 0), unlock = LocalTime.of(6, 0))
+                SharedDay(off = it >= DayOfWeek.SATURDAY, lock = LocalTime(22, 0), unlock = LocalTime(6, 0))
             }
         val phone = WeekPlan(DayOfWeek.entries.take(5).associateWith { Night(wake, evening) })
 
@@ -44,17 +44,17 @@ class SharedWeekTest {
 
         assertEquals(phone.days, result.days)
         assertEquals(Night(wake), result.nights[DayOfWeek.MONDAY])
-        assertEquals(Night(LocalTime.of(6, 0), LocalTime.of(22, 0)), result.nights[DayOfWeek.TUESDAY])
+        assertEquals(Night(LocalTime(6, 0), LocalTime(22, 0)), result.nights[DayOfWeek.TUESDAY])
     }
 
     @Test
     fun aMorningWithoutABedtimeKeepsTheSharedLockTime() {
-        val previous = plan(DayOfWeek.MONDAY to Night(wake, LocalTime.of(21, 45))).sharedOver(allOff)!!
+        val previous = plan(DayOfWeek.MONDAY to Night(wake, LocalTime(21, 45))).sharedOver(allOff)!!
 
-        val shared = plan(DayOfWeek.MONDAY to Night(LocalTime.of(6, 0))).sharedOver(previous)!!
+        val shared = plan(DayOfWeek.MONDAY to Night(LocalTime(6, 0))).sharedOver(previous)!!
 
-        assertEquals(LocalTime.of(21, 45), shared.getValue(DayOfWeek.SUNDAY).lock)
-        assertEquals(LocalTime.of(6, 0), shared.getValue(DayOfWeek.SUNDAY).unlock)
+        assertEquals(LocalTime(21, 45), shared.getValue(DayOfWeek.SUNDAY).lock)
+        assertEquals(LocalTime(6, 0), shared.getValue(DayOfWeek.SUNDAY).unlock)
     }
 
     @Test
@@ -93,13 +93,13 @@ class SharedWeekTest {
         val now = Instant.parse("2026-12-27T12:00:00Z")
         val current = plan(DayOfWeek.MONDAY to Night(wake, evening), DayOfWeek.FRIDAY to Night(wake, evening))
 
-        fun loosens(next: WeekPlan) = current.loosensWithin(next, now, ZoneOffset.UTC)
+        fun loosens(next: WeekPlan) = current.loosensWithin(next, now, TimeZone.UTC)
 
-        assertTrue(loosens(current.with(DayOfWeek.MONDAY, Night(LocalTime.of(8, 0), evening))))
-        assertTrue(loosens(current.with(DayOfWeek.MONDAY, Night(wake, LocalTime.of(23, 30)))))
+        assertTrue(loosens(current.with(DayOfWeek.MONDAY, Night(LocalTime(8, 0), evening))))
+        assertTrue(loosens(current.with(DayOfWeek.MONDAY, Night(wake, LocalTime(23, 30)))))
         assertTrue(loosens(current.with(DayOfWeek.MONDAY, Night(wake))))
         assertTrue(loosens(current.without(DayOfWeek.MONDAY)))
-        assertFalse(loosens(current.with(DayOfWeek.MONDAY, Night(LocalTime.of(6, 0), LocalTime.of(22, 0)))))
+        assertFalse(loosens(current.with(DayOfWeek.MONDAY, Night(LocalTime(6, 0), LocalTime(22, 0)))))
         assertFalse(loosens(current.without(DayOfWeek.FRIDAY)))
     }
 
@@ -108,7 +108,7 @@ class SharedWeekTest {
         val now = Instant.parse("2026-12-28T02:00:00Z")
         val current = plan(DayOfWeek.MONDAY to Night(wake, evening), DayOfWeek.FRIDAY to Night(wake, evening))
 
-        assertTrue(current.loosensWithin(current.without(DayOfWeek.MONDAY), now, ZoneOffset.UTC))
+        assertTrue(current.loosensWithin(current.without(DayOfWeek.MONDAY), now, TimeZone.UTC))
     }
 
     private fun plan(vararg nights: Pair<DayOfWeek, Night>) = WeekPlan(nights.toMap())

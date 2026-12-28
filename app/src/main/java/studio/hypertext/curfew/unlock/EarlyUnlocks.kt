@@ -8,8 +8,8 @@ import studio.hypertext.curfew.protocols.RemoteOverride
 import studio.hypertext.curfew.protocols.UnlockAuthority
 import studio.hypertext.curfew.protocols.UnlockRecordV1
 import studio.hypertext.curfew.protocols.UnlockSubject
-import java.time.Instant
 import java.util.UUID
+import kotlin.time.Instant
 
 /**
  * Turns each kind of early unlock on this phone into the record every Curfew app shares.
@@ -91,7 +91,7 @@ internal object EarlyUnlocks {
         label = label?.trim()?.takeCharacters(MAX_LABEL_LENGTH)?.takeIf(String::isNotBlank),
         reason = reason.trim(),
         schemaVersion = SCHEMA_VERSION,
-        startsAt = Instant.ofEpochMilli(at).toString(),
+        startsAt = Instant.fromEpochMilliseconds(at).toString(),
         targetDeviceIds = emptyList(),
     )
 

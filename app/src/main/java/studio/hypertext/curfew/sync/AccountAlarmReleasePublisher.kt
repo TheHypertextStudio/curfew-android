@@ -7,8 +7,7 @@ import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
 import studio.hypertext.curfew.alarm.AlarmReleasePublisher
 import studio.hypertext.curfew.protocols.Result
 import studio.hypertext.curfew.protocols.WakeOutcome
-import java.time.Instant
-import java.time.temporal.ChronoUnit
+import kotlin.time.Instant
 
 /**
  * Tells the account's other devices that the owner stopped this phone's alarm, so they open too.
@@ -32,7 +31,7 @@ internal class AccountAlarmReleasePublisher(
                     WakeOutcome(
                         campaignId = campaignId,
                         // Readers on other platforms parse at most milliseconds.
-                        releasedAt = releasedAt.truncatedTo(ChronoUnit.MILLIS).toString(),
+                        releasedAt = Instant.fromEpochMilliseconds(releasedAt.toEpochMilliseconds()).toString(),
                         result = result,
                         satisfyingDeviceId = device,
                     ),

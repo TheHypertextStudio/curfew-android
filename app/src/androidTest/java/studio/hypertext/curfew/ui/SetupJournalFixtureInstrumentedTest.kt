@@ -16,7 +16,8 @@ import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.persistence.FirstUsePreferences
 import studio.hypertext.curfew.platform.AlarmRuntimeRepository
 import studio.hypertext.curfew.platform.SunriseScheduler
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 class SetupJournalFixtureInstrumentedTest {
@@ -32,10 +33,17 @@ class SetupJournalFixtureInstrumentedTest {
             val preferences = CurfewPreferences(context).state.first()
             val introduction = FirstUsePreferences(context).state.first()
             val id = "setup-guard-${Uuid.random()}"
-            val now = Instant.now()
+            val now = Clock.System.now()
             val ringing =
                 AlarmCampaignState
-                    .Ringing(id, 1, now, now.plusSeconds(120), AlarmRecurrencePolicy.default(), setOf("fixture-device"))
+                    .Ringing(
+                        id,
+                        1,
+                        now,
+                        now.plus(120.seconds),
+                        AlarmRecurrencePolicy.default(),
+                        setOf("fixture-device"),
+                    )
             val journals = SetupJournalFixture(context)
             runtime.save(ringing)
             try {

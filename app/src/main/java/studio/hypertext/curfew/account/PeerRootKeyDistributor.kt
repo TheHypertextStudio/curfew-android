@@ -3,7 +3,7 @@ package studio.hypertext.curfew.account
 import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
 import studio.hypertext.curfew.protocols.RootKeyEnvelope
 import studio.hypertext.curfew.security.AccountRootKeyRecovery
-import java.time.Instant
+import kotlin.time.Clock
 
 interface PeerRootEnvelopeTransport {
     fun currentDeviceId(): String
@@ -26,7 +26,7 @@ class PeerRootKeyDistributor(
                 createdAt = createdAt,
             )
         },
-    private val now: () -> String = { Instant.now().toString() },
+    private val now: () -> String = { Clock.System.now().toString() },
 ) {
     suspend fun distribute(): Int {
         val rootKey = rootKeyProvider() ?: return 0

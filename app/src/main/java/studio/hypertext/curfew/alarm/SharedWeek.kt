@@ -1,11 +1,17 @@
 package studio.hypertext.curfew.alarm
 
-import java.time.DayOfWeek
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 /**
  * One day of the week the account shares between devices. Unlike a [WeekPlan] night, it is named by
@@ -21,7 +27,7 @@ data class SharedDay(
     val unlock: LocalTime,
 ) {
     /** The morning the night that starts on [day] ends on. */
-    fun morningAfter(day: DayOfWeek): DayOfWeek = if (lock < unlock) day else day.plus(1)
+    fun morningAfter(day: DayOfWeek): DayOfWeek = if (lock < unlock) day else day.shiftDays(1)
 }
 
 /**
@@ -55,7 +61,7 @@ fun WeekPlan.sharedOver(previous: Map<DayOfWeek, SharedDay>): Map<DayOfWeek, Sha
     val written = mutableMapOf<DayOfWeek, SharedDay>()
     for ((morning, night) in nights) {
         val lock = night.bedtime ?: previous.lockEndingOn(morning) ?: continue
-        val day = if (lock < night.wake) morning else morning.minus(1)
+        val day = if (lock < night.wake) morning else morning.shiftDays(-1)
         if (written.put(day, SharedDay(off = false, lock = lock, unlock = night.wake)) != null) return null
     }
     val covered = written.map { (day, shared) -> shared.morningAfter(day) }.toSet()
@@ -83,13 +89,13 @@ private fun Map<DayOfWeek, SharedDay>.lockEndingOn(morning: DayOfWeek): LocalTim
 fun WeekPlan.loosensWithin(
     next: WeekPlan,
     now: Instant,
-    zone: ZoneId,
-    window: Duration = Duration.ofHours(24),
+    zone: TimeZone,
+    window: Duration = 24.hours,
 ): Boolean {
-    val today = now.atZone(zone).toLocalDate()
-    val end = now.plus(window)
+    val today = now.toLocalDateTime(zone).date
+    val end = now + window
     // A bedtime 24 hours away can belong to the morning after tomorrow.
-    return (0L..2L).map(today::plusDays).any { morning ->
+    return (0..2).map { today.plus(it, DateTimeUnit.DAY) }.any { morning ->
         val old = nights[morning.dayOfWeek]?.instantsOn(morning, zone) ?: return@any false
         if (old.wake <= now) return@any false
         val new = next.nights[morning.dayOfWeek]?.instantsOn(morning, zone)
@@ -108,13 +114,19 @@ private data class NightInstants(
 
 private fun Night.instantsOn(
     morning: LocalDate,
-    zone: ZoneId,
+    zone: TimeZone,
 ): NightInstants {
     val resolver = WakeScheduleResolver()
     val bedtimeInstant =
         bedtime?.let {
-            val evening = if (it < wake) morning else morning.minusDays(1)
-            resolver.resolve(evening, it, zone).toInstant()
+            val evening = if (it < wake) morning else morning.minus(1, DateTimeUnit.DAY)
+            resolver.resolve(evening, it, zone)
         }
-    return NightInstants(bedtimeInstant, resolver.resolve(morning, wake, zone).toInstant())
+    return NightInstants(bedtimeInstant, resolver.resolve(morning, wake, zone))
+}
+
+/** Shifts [this] weekday forward (or backward when negative) modulo seven days. */
+private fun DayOfWeek.shiftDays(days: Int): DayOfWeek {
+    val index = ((isoDayNumber - 1 + days) % 7 + 7) % 7
+    return DayOfWeek.entries[index]
 }

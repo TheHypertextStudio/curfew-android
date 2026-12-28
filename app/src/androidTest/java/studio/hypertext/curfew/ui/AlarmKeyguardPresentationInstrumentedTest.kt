@@ -19,7 +19,9 @@ import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.platform.AlarmRuntimeRepository
 import studio.hypertext.curfew.platform.AndroidAlarmClockGateway
 import studio.hypertext.curfew.platform.cleanupAlarmFixture
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /** The window flag proves our presentation request, not that an OEM unlocks the keyguard. */
@@ -81,23 +83,26 @@ class AlarmKeyguardPresentationInstrumentedTest {
             // Put our fixture first and verify cancellation restores that existing alarm.
             val previous = alarms.nextAlarmClock
             val at =
-                Instant.ofEpochMilli(
+                Instant.fromEpochMilliseconds(
                     minOf(
-                        Instant.now().plusSeconds(3600).toEpochMilli(),
+                        Clock.System
+                            .now()
+                            .plus(3600.seconds)
+                            .toEpochMilliseconds(),
                         previous?.triggerTime?.minus(1_000) ?: Long.MAX_VALUE,
                     ),
                 )
-            check(at.isAfter(Instant.now())) { "An existing alarm is already due; cannot safely insert the fixture" }
+            check(at > Clock.System.now()) { "An existing alarm is already due; cannot safely insert the fixture" }
             AlarmRuntimeRepository(context)
                 .save(AlarmCampaignState.Scheduled(id, at, AlarmRecurrencePolicy.default(), setOf("fixture-device")))
             AndroidAlarmClockGateway(context).setAlarmClock(id, at)
             val scheduledDeadline = android.os.SystemClock.elapsedRealtime() + 5_000
-            while (alarms.nextAlarmClock?.triggerTime != at.toEpochMilli() &&
+            while (alarms.nextAlarmClock?.triggerTime != at.toEpochMilliseconds() &&
                 android.os.SystemClock.elapsedRealtime() < scheduledDeadline
             ) {
                 android.os.SystemClock.sleep(25)
             }
-            assertEquals(at.toEpochMilli(), alarms.nextAlarmClock?.triggerTime)
+            assertEquals(at.toEpochMilliseconds(), alarms.nextAlarmClock?.triggerTime)
             removeFixture()
             val deadline = android.os.SystemClock.elapsedRealtime() + 5_000
             while (alarms.nextAlarmClock?.triggerTime != previous?.triggerTime &&
@@ -116,7 +121,7 @@ class AlarmKeyguardPresentationInstrumentedTest {
     @Test
     fun alarmLaunchKeepsTheScreenOnForASavedActiveOccurrence() =
         runBlocking {
-            val now = Instant.now()
+            val now = Clock.System.now()
             val state =
                 AlarmCampaignEngine().advanceTo(
                     AlarmCampaignState.Scheduled(id, now, AlarmRecurrencePolicy.default(), setOf("fixture-device")),

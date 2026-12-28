@@ -42,6 +42,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.LocalTime
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.CheckpointDraft
 import studio.hypertext.curfew.checkpoint.QuestionDraft
@@ -55,7 +56,6 @@ import studio.hypertext.curfew.ui.curfewEffectsSpec
 import studio.hypertext.curfew.ui.curfewSpatialSpec
 import studio.hypertext.curfew.ui.describeCue
 import studio.hypertext.curfew.ui.describeWeekdays
-import java.time.LocalTime
 
 /** Outer corner radius of the live phone-preview frame matching a handheld bezel contour. */
 private val PreviewStageRadius = 36.dp
@@ -440,7 +440,7 @@ internal fun TimePickerDialogModal(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(onClick = {
-                onConfirm(LocalTime.of(pickerState.hour, pickerState.minute))
+                onConfirm(LocalTime(pickerState.hour, pickerState.minute))
             }) { Text(stringResource(R.string.checkpoint_dialog_ok)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.checkpoint_dialog_cancel)) } },

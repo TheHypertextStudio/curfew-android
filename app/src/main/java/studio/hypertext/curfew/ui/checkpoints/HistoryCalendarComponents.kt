@@ -52,6 +52,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.onDay
+import kotlinx.datetime.toJavaDayOfWeek
+import kotlinx.datetime.yearMonth
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.ui.CurfewControls
 import studio.hypertext.curfew.ui.CurfewRadii
@@ -60,9 +67,6 @@ import studio.hypertext.curfew.ui.curfewEffectsSpec
 import studio.hypertext.curfew.ui.curfewSpatialSpec
 import studio.hypertext.curfew.ui.rememberAppLocale
 import studio.hypertext.curfew.ui.rememberToday
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.YearMonth
 import java.time.format.TextStyle
 
 /** Days per calendar week rendering seven centered columns in the history matrix calendar. */
@@ -164,7 +168,7 @@ internal fun PeriodActivityStage(
     onSelectDate: (LocalDate?) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val maxMonth = YearMonth.from(rememberToday())
+    val maxMonth = rememberToday().yearMonth
     val monthLabel = formatYearMonthLabel(filter.selectedMonth)
     val spatialIntSize = curfewSpatialSpec<IntSize>()
     val effectsFloat = curfewEffectsSpec<Float>()
@@ -221,7 +225,7 @@ internal fun PeriodActivityStage(
                 }
                 IconButton(
                     onClick = onNextMonth,
-                    enabled = filter.selectedMonth.isBefore(maxMonth),
+                    enabled = filter.selectedMonth < maxMonth,
                     modifier = Modifier.size(CurfewControls.MinTouchTarget),
                 ) {
                     Icon(
@@ -301,18 +305,19 @@ private fun MonthlyDotMatrixCalendar(
     val locale = rememberAppLocale()
     val scheme = MaterialTheme.colorScheme
     val today = rememberToday()
-    val leadingBlanks = (month.atDay(1).dayOfWeek.value - DayOfWeek.MONDAY.value + CALENDAR_COLUMNS) % CALENDAR_COLUMNS
+    val leadingBlanks =
+        (month.onDay(1).dayOfWeek.isoDayNumber - DayOfWeek.MONDAY.isoDayNumber + CALENDAR_COLUMNS) % CALENDAR_COLUMNS
     val cells: List<LocalDate?> =
         buildList {
             repeat(leadingBlanks) { add(null) }
-            for (d in 1..month.lengthOfMonth()) add(month.atDay(d))
+            for (d in 1..month.numberOfDays) add(month.onDay(d))
             while (size % CALENDAR_COLUMNS != 0) add(null)
         }
     Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tiny)) {
         Row(Modifier.fillMaxWidth()) {
             DayOfWeek.entries.forEach { day ->
                 Text(
-                    day.getDisplayName(TextStyle.NARROW, locale),
+                    day.toJavaDayOfWeek().getDisplayName(TextStyle.NARROW, locale),
                     style = MaterialTheme.typography.labelSmall,
                     color = scheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -415,7 +420,7 @@ private fun CalendarDayCell(
             verticalArrangement = Arrangement.spacedBy(DayDotGap, Alignment.CenterVertically),
         ) {
             Text(
-                text = date.dayOfMonth.toString(),
+                text = date.day.toString(),
                 style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                 fontWeight = if (dayStatus != null || isSelected || isToday) FontWeight.SemiBold else FontWeight.Normal,
                 color = textColor,

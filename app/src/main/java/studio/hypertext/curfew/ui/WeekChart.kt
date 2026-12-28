@@ -40,12 +40,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toJavaDayOfWeek
+import kotlinx.datetime.toJavaLocalTime
 import studio.hypertext.curfew.alarm.Night
 import studio.hypertext.curfew.alarm.WeekAxis
 import studio.hypertext.curfew.alarm.WeekPlan
 import studio.hypertext.curfew.platform.formatLocalizedTime
-import java.time.DayOfWeek
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -122,7 +124,7 @@ internal fun nightDescription(
     use24Hour: Boolean,
     locale: Locale,
 ): String {
-    val name = day.getDisplayName(TextStyle.FULL, locale)
+    val name = day.toJavaDayOfWeek().getDisplayName(TextStyle.FULL, locale)
     if (night == null) return "$name, off"
     val bedtime = night.bedtime?.let { "bedtime ${formatLocalizedTime(it, use24Hour, locale)}" } ?: "no bedtime"
     return "$name, $bedtime, wake ${formatLocalizedTime(night.wake, use24Hour, locale)}"
@@ -159,7 +161,7 @@ private fun WeekNight(
     ) {
         val name: @Composable (Modifier) -> Unit = { labelModifier ->
             Text(
-                day.getDisplayName(TextStyle.SHORT, locale),
+                day.toJavaDayOfWeek().getDisplayName(TextStyle.SHORT, locale),
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 modifier = labelModifier.clearAndSetSemantics {},
@@ -302,7 +304,7 @@ private fun barTime(
     time: LocalTime,
     use24Hour: Boolean,
     locale: Locale,
-): String = time.format(DateTimeFormatter.ofPattern("HH:mm".takeIf { use24Hour } ?: "h:mm", locale))
+): String = time.toJavaLocalTime().format(DateTimeFormatter.ofPattern("HH:mm".takeIf { use24Hour } ?: "h:mm", locale))
 
 /** Draws a dashed rounded outline in [color], or nothing when it is null. */
 private fun Modifier.dashedOutline(color: Color?): Modifier =

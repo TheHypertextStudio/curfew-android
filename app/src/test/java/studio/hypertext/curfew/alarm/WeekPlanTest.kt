@@ -1,14 +1,14 @@
 package studio.hypertext.curfew.alarm
 
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.DayOfWeek
-import java.time.LocalTime
 
 /** Covers editing a week and converting it to the stored form. */
 class WeekPlanTest {
-    private val early = Night(LocalTime.of(6, 30), LocalTime.of(22, 30))
+    private val early = Night(LocalTime(6, 30), LocalTime(22, 30))
 
     /** A day that differs survives being stored and read back. */
     @Test
@@ -23,7 +23,7 @@ class WeekPlanTest {
     /** A night without a bedtime stays without one through saved state. */
     @Test
     fun missingBedtimeStaysMissing() {
-        val plan = WeekPlan(mapOf(DayOfWeek.FRIDAY to Night(LocalTime.of(9, 0))))
+        val plan = WeekPlan(mapOf(DayOfWeek.FRIDAY to Night(LocalTime(9, 0))))
 
         assertEquals(plan, WeekPlan.decode(plan.encode()))
     }
@@ -50,11 +50,11 @@ class WeekPlanTest {
     fun axisWidensToFitEveryNight() {
         assertEquals(WeekAxis(20 * 60, 32 * 60), WeekAxis.of(WeekPlan.NEW))
 
-        val late = WeekPlan(mapOf(DayOfWeek.MONDAY to Night(LocalTime.of(10, 30), LocalTime.of(1, 0))))
+        val late = WeekPlan(mapOf(DayOfWeek.MONDAY to Night(LocalTime(10, 30), LocalTime(1, 0))))
         val axis = WeekAxis.of(late)
 
         assertEquals(WeekAxis(20 * 60, 35 * 60), axis)
         assertEquals(5f / 15f, requireNotNull(axis.bedtimeFraction(late.nights.getValue(DayOfWeek.MONDAY))), 0.001f)
-        assertNull(axis.bedtimeFraction(Night(LocalTime.of(7, 0))))
+        assertNull(axis.bedtimeFraction(Night(LocalTime(7, 0))))
     }
 }

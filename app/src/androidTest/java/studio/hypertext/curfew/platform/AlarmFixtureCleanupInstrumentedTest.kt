@@ -9,7 +9,8 @@ import org.junit.Test
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.persistence.CurfewDatabase
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 class AlarmFixtureCleanupInstrumentedTest {
@@ -27,7 +28,7 @@ class AlarmFixtureCleanupInstrumentedTest {
                         AlarmCampaignState
                             .Scheduled(
                                 other,
-                                Instant.now().plusSeconds(3600),
+                                Clock.System.now().plus(3600.seconds),
                                 AlarmRecurrencePolicy.default(),
                                 setOf("fixture"),
                             ),

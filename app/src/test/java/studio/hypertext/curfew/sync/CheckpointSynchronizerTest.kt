@@ -1,6 +1,9 @@
 package studio.hypertext.curfew.sync
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -16,11 +19,9 @@ import studio.hypertext.curfew.persistence.FakeCheckpointDao
 import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
 import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
-import java.time.DayOfWeek
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalTime
-import java.time.ZoneOffset
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** Runs two devices against an in-memory account that enforces the sync service's version and counter rules. */
 class CheckpointSynchronizerTest {
@@ -71,7 +72,7 @@ class CheckpointSynchronizerTest {
             tablet.sync()
 
             phone.repository.save(definition(name = "Phone edit"))
-            tablet.now = phone.now.plusSeconds(60)
+            tablet.now = phone.now.plus(60.seconds)
             tablet.repository.save(definition(name = "Tablet edit"))
             tablet.sync()
             phone.sync()
@@ -96,7 +97,7 @@ class CheckpointSynchronizerTest {
     @Test
     fun anEditIsNewerThanACopyFromAClockThatRunsAhead() =
         runBlocking {
-            tablet.now = phone.now.plusSeconds(3_600)
+            tablet.now = phone.now.plus(3_600.seconds)
             tablet.repository.save(definition(name = "From the future"))
             tablet.sync()
             phone.sync()
@@ -121,7 +122,7 @@ class CheckpointSynchronizerTest {
             phone.sync()
             tablet.sync()
 
-            phone.now = phone.now.plusSeconds(60)
+            phone.now = phone.now.plus(60.seconds)
             phone.repository.delete(CHECKPOINT_ID)
             phone.sync()
             tablet.changedDefinitions.clear()
@@ -147,12 +148,12 @@ class CheckpointSynchronizerTest {
             phone.answer(rating = 4)
             phone.sync()
 
-            phone.clearedAt = phone.now.toEpochMilli()
+            phone.clearedAt = phone.now.toEpochMilliseconds()
             phone.repository.clearHistory()
             phone.sync()
             assertTrue(phone.repository.allHistory().isEmpty())
 
-            tablet.now = phone.now.plusSeconds(60)
+            tablet.now = phone.now.plus(60.seconds)
             tablet.answer(rating = 2)
             tablet.sync()
             phone.sync()
@@ -220,7 +221,7 @@ class CheckpointSynchronizerTest {
         runBlocking {
             phone.repository.save(definition())
             repeat(12) {
-                phone.now = phone.now.plusSeconds(3_600)
+                phone.now = phone.now.plus(3_600.seconds)
                 phone.answer(rating = 4)
             }
             account.refuseNext = CurfewSyncCoordinator.HISTORY_UPLOADS_PER_PASS
@@ -272,7 +273,7 @@ class CheckpointSynchronizerTest {
                 reserveWriterCounter = { if (outboxBlocked) null else ++counter },
                 historyClearedAt = { clearedAt },
                 onDefinitionsChanged = { changedDefinitions += it },
-                zone = { ZoneOffset.UTC },
+                zone = { TimeZone.UTC },
             )
 
         init {
@@ -340,7 +341,7 @@ class CheckpointSynchronizerTest {
                         CheckpointQuestion.Choice("place", "Where?", listOf("Home", "Office")),
                     ),
                 schedule =
-                    CheckpointSchedule.Interval(LocalTime.of(9, 0), LocalTime.of(17, 0), Duration.ofHours(2)),
+                    CheckpointSchedule.Interval(LocalTime(9, 0), LocalTime(17, 0), 2.hours),
                 weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
             )
     }

@@ -1,21 +1,22 @@
 package studio.hypertext.curfew.alarm
 
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class SunriseSchedulePlannerTest {
-    private val zone = ZoneId.of("America/Los_Angeles")
+    private val zone = TimeZoneContext.System.get("America/Los_Angeles")
     private val now = Instant.parse("2026-10-19T13:00:00Z")
     private val schedule =
         SunriseSchedule(
             "sunrise-1",
-            LocalTime.of(7, 0),
+            LocalTime(7, 0),
             null,
             DayOfWeek.entries.toSet(),
             true,
@@ -28,8 +29,8 @@ class SunriseSchedulePlannerTest {
     fun `editing tomorrow never dismisses the active morning`() {
         val plan =
             planner.plan(
-                schedule.copy(wakeTime = LocalTime.of(8, 0)),
-                now.plusSeconds(4_000),
+                schedule.copy(wakeTime = LocalTime(8, 0)),
+                now.plus(4_000.seconds),
                 zone,
                 occurrence,
                 SunriseOccurrencePhase.ACTIVE,
@@ -74,7 +75,7 @@ class SunriseSchedulePlannerTest {
         val plan =
             planner.plan(
                 schedule.copy(enabled = false),
-                now.plusSeconds(7_200),
+                now.plus(7_200.seconds),
                 zone,
                 occurrence,
                 SunriseOccurrencePhase.SCHEDULED,
@@ -89,7 +90,7 @@ class SunriseSchedulePlannerTest {
         val plan =
             planner.plan(
                 schedule,
-                now.plusSeconds(7_200),
+                now.plus(7_200.seconds),
                 zone,
                 occurrence,
                 SunriseOccurrencePhase.SCHEDULED,
@@ -103,7 +104,7 @@ class SunriseSchedulePlannerTest {
     fun `changing a future time replaces the alarm without a new morning identity`() {
         val plan =
             planner.plan(
-                schedule.copy(wakeTime = LocalTime.of(8, 0)),
+                schedule.copy(wakeTime = LocalTime(8, 0)),
                 now,
                 zone,
                 occurrence,
@@ -119,14 +120,14 @@ class SunriseSchedulePlannerTest {
     fun `changing the one night date cancels only the previous future occurrence`() {
         val plan =
             planner.plan(
-                schedule.copy(onceDate = LocalDate.of(2026, 10, 20), weekdays = emptySet()),
+                schedule.copy(onceDate = LocalDate(2026, 10, 20), weekdays = emptySet()),
                 now,
                 zone,
                 occurrence,
                 SunriseOccurrencePhase.SCHEDULED,
             )
 
-        assertEquals(LocalDate.of(2026, 10, 20), plan.occurrence?.localDate)
+        assertEquals(LocalDate(2026, 10, 20), plan.occurrence?.localDate)
         assertEquals(occurrence.campaignId, plan.cancelCampaignId)
     }
 
@@ -141,7 +142,7 @@ class SunriseSchedulePlannerTest {
                 SunriseOccurrencePhase.FINISHED,
             )
 
-        assertEquals(LocalDate.of(2026, 10, 20), plan.occurrence?.localDate)
+        assertEquals(LocalDate(2026, 10, 20), plan.occurrence?.localDate)
         assertNull(plan.cancelCampaignId)
     }
 
@@ -173,8 +174,8 @@ class SunriseSchedulePlannerTest {
                 completedThrough = completed.completedThrough,
             )
 
-        assertEquals(LocalDate.of(2026, 10, 19), restored.completedThrough)
-        assertEquals(LocalDate.of(2026, 10, 20), restored.occurrence?.localDate)
+        assertEquals(LocalDate(2026, 10, 19), restored.completedThrough)
+        assertEquals(LocalDate(2026, 10, 20), restored.occurrence?.localDate)
     }
 
     @Test
@@ -182,7 +183,7 @@ class SunriseSchedulePlannerTest {
         val plan =
             planner.plan(
                 schedule,
-                now.plusSeconds(1),
+                now.plus(1.seconds),
                 zone,
                 occurrence,
                 SunriseOccurrencePhase.SCHEDULED,

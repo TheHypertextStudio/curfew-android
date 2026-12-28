@@ -1,13 +1,19 @@
 package studio.hypertext.curfew.enforcement
 
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.atTime
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import studio.hypertext.curfew.docket.DocketActiveWork
 import studio.hypertext.curfew.docket.DocketTrackingState
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
-import java.time.ZonedDateTime
+import kotlin.time.Instant
 
 /**
  * Turns the weekly work schedule into claims. It is pure: the caller passes the zone, so tests
@@ -18,14 +24,15 @@ object ScheduleWorkSource {
     fun claimsAt(
         settings: WorkBlockSettings,
         nowEpochMs: Long,
-        zone: ZoneId,
+        zone: TimeZone,
     ): List<WorkBlockClaim> {
-        val now = Instant.ofEpochMilli(nowEpochMs).atZone(zone)
-        val date = now.toLocalDate()
+        val now = Instant.fromEpochMilliseconds(nowEpochMs).toLocalDateTime(zone)
+        val date = now.date
         val minute = now.hour * MINUTES_PER_HOUR + now.minute
         return settings.schedule
-            .filter { it.isValid && date.dayOfWeek.value in it.days && minute in it.startMinute until it.endMinute }
-            .map { window ->
+            .filter {
+                it.isValid && date.dayOfWeek.isoDayNumber in it.days && minute in it.startMinute until it.endMinute
+            }.map { window ->
                 WorkBlockClaim(
                     key = "schedule:${window.id}:$date",
                     source = WorkBlockSource.SCHEDULE,
@@ -45,16 +52,16 @@ object ScheduleWorkSource {
     fun nextBoundaryAfter(
         settings: WorkBlockSettings,
         nowEpochMs: Long,
-        zone: ZoneId,
+        zone: TimeZone,
     ): Long? {
-        val today = Instant.ofEpochMilli(nowEpochMs).atZone(zone).toLocalDate()
-        return (0L..DAYS_TO_SEARCH)
+        val today = Instant.fromEpochMilliseconds(nowEpochMs).toLocalDateTime(zone).date
+        return (0..DAYS_TO_SEARCH)
             .asSequence()
-            .map { today.plusDays(it) }
+            .map { today.plus(it, DateTimeUnit.DAY) }
             .flatMap { date ->
                 settings.schedule
                     .asSequence()
-                    .filter { it.isValid && date.dayOfWeek.value in it.days }
+                    .filter { it.isValid && date.dayOfWeek.isoDayNumber in it.days }
                     .flatMap { sequenceOf(epochAt(date, it.startMinute, zone), epochAt(date, it.endMinute, zone)) }
             }.filter { it > nowEpochMs }
             .minOrNull()
@@ -63,26 +70,27 @@ object ScheduleWorkSource {
     private fun epochAt(
         date: LocalDate,
         minuteOfDay: Int,
-        zone: ZoneId,
+        zone: TimeZone,
     ): Long {
         val start =
             if (minuteOfDay >= MINUTES_PER_DAY) {
-                date.plusDays(1).atStartOfDay(zone)
+                date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone)
             } else {
-                ZonedDateTime
-                    .of(date, LocalTime.of(minuteOfDay / MINUTES_PER_HOUR, minuteOfDay % MINUTES_PER_HOUR), zone)
+                date
+                    .atTime(LocalTime(minuteOfDay / MINUTES_PER_HOUR, minuteOfDay % MINUTES_PER_HOUR))
+                    .toInstant(zone)
             }
-        return start.toInstant().toEpochMilli()
+        return start.toEpochMilliseconds()
     }
 
     /** Label used when a schedule window has no profile name. */
     const val DEFAULT_LABEL = "Work block"
     private const val MINUTES_PER_HOUR = 60
     private const val MINUTES_PER_DAY = 1440
-    private const val DAYS_TO_SEARCH = 7L
+    private const val DAYS_TO_SEARCH = 7
 
     /** Monday through Friday as ISO days, the default for a new schedule window. */
-    val WEEKDAYS: Set<Int> = (DayOfWeek.MONDAY.value..DayOfWeek.FRIDAY.value).toSet()
+    val WEEKDAYS: Set<Int> = (DayOfWeek.MONDAY.isoDayNumber..DayOfWeek.FRIDAY.isoDayNumber).toSet()
 }
 
 /**

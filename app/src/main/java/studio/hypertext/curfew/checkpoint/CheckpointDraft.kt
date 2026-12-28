@@ -1,8 +1,9 @@
 package studio.hypertext.curfew.checkpoint
 
-import java.time.DayOfWeek
-import java.time.Duration
-import java.time.LocalTime
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 /**
@@ -114,14 +115,16 @@ data class CheckpointDraft(
             ScheduleKind.FIXED -> {}
 
             ScheduleKind.WINDOW -> {
-                if (Duration.between(windowStart, windowEnd) < CheckpointSchedule.Window.MINIMUM_SPAN) {
+                if ((windowEnd.toSecondOfDay() - windowStart.toSecondOfDay()).seconds <
+                    CheckpointSchedule.Window.MINIMUM_SPAN
+                ) {
                     errors += DraftError.WindowOrder
                 }
             }
 
             ScheduleKind.INTERVAL -> {
-                if (intervalUntil.isBefore(intervalFrom)) errors += DraftError.IntervalOrder
-                if (everyMinutes < CheckpointSchedule.Interval.MINIMUM_EVERY.toMinutes()) {
+                if (intervalUntil < intervalFrom) errors += DraftError.IntervalOrder
+                if (everyMinutes < CheckpointSchedule.Interval.MINIMUM_EVERY.inWholeMinutes) {
                     errors += DraftError.IntervalTooShort
                 }
             }
@@ -153,7 +156,7 @@ data class CheckpointDraft(
 
                         ScheduleKind.INTERVAL -> {
                             CheckpointSchedule
-                                .Interval(intervalFrom, intervalUntil, Duration.ofMinutes(everyMinutes.toLong()))
+                                .Interval(intervalFrom, intervalUntil, (everyMinutes.toLong()).minutes)
                         }
                     },
                 weekdays = weekdays,
@@ -187,11 +190,11 @@ data class CheckpointDraft(
                     id = definition.id,
                     name = definition.name,
                     kind = ScheduleKind.FIXED,
-                    fixedTime = LocalTime.of(15, 0),
-                    windowStart = LocalTime.of(14, 0),
-                    windowEnd = LocalTime.of(16, 0),
-                    intervalFrom = LocalTime.of(9, 0),
-                    intervalUntil = LocalTime.of(18, 0),
+                    fixedTime = LocalTime(15, 0),
+                    windowStart = LocalTime(14, 0),
+                    windowEnd = LocalTime(16, 0),
+                    intervalFrom = LocalTime(9, 0),
+                    intervalUntil = LocalTime(18, 0),
                     everyMinutes = 180,
                     weekdays = definition.weekdays,
                     cue = definition.cue,
@@ -212,7 +215,7 @@ data class CheckpointDraft(
                         kind = ScheduleKind.INTERVAL,
                         intervalFrom = schedule.from,
                         intervalUntil = schedule.until,
-                        everyMinutes = schedule.every.toMinutes().toInt(),
+                        everyMinutes = schedule.every.inWholeMinutes.toInt(),
                     )
                 }
             }

@@ -8,8 +8,10 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.withTimeoutOrNull
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Instant
+import kotlin.time.toJavaDuration
 
 /**
  * Keeps sending nearby packets after the alarm goes quiet. The first run ends at a clock mark, so
@@ -22,14 +24,14 @@ internal class NearbyUnlockWorker(
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val record = inputData.getString(KEY_RECORD)
-        val runEnds = Instant.ofEpochMilli(inputData.getLong(KEY_RUN_ENDS, 0))
-        val offerEnds = Instant.ofEpochMilli(inputData.getLong(KEY_OFFER_ENDS, 0))
-        val remaining = Duration.between(Instant.now(), runEnds)
+        val runEnds = Instant.fromEpochMilliseconds(inputData.getLong(KEY_RUN_ENDS, 0))
+        val offerEnds = Instant.fromEpochMilliseconds(inputData.getLong(KEY_OFFER_ENDS, 0))
+        val remaining = (runEnds - Clock.System.now())
         val length = maxOf(remaining, NearbyUnlockTimes.REPEAT_LENGTH)
-        withTimeoutOrNull(length.toMillis()) {
+        withTimeoutOrNull(length.inWholeMilliseconds) {
             NearbyAlarmUnlock(applicationContext).run(inputData.getString(KEY_CAMPAIGN_ID), record)
         }
-        if (record != null && Instant.now().plus(NearbyUnlockTimes.REPEAT_EVERY) < offerEnds) {
+        if (record != null && Clock.System.now().plus(NearbyUnlockTimes.REPEAT_EVERY) < offerEnds) {
             enqueue(
                 applicationContext,
                 ExistingWorkPolicy.APPEND_OR_REPLACE,
@@ -61,8 +63,8 @@ internal class NearbyUnlockWorker(
                 Data
                     .Builder()
                     .putString(KEY_RECORD, record)
-                    .putLong(KEY_RUN_ENDS, NearbyUnlockTimes.firstRunEnds(Instant.now()).toEpochMilli())
-                    .putLong(KEY_OFFER_ENDS, NearbyUnlockTimes.offerEnds(releasedAt).toEpochMilli())
+                    .putLong(KEY_RUN_ENDS, NearbyUnlockTimes.firstRunEnds(Clock.System.now()).toEpochMilliseconds())
+                    .putLong(KEY_OFFER_ENDS, NearbyUnlockTimes.offerEnds(releasedAt).toEpochMilliseconds())
                     .build()
             enqueue(context, ExistingWorkPolicy.REPLACE, input)
         }
@@ -76,7 +78,7 @@ internal class NearbyUnlockWorker(
                 Data
                     .Builder()
                     .putString(KEY_CAMPAIGN_ID, campaignId)
-                    .putLong(KEY_RUN_ENDS, NearbyUnlockTimes.firstRunEnds(Instant.now()).toEpochMilli())
+                    .putLong(KEY_RUN_ENDS, NearbyUnlockTimes.firstRunEnds(Clock.System.now()).toEpochMilliseconds())
                     .build()
             enqueue(context, ExistingWorkPolicy.KEEP, input)
         }
@@ -95,7 +97,7 @@ internal class NearbyUnlockWorker(
             val request =
                 OneTimeWorkRequestBuilder<NearbyUnlockWorker>()
                     .setInputData(input)
-                    .setInitialDelay(delay)
+                    .setInitialDelay(delay.toJavaDuration())
                     .build()
             WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(WORK_NAME, policy, request)
         }

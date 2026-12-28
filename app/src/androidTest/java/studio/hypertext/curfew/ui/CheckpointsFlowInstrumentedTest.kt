@@ -21,6 +21,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.yearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -46,10 +52,7 @@ import studio.hypertext.curfew.ui.checkpoints.HistoryEntry
 import studio.hypertext.curfew.ui.checkpoints.HistoryFilterState
 import studio.hypertext.curfew.ui.checkpoints.HistoryMonthSummary
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.YearMonth
+import kotlin.time.Clock
 
 /**
  * Verifies interactive Checkpoints flows inside the shared [CurfewApp] shell: navigation to
@@ -60,7 +63,11 @@ class CheckpointsFlowInstrumentedTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val today = LocalDate.now()
+    private val today =
+        Clock.System
+            .now()
+            .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+            .date
     private val sampleDefinition =
         CheckpointDefinition(
             id = "afternoon",
@@ -70,7 +77,7 @@ class CheckpointsFlowInstrumentedTest {
                     CheckpointQuestion.Rating("q1", "How is your day going?", 10, "Rough", "Great"),
                     CheckpointQuestion.Text("q2", "What is taking your attention?"),
                 ),
-            schedule = CheckpointSchedule.Fixed(LocalTime.of(15, 0)),
+            schedule = CheckpointSchedule.Fixed(LocalTime(15, 0)),
             weekdays =
                 setOf(
                     DayOfWeek.MONDAY,
@@ -187,7 +194,7 @@ class CheckpointsFlowInstrumentedTest {
     /** Verifies History opens the multi-year jump picker, switches year, and filters search text. */
     @Test
     fun historySupportsYearJumpAndSearch() {
-        val currentMonth = YearMonth.from(today)
+        val currentMonth = today.yearMonth
         val priorYear = currentMonth.year - 2
         var selectedMonth = currentMonth
         var searchQuery = ""
@@ -203,7 +210,7 @@ class CheckpointsFlowInstrumentedTest {
         compose.onNodeWithText(currentMonth.year.toString(), substring = true).performClick()
         compose.onNodeWithText(priorYear.toString()).performClick()
         compose.onNodeWithText("Jan").performClick()
-        compose.runOnIdle { assertEquals(YearMonth.of(priorYear, 1), selectedMonth) }
+        compose.runOnIdle { assertEquals(YearMonth(priorYear, 1), selectedMonth) }
 
         compose.onNodeWithContentDescription("Search answers").performClick()
         compose.onNodeWithText("Search answers").performTextInput("focused")

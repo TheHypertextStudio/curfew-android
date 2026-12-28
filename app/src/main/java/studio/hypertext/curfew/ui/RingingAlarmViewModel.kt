@@ -26,8 +26,9 @@ import studio.hypertext.curfew.checkin.PlaceApprovalResult
 import studio.hypertext.curfew.checkin.PlaceCheckInApprover
 import studio.hypertext.curfew.platform.AlarmRuntimeRepository
 import studio.hypertext.curfew.platform.SunriseScheduler
-import java.time.Instant
 import javax.inject.Inject
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * Computes the next display time from a persisted snapshot using current wall, elapsed, and
@@ -110,7 +111,7 @@ internal class RingingAlarmViewModel
                         return@updateExisting current
                     }
                     check(runtime.callbackId(campaignId) == null) { "This alarm requires its check-in." }
-                    val stoppedAt = Instant.now().also { released = it }
+                    val stoppedAt = Clock.System.now().also { released = it }
                     AlarmCampaignState.Satisfied(
                         campaignId = campaignId,
                         satisfiedAt = stoppedAt,

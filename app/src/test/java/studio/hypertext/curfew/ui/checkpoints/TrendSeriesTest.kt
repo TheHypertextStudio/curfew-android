@@ -1,18 +1,20 @@
 package studio.hypertext.curfew.ui.checkpoints
 
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import studio.hypertext.curfew.checkpoint.TrendDay
-import java.time.LocalDate
 
 class TrendSeriesTest {
-    private val start = LocalDate.of(2026, 1, 5)
+    private val start = LocalDate(2026, 1, 5)
 
     private fun days(vararg marks: Char) =
         marks.mapIndexed { index, mark ->
             TrendDay(
-                date = start.plusDays(index.toLong()),
+                date = start.plus(index.toLong(), DateTimeUnit.DAY),
                 average = mark.digitToIntOrNull()?.toDouble(),
                 skippedOrMissed = if (mark == 'x') 1 else 0,
             )

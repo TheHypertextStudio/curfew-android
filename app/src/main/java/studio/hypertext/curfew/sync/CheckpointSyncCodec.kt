@@ -1,5 +1,9 @@
 package studio.hypertext.curfew.sync
 
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.format.char
+import kotlinx.datetime.isoDayNumber
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -15,11 +19,7 @@ import studio.hypertext.curfew.checkpoint.CheckpointCue
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.CheckpointQuestion
 import studio.hypertext.curfew.checkpoint.CheckpointSchedule
-import java.time.DayOfWeek
-import java.time.Duration
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Result of decoding one `CheckpointDefinitionV1` payload.
@@ -55,7 +55,12 @@ object CheckpointSyncCodec {
     const val CHECKPOINT_ENTRIES_NAMESPACE = "checkpoint_entries"
 
     /** Formats local wall-clock times as zero-padded `HH:mm` regardless of locale. */
-    private val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
+    private val TIME_FORMAT =
+        LocalTime.Format {
+            hour()
+            char(':')
+            minute()
+        }
 
     /**
      * Encodes [definition] as `CheckpointDefinitionV1` JSON.
@@ -80,7 +85,9 @@ object CheckpointSyncCodec {
                 put("trigger", encodeTrigger(definition.schedule))
                 put(
                     "weekdays",
-                    JsonArray(definition.weekdays.sortedBy { it.value }.map { JsonPrimitive(it.name.lowercase()) }),
+                    JsonArray(
+                        definition.weekdays.sortedBy { it.isoDayNumber }.map { JsonPrimitive(it.name.lowercase()) },
+                    ),
                 )
                 put("questions", JsonArray(definition.questions.map(::encodeQuestion)))
                 put("cue", encodeCue(definition.cue))
@@ -171,7 +178,7 @@ object CheckpointSyncCodec {
                     put("kind", "every")
                     put("from", formatTime(schedule.from))
                     put("until", formatTime(schedule.until))
-                    put("everyMinutes", schedule.every.toMinutes())
+                    put("everyMinutes", schedule.every.inWholeMinutes)
                 }
             }
         }
@@ -225,7 +232,7 @@ object CheckpointSyncCodec {
         }
 
     /** Formats a local time as zero-padded `HH:mm` for the wire. */
-    private fun formatTime(time: LocalTime): String = time.format(TIME_FORMATTER)
+    private fun formatTime(time: LocalTime): String = TIME_FORMAT.format(time)
 
     /** Rebuilds a [CheckpointSchedule] from an already-validated trigger `kind`. */
     private fun decodeTrigger(
@@ -248,7 +255,7 @@ object CheckpointSyncCodec {
                 CheckpointSchedule.Interval(
                     from = parseTime(trigger.requiredString("from")),
                     until = parseTime(trigger.requiredString("until")),
-                    every = Duration.ofMinutes(trigger.requiredInt("everyMinutes").toLong()),
+                    every = trigger.requiredInt("everyMinutes").minutes,
                 )
             }
 
@@ -304,7 +311,7 @@ object CheckpointSyncCodec {
         element.jsonArray
             .map { dayElement ->
                 val name = dayElement.jsonPrimitive.content
-                DayOfWeek.values().firstOrNull { it.name.equals(name, ignoreCase = true) }
+                DayOfWeek.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
                     ?: throw IllegalArgumentException("unknown weekday: $name")
             }.toSet()
 
@@ -319,7 +326,7 @@ object CheckpointSyncCodec {
 
     /** Parses a `HH:mm` local time, rejecting anything the formatter does not accept. */
     private fun parseTime(raw: String): LocalTime =
-        runCatching { LocalTime.parse(raw, TIME_FORMATTER) }.getOrElse { error ->
+        runCatching { LocalTime.parse(raw, TIME_FORMAT) }.getOrElse { error ->
             throw IllegalArgumentException("invalid HH:mm time: $raw", error)
         }
 }

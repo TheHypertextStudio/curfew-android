@@ -9,8 +9,8 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import studio.hypertext.curfew.config.ProductionServices
 import java.net.URI
-import java.time.Instant
 import kotlin.io.encoding.Base64
+import kotlin.time.Instant
 
 class NativeDeviceProofFactoryTest {
     @Test

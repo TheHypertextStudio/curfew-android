@@ -7,7 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class PlaceCheckInTest {
     private val now = Instant.parse("2026-10-23T07:00:10Z")
@@ -16,8 +17,8 @@ class PlaceCheckInTest {
             .Ringing(
                 "morning",
                 1,
-                now.minusSeconds(10),
-                now.plusSeconds(110),
+                now.minus(10.seconds),
+                now.plus(110.seconds),
                 AlarmRecurrencePolicy.default(),
                 setOf("phone"),
             )
@@ -39,7 +40,7 @@ class PlaceCheckInTest {
     @Test fun `quiet intervals can be checked in without waiting for audio`() {
         val draft = PlaceCheckIn.create("Kitchen")
         val quiet =
-            AlarmCampaignState.Quiet("morning", 1, now.plusSeconds(50), ringing.policy, ringing.selectedDeviceIds)
+            AlarmCampaignState.Quiet("morning", 1, now.plus(50.seconds), ringing.policy, ringing.selectedDeviceIds)
         assertTrue(
             PlaceCheckIn.approve(draft.enrollment, draft.payload, "morning", quiet, now) is
                 AlarmCampaignState.Satisfied,
@@ -76,7 +77,7 @@ class PlaceCheckInTest {
     @Test fun `future or completed occurrences cannot be scanned to success`() {
         val draft = PlaceCheckIn.create("Bathroom")
         val future =
-            AlarmCampaignState.Scheduled("morning", now.plusSeconds(60), ringing.policy, ringing.selectedDeviceIds)
+            AlarmCampaignState.Scheduled("morning", now.plus(60.seconds), ringing.policy, ringing.selectedDeviceIds)
         assertThrows(IllegalArgumentException::class.java) {
             PlaceCheckIn.approve(draft.enrollment, draft.payload, "morning", future, now)
         }

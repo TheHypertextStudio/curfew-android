@@ -51,8 +51,8 @@ import studio.hypertext.curfew.ui.describeHeroSchedule
 import studio.hypertext.curfew.ui.describeWeekdays
 import studio.hypertext.curfew.ui.predictiveBackSurface
 import studio.hypertext.curfew.ui.safeBottomInsetPadding
-import java.time.Duration
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.minutes
 
 /** Subtle surface elevation separating the slim single-action footer from scrolled editor cards. */
 private val CompactActionBarTonalElevation = 2.dp
@@ -315,7 +315,7 @@ private fun CheckpointDraft.buildSchedulePreview(): CheckpointSchedule =
 
         ScheduleKind.INTERVAL -> {
             CheckpointSchedule
-                .Interval(intervalFrom, intervalUntil, Duration.ofMinutes(everyMinutes.toLong()))
+                .Interval(intervalFrom, intervalUntil, (everyMinutes.toLong()).minutes)
         }
     }
 

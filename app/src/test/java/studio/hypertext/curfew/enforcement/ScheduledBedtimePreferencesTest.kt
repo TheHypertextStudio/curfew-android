@@ -5,20 +5,22 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.time.LocalDate
 
 /** Covers when a scheduled night may start a session in the real DataStore. */
 class ScheduledBedtimePreferencesTest {
     @get:Rule
     val directory = TemporaryFolder()
 
-    private val morning = LocalDate.of(2026, 10, 23)
+    private val morning = LocalDate(2026, 10, 23)
 
     /** A night's session that runs for eight hours from time zero. */
     private val night =
@@ -51,7 +53,7 @@ class ScheduledBedtimePreferencesTest {
             store.emergencyStop()
 
             assertFalse(store.startScheduledBedtime(morning, night))
-            assertTrue(store.startScheduledBedtime(morning.plusDays(1), night))
+            assertTrue(store.startScheduledBedtime(morning.plus(1, DateTimeUnit.DAY), night))
         }
 
     @Test

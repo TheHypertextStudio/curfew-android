@@ -19,7 +19,7 @@ import studio.hypertext.curfew.security.AndroidDeviceEncryptionKey
 import studio.hypertext.curfew.security.AndroidDeviceSigner
 import studio.hypertext.curfew.security.NativeDeviceProofFactory
 import studio.hypertext.curfew.sync.CurfewHttpClient
-import java.time.Instant
+import kotlin.time.Clock
 
 /** Enrolls this device's hardware-backed signing and encryption public keys after OAuth exchange. */
 class NativeDeviceEnrollmentClient(
@@ -37,7 +37,7 @@ class NativeDeviceEnrollmentClient(
     ) {
         val deviceId = proofAuthenticator.deviceId()
         val challenge = proofAuthenticator.challenge(accessToken)
-        val enrolledAt = Instant.now().toString()
+        val enrolledAt = Clock.System.now().toString()
         val signingJwk = signingKey.publicJwk()
         val encryptionJwk = encryptionKey.publicJwk()
         val unsignedBody =

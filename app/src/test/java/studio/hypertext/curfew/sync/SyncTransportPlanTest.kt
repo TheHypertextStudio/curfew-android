@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 class SyncTransportPlanTest {
     @Test
@@ -14,7 +14,7 @@ class SyncTransportPlanTest {
         assertFalse(plan.usesPushAcceleration)
         assertTrue(plan.usesForegroundWebSocket)
         assertTrue(plan.usesWorkManagerOutbox)
-        assertEquals(Duration.ofSeconds(60), plan.maximumActivePollingInterval)
+        assertEquals(60.seconds, plan.maximumActivePollingInterval)
     }
 
     @Test

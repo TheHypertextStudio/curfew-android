@@ -8,7 +8,6 @@ import java.io.BufferedReader
 import java.io.Closeable
 import java.net.InetAddress
 import java.security.KeyStore
-import java.time.Instant
 import java.util.concurrent.Executors
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -22,6 +21,10 @@ import javax.net.ssl.X509TrustManager
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.io.encoding.Base64
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** A loopback TLS peer. Its certificate is trusted only inside this instrumentation process. */
 internal class LocalHttpsVerifier : Closeable {
@@ -129,7 +132,7 @@ internal class LocalHttpsVerifier : Closeable {
         challenge: JSONObject,
         responseMode: String,
     ): JSONObject {
-        val now = Instant.now()
+        val now = Clock.System.now()
         return JSONObject().apply {
             put(
                 "campaignId",
@@ -140,16 +143,16 @@ internal class LocalHttpsVerifier : Closeable {
                 "observedAt",
                 when (responseMode) {
                     "expired" -> Instant.parse(challenge.getString("challengedAt"))
-                    "future" -> now.plusSeconds(60)
+                    "future" -> now.plus(60.seconds)
                     else -> now
                 }.toString(),
             )
             put(
                 "expiresAt",
                 when (responseMode) {
-                    "expired" -> Instant.parse(challenge.getString("challengedAt")).plusNanos(1)
-                    "future" -> now.plusSeconds(90)
-                    else -> now.plusSeconds(30)
+                    "expired" -> Instant.parse(challenge.getString("challengedAt")).plus(1.nanoseconds)
+                    "future" -> now.plus(90.seconds)
+                    else -> now.plus(30.seconds)
                 }.toString(),
             )
             put("status", if (responseMode in setOf("pending", "replay-seed")) "pending" else "satisfied")

@@ -23,6 +23,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -36,9 +38,7 @@ import studio.hypertext.curfew.readiness.AlarmPresentation
 import studio.hypertext.curfew.readiness.AlarmReadiness
 import studio.hypertext.curfew.readiness.ReadinessAction
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
+import kotlin.time.Instant
 
 /**
  * Exercises real navigation and setup interactions using deterministic feature fixtures,
@@ -50,13 +50,13 @@ class CurfewAppNavigationInstrumentedTest {
         SavedSunriseAlarm(
             SunriseSchedule(
                 "sunrise-1",
-                LocalTime.of(7, 0),
-                LocalDate.of(2026, 10, 20),
+                LocalTime(7, 0),
+                LocalDate(2026, 10, 20),
                 emptySet(),
                 true,
                 "condition-1",
             ),
-            SunriseOccurrence("morning-1", LocalDate.of(2026, 10, 20), Instant.parse("2026-10-20T14:00:00Z")),
+            SunriseOccurrence("morning-1", LocalDate(2026, 10, 20), Instant.parse("2026-10-20T14:00:00Z")),
         )
     private val failure = mutableStateOf<AlarmSaveFailure?>(null)
     private val hasConnection = mutableStateOf(true)
@@ -452,8 +452,8 @@ class CurfewAppNavigationInstrumentedTest {
             deferredDraft =
                 AlarmSetupDraft(
                     "deferred",
-                    LocalTime.of(7, 0),
-                    LocalDate.of(2026, 10, 21),
+                    LocalTime(7, 0),
+                    LocalDate(2026, 10, 21),
                     emptySet(),
                 ),
         )

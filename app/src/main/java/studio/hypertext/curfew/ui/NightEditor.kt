@@ -22,11 +22,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toJavaDayOfWeek
 import studio.hypertext.curfew.alarm.Night
 import studio.hypertext.curfew.alarm.WeekPlan
 import studio.hypertext.curfew.platform.formatLocalizedTime
-import java.time.DayOfWeek
-import java.time.LocalTime
 import java.time.format.TextStyle
 
 /** Which of a night's two times the picker is changing. */
@@ -49,7 +50,7 @@ internal fun NightEditor(
     onChange: (WeekPlan) -> Unit,
 ) {
     val locale = rememberAppLocale()
-    val dayName = day.getDisplayName(TextStyle.FULL, locale)
+    val dayName = day.toJavaDayOfWeek().getDisplayName(TextStyle.FULL, locale)
     val night = plan.nights[day]
     var picking by rememberSaveable { mutableStateOf<NightTime?>(null) }
     val offered =

@@ -2,10 +2,10 @@ package studio.hypertext.curfew.alarm
 
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import studio.hypertext.curfew.di.suspendRunCatching
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlin.time.Instant
 
 /**
  * Persisted Sunrise schedule and its currently assigned occurrence. [completedThrough]
@@ -62,13 +62,13 @@ class SunriseScheduleController(
     suspend fun save(
         schedule: SunriseSchedule,
         now: Instant,
-        zone: ZoneId,
+        zone: TimeZone,
     ): SavedSunriseAlarm = mutex.withLock { apply(schedule, store.read(), now, zone, requireOccurrence = true) }
 
     suspend fun revokeCondition(
         callbackId: String,
         now: Instant,
-        zone: ZoneId,
+        zone: TimeZone,
         revoke: suspend () -> Unit,
     ) = mutex.withLock {
         val previous = store.read()
@@ -80,7 +80,7 @@ class SunriseScheduleController(
 
     suspend fun restore(
         now: Instant,
-        zone: ZoneId,
+        zone: TimeZone,
     ): SavedSunriseAlarm? =
         mutex.withLock {
             val previous = store.read() ?: return@withLock null
@@ -111,7 +111,7 @@ class SunriseScheduleController(
         schedule: SunriseSchedule,
         previous: SavedSunriseAlarm?,
         now: Instant,
-        zone: ZoneId,
+        zone: TimeZone,
         requireOccurrence: Boolean,
     ): SavedSunriseAlarm {
         val phase =

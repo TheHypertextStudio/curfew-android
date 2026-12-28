@@ -6,11 +6,11 @@ import android.content.Intent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.persistence.FirstUsePreferences
 import studio.hypertext.curfew.platform.SunriseScheduler
-import java.time.DayOfWeek
-import java.time.LocalTime
 
 /**
  * Finishes setup with a made-up alarm, where a Baseline Profile journey starts. The alarm is off,
@@ -31,7 +31,7 @@ class ProfilingSetupReceiver : BroadcastReceiver() {
             SunriseScheduler(app).save(
                 SunriseSchedule(
                     id = "profiling",
-                    wakeTime = LocalTime.of(7, 0),
+                    wakeTime = LocalTime(7, 0),
                     onceDate = null,
                     weekdays = DayOfWeek.entries.toSet(),
                     enabled = false,

@@ -1,5 +1,7 @@
 package studio.hypertext.curfew.sync
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import studio.hypertext.curfew.di.suspendRunCatching
 import studio.hypertext.curfew.persistence.CheckpointRepository
 import studio.hypertext.curfew.persistence.SyncableCheckpoint
@@ -9,8 +11,7 @@ import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
 import studio.hypertext.curfew.security.EncryptedRecordSealer
 import studio.hypertext.curfew.security.RecordSigner
-import java.time.Instant
-import java.time.ZoneId
+import kotlin.time.Instant
 
 /** The account side of checkpoint sync. [CheckpointSyncHttpTransport] is the production implementation. */
 internal interface CheckpointSyncTransport {
@@ -48,7 +49,7 @@ internal class CheckpointSynchronizer(
     private val historyClearedAt: suspend () -> Long?,
     /** Runs after definitions from another device were stored, with the ids that changed. */
     private val onDefinitionsChanged: suspend (Set<String>) -> Unit,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val zone: () -> TimeZone = TimeZoneContext.System::currentTimeZone,
 ) {
     /** Records the account did not take. They go last, so they cannot use up every pass and hold back the rest. */
     private val refused = mutableSetOf<String>()
@@ -95,15 +96,12 @@ internal class CheckpointSynchronizer(
                 it.record.response.id
                     .lowercase()
             }
-        val clearedAt = historyClearedAt()?.let(Instant::ofEpochMilli)
+        val clearedAt = historyClearedAt()?.let(Instant::fromEpochMilliseconds)
         for ((id, record) in remote) {
             val known = local[id]
             if (known != null && !record.isNewerThan(known.updatedAt)) continue
             val incoming = inbox.entry(record) ?: continue
-            if (clearedAt != null &&
-                !incoming.record.response.firedAt
-                    .isAfter(clearedAt)
-            ) {
+            if (clearedAt != null && incoming.record.response.firedAt <= clearedAt) {
                 continue
             }
             repository.applyRemote(incoming)
@@ -155,11 +153,13 @@ internal class CheckpointSynchronizer(
     ): Long? {
         if (remote == null) return 1L
         val remoteUpdatedAt = remote.updatedAtOrNull() ?: return remote.version + 1L
-        return (remote.version + 1L).takeIf { localUpdatedAt.toEpochMilli() > remoteUpdatedAt.toEpochMilli() }
+        return (remote.version + 1L).takeIf {
+            localUpdatedAt.toEpochMilliseconds() > remoteUpdatedAt.toEpochMilliseconds()
+        }
     }
 
     private fun EncryptedRecord.isNewerThan(local: Instant): Boolean =
-        (updatedAtOrNull() ?: return false).toEpochMilli() > local.toEpochMilli()
+        (updatedAtOrNull() ?: return false).toEpochMilliseconds() > local.toEpochMilliseconds()
 
     private sealed interface Outgoing {
         val recordId: String

@@ -30,6 +30,19 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.atTime
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toJavaDayOfWeek
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toJavaLocalTime
+import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -39,14 +52,12 @@ import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** Renders [content] in a window of [size], or in the device's own window when null. */
 @Composable
@@ -66,7 +77,7 @@ class SunriseDailyLayoutInstrumentedTest {
     private val scale = mutableFloatStateOf(1f)
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val locale = context.resources.configuration.locales[0]
-    private val wakeTime = LocalTime.of(7, 0)
+    private val wakeTime = LocalTime(7, 0)
 
     private fun show(
         fontScale: Float,
@@ -112,7 +123,9 @@ class SunriseDailyLayoutInstrumentedTest {
                                                 "layout-occurrence",
                                                 it,
                                                 occurrenceAt
-                                                    ?: it.atTime(wakeTime).atZone(ZoneId.systemDefault()).toInstant(),
+                                                    ?: it.atTime(wakeTime).toInstant(
+                                                        TimeZoneContext.System.currentTimeZone(),
+                                                    ),
                                             )
                                         },
                                     ),
@@ -145,11 +158,20 @@ class SunriseDailyLayoutInstrumentedTest {
     }
 
     @Test fun editableTimeExposesTheActualOccurrenceWithoutAnotherVisibleDateLabel() {
-        val date = LocalDate.now(ZoneId.systemDefault()).plusDays(3)
-        val actualTime = LocalTime.of(8, 15)
-        show(1f, nextDate = date, occurrenceAt = date.atTime(actualTime).atZone(ZoneId.systemDefault()).toInstant())
+        val date =
+            Clock.System
+                .now()
+                .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+                .date
+                .plus(3, DateTimeUnit.DAY)
+        val actualTime = LocalTime(8, 15)
+        show(
+            1f,
+            nextDate = date,
+            occurrenceAt = date.atTime(actualTime).toInstant(TimeZoneContext.System.currentTimeZone()),
+        )
         val formattedDate =
-            date.format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale))
+            date.toJavaLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
         compose.onNodeWithContentDescription("Edit alarm").assert(
             SemanticsMatcher.expectValue(
                 SemanticsProperties.StateDescription,
@@ -182,6 +204,7 @@ class SunriseDailyLayoutInstrumentedTest {
         val toggle = compose.onNodeWithContentDescription("Alarm").fetchSemanticsNode().boundsInRoot
         val numeric =
             wakeTime
+                .toJavaLocalTime()
                 .format(
                     DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", locale),
                 )
@@ -204,6 +227,7 @@ class SunriseDailyLayoutInstrumentedTest {
         show(1f, width = 390)
         val numeric =
             wakeTime
+                .toJavaLocalTime()
                 .format(
                     DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", locale),
                 )
@@ -293,7 +317,10 @@ class SunriseDailyLayoutInstrumentedTest {
     @Test fun numericTimeKeepsHierarchyWithoutClippingAtLargeText() {
         show(2f)
         val twentyFour = DateFormat.is24HourFormat(context)
-        val numeric = wakeTime.format(DateTimeFormatter.ofPattern(if (twentyFour) "HH:mm" else "h:mm", locale))
+        val numeric =
+            wakeTime
+                .toJavaLocalTime()
+                .format(DateTimeFormatter.ofPattern(if (twentyFour) "HH:mm" else "h:mm", locale))
         val numericLayout = compose.onNodeWithText(numeric, useUnmergedTree = true).textLayout()
         val statusLayout = weekday(DayOfWeek.MONDAY).textLayout()
         assertFalse("The numeric time must not clip: ${numericLayout.diagnostics()}", numericLayout.hasVisualOverflow)
@@ -302,7 +329,7 @@ class SunriseDailyLayoutInstrumentedTest {
             numericLayout.layoutInput.style.fontSize.value >= statusLayout.layoutInput.style.fontSize.value * 1.5f,
         )
         if (!twentyFour) {
-            val period = wakeTime.format(DateTimeFormatter.ofPattern("a", locale))
+            val period = wakeTime.toJavaLocalTime().format(DateTimeFormatter.ofPattern("a", locale))
             val periodLayout = compose.onNodeWithText(period, useUnmergedTree = true).textLayout()
             assertFalse("The period must not clip: ${periodLayout.diagnostics()}", periodLayout.hasVisualOverflow)
             assertTrue(
@@ -313,12 +340,25 @@ class SunriseDailyLayoutInstrumentedTest {
     }
 
     @Test fun weeklyAlarmDoesNotRepeatTodayBelowItsDays() {
-        show(1f, LocalDate.now(ZoneId.systemDefault()))
+        show(
+            1f,
+            Clock.System
+                .now()
+                .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+                .date,
+        )
         compose.onNodeWithText("Today").assertDoesNotExist()
     }
 
     @Test fun weeklyAlarmDoesNotRepeatTomorrowBelowItsDays() {
-        show(1f, LocalDate.now(ZoneId.systemDefault()).plusDays(1))
+        show(
+            1f,
+            Clock.System
+                .now()
+                .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+                .date
+                .plus(1, DateTimeUnit.DAY),
+        )
         compose.onNodeWithText("Tomorrow").assertDoesNotExist()
     }
 
@@ -326,25 +366,42 @@ class SunriseDailyLayoutInstrumentedTest {
         if (DateFormat.is24HourFormat(context)) return
         show(1f)
         val numeric =
-            compose.onNodeWithText(wakeTime.format(DateTimeFormatter.ofPattern("h:mm", locale)), useUnmergedTree = true)
+            compose.onNodeWithText(
+                wakeTime.toJavaLocalTime().format(DateTimeFormatter.ofPattern("h:mm", locale)),
+                useUnmergedTree = true,
+            )
         val period =
-            compose.onNodeWithText(wakeTime.format(DateTimeFormatter.ofPattern("a", locale)), useUnmergedTree = true)
+            compose.onNodeWithText(
+                wakeTime.toJavaLocalTime().format(DateTimeFormatter.ofPattern("a", locale)),
+                useUnmergedTree = true,
+            )
         val numericBaseline = numeric.fetchSemanticsNode().boundsInRoot.top + numeric.textLayout().firstBaseline
         val periodBaseline = period.fetchSemanticsNode().boundsInRoot.top + period.textLayout().firstBaseline
         assertEquals("AM/PM must share the time baseline when it fits", numericBaseline, periodBaseline, 1f)
     }
 
     @Test fun oneNightAlarmRetainsItsChosenDate() {
-        val date = LocalDate.now(ZoneId.systemDefault()).plusDays(3)
+        val date =
+            Clock.System
+                .now()
+                .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+                .date
+                .plus(3, DateTimeUnit.DAY)
         show(1f, nextDate = date, onceDate = date)
         compose
             .onNodeWithText(
-                date.format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale)),
+                date.toJavaLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
             ).assertExists()
     }
 
     @Test fun scheduleAndCheckInStayVisuallyGrouped() {
-        show(1f, LocalDate.now(ZoneId.systemDefault()))
+        show(
+            1f,
+            Clock.System
+                .now()
+                .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+                .date,
+        )
         val dayBottom = markerBounds(DayOfWeek.MONDAY).bottom
         val checkInTop =
             compose
@@ -359,9 +416,13 @@ class SunriseDailyLayoutInstrumentedTest {
         val twentyFour = DateFormat.is24HourFormat(context)
         val skeleton = if (twentyFour) "Hm" else "hm"
         for (testLocale in listOf(Locale.US, Locale.GERMANY, Locale.JAPAN)) {
-            for (time in listOf(LocalTime.MIDNIGHT, LocalTime.NOON, LocalTime.of(23, 5))) {
+            for (time in listOf(LocalTime(0, 0), LocalTime(12, 0), LocalTime(23, 5))) {
                 val pattern = DateFormat.getBestDateTimePattern(testLocale, skeleton)
-                val expected = time.format(DateTimeFormatter.ofPattern(pattern, testLocale)).replace('\u202F', '\u00A0')
+                val expected =
+                    time
+                        .toJavaLocalTime()
+                        .format(DateTimeFormatter.ofPattern(pattern, testLocale))
+                        .replace('\u202F', '\u00A0')
                 assertEquals(expected, timeLabel(time, twentyFour, testLocale))
             }
         }
@@ -369,7 +430,7 @@ class SunriseDailyLayoutInstrumentedTest {
 
     private fun weekday(day: DayOfWeek): SemanticsNodeInteraction =
         compose.onNodeWithContentDescription(
-            "${day.getDisplayName(TextStyle.FULL, locale)}, ${if (day.value <= 5) "selected" else "not selected"}",
+            "${day.toJavaDayOfWeek().getDisplayName(TextStyle.FULL, locale)}, ${if (day.isoDayNumber <= 5) "selected" else "not selected"}",
             useUnmergedTree = true,
         )
 

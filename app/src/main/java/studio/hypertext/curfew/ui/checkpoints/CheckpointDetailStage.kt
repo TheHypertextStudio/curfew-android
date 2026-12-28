@@ -46,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.TimeZoneContext
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.CheckpointSchedule
@@ -69,7 +70,6 @@ import studio.hypertext.curfew.ui.describeHeroSchedule
 import studio.hypertext.curfew.ui.describeQuestionMeta
 import studio.hypertext.curfew.ui.describeWeekdays
 import studio.hypertext.curfew.ui.safeBottomInsetPadding
-import java.time.ZoneId
 
 /** Width above which [FoldableOverviewVariant.HERO_LEFT_QUESTIONS_RIGHT] splits hero and questions horizontally. */
 private val SplitDetailMinWidth = 640.dp
@@ -271,7 +271,7 @@ private fun DetailHeroStage(
 ) {
     val scheme = MaterialTheme.colorScheme
     val scheduler = CheckpointScheduler()
-    val zone = ZoneId.systemDefault()
+    val zone = TimeZoneContext.System.currentTimeZone()
     val nextInstant = if (selected.enabled) scheduler.next(selected, currentInstant(), zone) else null
     val dayLabel = nextInstant?.let { describeNextDayLabel(it, zone) }
     val timeLabel = describeHeroSchedule(selected.schedule)

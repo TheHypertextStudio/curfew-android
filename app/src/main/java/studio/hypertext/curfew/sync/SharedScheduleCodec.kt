@@ -1,5 +1,7 @@
 package studio.hypertext.curfew.sync
 
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
 import studio.hypertext.curfew.alarm.SharedDay
@@ -8,8 +10,6 @@ import studio.hypertext.curfew.protocols.AccountScheduleDaysV1
 import studio.hypertext.curfew.protocols.AccountScheduleModeV1
 import studio.hypertext.curfew.protocols.AccountScheduleV1
 import studio.hypertext.curfew.security.canonicalJsonElement
-import java.time.DayOfWeek
-import java.time.LocalTime
 
 /**
  * Reads and writes the plaintext of one `account_settings` record. A record outside the shared

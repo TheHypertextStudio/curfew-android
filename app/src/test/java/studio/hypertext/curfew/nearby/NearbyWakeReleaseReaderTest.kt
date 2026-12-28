@@ -10,8 +10,9 @@ import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
 import java.net.UnknownHostException
-import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** An unlock heard over Wi-Fi stops the alarm only when the account service would have allowed it. */
 class NearbyWakeReleaseReaderTest {
@@ -55,17 +56,17 @@ class NearbyWakeReleaseReaderTest {
     @Test
     fun yesterdaysUnlockDoesNotStopTodaysAlarm() =
         runBlocking {
-            val today = releasedAt.plusSeconds(86_400)
+            val today = releasedAt.plus(86_400.seconds)
 
             assertNull(
-                reader(offline, now = today.plusSeconds(60)).release(record("unlock-from-mac"), ringing(today)),
+                reader(offline, now = today.plus(60.seconds)).release(record("unlock-from-mac"), ringing(today)),
             )
         }
 
     @Test
     fun anUnlockDatedInTheFutureIsIgnored() =
         runBlocking {
-            val early = releasedAt.minusSeconds(3_600)
+            val early = releasedAt.minus(3_600.seconds)
 
             assertNull(reader(offline, now = early).release(record("unlock-from-mac"), ringing(early)))
         }
@@ -115,7 +116,7 @@ class NearbyWakeReleaseReaderTest {
     private fun reader(
         devices: suspend () -> List<AccountDeviceEnrollment>,
         saved: List<AccountDeviceEnrollment>? = samples.devices,
-        now: Instant = releasedAt.plusSeconds(30),
+        now: Instant = releasedAt.plus(30.seconds),
     ) = NearbyWakeReleaseReader(
         account = FakeAccount(phone, devices),
         savedDevices = { saved },
@@ -124,7 +125,7 @@ class NearbyWakeReleaseReaderTest {
         serviceTimeout = 50.milliseconds,
     )
 
-    private fun ringing(startedAt: Instant = releasedAt.minusSeconds(60)) =
+    private fun ringing(startedAt: Instant = releasedAt.minus(60.seconds)) =
         AlarmCampaignState.Ringing(
             campaignId = CAMPAIGN,
             attempt = 1,
@@ -138,7 +139,7 @@ class NearbyWakeReleaseReaderTest {
         AlarmCampaignState.Quiet(
             campaignId = CAMPAIGN,
             completedAttempt = 1,
-            nextAttemptAt = releasedAt.plusSeconds(50),
+            nextAttemptAt = releasedAt.plus(50.seconds),
             policy = POLICY,
             selectedDeviceIds = setOf(phone),
         )

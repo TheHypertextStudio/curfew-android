@@ -2,10 +2,12 @@ package studio.hypertext.curfew.alarm
 
 import studio.hypertext.curfew.protocols.AlarmConfiguration
 import studio.hypertext.curfew.protocols.Result
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
-private val MINIMUM_RING_DURATION: Duration = Duration.ofSeconds(30)
+private val MINIMUM_RING_DURATION: Duration = 30.seconds
 
 data class AlarmRecurrencePolicy(
     val ringDuration: Duration,
@@ -15,21 +17,21 @@ data class AlarmRecurrencePolicy(
         require(ringDuration >= MINIMUM_RING_DURATION) {
             "ringDuration must be at least 30 seconds"
         }
-        require(!quietDuration.isNegative) { "quietDuration cannot be negative" }
+        require(!quietDuration.isNegative()) { "quietDuration cannot be negative" }
     }
 
     companion object {
         fun default(): AlarmRecurrencePolicy =
             AlarmRecurrencePolicy(
-                ringDuration = Duration.ofMinutes(2),
-                quietDuration = Duration.ofMinutes(1),
+                ringDuration = 2.minutes,
+                quietDuration = 1.minutes,
             )
 
         fun fromProtocol(configuration: AlarmConfiguration): AlarmRecurrencePolicy {
             val policy =
                 AlarmRecurrencePolicy(
-                    ringDuration = Duration.ofSeconds(configuration.ringDurationSeconds),
-                    quietDuration = Duration.ofSeconds(configuration.quietIntervalSeconds),
+                    ringDuration = (configuration.ringDurationSeconds).seconds,
+                    quietDuration = (configuration.quietIntervalSeconds).seconds,
                 )
             require(configuration.selectedDeviceIds.isNotEmpty())
             return policy
@@ -228,17 +230,13 @@ fun AlarmCampaignState.campaignStartedAt(): Instant =
 
         is AlarmCampaignState.Ringing -> {
             ringStartedAt.minus(
-                policy.ringDuration
-                    .plus(policy.quietDuration)
-                    .multipliedBy((attempt - 1).toLong()),
+                (policy.ringDuration + policy.quietDuration) * (attempt - 1),
             )
         }
 
         is AlarmCampaignState.Quiet -> {
             nextAttemptAt.minus(
-                policy.ringDuration
-                    .plus(policy.quietDuration)
-                    .multipliedBy(completedAttempt.toLong()),
+                (policy.ringDuration + policy.quietDuration) * completedAttempt,
             )
         }
 

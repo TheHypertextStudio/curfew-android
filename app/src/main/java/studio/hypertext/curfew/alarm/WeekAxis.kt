@@ -1,6 +1,5 @@
 package studio.hypertext.curfew.alarm
-
-import java.time.LocalTime
+import kotlinx.datetime.LocalTime
 
 private const val MINUTES_PER_DAY = 24 * 60
 private const val EARLIEST_EVENING = 20 * 60

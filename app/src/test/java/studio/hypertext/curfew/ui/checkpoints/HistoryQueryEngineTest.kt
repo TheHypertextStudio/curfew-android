@@ -1,5 +1,8 @@
 package studio.hypertext.curfew.ui.checkpoints
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -8,17 +11,14 @@ import studio.hypertext.curfew.checkpoint.Answer
 import studio.hypertext.curfew.checkpoint.CheckpointResponse
 import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.checkpoint.ResponseStatus
-import java.time.Instant
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZoneOffset
+import kotlin.time.Instant
 
 /**
  * JVM tests for [HistoryQueryEngine]: month filtering, search, checkpoint filtering, summaries and trends over in-memory [HistoryRecord]s.
  * All records are built in UTC so day boundaries are deterministic; no Android framework or clock is involved.
  */
 class HistoryQueryEngineTest {
-    private val zone = ZoneOffset.UTC
+    private val zone = TimeZone.UTC
 
     private fun record(
         id: String,
@@ -55,11 +55,11 @@ class HistoryQueryEngineTest {
                 record("r5", "c1", "Other month", "2025-11-10T09:00:00Z", ResponseStatus.ANSWERED),
             )
 
-        val map = HistoryQueryEngine.monthDayActivity(records, YearMonth.of(2026, 12), null, zone)
-        assertEquals(DayActivity.ANSWERED, map[LocalDate.of(2026, 12, 1)])
-        assertEquals(DayActivity.MIXED, map[LocalDate.of(2026, 12, 2)])
-        assertEquals(DayActivity.ATTENTION, map[LocalDate.of(2026, 12, 3)])
-        assertFalse(map.containsKey(LocalDate.of(2025, 11, 10)))
+        val map = HistoryQueryEngine.monthDayActivity(records, YearMonth(2026, 12), null, zone)
+        assertEquals(DayActivity.ANSWERED, map[LocalDate(2026, 12, 1)])
+        assertEquals(DayActivity.MIXED, map[LocalDate(2026, 12, 2)])
+        assertEquals(DayActivity.ATTENTION, map[LocalDate(2026, 12, 3)])
+        assertFalse(map.containsKey(LocalDate(2025, 11, 10)))
     }
 
     @Test

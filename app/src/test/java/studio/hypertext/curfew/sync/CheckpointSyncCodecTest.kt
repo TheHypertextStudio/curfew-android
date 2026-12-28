@@ -1,5 +1,8 @@
 package studio.hypertext.curfew.sync
 
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -18,11 +21,8 @@ import studio.hypertext.curfew.checkpoint.CheckpointResponse
 import studio.hypertext.curfew.checkpoint.CheckpointSchedule
 import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.checkpoint.ResponseStatus
-import java.time.DayOfWeek
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalTime
-import java.time.ZoneId
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /**
  * Pins the Curfew Protocols 0.1.0 checkpoint wire format: schedule and question
@@ -54,7 +54,7 @@ class CheckpointSyncCodecTest {
                         options = listOf("Work", "Exercise", "Read"),
                     ),
                 ),
-            schedule = CheckpointSchedule.Fixed(LocalTime.of(8, 30)),
+            schedule = CheckpointSchedule.Fixed(LocalTime(8, 30)),
             weekdays = setOf(DayOfWeek.WEDNESDAY, DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
             cue = CheckpointCue.VIBRATE,
             enabled = false,
@@ -75,7 +75,7 @@ class CheckpointSyncCodecTest {
                         highLabel = "Great",
                     ),
                 ),
-            schedule = CheckpointSchedule.Window(LocalTime.of(14, 0), LocalTime.of(16, 0)),
+            schedule = CheckpointSchedule.Window(LocalTime(14, 0), LocalTime(16, 0)),
             weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
             cue = CheckpointCue.CHIME,
         )
@@ -88,9 +88,9 @@ class CheckpointSyncCodecTest {
             questions = listOf(CheckpointQuestion.YesNo(id = "on-track", prompt = "Still on track?")),
             schedule =
                 CheckpointSchedule.Interval(
-                    from = LocalTime.of(9, 0),
-                    until = LocalTime.of(17, 30),
-                    every = Duration.ofMinutes(90),
+                    from = LocalTime(9, 0),
+                    until = LocalTime(17, 30),
+                    every = 90.minutes,
                 ),
             weekdays = setOf(DayOfWeek.SATURDAY),
             cue = CheckpointCue.SILENT,
@@ -285,7 +285,7 @@ class CheckpointSyncCodecTest {
                         answers = emptyMap(),
                     ),
             )
-        assertNull(CheckpointEntryCodec.encodeEntry(open, ZoneId.of("America/Los_Angeles")))
+        assertNull(CheckpointEntryCodec.encodeEntry(open, TimeZoneContext.System.get("America/Los_Angeles")))
     }
 
     @Test
@@ -293,7 +293,8 @@ class CheckpointSyncCodecTest {
         val wire =
             parse(
                 checkNotNull(
-                    CheckpointEntryCodec.encodeEntry(resolvedRecord(), ZoneId.of("America/Los_Angeles")),
+                    CheckpointEntryCodec
+                        .encodeEntry(resolvedRecord(), TimeZoneContext.System.get("America/Los_Angeles")),
                 ),
             )
 
@@ -337,7 +338,7 @@ class CheckpointSyncCodecTest {
                     ),
                 prompts = emptyMap(),
             )
-        val wire = parse(checkNotNull(CheckpointEntryCodec.encodeEntry(skipped, ZoneId.of("UTC"))))
+        val wire = parse(checkNotNull(CheckpointEntryCodec.encodeEntry(skipped, TimeZoneContext.System.get("UTC"))))
         assertEquals("skipped", wire["status"]?.jsonPrimitive?.content)
         assertEquals("2026-11-30", wire["askedOn"]?.jsonPrimitive?.content)
         assertNull(wire["resolvedAt"])

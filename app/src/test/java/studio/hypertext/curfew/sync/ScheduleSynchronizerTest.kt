@@ -1,6 +1,9 @@
 package studio.hypertext.curfew.sync
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -15,10 +18,8 @@ import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
 import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
 import studio.hypertext.curfew.security.EncryptedRecordSealer
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalTime
-import java.time.ZoneOffset
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** Runs two devices against an in-memory account that keeps the newest version of each record. */
 class ScheduleSynchronizerTest {
@@ -31,7 +32,7 @@ class ScheduleSynchronizerTest {
     private val tablet = Device("dddddddd-0000-4000-8000-000000000002", week(9))
     private val allOff =
         DayOfWeek.entries.associateWith {
-            SharedDay(off = true, lock = LocalTime.of(23, 0), unlock = LocalTime.of(7, 0))
+            SharedDay(off = true, lock = LocalTime(23, 0), unlock = LocalTime(7, 0))
         }
 
     @Test
@@ -115,7 +116,7 @@ class ScheduleSynchronizerTest {
             // Sunday evening: Monday's alarm is less than a day away.
             clock = Instant.parse("2026-12-27T20:00:00Z")
             tablet.plan = week(7)
-            tablet.agreed = AgreedWeek(week(7), Instant.EPOCH)
+            tablet.agreed = AgreedWeek(week(7), Instant.fromEpochSeconds(0))
             tablet.sync()
 
             assertEquals(week(7), tablet.plan)
@@ -156,13 +157,13 @@ class ScheduleSynchronizerTest {
     @Test
     fun onlyARepeatingAlarmThatIsOnIsShared() =
         runBlocking {
-            val alarm = SunriseSchedule("id", LocalTime.of(7, 0), null, setOf(DayOfWeek.MONDAY), enabled = false)
+            val alarm = SunriseSchedule("id", LocalTime(7, 0), null, setOf(DayOfWeek.MONDAY), enabled = false)
             var saved = alarm
             val store = AlarmSharedWeekStore({ saved }, { saved = it }, { null }, {})
 
             assertNull(store.localPlan())
             saved = alarm.copy(enabled = true)
-            assertEquals(WeekPlan(mapOf(DayOfWeek.MONDAY to Night(LocalTime.of(7, 0)))), store.localPlan())
+            assertEquals(WeekPlan(mapOf(DayOfWeek.MONDAY to Night(LocalTime(7, 0)))), store.localPlan())
         }
 
     /** Stores the week another device wrote before these two signed in. */
@@ -179,7 +180,7 @@ class ScheduleSynchronizerTest {
                 namespace = EncryptedRecordNamespace.AccountSettings,
                 keyEpoch = TEST_KEY_EPOCH,
                 recordId = id,
-                updatedAt = clock.minusSeconds(60),
+                updatedAt = clock.minus(60.seconds),
                 version = 1,
                 writerCounter = 1,
                 writerDeviceId = id,
@@ -196,14 +197,14 @@ class ScheduleSynchronizerTest {
     }
 
     private fun tick() {
-        clock = clock.plusSeconds(60)
+        clock = clock.plus(60.seconds)
     }
 
     /** A week of one Monday night and one Thursday night that end at [hour]. */
     private fun week(hour: Int) =
         WeekPlan(
             listOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY).associateWith {
-                Night(LocalTime.of(hour, 0), LocalTime.of(23, 0))
+                Night(LocalTime(hour, 0), LocalTime(23, 0))
             },
         )
 
@@ -224,7 +225,7 @@ class ScheduleSynchronizerTest {
                 signer = { signRecord(keys, it) },
                 reserveWriterCounter = { if (outboxBlocked) null else ++counter },
                 now = { clock },
-                zone = { ZoneOffset.UTC },
+                zone = { TimeZone.UTC },
             )
 
         init {
