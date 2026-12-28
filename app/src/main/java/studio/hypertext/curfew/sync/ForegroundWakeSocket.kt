@@ -12,6 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import studio.hypertext.curfew.config.ProductionServices
 import java.net.URI
 
@@ -33,6 +35,7 @@ class ForegroundWakeSocket(
         deviceProof: String,
         onCiphertextRecordAvailable: () -> Unit,
         onDisconnected: () -> Unit,
+        onRemoteCommandAvailable: () -> Unit = {},
     ) {
         require(ProductionServices.isSyncSocket(endpoint))
         require(bearerToken.isNotBlank())
@@ -53,7 +56,11 @@ class ForegroundWakeSocket(
                         for (frame in incoming) {
                             val text = (frame as? Frame.Text)?.readText() ?: continue
                             if (text.length <= CurfewHttpClient.DEFAULT_MAX_BYTES) {
-                                onCiphertextRecordAvailable()
+                                if (isRemoteCommandFrame(text)) {
+                                    onRemoteCommandAvailable()
+                                } else {
+                                    onCiphertextRecordAvailable()
+                                }
                             }
                         }
                     }
@@ -70,5 +77,11 @@ class ForegroundWakeSocket(
     fun close() {
         socketJob?.cancel()
         socketJob = null
+    }
+
+    private fun isRemoteCommandFrame(text: String): Boolean {
+        val obj = runCatching { CurfewHttpClient.json.decodeFromString<JsonObject>(text) }.getOrNull() ?: return false
+        val type = obj["type"] as? JsonPrimitive ?: return false
+        return type.isString && type.content == "command"
     }
 }

@@ -46,6 +46,7 @@ import studio.hypertext.curfew.security.SecretStore
 import studio.hypertext.curfew.sync.CurfewHttpClient
 import studio.hypertext.curfew.sync.ForegroundWakeSocket
 import studio.hypertext.curfew.sync.WakeStatusPollScheduler
+import studio.hypertext.curfew.sync.WakeSyncScheduler
 import javax.inject.Inject
 import kotlin.time.Clock
 
@@ -293,49 +294,35 @@ class PerpetualAlarmService : Service() {
         ) {
             return
         }
-        serviceScope.launch {
-            val token =
-                withContext(Dispatchers.IO) {
-                    secretStore
-                        .get(ProductionServices.ACCESS_TOKEN_KEY)
-                        ?.toString(Charsets.UTF_8)
-                } ?: return@launch
-            val campaign =
-                java.net.URLEncoder.encode(
-                    campaignId,
-                    Charsets.UTF_8,
-                )
-            val credentials =
-                acquireActiveSyncCredentials(
-                    proofAuthenticator = NativeDeviceProofAuthenticator(this@PerpetualAlarmService, httpClient),
-                    tokenRefresher = tokenRefresher,
-                    accessToken = token,
-                    canonicalUrl = "${ProductionServices.SYNC_ORIGIN}/sync/socket?campaignId=$campaign",
-                ) ?: return@launch
-            val socket =
-                ForegroundWakeSocket(
-                    client = CurfewHttpClient.webSocket,
-                    scope = serviceScope,
-                )
-            wakeSocket = socket
-            suspendRunCatching {
-                socket.connect(
-                    endpoint =
-                        java.net.URI(
-                            "${ProductionServices.SYNC_SOCKET_ORIGIN}/sync/socket?campaignId=$campaign",
-                        ),
-                    bearerToken = credentials.token,
-                    deviceId = credentials.deviceId,
-                    deviceProof = credentials.deviceProof,
-                    onCiphertextRecordAvailable = {
-                        WakeStatusPollScheduler.schedule(this@PerpetualAlarmService, campaignId)
-                    },
-                    onDisconnected = {
-                        // The bounded foreground poll remains authoritative when the socket drops.
-                    },
-                )
-            }.onFailure { socket.close() }
-        }
+        serviceScope.launch { connectWakeSocket(campaignId) }
+    }
+
+    private suspend fun connectWakeSocket(campaignId: String) {
+        val token =
+            withContext(Dispatchers.IO) {
+                secretStore.get(ProductionServices.ACCESS_TOKEN_KEY)?.toString(Charsets.UTF_8)
+            } ?: return
+        val campaign = java.net.URLEncoder.encode(campaignId, Charsets.UTF_8)
+        val credentials =
+            acquireActiveSyncCredentials(
+                proofAuthenticator = NativeDeviceProofAuthenticator(this, httpClient),
+                tokenRefresher = tokenRefresher,
+                accessToken = token,
+                canonicalUrl = "${ProductionServices.SYNC_ORIGIN}/sync/socket?campaignId=$campaign",
+            ) ?: return
+        val socket = ForegroundWakeSocket(client = CurfewHttpClient.webSocket, scope = serviceScope)
+        wakeSocket = socket
+        suspendRunCatching {
+            socket.connect(
+                endpoint = java.net.URI("${ProductionServices.SYNC_SOCKET_ORIGIN}/sync/socket?campaignId=$campaign"),
+                bearerToken = credentials.token,
+                deviceId = credentials.deviceId,
+                deviceProof = credentials.deviceProof,
+                onCiphertextRecordAvailable = { WakeStatusPollScheduler.schedule(this, campaignId) },
+                onDisconnected = {},
+                onRemoteCommandAvailable = { WakeSyncScheduler.accelerate(this) },
+            )
+        }.onFailure { socket.close() }
     }
 
     companion object {
