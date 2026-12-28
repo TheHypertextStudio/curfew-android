@@ -18,8 +18,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import studio.hypertext.curfew.docket.DocketConnection
-import java.util.UUID
 import javax.inject.Inject
+import kotlin.uuid.Uuid
 
 /** A launchable app the owner can put on an allow list. */
 data class PickableApp(
@@ -130,7 +130,7 @@ internal class WorkBlocksViewModel
                 val settings = preferences.readWorkBlockSettings()
                 val claim =
                     WorkBlockClaim(
-                        key = "manual:${UUID.randomUUID()}",
+                        key = "manual:${Uuid.random()}",
                         source = WorkBlockSource.MANUAL,
                         label = "Focus",
                         startEpochMs = now,
@@ -144,7 +144,7 @@ internal class WorkBlocksViewModel
                         suppressedKeys = preferences.readSuppressedClaimKeys(),
                         nowEpochMs = now,
                         nowElapsedMs = runtime.elapsedRealtimeMillis(),
-                        newSessionId = { UUID.randomUUID().toString() },
+                        newSessionId = { Uuid.random().toString() },
                     )
                 preferences.saveReconciliation(result.session, result.suppressedKeys)
             }

@@ -32,7 +32,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * Runs opt-in emulator fixtures for offline ring/quiet cadence and for observing delivery
@@ -203,7 +203,7 @@ class PersistentCadenceJourneyInstrumentedTest {
                     InstrumentationRegistry.getArguments().getString("fixtureDelaySeconds")?.toLong() ?: 10L
                 require(delaySeconds in 10L..7_200L)
                 val start = Instant.now().plusSeconds(delaySeconds).atZone(ZoneId.systemDefault())
-                val scheduleId = "cadence-process-loss-${UUID.randomUUID()}"
+                val scheduleId = "cadence-process-loss-${Uuid.random()}"
                 val saved =
                     scheduler
                         .save(
@@ -267,7 +267,7 @@ class PersistentCadenceJourneyInstrumentedTest {
 
     private suspend fun scheduleCadenceAlarm(callbackId: String): Pair<String, String> {
         val start = Instant.now().plusSeconds(4).atZone(ZoneOffset.UTC)
-        val scheduleId = "cadence-${UUID.randomUUID()}"
+        val scheduleId = "cadence-${Uuid.random()}"
         val saved =
             scheduler
                 .save(

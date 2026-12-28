@@ -5,7 +5,7 @@ import io.ktor.client.HttpClient
 import studio.hypertext.curfew.security.AccountKeyMaterialStore
 import studio.hypertext.curfew.security.AndroidDeviceEncryptionKey
 import studio.hypertext.curfew.sync.CurfewHttpClient
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 /** Coordinates Android account key-recovery state transitions and peer root-key distribution. */
 class AndroidAccountRecovery(
@@ -43,7 +43,7 @@ class AndroidAccountRecovery(
     fun pendingState(): AccountRecoveryState? =
         keyStore.pendingRecoveryKey()?.let { key ->
             AccountRecoveryState.SaveRecoveryKey(
-                Base64.getUrlEncoder().withoutPadding().encodeToString(key),
+                Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(key),
             )
         }
 }

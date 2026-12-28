@@ -15,13 +15,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.hypertext.curfew.persistence.CurfewPreferences
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 class SoundConfirmationPreferencesInstrumentedTest {
     @Test fun legacyAutomaticPlaybackFlagDoesNotCountAsHearing() =
         runBlocking {
             val context = ApplicationProvider.getApplicationContext<Context>()
-            val file = context.cacheDir.resolve("sound-${UUID.randomUUID()}.preferences_pb")
+            val file = context.cacheDir.resolve("sound-${Uuid.random()}.preferences_pb")
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             val store = PreferenceDataStoreFactory.create(scope = scope, produceFile = { file })
             try {

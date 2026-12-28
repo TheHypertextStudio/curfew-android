@@ -18,7 +18,7 @@ import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.WeekPlan
 import java.time.DayOfWeek
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * Edits the bedtime and wake time of each morning for the primary Sunrise alarm.
@@ -42,7 +42,7 @@ internal fun SunriseScheduleEditor(
     initialWeekdayMask: Int? = null,
 ) {
     val saved = alarm?.schedule
-    val id = rememberSaveable { initialDraft?.id ?: saved?.id ?: UUID.randomUUID().toString() }
+    val id = rememberSaveable { initialDraft?.id ?: saved?.id ?: Uuid.random().toString() }
     var planText by rememberSaveable { mutableStateOf(startingPlan(initialDraft, saved, initialWeekdayMask).encode()) }
     val plan = WeekPlan.decode(planText)
     var selected by rememberSaveable { mutableStateOf(DayOfWeek.entries.first { it in plan.days }) }

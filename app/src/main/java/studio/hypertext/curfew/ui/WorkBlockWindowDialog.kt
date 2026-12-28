@@ -27,7 +27,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * Edits one weekly work window: its days, start and end, and which allow-list profile it uses.
@@ -45,7 +45,7 @@ internal fun WorkBlockWindowDialog(
     var end by rememberSaveable { mutableIntStateOf(DEFAULT_END) }
     var profile by rememberSaveable { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
-    val draft = WeeklyWorkWindow(UUID.randomUUID().toString(), days.toSet(), start, end, profile)
+    val draft = WeeklyWorkWindow(Uuid.random().toString(), days.toSet(), start, end, profile)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("New work window") },

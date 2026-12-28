@@ -13,7 +13,7 @@ import studio.hypertext.curfew.protocols.RecoveryKeyEnvelope
 import studio.hypertext.curfew.protocols.RootKeyEnvelope
 import studio.hypertext.curfew.protocols.RootKeyEnvelopeInfo
 import studio.hypertext.curfew.security.AccountRootKeyRecovery
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 class AccountRecoveryCoordinatorTest {
     @Test
@@ -214,5 +214,5 @@ class AccountRecoveryCoordinatorTest {
             salt = "S".repeat(22),
         )
 
-    private fun encode(value: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(value)
+    private fun encode(value: ByteArray): String = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(value)
 }

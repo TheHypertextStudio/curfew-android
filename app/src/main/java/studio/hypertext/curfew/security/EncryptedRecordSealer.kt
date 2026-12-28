@@ -4,15 +4,14 @@ import studio.hypertext.curfew.protocols.CipherSuite
 import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
 import studio.hypertext.curfew.protocols.SignatureAlgorithm
-import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Instant
-import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import kotlin.io.encoding.Base64
 
 fun interface RecordSigner {
     /** Returns a 64-byte IEEE P1363 r || s ES256 signature. */
@@ -86,10 +85,10 @@ private fun encryptRecord(
     val namespaceKey =
         hkdfSha256(
             inputKeyMaterial = rootKey,
-            salt = "curfew-encrypted-record-v2".toByteArray(StandardCharsets.UTF_8),
+            salt = "curfew-encrypted-record-v2".toByteArray(Charsets.UTF_8),
             info =
                 "namespace=${header.namespace.value};keyEpoch=${header.keyEpoch}"
-                    .toByteArray(StandardCharsets.UTF_8),
+                    .toByteArray(Charsets.UTF_8),
             length = 32,
         )
     val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -122,7 +121,7 @@ private class SealedRecordHeader(
             "version" to version,
             "writerCounter" to writerCounter,
             "writerDeviceId" to writerDeviceId,
-        ).toByteArray(StandardCharsets.UTF_8)
+        ).toByteArray(Charsets.UTF_8)
 
     fun signatureInput(
         aadDigest: String,
@@ -142,7 +141,7 @@ private class SealedRecordHeader(
             "version" to version,
             "writerCounter" to writerCounter,
             "writerDeviceId" to writerDeviceId,
-        ).toByteArray(StandardCharsets.UTF_8)
+        ).toByteArray(Charsets.UTF_8)
 }
 
 internal fun hkdfSha256(
@@ -232,4 +231,4 @@ internal fun quoteJson(value: String): String =
         append('"')
     }
 
-internal fun base64Url(value: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(value)
+internal fun base64Url(value: ByteArray): String = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(value)

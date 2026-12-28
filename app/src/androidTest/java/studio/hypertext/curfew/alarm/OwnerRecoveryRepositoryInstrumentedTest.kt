@@ -13,14 +13,14 @@ import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.platform.AlarmOwnerRecoveryRepository
 import studio.hypertext.curfew.platform.AlarmRuntimeRepository
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 class OwnerRecoveryRepositoryInstrumentedTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val database = CurfewDatabase.open(context)
     private val runtime = AlarmRuntimeRepository(context)
     private val repository = AlarmOwnerRecoveryRepository(context)
-    private val id = UUID.randomUUID().toString()
+    private val id = Uuid.random().toString()
     private val reason = "My check-in is unavailable and I need to leave for work this morning."
     private val now = Instant.now()
     private val ringing =

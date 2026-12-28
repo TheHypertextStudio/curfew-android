@@ -38,7 +38,7 @@ import studio.hypertext.curfew.platform.createAndroidPlaceCheckInRepository
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import java.time.Instant
 import java.time.ZoneOffset
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * Exercises scheduled Sunrise playback and local or verifier release on an isolated Android
@@ -120,7 +120,7 @@ class SunriseReleaseJourneyInstrumentedTest {
         val saved =
             scheduler.save(
                 SunriseSchedule(
-                    id = UUID.randomUUID().toString(),
+                    id = Uuid.random().toString(),
                     wakeTime = start.toLocalTime(),
                     onceDate = start.toLocalDate(),
                     weekdays = emptySet(),
@@ -253,7 +253,7 @@ class SunriseReleaseJourneyInstrumentedTest {
                     assertEquals("Morning check-in", (runtime.load(id) as AlarmCampaignState.Satisfied).conditionLabel)
                     assertEquals(null, scheduler.state.first()?.occurrence)
                     assertNotNull(scheduler.state.first()?.completedThrough)
-                    assertTrue("Expected actual TLS callback exchanges", verifier.requests.get() >= 11)
+                    assertTrue("Expected actual TLS callback exchanges", verifier.requests.load() >= 11)
                     worker.doWork()
                     assertFalse(ringingNotification())
                 } finally {

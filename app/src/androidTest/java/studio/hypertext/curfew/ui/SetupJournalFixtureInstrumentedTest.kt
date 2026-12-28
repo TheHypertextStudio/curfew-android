@@ -17,7 +17,7 @@ import studio.hypertext.curfew.persistence.FirstUsePreferences
 import studio.hypertext.curfew.platform.AlarmRuntimeRepository
 import studio.hypertext.curfew.platform.SunriseScheduler
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 class SetupJournalFixtureInstrumentedTest {
     @Test fun rejectsPendingCampaignWithoutASavedOccurrence(): Unit =
@@ -31,7 +31,7 @@ class SetupJournalFixtureInstrumentedTest {
             assertNull("Fixture needs no saved occurrence", alarm?.occurrence)
             val preferences = CurfewPreferences(context).state.first()
             val introduction = FirstUsePreferences(context).state.first()
-            val id = "setup-guard-${UUID.randomUUID()}"
+            val id = "setup-guard-${Uuid.random()}"
             val now = Instant.now()
             val ringing =
                 AlarmCampaignState

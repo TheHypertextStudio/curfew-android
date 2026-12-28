@@ -20,12 +20,12 @@ import studio.hypertext.curfew.platform.AlarmRuntimeRepository
 import studio.hypertext.curfew.platform.AndroidAlarmClockGateway
 import studio.hypertext.curfew.platform.cleanupAlarmFixture
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /** The window flag proves our presentation request, not that an OEM unlocks the keyguard. */
 class AlarmKeyguardPresentationInstrumentedTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val id = UUID.randomUUID().toString()
+    private val id = Uuid.random().toString()
 
     @Before
     fun requireEmptyAlarmQueue() =

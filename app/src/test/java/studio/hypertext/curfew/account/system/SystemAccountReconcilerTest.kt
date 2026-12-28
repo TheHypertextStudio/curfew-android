@@ -19,7 +19,7 @@ import studio.hypertext.curfew.account.AccountIdentity
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import java.io.File
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 /**
  * Verifies [SystemAccountReconciler] upgrade migration and background removal reconciliation.
@@ -33,9 +33,10 @@ class SystemAccountReconcilerTest {
             withPreferences { preferences ->
                 preferences.setAccountSignedIn(true)
                 preferences.setAccountEnrolled(true)
-                val header = Base64.getUrlEncoder().withoutPadding().encodeToString("""{"alg":"ES256"}""".toByteArray())
+                val header =
+                    Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode("""{"alg":"ES256"}""".toByteArray())
                 val payload =
-                    Base64.getUrlEncoder().withoutPadding().encodeToString(
+                    Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(
                         """{"sub":"sub-123456","email":"migrated@thecurfew.app"}""".toByteArray(),
                     )
                 val secrets =

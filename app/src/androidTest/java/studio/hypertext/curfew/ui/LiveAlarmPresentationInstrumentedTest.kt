@@ -22,7 +22,7 @@ import studio.hypertext.curfew.platform.AlarmRuntimeRepository
 import studio.hypertext.curfew.platform.AndroidAlarmClockGateway
 import studio.hypertext.curfew.platform.cleanupAlarmFixture
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * Checks that the Activity renders the occurrence's check-in, updates to quiet, and clears
@@ -41,7 +41,7 @@ class LiveAlarmPresentationInstrumentedTest {
             )
             val runtime = AlarmRuntimeRepository(context)
             check(runtime.pending().isEmpty()) { "Do not run the fixture with an active alarm" }
-            val id = UUID.randomUUID().toString()
+            val id = Uuid.random().toString()
             val configurations = CallbackConfigurationRepository(context)
             val connection =
                 configurations.save(

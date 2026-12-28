@@ -22,7 +22,7 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Instant
 import java.time.ZoneId
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 /**
  * Builds `DeviceStatusPublication` JSON matching `curfew-protocols/schemas/sync.json`
@@ -82,14 +82,14 @@ object DeviceStatusFactory {
                     "${activeSession.wallClockExpiryEpochMs}:${activeSession.label}:$chosen:$allowed"
             }
         val hash = MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray(Charsets.UTF_8))
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(hash)
+        return Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(hash)
     }
 
     /** Generates a 24-byte random cursor encoded as 32 URL-safe characters. */
     fun randomCursor(): String {
         val bytes = ByteArray(24)
         secureRandom.nextBytes(bytes)
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        return Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(bytes)
     }
 }
 

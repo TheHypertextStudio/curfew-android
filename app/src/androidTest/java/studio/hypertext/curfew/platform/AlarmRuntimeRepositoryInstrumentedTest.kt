@@ -16,12 +16,12 @@ import studio.hypertext.curfew.protocols.UnlockAuthority
 import studio.hypertext.curfew.protocols.UnlockRecordV1
 import studio.hypertext.curfew.protocols.UnlockSubject
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 class AlarmRuntimeRepositoryInstrumentedTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val repository = AlarmRuntimeRepository(context)
-    private val id = UUID.randomUUID().toString()
+    private val id = Uuid.random().toString()
     private val now = Instant.parse("2026-10-20T14:00:00Z")
     private val ringing =
         AlarmCampaignEngine().advanceTo(
@@ -58,8 +58,8 @@ class AlarmRuntimeRepositoryInstrumentedTest {
     fun anOverrideIsKeptInHistoryOnlyWhenItEndsTheAlarm() =
         runBlocking {
             val engine = AlarmCampaignEngine()
-            val first = UUID.randomUUID().toString()
-            val late = UUID.randomUUID().toString()
+            val first = Uuid.random().toString()
+            val late = Uuid.random().toString()
             repository.save(ringing)
             listOf(first, late).forEach { overrideId ->
                 val overridden = engine.override(ringing, now.plusSeconds(1), overrideId, now.plusSeconds(60))
@@ -83,7 +83,7 @@ class AlarmRuntimeRepositoryInstrumentedTest {
             reason = "Fixture override",
             schemaVersion = 1,
             startsAt = now.toString(),
-            targetDeviceIds = listOf(UUID.randomUUID().toString()),
+            targetDeviceIds = listOf(Uuid.random().toString()),
         )
 
     @Test

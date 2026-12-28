@@ -7,7 +7,7 @@ import kotlinx.coroutines.withContext
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.protocols.CallbackDefinition
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 class AndroidWakeConditionSetup(
     context: Context,
@@ -39,7 +39,7 @@ class AndroidWakeConditionSetup(
             val now = Instant.now()
             HttpsCallbackClient(InMemoryNonceLedger()).poll(
                 definition,
-                UUID.randomUUID().toString(),
+                Uuid.random().toString(),
                 now,
                 now,
             )

@@ -4,16 +4,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
 import java.time.Instant
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 class EncryptedRecordSealerTest {
     @Test
     fun `AES GCM record fields match the shared protocol golden vector`() {
         val rootKey =
-            Base64.getUrlDecoder().decode(
+            Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(
                 "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8",
             )
-        val nonce = Base64.getUrlDecoder().decode("oKGio6Slpqeoqaqr")
+        val nonce = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode("oKGio6Slpqeoqaqr")
         val record =
             EncryptedRecordSealer { ByteArray(64) }.seal(
                 plaintextCanonical = "{\"enabled\":true,\"maximumAttempts\":3}".toByteArray(),

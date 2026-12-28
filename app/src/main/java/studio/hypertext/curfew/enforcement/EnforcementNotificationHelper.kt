@@ -9,7 +9,6 @@ import android.text.format.DateFormat
 import androidx.core.app.NotificationCompat
 import studio.hypertext.curfew.MainActivity
 import studio.hypertext.curfew.R
-import java.util.Date
 
 /**
  * Builds the ongoing protection notification, including its route back to Curfew and the
@@ -125,7 +124,7 @@ object EnforcementNotificationHelper {
         context: Context,
         session: EnforcementSession,
     ): String {
-        val end = session.claims.latestFixedEnd()?.let { DateFormat.getTimeFormat(context).format(Date(it)) }
+        val end = session.claims.latestFixedEnd()?.let { DateFormat.getTimeFormat(context).format(it) }
         val task = session.claims.openEndedLabel()
         return when {
             end != null && task != null -> {

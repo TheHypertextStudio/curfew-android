@@ -24,7 +24,6 @@ import studio.hypertext.curfew.security.EncryptedRecordSealer
 import studio.hypertext.curfew.security.base64Url
 import studio.hypertext.curfew.security.canonicalJson
 import studio.hypertext.curfew.security.hkdfSha256
-import java.nio.charset.StandardCharsets
 import java.security.KeyPairGenerator
 import java.security.MessageDigest
 import java.security.Signature
@@ -129,7 +128,7 @@ class CheckpointSyncTransportTest {
         val decodedWire = Json.decodeFromString(EncryptedRecord.serializer(), wire)
         assertEquals(EncryptedRecordNamespace.Checkpoints, decodedWire.namespace)
 
-        val plaintext = testOpener(pair.public).open(decodedWire, rootKey).toString(StandardCharsets.UTF_8)
+        val plaintext = testOpener(pair.public).open(decodedWire, rootKey).toString(Charsets.UTF_8)
         val decoded = CheckpointSyncCodec.decodeDefinition(plaintext)
         assertTrue(decoded.deleted)
         assertEquals(sampleDefinition(), decoded.definition)
@@ -167,7 +166,7 @@ class CheckpointSyncTransportTest {
                 ),
             )
         assertEquals(EncryptedRecordNamespace.CheckpointEntries, sealed.namespace)
-        val plaintext = testOpener(pair.public).open(sealed, rootKey).toString(StandardCharsets.UTF_8)
+        val plaintext = testOpener(pair.public).open(sealed, rootKey).toString(Charsets.UTF_8)
         val json = Json.parseToJsonElement(plaintext).jsonObject
         assertEquals("2026-11-29", json["askedOn"]?.jsonPrimitive?.content)
         assertEquals("answered", json["status"]?.jsonPrimitive?.content)
@@ -218,7 +217,7 @@ class CheckpointSyncTransportTest {
 
         val record = sealWithTimestampText("2026-11-30T02:00:00.000Z", plaintext, rootKey, pair.private)
 
-        assertEquals("{}", testOpener(pair.public).open(record, rootKey).toString(StandardCharsets.UTF_8))
+        assertEquals("{}", testOpener(pair.public).open(record, rootKey).toString(Charsets.UTF_8))
     }
 
     /** Seals the way the Mac app does, which signs its own timestamp text instead of `Instant.toString()`. */

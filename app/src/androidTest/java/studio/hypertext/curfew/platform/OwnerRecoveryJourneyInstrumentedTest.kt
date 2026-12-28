@@ -27,7 +27,7 @@ import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.callback.callbackPollScheduler
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * Exercises owner recovery with the native credential prompt on a guarded disposable emulator.
@@ -39,7 +39,7 @@ class OwnerRecoveryJourneyInstrumentedTest {
     private val automation get() = instrumentation.uiAutomation
     private val runtime = AlarmRuntimeRepository(context)
     private val database = CurfewDatabase.open(context)
-    private val id = "credential-fixture-${UUID.randomUUID()}"
+    private val id = "credential-fixture-${Uuid.random()}"
     private val reason = "My test check-in is unavailable and I need to leave for work this morning."
     private var started = false
 

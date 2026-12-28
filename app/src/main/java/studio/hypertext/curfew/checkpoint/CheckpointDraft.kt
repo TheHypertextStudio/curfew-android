@@ -3,7 +3,7 @@ package studio.hypertext.curfew.checkpoint
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalTime
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * Which schedule shape the editor currently shows. Mirrors the subtypes of [CheckpointSchedule]. Persisted in `checkpoint_definitions.scheduleKind` by name and in saved editor drafts, so do not rename constants.
@@ -29,7 +29,7 @@ data class QuestionDraft(
     val optionsText: String = "",
     // A new question gets a fresh id so history for a deleted question can never merge
     // into an unrelated question that later reuses its slot.
-    val id: String = UUID.randomUUID().toString(),
+    val id: String = Uuid.random().toString(),
 ) {
     companion object
 }

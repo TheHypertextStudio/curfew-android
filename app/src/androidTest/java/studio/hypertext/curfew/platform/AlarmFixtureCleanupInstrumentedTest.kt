@@ -10,7 +10,7 @@ import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 class AlarmFixtureCleanupInstrumentedTest {
     @Test fun cleanupRefusesToStopAnUnrelatedCampaign() =
@@ -18,8 +18,8 @@ class AlarmFixtureCleanupInstrumentedTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val repository = AlarmRuntimeRepository(context)
             check(repository.pending().isEmpty())
-            val other = UUID.randomUUID().toString()
-            val missingFixture = UUID.randomUUID().toString()
+            val other = Uuid.random().toString()
+            val missingFixture = Uuid.random().toString()
             val dao = CurfewDatabase.open(context).alarmCampaignDao()
             try {
                 repository

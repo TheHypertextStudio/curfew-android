@@ -16,7 +16,7 @@ import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * Exercises encrypted place-code persistence, exact occurrence binding, and repeat scans using
@@ -74,8 +74,8 @@ class PlaceCheckInRepositoryInstrumentedTest {
             val previous = prefs.state.first()
             assertNull("Do not replace an existing code draft", places.draft())
             val draft = places.begin("Fixture kitchen")
-            val id = UUID.randomUUID().toString()
-            val other = UUID.randomUUID().toString()
+            val id = Uuid.random().toString()
+            val other = Uuid.random().toString()
             try {
                 places.enroll(draft.enrollment.id, draft.payload)
                 val now = Instant.now()

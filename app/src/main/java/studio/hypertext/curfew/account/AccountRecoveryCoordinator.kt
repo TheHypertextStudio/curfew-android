@@ -6,7 +6,7 @@ import studio.hypertext.curfew.security.AccountRootKeyRecovery
 import java.security.SecureRandom
 import java.time.Instant
 import java.time.temporal.ChronoUnit
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 interface AccountRecoveryTransport {
     suspend fun getRootEnvelope(): RootKeyEnvelope?
@@ -73,7 +73,7 @@ class AccountRecoveryCoordinator(
 
         keySink.storeRootKey(rootKey.copyOf())
         keySink.storePendingRecoveryKey(recoveryKey.copyOf())
-        val encodedRecoveryKey = Base64.getUrlEncoder().withoutPadding().encodeToString(recoveryKey)
+        val encodedRecoveryKey = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(recoveryKey)
         rootKey.fill(0)
         recoveryKey.fill(0)
         return AccountRecoveryState.SaveRecoveryKey(encodedRecoveryKey)
@@ -82,7 +82,7 @@ class AccountRecoveryCoordinator(
     suspend fun restore(encodedRecoveryKey: String): AccountRecoveryState {
         val recoveryKey =
             try {
-                Base64.getUrlDecoder().decode(encodedRecoveryKey)
+                Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(encodedRecoveryKey)
             } catch (error: IllegalArgumentException) {
                 throw IllegalArgumentException("Curfew Recovery Key is not valid base64url", error)
             }.requireSize(ROOT_KEY_BYTES)

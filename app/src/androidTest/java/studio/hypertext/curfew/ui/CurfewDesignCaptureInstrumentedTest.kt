@@ -63,7 +63,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.atomics.AtomicInt
 
 /**
  * Renders synthetic fixtures across the requested Android windows and themes.
@@ -80,7 +80,7 @@ class CurfewDesignCaptureInstrumentedTest {
     )
 
     private var frame by mutableStateOf(Frame())
-    private val imeBottom = AtomicInteger()
+    private val imeBottom = AtomicInt(0)
     private var keyboard: SoftwareKeyboardController? = null
     private var focusManager: FocusManager? = null
     private var composeView: android.view.View? = null
@@ -217,7 +217,7 @@ class CurfewDesignCaptureInstrumentedTest {
             // Showing the IME before Android connects the focused editor is best effort.
             compose.waitUntil(5_000) { compose.runOnIdle { inputReady() } }
             compose.runOnIdle { keyboard?.show() }
-            compose.waitUntil(5_000) { platformImeVisible() && imeBottom.get() > 0 }
+            compose.waitUntil(5_000) { platformImeVisible() && imeBottom.load() > 0 }
         } catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
             val state =
                 compose.runOnIdle {
@@ -226,7 +226,7 @@ class CurfewDesignCaptureInstrumentedTest {
                     "windowFocus=${view?.hasWindowFocus()} viewFocus=${view?.hasFocus()} " +
                         "touchMode=${view?.isInTouchMode} active=${input?.isActive} " +
                         "acceptingText=${input?.isAcceptingText} " +
-                        "visible=${platformImeVisible()} inset=${imeBottom.get()}"
+                        "visible=${platformImeVisible()} inset=${imeBottom.load()}"
                 }
             throw AssertionError(
                 "IME did not appear for dark=$dark width=$width scale=$scale; $state",
@@ -251,7 +251,7 @@ class CurfewDesignCaptureInstrumentedTest {
             .put("dark", dark)
             .put("bitmapWidthPx", bitmap.width)
             .put("bitmapHeightPx", bitmap.height)
-            .put("imeBottomPx", imeBottom.get())
+            .put("imeBottomPx", imeBottom.load())
             .put("syntheticFixture", true)
     }
 
@@ -272,7 +272,7 @@ class CurfewDesignCaptureInstrumentedTest {
             keyboard?.hide()
         }
         Espresso.closeSoftKeyboard()
-        compose.waitUntil(5_000) { !platformImeVisible() && imeBottom.get() == 0 }
+        compose.waitUntil(5_000) { !platformImeVisible() && imeBottom.load() == 0 }
     }
 
     @Composable
@@ -293,7 +293,7 @@ class CurfewDesignCaptureInstrumentedTest {
                 keyboard = controller
                 focusManager = focus
                 composeView = view
-                imeBottom.set(inset)
+                imeBottom.store(inset)
             }
             key(current.generation) {
                 CurfewTheme(darkTheme = current.dark, dynamicColor = false) {

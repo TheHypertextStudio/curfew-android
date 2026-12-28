@@ -23,6 +23,7 @@ okhttp = '5.5.1'
 ktor = '3.6.2'
 oidc = '0.18.4'
 kotlinxSerialization = '1.10.0'
+kotlinxDatetime = '0.9.1'
 hilt = '2.61'
 androidxHilt = '1.4.0'
 screenshotValidation = '0.0.1-alpha17'
@@ -68,6 +69,7 @@ firebase-messaging = { group = 'com.google.firebase', name = 'firebase-messaging
 mlkit-genai-prompt = { group = 'com.google.mlkit', name = 'genai-prompt', version.ref = 'mlkitGenaiPrompt' }
 okhttp = { group = 'com.squareup.okhttp3', name = 'okhttp', version.ref = 'okhttp' }
 kotlinx-serialization-json = { group = 'org.jetbrains.kotlinx', name = 'kotlinx-serialization-json', version.ref = 'kotlinxSerialization' }
+kotlinx-datetime = { group = 'org.jetbrains.kotlinx', name = 'kotlinx-datetime', version.ref = 'kotlinxDatetime' }
 ktor-client-core = { group = 'io.ktor', name = 'ktor-client-core', version.ref = 'ktor' }
 ktor-client-okhttp = { group = 'io.ktor', name = 'ktor-client-okhttp', version.ref = 'ktor' }
 ktor-client-content-negotiation = { group = 'io.ktor', name = 'ktor-client-content-negotiation', version.ref = 'ktor' }
