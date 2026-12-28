@@ -123,7 +123,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/AlarmSaveError.kt": "45e075b274da920881f506a5b21859431ef8d2aecd9f09247f402aafec8bea46",
     "app/src/main/java/studio/hypertext/curfew/ui/AlarmSetupDraftSaver.kt": "0700087cad8a3ff65f8c1e18c27ed9b88bba79c8ea99626b61a86b768c3953a5",
     "app/src/main/java/studio/hypertext/curfew/ui/AlarmSetupJourney.kt": "9cd074f593a45ee3a51f575ecb73676152ef6461370a8454d22b37bd5196d29c",
-    "app/src/main/java/studio/hypertext/curfew/ui/AlarmSetupReview.kt": "d0f7427d6702c1b7f42306e23669c3c880b6897b68ffbe6d2066dfb4c39b2d94",
+    "app/src/main/java/studio/hypertext/curfew/ui/AlarmSetupReview.kt": "8b488c251b4370adb64bc0d7f3220696fe2769a9f2794dd909e6cec8f706d2d9",
     "app/src/main/java/studio/hypertext/curfew/ui/AlarmSoundCheckDialog.kt": "76d897a7e97a82cef8466efbf5f4fa0b789488255ff5fa9fa715f461ae630fd9",
     "app/src/main/java/studio/hypertext/curfew/ui/AppIcons.kt": "24741304aeeb56e773021fd638b6a9688d18b40fe1f24ce9ce9c473efe21e6a6",
     "app/src/main/java/studio/hypertext/curfew/ui/AppPicker.kt": "5768f52eeee5c86f6abde0a1c1f9d4a9cc51fa5fc75e35bde2de1fc108b2fbe0",
@@ -189,7 +189,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/SetupRailArtLayout.kt": "372a627cd54352d1418b7b0773c8ec57bf0071914014234626c00e5a07e60dd7",
     "app/src/main/java/studio/hypertext/curfew/ui/SetupTaskContent.kt": "75e5b6555725e11fb7495672dcc1c21fc2724d6eb61e0207233a5bb1245009a8",
     "app/src/main/java/studio/hypertext/curfew/ui/ShowOverKeyguardEffect.kt": "09017cbe994fc556bf65ab2fd99d912e27c6883717cde3cbe3473306463f1ec0",
-    "app/src/main/java/studio/hypertext/curfew/ui/SunriseDailyComponents.kt": "70afb5e532935fc7b33fb5886061ee9b8336e72b6f878677d59583608ddda435",
+    "app/src/main/java/studio/hypertext/curfew/ui/SunriseDailyComponents.kt": "66a80d1c5730e2290721ce8f95d9df65341006ced105f3d786285a2281ffab3e",
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseDailyScreen.kt": "7fd6632af6589994cdfd80a644ac96a66afbf73784465a399b2722aab2c5a8c9",
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseDailyStage.kt": "8e6478e7b5f41127b0ca421ad5c83e21637d55a050ea642c56a6360d33022738",
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseScenery.kt": "dcb589d39fbe44445f2487e1c202d597fd99c03f46e7418f8da8a6de7ad807ef",
@@ -232,7 +232,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/theme/Theme.kt": "ff52df4d5311025ca89e940fb7840f6ff233959b69f2d5f59d3991b75dfc48e8",
     "app/src/main/java/studio/hypertext/curfew/ui/theme/Type.kt": "d777de48b9eb016992bebc1a0e9981e12bb32ebf81ed614d98169dbdfd39141b",
     "app/src/main/res/values/strings.xml": "9220544becbaf168a8d2afac949559587f6dba0927e1cacdd7e2308ff291b1b3",
-    "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogFixtures.kt": "33712806ca158ceadd3d675cd4fcf0f2c6596405f198baa33e57c50d13280b81"
+    "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogFixtures.kt": "b442bcc7d0d8a2e5e9e2ef34174e96bb38c040d20dd75d2a9f825337e0334c92"
   },
   "notes": [
     "PR #18 screen content uses production composables; app navigation and IME are covered by native capture scripts.",

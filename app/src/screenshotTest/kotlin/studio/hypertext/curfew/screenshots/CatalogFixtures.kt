@@ -26,6 +26,7 @@ import studio.hypertext.curfew.ui.CurfewAccountScreen
 import studio.hypertext.curfew.ui.CurfewSettingsScreen
 import studio.hypertext.curfew.ui.CurfewWelcomeScreen
 import studio.hypertext.curfew.ui.FirstUseLoadErrorScreen
+import studio.hypertext.curfew.ui.LocalFixedInstant
 import studio.hypertext.curfew.ui.LocalTaskInitialScroll
 import studio.hypertext.curfew.ui.SunriseDailyScreen
 import studio.hypertext.curfew.ui.SunriseScheduleEditor
@@ -149,7 +150,10 @@ fun CatalogFixture(
     val id = state.name.lowercase()
     val ready = AlarmReadiness(true, emptySet(), emptySet(), AlarmPresentation.FULL_SCREEN)
     CurfewTheme(darkTheme = dark, dynamicColor = false) {
-        CompositionLocalProvider(LocalTaskInitialScroll provides if (position == "bottom") Int.MAX_VALUE else 0) {
+        CompositionLocalProvider(
+            LocalFixedInstant provides fixedCatalogInstant,
+            LocalTaskInitialScroll provides if (position == "bottom") Int.MAX_VALUE else 0,
+        ) {
             Surface(Modifier.fillMaxSize()) {
                 when {
                     id == "welcome" -> {

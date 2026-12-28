@@ -19,11 +19,16 @@ import studio.hypertext.curfew.R
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
 import studio.hypertext.curfew.alarm.WeekPlan
 import java.time.DayOfWeek
-import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
+/**
+ * Review step shown before activating a drafted sunrise alarm.
+ *
+ * Uses [currentInstant] so previews and collateral captures resolve the next occurrence
+ * deterministically while live use reads the device clock.
+ */
 @Composable
 internal fun AlarmSetupReview(
     draft: AlarmSetupDraft,
@@ -35,7 +40,7 @@ internal fun AlarmSetupReview(
 ) {
     val locale = rememberAppLocale()
     val next =
-        draft.toSchedule(callbackId = null).nextOccurrence(Instant.now(), ZoneId.systemDefault())?.localDate
+        draft.toSchedule(callbackId = null).nextOccurrence(currentInstant(), ZoneId.systemDefault())?.localDate
     val nextDay = next?.dayOfWeek ?: draft.weekdays.minOrNull() ?: DayOfWeek.MONDAY
     val nextTime = draft.times.wakeTimes[nextDay] ?: draft.wakeTime
     SetupTaskContent(

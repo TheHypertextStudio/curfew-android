@@ -9,8 +9,21 @@ import studio.hypertext.curfew.enforcement.EnforcementSessionState
 import studio.hypertext.curfew.readiness.AlarmSoundCheckState
 import studio.hypertext.curfew.readiness.ReadinessAction
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
+
+/**
+ * Fixed Sunday instant used by catalog screenshot fixtures so weekly alarm previews always
+ * resolve Monday as the next occurrence regardless of host date or timezone.
+ */
+internal val fixedCatalogInstant: Instant =
+    LocalDate
+        .of(2030, 10, 20)
+        .atTime(12, 0)
+        .atZone(ZoneId.systemDefault())
+        .toInstant()
 
 internal val fixedDate = LocalDate.of(2030, 10, 23)
 internal val fixedTime = LocalTime.of(7, 0)
