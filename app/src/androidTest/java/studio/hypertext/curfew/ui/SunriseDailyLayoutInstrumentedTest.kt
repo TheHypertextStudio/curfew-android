@@ -35,6 +35,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atTime
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
@@ -125,6 +126,7 @@ class SunriseDailyLayoutInstrumentedTest {
                                                 occurrenceAt
                                                     ?: it.atTime(wakeTime).toInstant(
                                                         TimeZoneContext.System.currentTimeZone(),
+                                                        TransitionHandler.USE_OFFSET_BEFORE,
                                                     ),
                                             )
                                         },
@@ -168,7 +170,11 @@ class SunriseDailyLayoutInstrumentedTest {
         show(
             1f,
             nextDate = date,
-            occurrenceAt = date.atTime(actualTime).toInstant(TimeZoneContext.System.currentTimeZone()),
+            occurrenceAt =
+                date.atTime(actualTime).toInstant(
+                    TimeZoneContext.System.currentTimeZone(),
+                    TransitionHandler.USE_OFFSET_BEFORE,
+                ),
         )
         val formattedDate =
             date.toJavaLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))

@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toJavaZoneId
 import studio.hypertext.curfew.ui.LocalFixedInstant
@@ -46,7 +47,7 @@ class CollateralActivity : ComponentActivity() {
         val time = LocalDateTime.parse(checkNotNull(intent.getStringExtra(EXTRA_CLOCK)) { "No clock was given" })
         // Screens format times in the default zone, which on an emulator is the host's.
         java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(zone.toJavaZoneId()))
-        val now = time.toInstant(zone)
+        val now = time.toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
         enableEdgeToEdge()
         setContent {
             CompositionLocalProvider(

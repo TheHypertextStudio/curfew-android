@@ -3,6 +3,7 @@ package studio.hypertext.curfew.checkpoint
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
 import org.junit.Assert.assertEquals
@@ -20,7 +21,7 @@ class CheckpointHistoryTest {
     private fun fired(
         date: String,
         hour: Int = 15,
-    ): Instant = LocalDate.parse(date).atTime(LocalTime(hour, 0)).toInstant(zone)
+    ): Instant = LocalDate.parse(date).atTime(LocalTime(hour, 0)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
 
     private fun answered(
         date: String,

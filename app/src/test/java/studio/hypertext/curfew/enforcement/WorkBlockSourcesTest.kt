@@ -2,6 +2,7 @@ package studio.hypertext.curfew.enforcement
 
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -23,7 +24,9 @@ class WorkBlockSourcesTest {
         hour: Int,
         minute: Int = 0,
         second: Int = 0,
-    ) = LocalDateTime(2026, 12, 16, hour, minute, second, 0).toInstant(zone).toEpochMilliseconds()
+    ) = LocalDateTime(2026, 12, 16, hour, minute, second, 0)
+        .toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
+        .toEpochMilliseconds()
 
     private val settings =
         WorkBlockSettings(
@@ -62,7 +65,10 @@ class WorkBlockSourcesTest {
 
     @Test
     fun `schedule skips days outside the window`() {
-        val saturday = LocalDateTime(2026, 12, 19, 10, 0, 0, 0).toInstant(zone).toEpochMilliseconds()
+        val saturday =
+            LocalDateTime(2026, 12, 19, 10, 0, 0, 0)
+                .toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
+                .toEpochMilliseconds()
         assertTrue(ScheduleWorkSource.claimsAt(settings, saturday, zone).isEmpty())
     }
 

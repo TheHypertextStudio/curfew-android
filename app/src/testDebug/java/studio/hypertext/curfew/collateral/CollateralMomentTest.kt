@@ -3,6 +3,7 @@ package studio.hypertext.curfew.collateral
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.Json
@@ -22,7 +23,7 @@ import java.io.File
 class CollateralMomentTest {
     private val zone = TimeZoneContext.System.get("America/Los_Angeles")
 
-    private fun at(time: String) = LocalDateTime.parse(time).toInstant(zone)
+    private fun at(time: String) = LocalDateTime.parse(time).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
 
     @Test
     fun `every captured screen can be drawn and every drawable screen is captured`() {

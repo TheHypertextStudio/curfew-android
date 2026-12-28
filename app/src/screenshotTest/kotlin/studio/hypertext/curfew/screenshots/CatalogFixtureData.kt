@@ -4,6 +4,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
@@ -23,7 +24,7 @@ import kotlin.time.Instant
 internal val fixedCatalogInstant: Instant =
     LocalDate(2030, 10, 20)
         .atTime(12, 0)
-        .toInstant(TimeZoneContext.System.currentTimeZone())
+        .toInstant(TimeZoneContext.System.currentTimeZone(), TransitionHandler.USE_OFFSET_BEFORE)
 
 internal val fixedDate = LocalDate(2030, 10, 23)
 internal val fixedTime = LocalTime(7, 0)

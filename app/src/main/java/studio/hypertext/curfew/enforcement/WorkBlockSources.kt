@@ -5,6 +5,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.atTime
 import kotlinx.datetime.isoDayNumber
@@ -78,7 +79,7 @@ object ScheduleWorkSource {
             } else {
                 date
                     .atTime(LocalTime(minuteOfDay / MINUTES_PER_HOUR, minuteOfDay % MINUTES_PER_HOUR))
-                    .toInstant(zone)
+                    .toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
             }
         return start.toEpochMilliseconds()
     }
