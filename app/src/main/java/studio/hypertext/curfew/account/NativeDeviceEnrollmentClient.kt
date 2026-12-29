@@ -72,7 +72,7 @@ class NativeDeviceEnrollmentClient(
                 keyEpoch = 1,
                 protocolVersion = "0.3",
                 pkceChallenge = pkceChallenge,
-                // Android has not offered remote-control consent in its setup flow.
+                // Native enrollment must register with remoteControlEnabled = false; curfew-sync rejects true with remote_control_requires_portal_consent and requires fresh web AAL2 consent in the Account Portal.
                 remoteControlEnabled = false,
                 signingPublicKeyJwk = signingJwk,
                 state = state,
