@@ -77,6 +77,7 @@ internal fun CurfewRoot(
         account.onResume()
     }
     AccountFeedback(account.messages)
+    FinishAccountSetupEffect(account)
     LocalActivity.current?.let { ShowOverKeyguardEffect(it, active = activeAlarm != null) }
 
     CurfewTheme(appearance = appearance) {
@@ -342,6 +343,15 @@ private fun AccountFeedback(messages: Flow<Int>) {
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
         }
+    }
+}
+
+/** Lets a phone that is waiting for the account key finish as soon as another device shares it. */
+@Composable
+private fun FinishAccountSetupEffect(account: AccountViewModel) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(account, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { account.finishWhenKeyIsShared() }
     }
 }
 

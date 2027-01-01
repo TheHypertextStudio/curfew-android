@@ -13,7 +13,9 @@ import studio.hypertext.curfew.protocols.RecoveryKeyEnvelope
 import studio.hypertext.curfew.protocols.RootKeyEnvelope
 import studio.hypertext.curfew.protocols.RootKeyEnvelopeInfo
 import studio.hypertext.curfew.security.AccountRootKeyRecovery
+import java.io.IOException
 import kotlin.io.encoding.Base64
+import kotlin.time.Duration.Companion.milliseconds
 
 class AccountRecoveryCoordinatorTest {
     @Test
@@ -47,6 +49,43 @@ class AccountRecoveryCoordinatorTest {
 
             assertEquals(AccountRecoveryState.EnterRecoveryKey, coordinator.resumeAfterEnrollment())
             assertEquals(null, sink.rootKey)
+        }
+
+    @Test
+    fun keySharedAfterSignInFinishesSetupWithoutTheRecoveryKey() =
+        runBlocking {
+            val rootKey = ByteArray(32) { it.toByte() }
+            val sink = FakeSink()
+            val transport = FakeTransport(recoveryEnvelope = recoveryEnvelope())
+            val coordinator =
+                AccountRecoveryCoordinator(
+                    transport = transport,
+                    keySink = sink,
+                    rootEnvelopeOpener = { rootKey },
+                )
+            assertEquals(AccountRecoveryState.EnterRecoveryKey, coordinator.resumeAfterEnrollment())
+
+            var tries = 0
+            awaitSharedKey(retryEvery = 1.milliseconds) {
+                tries += 1
+                if (tries == 3) transport.rootEnvelope = rootEnvelope()
+                coordinator.receiveSharedKey().also { received -> assertEquals(tries == 3, received) }
+            }
+
+            assertEquals(3, tries)
+            assertArrayEquals(rootKey, sink.rootKey)
+        }
+
+    @Test
+    fun waitingForTheKeySurvivesALostConnection() =
+        runBlocking {
+            var tries = 0
+            awaitSharedKey(retryEvery = 1.milliseconds) {
+                tries += 1
+                if (tries == 1) throw IOException("offline")
+                true
+            }
+            assertEquals(2, tries)
         }
 
     @Test
@@ -157,7 +196,7 @@ class AccountRecoveryCoordinatorTest {
     }
 
     private class FakeTransport(
-        private val rootEnvelope: RootKeyEnvelope? = null,
+        var rootEnvelope: RootKeyEnvelope? = null,
         private val recoveryEnvelope: RecoveryKeyEnvelope? = null,
     ) : AccountRecoveryTransport {
         var uploadedRecoveryEnvelope: RecoveryKeyEnvelope? = null

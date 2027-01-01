@@ -105,7 +105,7 @@
   "reviewedSources": {
     "app/src/main/AndroidManifest.xml": "910963ab8b8b35a899085ea0d1c5cb44b088f832daf50655ea54395ce370d30a",
     "app/src/main/java/studio/hypertext/curfew/MainActivity.kt": "f95669c0dcb67551ff9ba918a5d8a468d634c3c82c727a5f7ccd678032e7b1ea",
-    "app/src/main/java/studio/hypertext/curfew/account/AccountRecoveryCoordinator.kt": "ec42d6647176ea0cba8053c9439e6ee32628de6b9838197a54ef3c5652b69bae",
+    "app/src/main/java/studio/hypertext/curfew/account/AccountRecoveryCoordinator.kt": "fc959e1ae0bae1da8135b91616095714816abb20e7059cd7dba841308ba108ce",
     "app/src/main/java/studio/hypertext/curfew/enforcement/WorkBlockActivity.kt": "e56a449785bf37fbf49aceefc3b3814a5532745b79c9be0303a7664eeae84076",
     "app/src/main/java/studio/hypertext/curfew/platform/CheckpointHistoryShare.kt": "33bde80969943500a3990e4c2c329b2c7d83957700fc4dd371ac51702c0bbe5f",
     "app/src/main/java/studio/hypertext/curfew/platform/OwnerRecoveryEffect.kt": "9b0f03f5700f08dda8edeceacdddac3cfae64767f390049933693a3af207bd54",
@@ -155,7 +155,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewNavigationRail.kt": "edf10dc5d2b311f87a15d86675f3e7aa391d60a51fdf2574148ddd977c265d69",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewNavigationState.kt": "73d6b46cfbe62c084bc79b72088160e0e0cca12d152d7ecaaa96dd08cff5b742",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewOnboarding.kt": "60d967fa239155c92d7111e98f8cdb2d68c7512103f900560e2f28890af2565b",
-    "app/src/main/java/studio/hypertext/curfew/ui/CurfewRoot.kt": "ac7beb46ea9ad6e83260d7a3a9d1ade4d5a654413ebd02420e74d1ee8d3bf311",
+    "app/src/main/java/studio/hypertext/curfew/ui/CurfewRoot.kt": "521ad809acf86d579f800685e6456dd11048e139ea17ee71224b938eceb43bfc",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewSettingsScreens.kt": "fa596dc9f64741ab0eee133e1b5ef52f9537a9536e3750f9629b652acc20743c",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewSupportingPaneLayout.kt": "6e4490c2d520061b75501489e08a5f0056d70bfc53998fda71a8b7ff89158e76",
     "app/src/main/java/studio/hypertext/curfew/ui/CurfewSurfaceMetrics.kt": "f7a015933e257eea4d80b6d0fb95c66b648ee4c899a2b076cd04569f73c3c5c1",
