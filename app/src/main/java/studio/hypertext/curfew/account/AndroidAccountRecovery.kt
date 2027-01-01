@@ -31,6 +31,12 @@ class AndroidAccountRecovery(
             if (it == AccountRecoveryState.Ready) distributor.distribute()
         }
 
+    /**
+     * Stores the account key if another device has shared it since this phone signed in. A phone that
+     * still has a recovery key to show made the account, so it already holds the key.
+     */
+    suspend fun receiveSharedKey(): Boolean = keyStore.pendingRecoveryKey() == null && coordinator.receiveSharedKey()
+
     suspend fun restore(encodedRecoveryKey: String): AccountRecoveryState =
         coordinator.restore(encodedRecoveryKey.trim()).also {
             if (it == AccountRecoveryState.Ready) distributor.distribute()

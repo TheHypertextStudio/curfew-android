@@ -44,10 +44,7 @@ class AccountRecoveryCoordinator(
     private val now: () -> String = { Instant.fromEpochSeconds(Clock.System.now().epochSeconds).toString() },
 ) {
     suspend fun resumeAfterEnrollment(): AccountRecoveryState {
-        transport.getRootEnvelope()?.let { envelope ->
-            keySink.storeRootKey(rootEnvelopeOpener(envelope).requireRootKey())
-            return AccountRecoveryState.Ready
-        }
+        if (receiveSharedKey()) return AccountRecoveryState.Ready
 
         if (transport.getRecoveryEnvelope() != null) {
             return AccountRecoveryState.EnterRecoveryKey
@@ -77,6 +74,13 @@ class AccountRecoveryCoordinator(
         rootKey.fill(0)
         recoveryKey.fill(0)
         return AccountRecoveryState.SaveRecoveryKey(encodedRecoveryKey)
+    }
+
+    /** Stores the account key if another device has shared it with this one. Returns false when none has yet. */
+    suspend fun receiveSharedKey(): Boolean {
+        val envelope = transport.getRootEnvelope() ?: return false
+        keySink.storeRootKey(rootEnvelopeOpener(envelope).requireRootKey())
+        return true
     }
 
     suspend fun restore(encodedRecoveryKey: String): AccountRecoveryState {

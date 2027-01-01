@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -170,6 +172,28 @@ internal class AccountViewModel
                     }
                 messageChannel.send(message)
             }
+        }
+
+        /**
+         * Finishes setup without the recovery key once another device has shared the account key.
+         * Runs while the app is open, and asks only when this phone is signed in without the key.
+         */
+        suspend fun finishWhenKeyIsShared() {
+            combine(preferences.state, recovery, signingIn) { prefs, recoveryState, signInBusy ->
+                prefs.accountSignedIn && !prefs.accountEnrolled && !signInBusy &&
+                    recoveryState !is AccountRecoveryState.SaveRecoveryKey
+            }.distinctUntilChanged()
+                .collectLatest { waiting ->
+                    if (!waiting) return@collectLatest
+                    awaitSharedKey { withContext(ioDispatcher) { accountRecovery.receiveSharedKey() } }
+                    // Saving the enrollment ends this wait, and must not cancel the rest of setup.
+                    withContext(NonCancellable) {
+                        preferences.setAccountEnrolled(true)
+                        recovery.value = AccountRecoveryState.Ready
+                        finishSystemEnrollment()
+                        messageChannel.send(R.string.account_signed_in)
+                    }
+                }
         }
 
         /** Decrypts and restores the account root key using the user-provided Recovery Key. */
