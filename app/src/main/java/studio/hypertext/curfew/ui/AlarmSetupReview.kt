@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toJavaDayOfWeek
 import kotlinx.datetime.toJavaLocalDate
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
@@ -57,7 +58,7 @@ internal fun AlarmSetupReview(
         draft.onceDate?.toJavaLocalDate()?.format(
             DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale),
         )
-            ?: "Next alarm, ${nextDay.getDisplayName(TextStyle.FULL, locale)}"
+            ?: "Next alarm, ${nextDay.toJavaDayOfWeek().getDisplayName(TextStyle.FULL, locale)}"
     SetupTaskContent(
         centered = true,
         introduction = {
