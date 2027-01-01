@@ -7,8 +7,8 @@ import studio.hypertext.curfew.protocols.CallbackDefinition
 import studio.hypertext.curfew.protocols.CallbackPollPolicy
 import studio.hypertext.curfew.protocols.CallbackReceipt
 import studio.hypertext.curfew.protocols.ReceiptStatus
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class CallbackAuthenticatorTest {
     private val secret = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
@@ -183,11 +183,11 @@ class CallbackAuthenticatorTest {
     fun `transport backoff is bounded by the callback policy`() {
         val backoff = CallbackBackoff(definition.pollPolicy)
 
-        assertEquals(Duration.ofSeconds(15), backoff.afterFailure(0))
-        assertEquals(Duration.ofSeconds(30), backoff.afterFailure(1))
-        assertEquals(Duration.ofSeconds(60), backoff.afterFailure(2))
-        assertEquals(Duration.ofSeconds(60), backoff.afterFailure(20))
-        assertEquals(Duration.ofSeconds(15), backoff.afterSuccess())
+        assertEquals(15.seconds, backoff.afterFailure(0))
+        assertEquals(30.seconds, backoff.afterFailure(1))
+        assertEquals(60.seconds, backoff.afterFailure(2))
+        assertEquals(60.seconds, backoff.afterFailure(20))
+        assertEquals(15.seconds, backoff.afterSuccess())
     }
 
     private fun goldenChallenge(authenticator: CallbackAuthenticator) =

@@ -11,7 +11,6 @@ import studio.hypertext.curfew.protocols.RecoveryKeyEnvelope
 import studio.hypertext.curfew.protocols.RootKeyEnvelope
 import studio.hypertext.curfew.protocols.RootKeyEnvelopeInfo
 import java.math.BigInteger
-import java.nio.charset.StandardCharsets
 import java.security.AlgorithmParameters
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
@@ -23,12 +22,12 @@ import java.security.spec.ECGenParameterSpec
 import java.security.spec.ECParameterSpec
 import java.security.spec.ECPoint
 import java.security.spec.ECPublicKeySpec
-import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.KeyAgreement
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import kotlin.io.encoding.Base64
 
 object AccountRootKeyRecovery {
     fun createRootEnvelope(
@@ -352,13 +351,14 @@ object AccountRootKeyRecovery {
         length: Int,
     ): ByteArray = ByteArray(length) { index -> (value ushr (8 * (length - index - 1))).toByte() }
 
-    private fun decode(value: String): ByteArray = Base64.getUrlDecoder().decode(value)
+    private fun decode(value: String): ByteArray =
+        Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(value)
 
-    private fun encode(value: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(value)
+    private fun encode(value: ByteArray): String = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(value)
 
     private fun randomBytes(size: Int): ByteArray = ByteArray(size).also(SecureRandom()::nextBytes)
 
-    private fun String.bytes(): ByteArray = toByteArray(StandardCharsets.UTF_8)
+    private fun String.bytes(): ByteArray = toByteArray(Charsets.UTF_8)
 
     private val p256Parameters: ECParameterSpec by lazy {
         AlgorithmParameters.getInstance("EC").run {

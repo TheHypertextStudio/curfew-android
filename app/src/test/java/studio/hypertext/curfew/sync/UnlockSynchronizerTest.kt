@@ -15,7 +15,7 @@ import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
 import studio.hypertext.curfew.security.EncryptedRecordSealer
 import studio.hypertext.curfew.unlock.EarlyUnlocks
 import studio.hypertext.curfew.unlock.UnlockRecordCodec
-import java.time.Instant
+import kotlin.time.Instant
 
 /** Runs two devices against an in-memory account that writes each record once, as the sync service does. */
 class UnlockSynchronizerTest {
@@ -53,6 +53,20 @@ class UnlockSynchronizerTest {
             assertEquals(3, phone.repository.all().size)
             assertEquals(3, tablet.repository.all().size)
             assertEquals(3, account.uploads)
+        }
+
+    @Test
+    fun aLongHistoryIsSentAFewRecordsAtATimeUntilAllHaveArrived() =
+        runBlocking {
+            phone.exits += (1..25).map { exit(it) }
+
+            val sent =
+                List(4) {
+                    phone.sync()
+                    account.records.size
+                }
+
+            assertEquals(listOf(10, 20, 25, 25), sent)
         }
 
     @Test

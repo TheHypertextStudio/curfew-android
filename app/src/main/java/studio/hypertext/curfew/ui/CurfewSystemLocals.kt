@@ -5,10 +5,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toLocalDateTime
 import java.util.Locale
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * Provides the device or test override for 24-hour vs. 12-hour clock formatting so composables
@@ -95,11 +97,13 @@ fun rememberMotionEnabled(): Boolean = LocalMotionEnabled.current ?: true
 
 /** The instant screens compare against: [LocalFixedInstant] when provided, else the device clock. */
 @Composable
-internal fun currentInstant(): Instant = LocalFixedInstant.current ?: Instant.now()
+internal fun currentInstant(): Instant = LocalFixedInstant.current ?: Clock.System.now()
 
 /** The device zone's date when the caller first composes, so one screen never mixes two days. */
 @Composable
 internal fun rememberToday(): LocalDate {
     val fixed = LocalFixedInstant.current
-    return remember(fixed) { (fixed ?: Instant.now()).atZone(ZoneId.systemDefault()).toLocalDate() }
+    return remember(fixed) {
+        (fixed ?: Clock.System.now()).toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
+    }
 }

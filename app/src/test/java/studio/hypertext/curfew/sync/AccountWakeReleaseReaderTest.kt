@@ -12,7 +12,8 @@ import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
 import studio.hypertext.curfew.security.EncryptedRecordSealer
 import java.security.KeyPair
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** Unlocking the Mac in the morning stops the phone's alarm, and nothing weaker does. */
 class AccountWakeReleaseReaderTest {
@@ -21,23 +22,23 @@ class AccountWakeReleaseReaderTest {
     private val account = FakeRecords()
     private val rootKey = ByteArray(32) { it.toByte() }
     private val reader =
-        AccountWakeReleaseReader(account, rootKey = { rootKey.copyOf() }, now = { START.plusSeconds(300) })
+        AccountWakeReleaseReader(account, rootKey = { rootKey.copyOf() }, now = { START.plus(300.seconds) })
 
     @Test
     fun anUnlockOnAnotherDeviceStopsTheRingingAlarm() =
         runBlocking {
-            account.records += release(at = START.plusSeconds(40))
+            account.records += release(at = START.plus(40.seconds))
 
             val released = reader.release(ringing()) as AlarmCampaignState.Satisfied
 
             assertEquals(CAMPAIGN, released.campaignId)
-            assertEquals(START.plusSeconds(40), released.satisfiedAt)
+            assertEquals(START.plus(40.seconds), released.satisfiedAt)
         }
 
     @Test
     fun anUnlockStopsTheAlarmBetweenRings() =
         runBlocking {
-            account.records += release(at = START.plusSeconds(130))
+            account.records += release(at = START.plus(130.seconds))
 
             assertTrue(reader.release(quiet()) is AlarmCampaignState.Satisfied)
         }
@@ -45,7 +46,7 @@ class AccountWakeReleaseReaderTest {
     @Test
     fun aClockSlightlyBehindStillStopsTheAlarm() =
         runBlocking {
-            account.records += release(at = START.minusSeconds(20))
+            account.records += release(at = START.minus(20.seconds))
 
             val released = reader.release(ringing()) as AlarmCampaignState.Satisfied
 
@@ -55,7 +56,7 @@ class AccountWakeReleaseReaderTest {
     @Test
     fun yesterdaysUnlockDoesNotStopTodaysAlarm() =
         runBlocking {
-            account.records += release(at = START.minusSeconds(86_400))
+            account.records += release(at = START.minus(86_400.seconds))
 
             assertNull(reader.release(ringing()))
         }
@@ -63,7 +64,7 @@ class AccountWakeReleaseReaderTest {
     @Test
     fun anUnlockDatedInTheFutureIsIgnored() =
         runBlocking {
-            account.records += release(at = START.plusSeconds(3_600))
+            account.records += release(at = START.plus(3_600.seconds))
 
             assertNull(reader.release(ringing()))
         }
@@ -71,7 +72,7 @@ class AccountWakeReleaseReaderTest {
     @Test
     fun anAlarmThatHasNotStartedIsLeftAlone() =
         runBlocking {
-            account.records += release(at = START.minusSeconds(20))
+            account.records += release(at = START.minus(20.seconds))
 
             assertNull(reader.release(AlarmCampaignState.Scheduled(CAMPAIGN, START, POLICY, setOf(PHONE))))
             assertEquals(0, account.fetches)
@@ -80,7 +81,7 @@ class AccountWakeReleaseReaderTest {
     @Test
     fun thisPhonesOwnRecordDoesNotCount() =
         runBlocking {
-            account.records += release(at = START.plusSeconds(40), device = PHONE, keys = phoneKeys)
+            account.records += release(at = START.plus(40.seconds), device = PHONE, keys = phoneKeys)
 
             assertNull(reader.release(ringing()))
         }
@@ -88,9 +89,9 @@ class AccountWakeReleaseReaderTest {
     @Test
     fun aRecordTheAccountsDevicesDidNotSignIsIgnored() =
         runBlocking {
-            account.records += release(at = START.plusSeconds(40), keys = generateRecordKeys())
-            account.records += release(at = START.plusSeconds(41), key = ByteArray(32))
-            account.records += release(at = START.plusSeconds(42), device = "dddddddd-0000-4000-8000-000000000009")
+            account.records += release(at = START.plus(40.seconds), keys = generateRecordKeys())
+            account.records += release(at = START.plus(41.seconds), key = ByteArray(32))
+            account.records += release(at = START.plus(42.seconds), device = "dddddddd-0000-4000-8000-000000000009")
 
             assertNull(reader.release(ringing()))
         }
@@ -98,7 +99,7 @@ class AccountWakeReleaseReaderTest {
     @Test
     fun aRemovedDeviceCannotStopTheAlarm() =
         runBlocking {
-            account.records += release(at = START.plusSeconds(40))
+            account.records += release(at = START.plus(40.seconds))
             account.devices.removeAll { it.deviceId == MAC }
 
             assertNull(reader.release(ringing()))

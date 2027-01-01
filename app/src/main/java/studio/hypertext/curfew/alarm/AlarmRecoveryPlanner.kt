@@ -1,6 +1,5 @@
 package studio.hypertext.curfew.alarm
-
-import java.time.Instant
+import kotlin.time.Instant
 
 data class AlarmRuntimeSnapshot(
     val state: AlarmCampaignState,

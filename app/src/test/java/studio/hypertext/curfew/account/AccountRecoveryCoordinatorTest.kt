@@ -3,6 +3,7 @@ package studio.hypertext.curfew.account
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.hypertext.curfew.protocols.CipherSuite
 import studio.hypertext.curfew.protocols.Kdf
@@ -12,7 +13,7 @@ import studio.hypertext.curfew.protocols.RecoveryKeyEnvelope
 import studio.hypertext.curfew.protocols.RootKeyEnvelope
 import studio.hypertext.curfew.protocols.RootKeyEnvelopeInfo
 import studio.hypertext.curfew.security.AccountRootKeyRecovery
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 class AccountRecoveryCoordinatorTest {
     @Test
@@ -80,6 +81,23 @@ class AccountRecoveryCoordinatorTest {
                 rootKey,
                 AccountRootKeyRecovery.openRecoveryEnvelope(uploaded, recoveryKey),
             )
+        }
+
+    @Test
+    fun newAccountRecordsItsTimeInWholeSecondsSoAMacCanOpenIt() =
+        runBlocking {
+            val transport = FakeTransport()
+            val coordinator =
+                AccountRecoveryCoordinator(
+                    transport = transport,
+                    keySink = FakeSink(),
+                    rootEnvelopeOpener = { error("no peer envelope") },
+                )
+
+            coordinator.resumeAfterEnrollment()
+
+            val createdAt = requireNotNull(transport.uploadedRecoveryEnvelope).createdAt
+            assertTrue(createdAt, Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z""").matches(createdAt))
         }
 
     @Test
@@ -196,5 +214,5 @@ class AccountRecoveryCoordinatorTest {
             salt = "S".repeat(22),
         )
 
-    private fun encode(value: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(value)
+    private fun encode(value: ByteArray): String = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(value)
 }

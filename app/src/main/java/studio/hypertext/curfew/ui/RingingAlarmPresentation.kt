@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.map
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.AlarmRuntimeSnapshot
 import studio.hypertext.curfew.checkin.CheckInDescription
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * The active occurrence, its bound check-in, and the next ring time during quiet. These values

@@ -1,7 +1,6 @@
 package studio.hypertext.curfew.alarm
-
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 object AlarmRuntimeClock {
     private fun AlarmCampaignState.isActive() = this is AlarmCampaignState.Ringing || this is AlarmCampaignState.Quiet
@@ -15,7 +14,7 @@ object AlarmRuntimeClock {
         if (snapshot.state.isActive() && snapshot.bootId == currentBootId &&
             nowElapsedMillis >= snapshot.persistedAtElapsedMillis
         ) {
-            snapshot.persistedAtWall.plusMillis(nowElapsedMillis - snapshot.persistedAtElapsedMillis)
+            snapshot.persistedAtWall.plus((nowElapsedMillis - snapshot.persistedAtElapsedMillis).milliseconds)
         } else {
             nowWall
         }
@@ -50,6 +49,6 @@ object AlarmRuntimeClock {
                 is AlarmCampaignState.Satisfied, is AlarmCampaignState.Overridden -> return null
             }
         val effectiveNow = effectiveNow(snapshot, nowWall, nowElapsedMillis, currentBootId)
-        return nowWall.plus(Duration.between(effectiveNow, boundary))
+        return nowWall.plus((boundary - effectiveNow))
     }
 }

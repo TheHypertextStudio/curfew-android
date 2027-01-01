@@ -9,9 +9,9 @@ import studio.hypertext.curfew.protocols.OverrideStatus
 import studio.hypertext.curfew.protocols.RemoteOverride
 import studio.hypertext.curfew.protocols.WakeCampaignState
 import studio.hypertext.curfew.protocols.WakeStatus
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class WakeConvergenceReducerTest {
     @Test
@@ -37,11 +37,17 @@ class WakeConvergenceReducerTest {
     }
 
     private val observedNow = Instant.parse("2026-10-23T07:00:00Z")
-    private val reducer = WakeConvergenceReducer(clock = Clock.fixed(observedNow, ZoneOffset.UTC))
+    private val reducer =
+        WakeConvergenceReducer(
+            clock =
+                object : Clock {
+                    override fun now(): Instant = observedNow
+                },
+        )
     private val pending =
         AlarmCampaignState.Scheduled(
             "campaign",
-            observedNow.minusSeconds(3_600),
+            observedNow.minus(3_600.seconds),
             AlarmRecurrencePolicy.default(),
             setOf("device"),
         )
@@ -64,7 +70,7 @@ class WakeConvergenceReducerTest {
     fun `expired active override cannot release an occurrence`() {
         val result =
             runCatching {
-                reducer.applyOverride(pending, grant(observedNow.minusSeconds(300)), 1)
+                reducer.applyOverride(pending, grant(observedNow.minus(300.seconds)), 1)
             }
         assertTrue("Expired grants must leave the alarm pending", result.isFailure)
     }
@@ -73,14 +79,14 @@ class WakeConvergenceReducerTest {
     fun `future active override cannot release an occurrence`() {
         val result =
             runCatching {
-                reducer.applyOverride(pending, grant(observedNow.plusSeconds(300)), 1)
+                reducer.applyOverride(pending, grant(observedNow.plus(300.seconds)), 1)
             }
         assertTrue("Future grants must leave the alarm pending", result.isFailure)
     }
 
     @Test
     fun `current bounded override releases only its declared devices`() {
-        val result = reducer.applyOverride(pending, grant(observedNow.minusSeconds(30)), 1)
+        val result = reducer.applyOverride(pending, grant(observedNow.minus(30.seconds)), 1)
         assertTrue(result.releasesWakeGate)
         assertTrue(result.devicesToRelease == setOf("device"))
     }
@@ -89,7 +95,7 @@ class WakeConvergenceReducerTest {
     fun `cancelled override supplies no release`() {
         val result =
             runCatching {
-                reducer.applyOverride(pending, grant(observedNow.minusSeconds(30), OverrideStatus.Cancelled), 1)
+                reducer.applyOverride(pending, grant(observedNow.minus(30.seconds), OverrideStatus.Cancelled), 1)
             }
         assertTrue(result.isFailure)
     }

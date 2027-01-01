@@ -10,12 +10,13 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.serialization.Serializable
 import studio.hypertext.curfew.config.ProductionServices
+import studio.hypertext.curfew.protocols.DeviceEnrollmentNonce
 import studio.hypertext.curfew.security.AndroidDeviceSigner
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.security.NativeDeviceProofFactory
 import studio.hypertext.curfew.sync.CurfewHttpClient
 import studio.hypertext.curfew.sync.readBoundedBody
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /** Typed `/sync/device-proof/challenge` request body identifying this enrolled device. */
 @Serializable
@@ -23,11 +24,9 @@ private data class DeviceProofChallengeRequest(
     val deviceId: String,
 )
 
-/** Typed `/sync/device-proof/challenge` response carrying the single-use DPoP nonce. */
-@Serializable
-private data class DeviceProofChallengeResponse(
-    val nonce: String,
-)
+/** Reads the single-use nonce from a `/sync/device-proof/challenge` response [body]. */
+internal fun deviceProofNonce(body: String): String =
+    CurfewHttpClient.json.decodeFromString<DeviceEnrollmentNonce>(body).coordinatorNonce
 
 /** Signals that `/sync/device-proof/challenge` rejected the bearer token with HTTP 401 or 403. */
 internal class DeviceProofAuthException(
@@ -45,7 +44,7 @@ class NativeDeviceProofAuthenticator(
     fun deviceId(): String =
         secrets
             .getOrPut(DEVICE_ID_KEY) {
-                UUID.randomUUID().toString().toByteArray(Charsets.UTF_8)
+                Uuid.random().toString().toByteArray(Charsets.UTF_8)
             }.toString(Charsets.UTF_8)
 
     suspend fun proof(
@@ -75,8 +74,7 @@ class NativeDeviceProofAuthenticator(
         check(status !in 300..399) { "device proof challenge redirects are rejected" }
         if (status == 401 || status == 403) throw DeviceProofAuthException(status)
         check(status in 200..299) { "device proof challenge returned HTTP $status" }
-        val body = response.readBoundedBody(MAX_CHALLENGE_BYTES)
-        return CurfewHttpClient.json.decodeFromString<DeviceProofChallengeResponse>(body).nonce
+        return deviceProofNonce(response.readBoundedBody(MAX_CHALLENGE_BYTES))
     }
 
     private companion object {

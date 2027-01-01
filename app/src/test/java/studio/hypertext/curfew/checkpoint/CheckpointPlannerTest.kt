@@ -1,21 +1,26 @@
 package studio.hypertext.curfew.checkpoint
 
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
-import java.time.ZonedDateTime
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /**
  * Pins which alarms the planner schedules, cancels, and defers, using a recording fake gateway and a fixed clock.
  */
 class CheckpointPlannerTest {
-    private val zone = ZoneId.of("America/Los_Angeles")
-    private val now: Instant = ZonedDateTime.of(LocalDate.parse("2026-11-30"), LocalTime.of(9, 0), zone).toInstant()
+    private val zone = TimeZoneContext.System.get("America/Los_Angeles")
+    private val now: Instant =
+        LocalDate.parse("2026-11-30").atTime(LocalTime(9, 0)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
 
     private class FakeGateway : CheckpointAlarmGateway {
         val scheduled = mutableMapOf<String, Instant>()
@@ -50,8 +55,8 @@ class CheckpointPlannerTest {
         id = id,
         name = id,
         questions = listOf(CheckpointQuestion.YesNo("q", "Okay?")),
-        schedule = CheckpointSchedule.Fixed(LocalTime.of(15, 0)),
-        weekdays = DayOfWeek.values().toSet(),
+        schedule = CheckpointSchedule.Fixed(LocalTime(15, 0)),
+        weekdays = DayOfWeek.entries.toSet(),
         enabled = enabled,
     )
 
@@ -60,7 +65,7 @@ class CheckpointPlannerTest {
         val gateway = FakeGateway()
         CheckpointPlanner(CheckpointScheduler(), gateway) { now }.reschedule(definition("a"), zone)
         assertEquals(
-            ZonedDateTime.of(LocalDate.parse("2026-11-30"), LocalTime.of(15, 0), zone).toInstant(),
+            LocalDate.parse("2026-11-30").atTime(LocalTime(15, 0)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE),
             gateway.scheduled["a"],
         )
     }
@@ -87,13 +92,14 @@ class CheckpointPlannerTest {
 
     @Test
     fun rescheduleAfterFireMovesPastScheduledMinuteWhenDeliveredSlightlyEarly() {
-        val scheduled = ZonedDateTime.of(LocalDate.parse("2026-11-30"), LocalTime.of(15, 0), zone).toInstant()
-        val slightlyEarly = scheduled.minusMillis(400)
+        val scheduled =
+            LocalDate.parse("2026-11-30").atTime(LocalTime(15, 0)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
+        val slightlyEarly = scheduled.minus(400.milliseconds)
         val gateway = FakeGateway()
         val planner = CheckpointPlanner(CheckpointScheduler(), gateway) { slightlyEarly }
         planner.rescheduleAfterFire(definition("a"), scheduled, zone)
         assertEquals(
-            ZonedDateTime.of(LocalDate.parse("2026-12-01"), LocalTime.of(15, 0), zone).toInstant(),
+            LocalDate.parse("2026-12-01").atTime(LocalTime(15, 0)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE),
             gateway.scheduled["a"],
         )
     }
@@ -101,7 +107,7 @@ class CheckpointPlannerTest {
     @Test
     fun scheduleDeferredTracksDeferredRetrySeparately() {
         val gateway = FakeGateway()
-        val retryAt = now.plusSeconds(600)
+        val retryAt = now.plus(600.seconds)
         gateway.scheduleDeferred("a", retryAt)
         assertEquals(retryAt, gateway.deferred["a"])
         gateway.cancel("a")

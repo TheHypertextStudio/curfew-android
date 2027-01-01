@@ -1,5 +1,9 @@
 package studio.hypertext.curfew.enforcement
 
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
+import kotlinx.datetime.toInstant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -7,22 +11,22 @@ import org.junit.Test
 import studio.hypertext.curfew.docket.DocketActiveWork
 import studio.hypertext.curfew.docket.DocketActiveWorkTask
 import studio.hypertext.curfew.docket.DocketTrackingState
-import java.time.ZoneId
-import java.time.ZonedDateTime
 
 /**
  * Tests how the schedule, calendar, and Docket sources start and end protected work blocks, and
  * how the reconciler merges overlapping claims without ever shortening a block.
  */
 class WorkBlockSourcesTest {
-    private val zone = ZoneId.of("America/Chicago")
+    private val zone = TimeZoneContext.System.get("America/Chicago")
 
     /** Wednesday 2026-12-16 at [hour]:[minute] in [zone], as epoch milliseconds. */
     private fun at(
         hour: Int,
         minute: Int = 0,
         second: Int = 0,
-    ) = ZonedDateTime.of(2026, 12, 16, hour, minute, second, 0, zone).toInstant().toEpochMilli()
+    ) = LocalDateTime(2026, 12, 16, hour, minute, second, 0)
+        .toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
+        .toEpochMilliseconds()
 
     private val settings =
         WorkBlockSettings(
@@ -61,7 +65,10 @@ class WorkBlockSourcesTest {
 
     @Test
     fun `schedule skips days outside the window`() {
-        val saturday = ZonedDateTime.of(2026, 12, 19, 10, 0, 0, 0, zone).toInstant().toEpochMilli()
+        val saturday =
+            LocalDateTime(2026, 12, 19, 10, 0, 0, 0)
+                .toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
+                .toEpochMilliseconds()
         assertTrue(ScheduleWorkSource.claimsAt(settings, saturday, zone).isEmpty())
     }
 

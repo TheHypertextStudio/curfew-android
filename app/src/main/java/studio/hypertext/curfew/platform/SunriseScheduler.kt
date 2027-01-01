@@ -8,6 +8,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
@@ -24,8 +26,8 @@ import studio.hypertext.curfew.checkin.PlaceCheckInAlarmLifecycle
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.persistence.SunriseAlarmPreferences
-import java.time.Instant
-import java.time.ZoneId
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * Single DataStore delegate for the Sunrise schedule journal. Reusing it keeps Activity,
@@ -48,6 +50,7 @@ internal class SunriseScheduler(
     private val preferences = SunriseAlarmPreferences(this.context.sunriseAlarmDataStore)
     private val repository = AlarmRuntimeRepository(this.context)
     val state = preferences.state
+    private val bedtime by lazy { ScheduledBedtime(this.context) }
 
     private val runtime by lazy {
         val campaigns =
@@ -92,21 +95,46 @@ internal class SunriseScheduler(
 
     suspend fun save(
         schedule: SunriseSchedule,
-        now: Instant = Instant.now(),
-        zone: ZoneId = ZoneId.systemDefault(),
-    ): SavedSunriseAlarm = withContext(ioDispatcher) { controller.save(schedule, now, zone) }
+        now: Instant = Clock.System.now(),
+        zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
+    ): SavedSunriseAlarm =
+        withContext(ioDispatcher) {
+            controller.save(schedule, now, zone).also { bedtime.apply(it.schedule, now, zone) }
+        }
 
     override suspend fun revokeCondition(
         id: String,
         revoke: suspend () -> Unit,
     ) = withContext(ioDispatcher) {
-        controller.revokeCondition(id, Instant.now(), ZoneId.systemDefault(), revoke)
+        controller.revokeCondition(id, Clock.System.now(), TimeZoneContext.System.currentTimeZone(), revoke)
+        bedtime.apply(preferences.read()?.schedule)
     }
 
     suspend fun restore(
-        now: Instant = Instant.now(),
-        zone: ZoneId = ZoneId.systemDefault(),
-    ): SavedSunriseAlarm? = withContext(ioDispatcher) { controller.restore(now, zone) }
+        now: Instant = Clock.System.now(),
+        zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
+    ): SavedSunriseAlarm? =
+        withContext(ioDispatcher) {
+            // Bedtime does not depend on whether the morning alarm can still be armed.
+            bedtime.apply(preferences.read()?.schedule, now, zone)
+            controller.restore(now, zone)
+        }
+
+    /** The saved alarm, or null before the first one is set. */
+    suspend fun saved(): SavedSunriseAlarm? = withContext(ioDispatcher) { preferences.read() }
+
+    /** Resolves the next scheduled wake instant strictly after [after], or null when none is enabled. */
+    suspend fun nextScheduledUnlock(
+        after: Instant,
+        zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
+    ): Instant? =
+        withContext(ioDispatcher) {
+            preferences
+                .read()
+                ?.schedule
+                ?.nextOccurrence(after, zone)
+                ?.startsAt
+        }
 
     suspend fun consume(campaignId: String): SavedSunriseAlarm? =
         withContext(ioDispatcher) { controller.consume(campaignId) }

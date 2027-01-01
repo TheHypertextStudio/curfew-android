@@ -7,13 +7,16 @@ import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.format.Padding
+import kotlinx.datetime.format.char
+import kotlinx.datetime.toLocalDateTime
 import studio.hypertext.curfew.ui.AllowedAppEntry
 import studio.hypertext.curfew.ui.BlockTimeLeft
 import studio.hypertext.curfew.ui.WorkBlockCopy
 import studio.hypertext.curfew.ui.WorkBlockScreenState
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import kotlin.time.Instant
 
 /**
  * Builds [WorkBlockScreenState] from the stored block. It calls PackageManager and decodes
@@ -50,7 +53,7 @@ internal class WorkBlockScreenLoader(
                         fraction = WorkBlockCopy.fractionLeft(start, it, nowMs),
                         text =
                             WorkBlockCopy
-                                .timeLeftText(it - nowMs, DateFormat.getTimeFormat(context).format(Date(it))),
+                                .timeLeftText(it - nowMs, DateFormat.getTimeFormat(context).format(it)),
                     )
                 },
             // Curfew's own stop button opens this screen with nothing blocked, so it names no app.
@@ -94,8 +97,10 @@ internal class WorkBlockScreenLoader(
     }
 
     private fun shortTime(epochMs: Long): String {
-        val pattern = if (DateFormat.is24HourFormat(context)) "H:mm" else "h:mm"
-        return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(epochMs))
+        val localTime =
+            Instant.fromEpochMilliseconds(epochMs).toLocalDateTime(TimeZoneContext.System.currentTimeZone()).time
+        val format = if (DateFormat.is24HourFormat(context)) SHORT_24H_FORMAT else SHORT_12H_FORMAT
+        return format.format(localTime)
     }
 
     /** Process-wide icon cache, so reopening the block screen decodes nothing. */
@@ -103,6 +108,18 @@ internal class WorkBlockScreenLoader(
         const val ICON_PX = 144
         const val LOOKBACK_MS = 12 * 60 * 60 * 1000L
         val icons = LruCache<String, ImageBitmap>(48)
+        val SHORT_24H_FORMAT =
+            LocalTime.Format {
+                hour(Padding.NONE)
+                char(':')
+                minute()
+            }
+        val SHORT_12H_FORMAT =
+            LocalTime.Format {
+                amPmHour(Padding.NONE)
+                char(':')
+                minute()
+            }
     }
 }
 

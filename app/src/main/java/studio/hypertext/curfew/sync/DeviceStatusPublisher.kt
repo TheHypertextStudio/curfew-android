@@ -8,10 +8,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
 import studio.hypertext.curfew.config.ProductionServices
@@ -20,9 +22,8 @@ import studio.hypertext.curfew.enforcement.EnforcementSession
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.time.Instant
-import java.time.ZoneId
-import java.util.Base64
+import kotlin.io.encoding.Base64
+import kotlin.time.Instant
 
 /**
  * Builds `DeviceStatusPublication` JSON matching `curfew-protocols/schemas/sync.json`
@@ -44,13 +45,13 @@ object DeviceStatusFactory {
         statusVersion: Long,
         nowEpochMs: Long,
         elapsedRealtimeMs: Long,
-        timeZoneId: String = ZoneId.systemDefault().id,
+        timeZoneId: String = TimeZoneContext.System.currentTimeZone().id,
         cursor: String = randomCursor(),
     ): JsonObject {
         require(statusVersion >= 1L) { "statusVersion must be positive" }
         val activeSession = session?.takeUnless { it.isExpired(nowEpochMs, elapsedRealtimeMs) }
         val phase = if (activeSession != null) "locked" else "working"
-        val lockoutEndsAt = activeSession?.let { Instant.ofEpochMilli(it.wallClockExpiryEpochMs).toString() }
+        val lockoutEndsAt = activeSession?.let { Instant.fromEpochMilliseconds(it.wallClockExpiryEpochMs).toString() }
         val normalizedZone = timeZoneId.takeIf { IANA_ZONE_REGEX.matches(it) } ?: "Etc/UTC"
         val digest = scheduleDigest(activeSession)
         return buildJsonObject {
@@ -61,7 +62,7 @@ object DeviceStatusFactory {
             put("timeZone", normalizedZone)
             put("scheduleDigest", digest)
             put("statusVersion", statusVersion)
-            put("observedAt", Instant.ofEpochMilli(nowEpochMs).toString())
+            put("observedAt", Instant.fromEpochMilliseconds(nowEpochMs).toString())
             if (lockoutEndsAt != null) {
                 put("activeLockoutEndsAt", lockoutEndsAt)
             } else {
@@ -82,14 +83,14 @@ object DeviceStatusFactory {
                     "${activeSession.wallClockExpiryEpochMs}:${activeSession.label}:$chosen:$allowed"
             }
         val hash = MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray(Charsets.UTF_8))
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(hash)
+        return Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(hash)
     }
 
     /** Generates a 24-byte random cursor encoded as 32 URL-safe characters. */
     fun randomCursor(): String {
         val bytes = ByteArray(24)
         secureRandom.nextBytes(bytes)
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        return Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(bytes)
     }
 }
 
@@ -103,6 +104,9 @@ internal class DeviceStatusReporter(
     private val readVersion: suspend () -> Long,
     private val saveVersion: suspend (Long) -> Unit,
     private val executePost: suspend (endpoint: String, jsonBody: String) -> Int,
+    private val saveStatus: suspend (version: Long, scheduleDigest: String) -> Unit = { version, _ ->
+        saveVersion(version)
+    },
     private val nowEpochMs: () -> Long = System::currentTimeMillis,
     private val elapsedRealtimeMs: () -> Long = SystemClock::elapsedRealtime,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -125,7 +129,8 @@ internal class DeviceStatusReporter(
                 val jsonBody = Json.encodeToString(JsonObject.serializer(), payload)
                 val statusCode = executePost(endpoint, jsonBody)
                 if (statusCode in 200..299) {
-                    saveVersion(nextVersion)
+                    val digest = payload["scheduleDigest"]!!.jsonPrimitive.content
+                    saveStatus(nextVersion, digest)
                     true
                 } else {
                     false
@@ -153,6 +158,9 @@ class DeviceStatusPublisher(
             resolveDeviceId = { NativeDeviceProofAuthenticator(appContext, httpClient).deviceId() },
             readVersion = { CurfewPreferences(appContext).deviceStatusVersion() },
             saveVersion = { CurfewPreferences(appContext).recordDeviceStatusVersion(it) },
+            saveStatus = { version, digest ->
+                CurfewPreferences(appContext).recordDeviceStatus(version, digest)
+            },
             executePost = { endpoint, jsonBody ->
                 CurfewAuthenticatedClient
                     .forContext(appContext, httpClient)

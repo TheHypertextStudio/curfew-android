@@ -39,13 +39,16 @@ import studio.hypertext.curfew.callback.CallbackConfigurationRepository
 import studio.hypertext.curfew.callback.CallbackPollScheduler
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.di.suspendRunCatching
+import studio.hypertext.curfew.nearby.NearbyAlarmUnlock
+import studio.hypertext.curfew.nearby.NearbyUnlockWorker
 import studio.hypertext.curfew.protocols.CallbackDefinition
 import studio.hypertext.curfew.security.SecretStore
 import studio.hypertext.curfew.sync.CurfewHttpClient
 import studio.hypertext.curfew.sync.ForegroundWakeSocket
 import studio.hypertext.curfew.sync.WakeStatusPollScheduler
-import java.time.Instant
+import studio.hypertext.curfew.sync.WakeSyncScheduler
 import javax.inject.Inject
+import kotlin.time.Clock
 
 /**
  * Maintains foreground playback for an active alarm and stops it during quiet or terminal
@@ -72,6 +75,7 @@ class PerpetualAlarmService : Service() {
     private var stickyRecoveryRequested = false
     private var foregroundEntered = false
     private var syncCampaignId: String? = null
+    private var nearbyUnlock: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -135,7 +139,7 @@ class PerpetualAlarmService : Service() {
                         .restore(
                             request.requestedId,
                             repository.pendingSnapshots(),
-                            Instant.now(),
+                            Clock.System.now(),
                             SystemClock.elapsedRealtime(),
                             repository.currentBootId(),
                             request.previouslyRequestedIds,
@@ -227,6 +231,7 @@ class PerpetualAlarmService : Service() {
         wakeSocket?.close()
         wakeSocket = null
         serviceScope.cancel()
+        syncCampaignId?.let { NearbyUnlockWorker.continueQuietly(this, it) }
         super.onDestroy()
     }
 
@@ -268,6 +273,9 @@ class PerpetualAlarmService : Service() {
 
     private fun beginActiveSync(campaignId: String) {
         syncCampaignId = campaignId
+        NearbyUnlockWorker.cancel(this)
+        nearbyUnlock?.cancel()
+        nearbyUnlock = serviceScope.launch { NearbyAlarmUnlock(this@PerpetualAlarmService).run(campaignId) }
         wakeSocket?.close()
         wakeSocket = null
         pollRunnable?.let(mainHandler::removeCallbacks)
@@ -286,49 +294,35 @@ class PerpetualAlarmService : Service() {
         ) {
             return
         }
-        serviceScope.launch {
-            val token =
-                withContext(Dispatchers.IO) {
-                    secretStore
-                        .get(ProductionServices.ACCESS_TOKEN_KEY)
-                        ?.toString(Charsets.UTF_8)
-                } ?: return@launch
-            val campaign =
-                java.net.URLEncoder.encode(
-                    campaignId,
-                    java.nio.charset.StandardCharsets.UTF_8,
-                )
-            val credentials =
-                acquireActiveSyncCredentials(
-                    proofAuthenticator = NativeDeviceProofAuthenticator(this@PerpetualAlarmService, httpClient),
-                    tokenRefresher = tokenRefresher,
-                    accessToken = token,
-                    canonicalUrl = "${ProductionServices.SYNC_ORIGIN}/sync/socket?campaignId=$campaign",
-                ) ?: return@launch
-            val socket =
-                ForegroundWakeSocket(
-                    client = CurfewHttpClient.webSocket,
-                    scope = serviceScope,
-                )
-            wakeSocket = socket
-            suspendRunCatching {
-                socket.connect(
-                    endpoint =
-                        java.net.URI(
-                            "${ProductionServices.SYNC_SOCKET_ORIGIN}/sync/socket?campaignId=$campaign",
-                        ),
-                    bearerToken = credentials.token,
-                    deviceId = credentials.deviceId,
-                    deviceProof = credentials.deviceProof,
-                    onCiphertextRecordAvailable = {
-                        WakeStatusPollScheduler.schedule(this@PerpetualAlarmService, campaignId)
-                    },
-                    onDisconnected = {
-                        // The bounded foreground poll remains authoritative when the socket drops.
-                    },
-                )
-            }.onFailure { socket.close() }
-        }
+        serviceScope.launch { connectWakeSocket(campaignId) }
+    }
+
+    private suspend fun connectWakeSocket(campaignId: String) {
+        val token =
+            withContext(Dispatchers.IO) {
+                secretStore.get(ProductionServices.ACCESS_TOKEN_KEY)?.toString(Charsets.UTF_8)
+            } ?: return
+        val campaign = java.net.URLEncoder.encode(campaignId, Charsets.UTF_8)
+        val credentials =
+            acquireActiveSyncCredentials(
+                proofAuthenticator = NativeDeviceProofAuthenticator(this, httpClient),
+                tokenRefresher = tokenRefresher,
+                accessToken = token,
+                canonicalUrl = "${ProductionServices.SYNC_ORIGIN}/sync/socket?campaignId=$campaign",
+            ) ?: return
+        val socket = ForegroundWakeSocket(client = CurfewHttpClient.webSocket, scope = serviceScope)
+        wakeSocket = socket
+        suspendRunCatching {
+            socket.connect(
+                endpoint = java.net.URI("${ProductionServices.SYNC_SOCKET_ORIGIN}/sync/socket?campaignId=$campaign"),
+                bearerToken = credentials.token,
+                deviceId = credentials.deviceId,
+                deviceProof = credentials.deviceProof,
+                onCiphertextRecordAvailable = { WakeStatusPollScheduler.schedule(this, campaignId) },
+                onDisconnected = {},
+                onRemoteCommandAvailable = { WakeSyncScheduler.accelerate(this) },
+            )
+        }.onFailure { socket.close() }
     }
 
     companion object {

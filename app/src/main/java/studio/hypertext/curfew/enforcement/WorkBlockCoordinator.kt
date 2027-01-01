@@ -1,8 +1,9 @@
 package studio.hypertext.curfew.enforcement
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import studio.hypertext.curfew.docket.DocketActiveWork
-import java.time.ZoneId
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * Reads Docket's active work for the signed-in owner. [isConnected] is false until the owner
@@ -65,7 +66,7 @@ class WorkBlockCoordinator(
     private val docket: DocketActiveWorkReader?,
     private val wallClock: () -> Long,
     private val elapsedClock: () -> Long,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val zone: () -> TimeZone = TimeZoneContext.System::currentTimeZone,
     /** Runs after a waited-out exit ended a block, so its record can reach the other devices. */
     private val onEndedEarly: () -> Unit = {},
 ) {
@@ -93,7 +94,7 @@ class WorkBlockCoordinator(
                 suppressedKeys = preferences.readSuppressedClaimKeys(),
                 nowEpochMs = now,
                 nowElapsedMs = elapsedClock(),
-                newSessionId = { UUID.randomUUID().toString() },
+                newSessionId = { Uuid.random().toString() },
             )
         if (result.changed) preferences.saveReconciliation(result.session, result.suppressedKeys)
         return nextDelay(settings, events, result.session, now, preferences.readExitRequest()?.readyEpochMs)

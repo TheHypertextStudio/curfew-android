@@ -12,7 +12,7 @@ import org.junit.Test
 import studio.hypertext.curfew.protocols.CallbackDefinition
 import studio.hypertext.curfew.protocols.CallbackPollPolicy
 import studio.hypertext.curfew.sync.CurfewHttpClient
-import java.time.Instant
+import kotlin.time.Clock
 
 /**
  * Verifies [HttpsCallbackClient] transport enforcement on Ktor responses: redirects are rejected,
@@ -47,7 +47,7 @@ class HttpsCallbackClientTest {
             runBlocking {
                 runCatching {
                     HttpsCallbackClient(InMemoryNonceLedger(), httpClient = CurfewHttpClient.create(engine))
-                        .poll(definition, "018f4f45-7a98-7f53-89af-a4805f705d20", Instant.now())
+                        .poll(definition, "018f4f45-7a98-7f53-89af-a4805f705d20", Clock.System.now())
                 }.exceptionOrNull()
             }
         assertTrue(failure is CallbackTransportException)
@@ -68,7 +68,7 @@ class HttpsCallbackClientTest {
             runBlocking {
                 runCatching {
                     HttpsCallbackClient(InMemoryNonceLedger(), httpClient = CurfewHttpClient.create(engine))
-                        .poll(definition, "018f4f45-7a98-7f53-89af-a4805f705d20", Instant.now())
+                        .poll(definition, "018f4f45-7a98-7f53-89af-a4805f705d20", Clock.System.now())
                 }.exceptionOrNull()
             }
         assertTrue(failure is CallbackTransportException)
@@ -90,7 +90,7 @@ class HttpsCallbackClientTest {
             runBlocking {
                 runCatching {
                     HttpsCallbackClient(InMemoryNonceLedger(), httpClient = CurfewHttpClient.create(engine))
-                        .poll(definition, "018f4f45-7a98-7f53-89af-a4805f705d20", Instant.now())
+                        .poll(definition, "018f4f45-7a98-7f53-89af-a4805f705d20", Clock.System.now())
                 }.exceptionOrNull()
             }
         assertTrue(failure is CallbackTransportException)

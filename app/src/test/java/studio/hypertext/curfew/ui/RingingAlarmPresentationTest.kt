@@ -10,7 +10,8 @@ import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.alarm.AlarmRuntimeSnapshot
 import studio.hypertext.curfew.checkin.CheckInDescription
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /**
  * Checks presentation changes across scheduled, ringing, quiet, and satisfied snapshots,
@@ -20,8 +21,8 @@ class RingingAlarmPresentationTest {
     private val now = Instant.parse("2026-11-11T15:00:00Z")
     private val policy = AlarmRecurrencePolicy.default()
     private val devices = setOf("device")
-    private val ringing = AlarmCampaignState.Ringing("wake", 1, now, now.plusSeconds(120), policy, devices)
-    private val quiet = AlarmCampaignState.Quiet("wake", 1, now.plusSeconds(180), policy, devices)
+    private val ringing = AlarmCampaignState.Ringing("wake", 1, now, now.plus(120.seconds), policy, devices)
+    private val quiet = AlarmCampaignState.Quiet("wake", 1, now.plus(180.seconds), policy, devices)
 
     @Test
     fun displaysRingingAndQuietUntilTheOccurrenceIsSatisfied() =

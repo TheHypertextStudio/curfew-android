@@ -6,7 +6,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Duration
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Pins prompt-session progression, answer validation, the skip delay, and the expiry timeout.
@@ -125,20 +128,20 @@ class CheckpointSessionTest {
 
     @Test
     fun skipIsHiddenUntilThirtySecondsHavePassed() {
-        assertFalse(session.skipAvailable(Duration.ofSeconds(29)))
-        assertTrue(session.skipAvailable(Duration.ofSeconds(30)))
+        assertFalse(session.skipAvailable(29.seconds))
+        assertTrue(session.skipAvailable(30.seconds))
     }
 
     @Test
     fun secondsUntilSkipCountsDownAndStopsAtZero() {
         assertEquals(30, session.secondsUntilSkip(Duration.ZERO))
-        assertEquals(1, session.secondsUntilSkip(Duration.ofMillis(29_001)))
-        assertEquals(0, session.secondsUntilSkip(Duration.ofMinutes(5)))
+        assertEquals(1, session.secondsUntilSkip(29_001.milliseconds))
+        assertEquals(0, session.secondsUntilSkip(5.minutes))
     }
 
     @Test
     fun aPromptExpiresThirtyMinutesAfterItFires() {
-        assertFalse(CheckpointExpiry.isExpired(Duration.ofMinutes(29)))
-        assertTrue(CheckpointExpiry.isExpired(Duration.ofMinutes(30)))
+        assertFalse(CheckpointExpiry.isExpired(29.minutes))
+        assertTrue(CheckpointExpiry.isExpired(30.minutes))
     }
 }

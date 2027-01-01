@@ -22,6 +22,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.yearMonth
 import org.junit.Rule
 import org.junit.Test
 import studio.hypertext.curfew.checkpoint.Answer
@@ -39,8 +42,7 @@ import studio.hypertext.curfew.ui.checkpoints.CheckpointsOverviewUiState
 import studio.hypertext.curfew.ui.theme.AppearanceSettings
 import studio.hypertext.curfew.ui.theme.CurfewTheme
 import java.io.File
-import java.time.LocalDate
-import java.time.YearMonth
+import kotlin.time.Clock
 
 /** Pause before each screenshot so the software renderer finishes the frame the layout produced. */
 private const val SETTLE_MILLIS = 800L
@@ -53,7 +55,11 @@ class CheckpointsShellCaptureInstrumentedTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val today = LocalDate.now()
+    private val today =
+        Clock.System
+            .now()
+            .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+            .date
 
     /** Enumerated hinge injection modes for foldable capture verification. */
     private enum class FixturePostureMode { NONE, BOOK, TABLETOP }
@@ -297,7 +303,7 @@ class CheckpointsShellCaptureInstrumentedTest {
         show(CurfewDestination.CheckpointHistory)
         capture("$profile-history")
         runCatching {
-            compose.onNodeWithText(YearMonth.from(today).year.toString(), substring = true).performClick()
+            compose.onNodeWithText(today.yearMonth.year.toString(), substring = true).performClick()
             capture("$profile-history-jump")
         }
     }

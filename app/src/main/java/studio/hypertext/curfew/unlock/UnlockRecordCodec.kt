@@ -4,7 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
 import studio.hypertext.curfew.protocols.UnlockRecordV1
 import studio.hypertext.curfew.security.canonicalJsonElement
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * Reads and writes the plaintext of one `unlocks` record. A record outside the shared format is

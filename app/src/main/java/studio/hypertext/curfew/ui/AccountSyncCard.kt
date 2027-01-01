@@ -27,11 +27,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toLocalDateTime
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.account.AccountUiState
 import studio.hypertext.curfew.platform.formatLocalizedTime
-import java.time.Instant
-import java.time.ZoneId
+import kotlin.time.Instant
 
 /** Live Android `ContentResolver` sync toggle card, master auto-sync banner, and manual sync controls. */
 @Composable
@@ -61,7 +62,10 @@ internal fun AndroidSyncCard(
 
             state.lastSyncedAtEpochMs != null -> {
                 val localTime =
-                    Instant.ofEpochMilli(state.lastSyncedAtEpochMs).atZone(ZoneId.systemDefault()).toLocalTime()
+                    Instant
+                        .fromEpochMilliseconds(state.lastSyncedAtEpochMs)
+                        .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+                        .time
                 stringResource(
                     R.string.account_sync_wake_last_synced,
                     formatLocalizedTime(localTime, use24Hour, locale),

@@ -15,12 +15,13 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import studio.hypertext.curfew.alarm.SunriseSchedule
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
+import studio.hypertext.curfew.alarm.WeeklyTimes
 
 /** Covers the date and time pickers hosted by the schedule editor, including dismissal and validation. */
 class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
@@ -30,7 +31,7 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
             "A calendar requires the ordinary-size device profile",
             context.resources.configuration.screenWidthDp >= 384 && context.resources.configuration.fontScale <= 1f,
         )
-        compose.setContent { EditorFixture { AlarmDatePicker(LocalDate.of(2026, 10, 20), {}, {}) } }
+        compose.setContent { EditorFixture { AlarmDatePicker(LocalDate(2026, 10, 20), {}, {}) } }
         compose.onNodeWithText("Type date").assertIsDisplayed()
     }
 
@@ -44,7 +45,8 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
         confirmTime(8, 15)
         compose.runOnIdle { assertEquals(null, saved) }
         saveEditor()
-        compose.runOnIdle { assertEquals(schedule.copy(wakeTime = LocalTime.of(8, 15)), saved) }
+        val monday = WeeklyTimes(wakeTimes = mapOf(DayOfWeek.MONDAY to LocalTime(8, 15)))
+        compose.runOnIdle { assertEquals(schedule.copy(times = monday), saved) }
     }
 
     @Test fun cancellingTimeDiscardsThePickerChange() {
@@ -62,7 +64,7 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
 
     @Test fun theMaterialDialAcceptsAnHourTap() {
         var chosen: LocalTime? = null
-        compose.setContent { EditorFixture { AlarmTimePicker(LocalTime.of(7, 0), {}, { chosen = it }) } }
+        compose.setContent { EditorFixture { AlarmTimePicker(LocalTime(7, 0), {}, { chosen = it }) } }
         org.junit.Assume.assumeTrue(
             "A dial requires the ordinary-size device profile",
             compose.onAllNodesWithTag("time-input-mode").fetchSemanticsNodes().isNotEmpty(),
@@ -81,14 +83,14 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
             )
         compose.onNodeWithContentDescription(description).performTouchInput { click() }
         compose.onNodeWithText("Done").performClick()
-        compose.runOnIdle { assertEquals(LocalTime.of(8, 0), chosen) }
+        compose.runOnIdle { assertEquals(LocalTime(8, 0), chosen) }
     }
 
     @Test fun choosingNoonRetainsTheCorrectPeriod() {
         var chosen: LocalTime? = null
-        compose.setContent { EditorFixture { AlarmTimePicker(LocalTime.MIDNIGHT, {}, { chosen = it }) } }
+        compose.setContent { EditorFixture { AlarmTimePicker(LocalTime(0, 0), {}, { chosen = it }) } }
         confirmTime(12, 0)
-        compose.runOnIdle { assertEquals(LocalTime.NOON, chosen) }
+        compose.runOnIdle { assertEquals(LocalTime(12, 0), chosen) }
     }
 
     @Test fun backCancelsTheTimePickerWithoutAcceptingIt() {
@@ -96,7 +98,7 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
         compose.setContent {
             EditorFixture {
                 AlarmTimePicker(
-                    LocalTime.of(7, 0),
+                    LocalTime(7, 0),
                     { cancelled = true },
                     { error("Back accepted the picker") },
                 )
@@ -112,7 +114,7 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
         var cancelled = false
         compose.setContent {
             EditorFixture {
-                AlarmTimePicker(LocalTime.of(7, 0), { cancelled = true }, { error("The backdrop accepted the picker") })
+                AlarmTimePicker(LocalTime(7, 0), { cancelled = true }, { error("The backdrop accepted the picker") })
             }
         }
         compose.waitForIdle()
@@ -127,7 +129,7 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
 
     @Test fun invalidTimeCannotApplyThePreviousValidValue() {
         compose.setContent {
-            EditorFixture { AlarmTimePicker(LocalTime.of(7, 0), {}, { error("Invalid time was accepted") }) }
+            EditorFixture { AlarmTimePicker(LocalTime(7, 0), {}, { error("Invalid time was accepted") }) }
         }
         if (compose
                 .onAllNodesWithTag(
@@ -148,7 +150,7 @@ class SunrisePickerInstrumentedTest : SunriseEditorTestBase() {
 
     @Test fun invalidDateCannotApplyThePreviousValidValue() {
         compose.setContent {
-            EditorFixture { AlarmDatePicker(LocalDate.of(2026, 10, 20), {}, { error("Invalid date was accepted") }) }
+            EditorFixture { AlarmDatePicker(LocalDate(2026, 10, 20), {}, { error("Invalid date was accepted") }) }
         }
         openDateInput()
         compose.onAllNodes(hasSetTextAction())[0].performTextReplacement("13322026")

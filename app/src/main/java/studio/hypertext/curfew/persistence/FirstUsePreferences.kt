@@ -5,16 +5,19 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.isoDayNumber
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
+import studio.hypertext.curfew.alarm.WeeklyTimes
 import java.io.IOException
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
 
 private val Context.firstUsePreferences by preferencesDataStore(name = "curfew_first_use")
 
@@ -61,7 +64,12 @@ class FirstUsePreferences(
             it[DRAFT_TIME] = draft.wakeTime.toString()
             if (draft.onceDate != null) it[DRAFT_DATE] = draft.onceDate.toString() else it.remove(DRAFT_DATE)
             it[DRAFT_DAYS] =
-                draft.weekdays.sortedBy { day -> day.value }.joinToString(",") { day -> day.value.toString() }
+                draft.weekdays
+                    .sortedBy { day ->
+                        day.isoDayNumber
+                    }.joinToString(",") { day -> day.isoDayNumber.toString() }
+            it[DRAFT_WAKE_TIMES] = WeeklyTimes.encode(draft.times.wakeTimes)
+            it[DRAFT_BEDTIMES] = WeeklyTimes.encode(draft.times.bedtimes)
         }
     }
 
@@ -71,6 +79,8 @@ class FirstUsePreferences(
             it.remove(DRAFT_TIME)
             it.remove(DRAFT_DATE)
             it.remove(DRAFT_DAYS)
+            it.remove(DRAFT_WAKE_TIMES)
+            it.remove(DRAFT_BEDTIMES)
         }
     }
 
@@ -83,7 +93,11 @@ class FirstUsePreferences(
                 id,
                 LocalTime.parse(time),
                 preferences[DRAFT_DATE]?.let(LocalDate::parse),
-                if (days.isEmpty()) emptySet() else days.split(",").map { DayOfWeek.of(it.toInt()) }.toSet(),
+                if (days.isEmpty()) emptySet() else days.split(",").map { DayOfWeek(it.toInt()) }.toSet(),
+                WeeklyTimes(
+                    WeeklyTimes.decode(preferences[DRAFT_WAKE_TIMES].orEmpty()),
+                    WeeklyTimes.decode(preferences[DRAFT_BEDTIMES].orEmpty()),
+                ),
             )
         }.getOrNull()
 
@@ -98,5 +112,7 @@ class FirstUsePreferences(
         val DRAFT_TIME = stringPreferencesKey("setup_draft_time")
         val DRAFT_DATE = stringPreferencesKey("setup_draft_date")
         val DRAFT_DAYS = stringPreferencesKey("setup_draft_days")
+        val DRAFT_WAKE_TIMES = stringSetPreferencesKey("setup_draft_wake_times")
+        val DRAFT_BEDTIMES = stringSetPreferencesKey("setup_draft_bedtimes")
     }
 }

@@ -29,6 +29,9 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toJavaLocalDateTime
+import kotlinx.datetime.toLocalDateTime
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.CheckpointExpiry
 import studio.hypertext.curfew.checkpoint.CheckpointResponse
@@ -44,12 +47,11 @@ import studio.hypertext.curfew.platform.CheckpointNotifier
 import studio.hypertext.curfew.sync.WakeSyncScheduler
 import studio.hypertext.curfew.ui.theme.AppearanceSettings
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.time.Duration
-import java.time.Instant
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import javax.inject.Inject
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Shows one open prompt. It is a separate activity from MainActivity so that it can sit over the
@@ -142,7 +144,7 @@ class CheckpointActivity : ComponentActivity() {
             val response = repository.response(responseId)
             val expired =
                 response != null &&
-                    CheckpointExpiry.isExpired(Duration.between(response.firedAt, Instant.now()))
+                    CheckpointExpiry.isExpired((Clock.System.now() - response.firedAt))
             if (definition == null || response == null || response.status != ResponseStatus.OPEN || expired) {
                 repository.expireStale()
                 CheckpointNotifier.cancel(context, checkpointId)
@@ -192,7 +194,7 @@ class CheckpointActivity : ComponentActivity() {
         LaunchedEffect(openedAt, responseId, outcome) {
             while (outcome == null) {
                 elapsedMillis = SystemClock.elapsedRealtime() - openedAt
-                if (CheckpointExpiry.isExpired(Duration.between(prompt.response.firedAt, Instant.now()))) {
+                if (CheckpointExpiry.isExpired((Clock.System.now() - prompt.response.firedAt))) {
                     applicationScope.launch(ioDispatcher) {
                         withContext(NonCancellable) { repository.expireStale() }
                     }
@@ -209,7 +211,11 @@ class CheckpointActivity : ComponentActivity() {
                 DateTimeFormatter
                     .ofLocalizedTime(FormatStyle.SHORT)
                     .withLocale(locale)
-                    .format(prompt.response.firedAt.atZone(ZoneId.systemDefault()))
+                    .format(
+                        prompt.response.firedAt
+                            .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+                            .toJavaLocalDateTime(),
+                    )
             }
 
         fun submitResolution(
@@ -237,7 +243,7 @@ class CheckpointActivity : ComponentActivity() {
             name = definition.name,
             timeLabel = timeLabel,
             phase = if (outcome == null) PromptPhase.Asking(session) else PromptPhase.Finished(outcome),
-            secondsUntilSkip = session.secondsUntilSkip(Duration.ofMillis(elapsedMillis)),
+            secondsUntilSkip = session.secondsUntilSkip((elapsedMillis).milliseconds),
             onAnswer = { questionId, answer -> session = session.answerFor(questionId, answer) },
             onNext = {
                 val next = session.advanceIfReady()

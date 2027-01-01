@@ -1,24 +1,25 @@
 package studio.hypertext.curfew.checkpoint
 
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
-import java.time.DayOfWeek
-import java.time.Duration
-import java.time.LocalTime
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Pins the validation limits on definitions, questions, and schedules.
  */
 class CheckpointDefinitionTest {
     private val rating = CheckpointQuestion.Rating("day", "How is your day going?", scaleMax = 5)
-    private val fixed = CheckpointSchedule.Fixed(LocalTime.of(15, 0))
+    private val fixed = CheckpointSchedule.Fixed(LocalTime(15, 0))
 
     private fun definition(
         questions: List<CheckpointQuestion> = listOf(rating),
         schedule: CheckpointSchedule = fixed,
-        weekdays: Set<DayOfWeek> = DayOfWeek.values().toSet(),
+        weekdays: Set<DayOfWeek> = DayOfWeek.entries.toSet(),
         name: String = "Afternoon checkpoint",
     ) = CheckpointDefinition("id", name, questions, schedule, weekdays)
 
@@ -52,27 +53,27 @@ class CheckpointDefinitionTest {
     @Test
     fun rejectsAnEmptyReversedOrSubMinuteWindow() {
         assertThrows(IllegalArgumentException::class.java) {
-            CheckpointSchedule.Window(LocalTime.of(16, 0), LocalTime.of(14, 0))
+            CheckpointSchedule.Window(LocalTime(16, 0), LocalTime(14, 0))
         }
         assertThrows(IllegalArgumentException::class.java) {
-            CheckpointSchedule.Window(LocalTime.of(14, 0), LocalTime.of(14, 0))
+            CheckpointSchedule.Window(LocalTime(14, 0), LocalTime(14, 0))
         }
         assertThrows(IllegalArgumentException::class.java) {
-            CheckpointSchedule.Window(LocalTime.of(14, 0, 0), LocalTime.of(14, 0, 30))
+            CheckpointSchedule.Window(LocalTime(14, 0, 0), LocalTime(14, 0, 30))
         }
     }
 
     @Test
     fun rejectsAnIntervalOutsideThirtyMinutesToTwelveHours() {
         assertThrows(IllegalArgumentException::class.java) {
-            CheckpointSchedule.Interval(LocalTime.of(9, 0), LocalTime.of(18, 0), Duration.ofMinutes(29))
+            CheckpointSchedule.Interval(LocalTime(9, 0), LocalTime(18, 0), 29.minutes)
         }
         assertThrows(IllegalArgumentException::class.java) {
-            CheckpointSchedule.Interval(LocalTime.of(0, 0), LocalTime.of(23, 59), Duration.ofHours(13))
+            CheckpointSchedule.Interval(LocalTime(0, 0), LocalTime(23, 59), 13.hours)
         }
         assertEquals(
-            Duration.ofHours(12),
-            CheckpointSchedule.Interval(LocalTime.of(8, 0), LocalTime.of(20, 0), Duration.ofHours(12)).every,
+            12.hours,
+            CheckpointSchedule.Interval(LocalTime(8, 0), LocalTime(20, 0), 12.hours).every,
         )
     }
 

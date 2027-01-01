@@ -12,17 +12,18 @@ import studio.hypertext.curfew.persistence.AlarmRecoveryAuditEntity
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.platform.AlarmOwnerRecoveryRepository
 import studio.hypertext.curfew.platform.AlarmRuntimeRepository
-import java.time.Instant
-import java.util.UUID
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
 
 class OwnerRecoveryRepositoryInstrumentedTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val database = CurfewDatabase.open(context)
     private val runtime = AlarmRuntimeRepository(context)
     private val repository = AlarmOwnerRecoveryRepository(context)
-    private val id = UUID.randomUUID().toString()
+    private val id = Uuid.random().toString()
     private val reason = "My check-in is unavailable and I need to leave for work this morning."
-    private val now = Instant.now()
+    private val now = Clock.System.now()
     private val ringing =
         AlarmCampaignEngine().advanceTo(
             AlarmCampaignState.Scheduled(id, now, AlarmRecurrencePolicy.default(), setOf("fixture")),
@@ -58,7 +59,7 @@ class OwnerRecoveryRepositoryInstrumentedTest {
             val audit = database.alarmRecoveryAuditDao().forCampaign(id).single()
             assertEquals(reason, audit.reason)
             assertEquals(approved.requestId, audit.requestId)
-            assertEquals(state.overriddenAt.toEpochMilli(), audit.confirmedAt)
+            assertEquals(state.overriddenAt.toEpochMilliseconds(), audit.confirmedAt)
             assertFalse(repository.recover(approved))
             assertEquals(1, database.alarmRecoveryAuditDao().forCampaign(id).size)
         }
@@ -66,7 +67,7 @@ class OwnerRecoveryRepositoryInstrumentedTest {
     @Test
     fun recoveryStillWorksAfterTheWallClockMovesBehindTheAlarmStart() =
         runBlocking {
-            val originalStart = now.plusSeconds(3_600)
+            val originalStart = now.plus(3_600.seconds)
             val active =
                 AlarmCampaignEngine().advanceTo(
                     AlarmCampaignState.Scheduled(id, originalStart, AlarmRecurrencePolicy.default(), setOf("fixture")),
@@ -79,13 +80,13 @@ class OwnerRecoveryRepositoryInstrumentedTest {
             val recovered = runtime.load(id) as AlarmCampaignState.Overridden
             assertEquals(originalStart, recovered.overriddenAt)
             val audit = database.alarmRecoveryAuditDao().forCampaign(id).single()
-            assertTrue(audit.confirmedAt < originalStart.toEpochMilli())
+            assertTrue(audit.confirmedAt < originalStart.toEpochMilliseconds())
         }
 
     @Test
     fun quietIntervalCanBeRecoveredWithoutCallingItVerifiedWaking() =
         runBlocking {
-            runtime.save(AlarmCampaignEngine().advanceTo(ringing, now.plusSeconds(120)))
+            runtime.save(AlarmCampaignEngine().advanceTo(ringing, now.plus(120.seconds)))
             assertTrue(repository.recover(approval()))
             assertTrue(runtime.load(id) is AlarmCampaignState.Overridden)
         }
@@ -104,7 +105,8 @@ class OwnerRecoveryRepositoryInstrumentedTest {
     fun recoveryDoesNotStopAFutureAlarm() =
         runBlocking {
             val future =
-                AlarmCampaignState.Scheduled(id, now.plusSeconds(60), AlarmRecurrencePolicy.default(), setOf("fixture"))
+                AlarmCampaignState
+                    .Scheduled(id, now.plus(60.seconds), AlarmRecurrencePolicy.default(), setOf("fixture"))
             runtime.save(future)
             assertFalse(repository.recover(approval()))
             assertEquals(future, runtime.load(id))

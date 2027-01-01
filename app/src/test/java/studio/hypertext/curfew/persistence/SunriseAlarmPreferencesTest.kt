@@ -9,6 +9,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -19,11 +23,7 @@ import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import java.io.File
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
+import kotlin.time.Instant
 
 class SunriseAlarmPreferencesTest {
     @get:Rule
@@ -31,7 +31,7 @@ class SunriseAlarmPreferencesTest {
     private val schedule =
         SunriseSchedule(
             "sunrise-1",
-            LocalTime.of(7, 0),
+            LocalTime(7, 0),
             null,
             setOf(DayOfWeek.MONDAY),
             true,
@@ -40,7 +40,7 @@ class SunriseAlarmPreferencesTest {
     private val occurrence =
         SunriseOccurrence(
             "occurrence-1",
-            LocalDate.of(2026, 10, 19),
+            LocalDate(2026, 10, 19),
             Instant.parse("2026-10-19T14:00:00Z"),
         )
 
@@ -73,7 +73,7 @@ class SunriseAlarmPreferencesTest {
                 requireNotNull(
                     schedule.copy(weekdays = DayOfWeek.entries.toSet()).nextOccurrence(
                         occurrence.startsAt,
-                        ZoneId.of("America/Los_Angeles"),
+                        TimeZoneContext.System.get("America/Los_Angeles"),
                     ),
                 )
             val alarm = SavedSunriseAlarm(schedule, next, occurrence.localDate)

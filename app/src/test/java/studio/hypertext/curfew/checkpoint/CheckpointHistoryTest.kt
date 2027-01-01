@@ -1,25 +1,27 @@
 package studio.hypertext.curfew.checkpoint
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
-import java.time.ZonedDateTime
+import kotlin.time.Instant
 
 /**
  * Pins trend math (averages, gaps, windows) and the CSV export from stored snapshots.
  */
 class CheckpointHistoryTest {
-    private val zone = ZoneId.of("America/Los_Angeles")
+    private val zone = TimeZoneContext.System.get("America/Los_Angeles")
     private val today = LocalDate.parse("2026-11-30")
 
     private fun fired(
         date: String,
         hour: Int = 15,
-    ): Instant = ZonedDateTime.of(LocalDate.parse(date), LocalTime.of(hour, 0), zone).toInstant()
+    ): Instant = LocalDate.parse(date).atTime(LocalTime(hour, 0)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
 
     private fun answered(
         date: String,

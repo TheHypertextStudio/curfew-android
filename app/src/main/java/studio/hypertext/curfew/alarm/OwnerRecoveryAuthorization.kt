@@ -1,6 +1,6 @@
 package studio.hypertext.curfew.alarm
 
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 const val OWNER_RECOVERY_REASON_MINIMUM = 50
 const val OWNER_RECOVERY_HOLD_MILLIS = 3_000L
@@ -57,7 +57,7 @@ class OwnerRecoveryAuthorization(
         val now = elapsedMillis()
         if (now - held.beganAt < OWNER_RECOVERY_HOLD_MILLIS) return null
         hold = null
-        return OwnerRecoveryRequest(UUID.randomUUID().toString(), held.campaignId, held.reason, now)
+        return OwnerRecoveryRequest(Uuid.random().toString(), held.campaignId, held.reason, now)
             .also { pending = it }
     }
 

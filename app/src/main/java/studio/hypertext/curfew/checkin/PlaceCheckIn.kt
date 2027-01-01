@@ -4,9 +4,9 @@ import studio.hypertext.curfew.alarm.AlarmCampaignEngine
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.time.Instant
-import java.util.Base64
-import java.util.UUID
+import kotlin.io.encoding.Base64
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 data class PlaceEnrollment(
     val id: String,
@@ -14,7 +14,7 @@ data class PlaceEnrollment(
     val digest: String,
 ) {
     init {
-        require(UUID.fromString(id).toString() == id) { "Code identity is damaged." }
+        require(Uuid.parse(id).toString() == id) { "Code identity is damaged." }
         require(label == label.trim() && label.length in 1..60) { "Code name is damaged." }
         require(Regex("[A-Za-z0-9_-]{43}").matches(digest)) { "Code verification is damaged." }
     }
@@ -33,9 +33,11 @@ object PlaceCheckIn {
     fun create(label: String): PlaceDraft {
         val name = label.trim()
         require(name.length in 1..60) { "Name the place in 60 characters or fewer." }
-        val id = UUID.randomUUID().toString()
+        val id = Uuid.random().toString()
         val token =
-            Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also(SecureRandom()::nextBytes))
+            Base64.UrlSafe
+                .withPadding(Base64.PaddingOption.ABSENT)
+                .encode(ByteArray(32).also(SecureRandom()::nextBytes))
         val payload = "curfew:place:1:$id:$token"
         return PlaceDraft(PlaceEnrollment(id, name, digest(payload)), payload)
     }
@@ -69,14 +71,13 @@ object PlaceCheckIn {
     ): Boolean {
         if (payload.length > 160 || !format.matches(payload)) return false
         val id = payload.split(':')[3]
-        if (id != enrollment.id || runCatching { UUID.fromString(id).toString() }.getOrNull() != id) return false
+        if (id != enrollment.id || runCatching { Uuid.parse(id).toString() }.getOrNull() != id) return false
         return MessageDigest
             .isEqual(enrollment.digest.toByteArray(Charsets.US_ASCII), digest(payload).toByteArray(Charsets.US_ASCII))
     }
 
     private fun digest(payload: String): String =
-        Base64
-            .getUrlEncoder()
-            .withoutPadding()
-            .encodeToString(MessageDigest.getInstance("SHA-256").digest(payload.toByteArray(Charsets.UTF_8)))
+        Base64.UrlSafe
+            .withPadding(Base64.PaddingOption.ABSENT)
+            .encode(MessageDigest.getInstance("SHA-256").digest(payload.toByteArray(Charsets.UTF_8)))
 }

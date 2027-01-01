@@ -1,6 +1,6 @@
 package studio.hypertext.curfew.checkpoint
-
-import java.time.Duration
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Conditions at the moment a checkpoint alarm fires, gathered by the receiver.
@@ -32,7 +32,7 @@ sealed interface DeferralDecision {
  * or breaking Do Not Disturb. It defers once, then drops as missed if still blocked.
  */
 object CheckpointDeferralPolicy {
-    val DEFER_DELAY: Duration = Duration.ofMinutes(10)
+    val DEFER_DELAY: Duration = 10.minutes
 
     fun decide(context: DeferralContext): DeferralDecision {
         val blocked = context.wakeAlarmActive || context.inPhoneCall || context.dndActive

@@ -15,8 +15,8 @@ import studio.hypertext.curfew.platform.BootIdProvider
 import studio.hypertext.curfew.platform.SunriseScheduler
 import studio.hypertext.curfew.readiness.AlarmSoundOutput
 import studio.hypertext.curfew.ui.NextAlarmTransition
-import java.time.Instant
 import javax.inject.Singleton
+import kotlin.time.Clock
 
 /**
  * Wires Sunrise, the alarm readiness reader, the clock calculation, and sound output into
@@ -39,7 +39,7 @@ object AlarmModule {
     internal fun provideNextAlarmTransition(bootId: BootIdProvider): NextAlarmTransition =
         NextAlarmTransition { snapshot ->
             AlarmRuntimeClock
-                .nextTransitionAt(snapshot, Instant.now(), SystemClock.elapsedRealtime(), bootId.currentBootId())
+                .nextTransitionAt(snapshot, Clock.System.now(), SystemClock.elapsedRealtime(), bootId.currentBootId())
         }
 
     @Provides

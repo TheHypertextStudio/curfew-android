@@ -81,6 +81,8 @@ internal class CurfewSyncCoordinator(
     private val refreshAccessToken: suspend (String) -> TokenRefreshResult = { TokenRefreshResult.MissingCredentials },
     private val syncCheckpoints: suspend () -> SyncRecordDelivery = { SyncRecordDelivery.DELIVERED },
     private val syncUnlocks: suspend () -> SyncRecordDelivery = { SyncRecordDelivery.DELIVERED },
+    private val syncSchedule: suspend () -> SyncRecordDelivery = { SyncRecordDelivery.DELIVERED },
+    private val reconcileRemoteCommands: suspend () -> Boolean = { false },
     private val reportDeviceStatus: suspend () -> Unit = {},
     private val nowMillis: () -> Long = System::currentTimeMillis,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -100,7 +102,7 @@ internal class CurfewSyncCoordinator(
                     return@withContext SyncExecutionResult.SkippedDisabled
                 }
                 val now = nowMillis()
-                distributePeerKeysIfDue(now, manual)
+                // The outbox holds the morning unlock that opens the other devices, so it always goes first.
                 val operations = loadOldestOutbox(OUTBOX_BATCH_LIMIT)
                 val delivered =
                     if (operations.isEmpty()) {
@@ -112,19 +114,26 @@ internal class CurfewSyncCoordinator(
                                 ?: return@withContext SyncExecutionResult.AuthError
                         deliverBatch(operations, accessToken)
                     }
+                distributePeerKeysIfDue(now, manual)
                 val result = syncHistoryAfter(delivered)
-                suspendRunCatching { reportDeviceStatus() }
+                val statusAlreadyPublished =
+                    suspendRunCatching { reconcileRemoteCommands() }.getOrDefault(false)
+                if (!statusAlreadyPublished) {
+                    suspendRunCatching { reportDeviceStatus() }
+                }
                 result
             }
         }
 
-    /** Syncs checkpoints and early unlocks even when a wake record failed, but never hides that wake failure. */
+    /** Syncs checkpoints, early unlocks, and the week even when a wake record failed, without hiding that failure. */
     private suspend fun syncHistoryAfter(delivered: SyncExecutionResult): SyncExecutionResult {
         if (delivered == SyncExecutionResult.AuthError) return delivered
         val checkpoints = syncCheckpoints()
         val unlocks = if (checkpoints == SyncRecordDelivery.AUTH_ERROR) checkpoints else syncUnlocks()
+        val schedule = if (unlocks == SyncRecordDelivery.AUTH_ERROR) unlocks else syncSchedule()
         if (delivered !is SyncExecutionResult.Success) return delivered
-        return when (checkpoints.takeUnless { it == SyncRecordDelivery.DELIVERED } ?: unlocks) {
+        val history = listOf(checkpoints, unlocks, schedule)
+        return when (history.firstOrNull { it != SyncRecordDelivery.DELIVERED } ?: SyncRecordDelivery.DELIVERED) {
             SyncRecordDelivery.DELIVERED -> delivered
             SyncRecordDelivery.AUTH_ERROR -> SyncExecutionResult.AuthError
             SyncRecordDelivery.PARSE_ERROR -> SyncExecutionResult.ParseError
@@ -200,6 +209,13 @@ internal class CurfewSyncCoordinator(
 
     companion object {
         private const val OUTBOX_BATCH_LIMIT = 20
+
+        /**
+         * Most saved records one kind of history sends in a pass. Checkpoints and early unlocks each
+         * have this limit, so together they stay at 20 records, or 40 requests. The service allows
+         * 120 requests a minute, and an unlock made during a long first copy needs its share.
+         */
+        internal const val HISTORY_UPLOADS_PER_PASS = 10
         internal const val PEER_KEY_DISTRIBUTION_INTERVAL_MS = 1_800_000L
 
         @Volatile
@@ -233,6 +249,9 @@ internal class CurfewSyncCoordinator(
             val unlocks by lazy {
                 androidUnlockSynchronizer(appContext, preferences, outboxDao, proofAuthenticator, httpClient)
             }
+            val schedule by lazy {
+                androidScheduleSynchronizer(appContext, preferences, outboxDao, proofAuthenticator, httpClient)
+            }
             return CurfewSyncCoordinator(
                 isEnrolled = { preferences.state.first().accountEnrolled },
                 syncPolicy = AndroidSyncPolicy(appContext),
@@ -250,6 +269,8 @@ internal class CurfewSyncCoordinator(
                 refreshAccessToken = tokenRefresher::refresh,
                 syncCheckpoints = { checkpoints.syncOrRetryLater() },
                 syncUnlocks = { unlocks.syncOrRetryLater() },
+                syncSchedule = { schedule.syncOrRetryLater() },
+                reconcileRemoteCommands = { RemoteCommandReconciler(appContext, httpClient, ioDispatcher).reconcile() },
                 reportDeviceStatus = { DeviceStatusPublisher(appContext, httpClient).publish() },
                 ioDispatcher = ioDispatcher,
             )

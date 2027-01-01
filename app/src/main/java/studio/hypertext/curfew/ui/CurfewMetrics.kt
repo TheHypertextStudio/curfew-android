@@ -229,3 +229,30 @@ internal object CurfewPredictiveBack {
     /** Maximum horizontal shift applied to the History search field during predictive back. */
     val SearchDragShift = 20.dp
 }
+
+/** Sizes of the week chart on the alarm schedule screen. */
+internal object CurfewWeekChart {
+    /** Narrowest chart, at default text size, that fits seven columns of day names. */
+    val ColumnsMinWidth = 440.dp
+
+    /** Height of each night's clock when mornings are columns. */
+    val ColumnTrackHeight = 260.dp
+
+    /** Minimum touch height of a morning's row. */
+    val RowHeight = 48.dp
+
+    /** Thickness of a night's bar when mornings are rows. */
+    val RowBarHeight = 32.dp
+
+    /** Room for the short day name ahead of a row's bar, so every bar starts in line. */
+    val DayLabelWidth = 40.dp
+
+    /** Length of each dash and gap around a day that is off. */
+    val OffDash = 4.dp
+
+    /** Corner of the outline around a day that is off. */
+    val OffCorner = 8.dp
+
+    /** Outline around the empty clock of a day that is off. */
+    val OffOutline = 1.dp
+}

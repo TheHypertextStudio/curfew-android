@@ -32,7 +32,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -47,6 +47,10 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toJavaLocalTime
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Rule
@@ -59,11 +63,9 @@ import studio.hypertext.curfew.readiness.AlarmReadiness
 import studio.hypertext.curfew.readiness.ReadinessAction
 import studio.hypertext.curfew.ui.theme.CurfewTheme
 import java.io.File
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.time.Instant
 
 /**
  * Renders synthetic fixtures across the requested Android windows and themes.
@@ -80,7 +82,7 @@ class CurfewDesignCaptureInstrumentedTest {
     )
 
     private var frame by mutableStateOf(Frame())
-    private val imeBottom = AtomicInteger()
+    private val imeBottom = AtomicInt(0)
     private var keyboard: SoftwareKeyboardController? = null
     private var focusManager: FocusManager? = null
     private var composeView: android.view.View? = null
@@ -88,15 +90,15 @@ class CurfewDesignCaptureInstrumentedTest {
         SavedSunriseAlarm(
             SunriseSchedule(
                 "design-alarm",
-                LocalTime.of(7, 0),
+                LocalTime(7, 0),
                 null,
-                java.time.DayOfWeek.entries
+                DayOfWeek.entries
                     .take(5)
                     .toSet(),
                 true,
                 "design-check-in",
             ),
-            SunriseOccurrence("design-morning", LocalDate.of(2026, 10, 20), Instant.parse("2026-10-20T14:00:00Z")),
+            SunriseOccurrence("design-morning", LocalDate(2026, 10, 20), Instant.parse("2026-10-20T14:00:00Z")),
         )
 
     @Test fun captureDaily() = capture("daily")
@@ -217,7 +219,7 @@ class CurfewDesignCaptureInstrumentedTest {
             // Showing the IME before Android connects the focused editor is best effort.
             compose.waitUntil(5_000) { compose.runOnIdle { inputReady() } }
             compose.runOnIdle { keyboard?.show() }
-            compose.waitUntil(5_000) { platformImeVisible() && imeBottom.get() > 0 }
+            compose.waitUntil(5_000) { platformImeVisible() && imeBottom.load() > 0 }
         } catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
             val state =
                 compose.runOnIdle {
@@ -226,7 +228,7 @@ class CurfewDesignCaptureInstrumentedTest {
                     "windowFocus=${view?.hasWindowFocus()} viewFocus=${view?.hasFocus()} " +
                         "touchMode=${view?.isInTouchMode} active=${input?.isActive} " +
                         "acceptingText=${input?.isAcceptingText} " +
-                        "visible=${platformImeVisible()} inset=${imeBottom.get()}"
+                        "visible=${platformImeVisible()} inset=${imeBottom.load()}"
                 }
             throw AssertionError(
                 "IME did not appear for dark=$dark width=$width scale=$scale; $state",
@@ -251,7 +253,7 @@ class CurfewDesignCaptureInstrumentedTest {
             .put("dark", dark)
             .put("bitmapWidthPx", bitmap.width)
             .put("bitmapHeightPx", bitmap.height)
-            .put("imeBottomPx", imeBottom.get())
+            .put("imeBottomPx", imeBottom.load())
             .put("syntheticFixture", true)
     }
 
@@ -272,7 +274,7 @@ class CurfewDesignCaptureInstrumentedTest {
             keyboard?.hide()
         }
         Espresso.closeSoftKeyboard()
-        compose.waitUntil(5_000) { !platformImeVisible() && imeBottom.get() == 0 }
+        compose.waitUntil(5_000) { !platformImeVisible() && imeBottom.load() == 0 }
     }
 
     @Composable
@@ -293,7 +295,7 @@ class CurfewDesignCaptureInstrumentedTest {
                 keyboard = controller
                 focusManager = focus
                 composeView = view
-                imeBottom.set(inset)
+                imeBottom.store(inset)
             }
             key(current.generation) {
                 CurfewTheme(darkTheme = current.dark, dynamicColor = false) {
@@ -341,8 +343,8 @@ class CurfewDesignCaptureInstrumentedTest {
             compose.onNodeWithContentDescription("Edit alarm").performClick()
             val locale = context.resources.configuration.locales[0]
             val numeric =
-                LocalTime
-                    .of(7, 0)
+                LocalTime(7, 0)
+                    .toJavaLocalTime()
                     .format(
                         DateTimeFormatter
                             .ofPattern(
@@ -356,11 +358,11 @@ class CurfewDesignCaptureInstrumentedTest {
                                 locale,
                             ),
                     )
-            compose.onNode(hasText(numeric) and hasClickAction()).performClick()
+            compose.onNode(hasContentDescription("Wake $numeric", substring = true) and hasClickAction()).performClick()
         } else {
             compose.setContent {
                 CurfewTheme(darkTheme = false, dynamicColor = false) {
-                    AlarmDatePicker(LocalDate.of(2026, 10, 20), {}, {})
+                    AlarmDatePicker(LocalDate(2026, 10, 20), {}, {})
                 }
             }
         }

@@ -15,7 +15,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.IOException
-import java.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 /**
  * Verifies [CurfewHttpClient] User-Agent stamping, strict non-redirect handling, idempotent retry
@@ -69,7 +70,7 @@ class CurfewHttpClientTest {
                     if (challengeAttempts == 1) {
                         throw IOException("reset")
                     }
-                    respond("""{"nonce":"n1"}""", HttpStatusCode.OK)
+                    respond("""{"coordinatorNonce":"n1"}""", HttpStatusCode.OK)
                 }
             val challengeClient = CurfewHttpClient.create(challengeEngine, retryBaseDelayMs = 1L)
             val challengeResponse =
@@ -199,7 +200,7 @@ class CurfewHttpClientTest {
                                     headers = headersOf(HttpHeaders.RetryAfter, "1"),
                                 )
                             } else {
-                                respond("""{"nonce":"n2"}""", HttpStatusCode.OK)
+                                respond("""{"coordinatorNonce":"n2"}""", HttpStatusCode.OK)
                             }
                         },
                     retryBaseDelayMs = 1L,
@@ -228,7 +229,8 @@ class CurfewHttpClientTest {
 
         assertEquals(
             1_500L,
-            CurfewHttpClient.parseRetryAfterMillis("Tue, 08 Dec 2026 12:00:02 GMT", fixedNow.plusMillis(500L), 5_000L),
+            CurfewHttpClient
+                .parseRetryAfterMillis("Tue, 08 Dec 2026 12:00:02 GMT", fixedNow.plus(500L.milliseconds), 5_000L),
         )
         assertEquals(
             2_000L,

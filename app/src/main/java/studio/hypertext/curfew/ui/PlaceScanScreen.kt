@@ -68,7 +68,7 @@ import kotlinx.coroutines.launch
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkin.PlaceQr
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicBoolean
 
 /** What the scanner says after a read; kept here so tests and screenshots share the words. */
 internal object PlaceScanCopy {
@@ -280,7 +280,7 @@ private fun CameraCodePreview(
         val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
         analysis.setAnalyzer(executor) { image ->
             try {
-                if (!delivered.get()) {
+                if (!delivered.load()) {
                     val plane = image.planes[0]
                     val buffer = plane.buffer.duplicate()
                     val offset = buffer.position()

@@ -29,6 +29,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import kotlinx.datetime.Month
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.toJavaMonth
+import kotlinx.datetime.yearMonth
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.ui.CurfewAlpha
 import studio.hypertext.curfew.ui.CurfewRadii
@@ -37,8 +41,6 @@ import studio.hypertext.curfew.ui.curfewEffectsSpec
 import studio.hypertext.curfew.ui.curfewSpatialSpec
 import studio.hypertext.curfew.ui.rememberAppLocale
 import studio.hypertext.curfew.ui.rememberToday
-import java.time.Month
-import java.time.YearMonth
 import java.time.format.TextStyle
 
 /** Number of month tiles per row inside [MonthYearJumpDialog]. */
@@ -57,7 +59,7 @@ internal fun MonthYearJumpDialog(
     onConfirm: (YearMonth) -> Unit,
 ) {
     val locale = rememberAppLocale()
-    val maxMonth = YearMonth.from(rememberToday())
+    val maxMonth = rememberToday().yearMonth
     var pickedYear by rememberSaveable { mutableIntStateOf(currentMonth.year) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -79,8 +81,8 @@ internal fun MonthYearJumpDialog(
                 Month.entries.chunked(MONTH_PICKER_COLUMNS).forEach { rowMonths ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight)) {
                         rowMonths.forEach { month ->
-                            val candidate = YearMonth.of(pickedYear, month)
-                            val enabled = !candidate.isAfter(maxMonth)
+                            val candidate = YearMonth(pickedYear, month)
+                            val enabled = candidate <= maxMonth
                             val selected = candidate == currentMonth
                             val tileCorner by animateDpAsState(
                                 if (selected) CurfewRadii.Card else CurfewRadii.TopBarPrimary,
@@ -141,7 +143,7 @@ internal fun MonthYearJumpDialog(
                                     modifier = Modifier.padding(vertical = CurfewSpacing.ListRowGap),
                                 ) {
                                     Text(
-                                        month.getDisplayName(TextStyle.SHORT, locale),
+                                        month.toJavaMonth().getDisplayName(TextStyle.SHORT, locale),
                                         style = MaterialTheme.typography.labelLargeEmphasized,
                                         color = tileFg,
                                     )

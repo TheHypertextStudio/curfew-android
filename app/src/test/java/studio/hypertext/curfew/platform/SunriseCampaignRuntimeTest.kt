@@ -1,6 +1,7 @@
 package studio.hypertext.curfew.platform
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -10,14 +11,14 @@ import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseOccurrencePhase
-import java.time.Instant
-import java.time.LocalDate
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class SunriseCampaignRuntimeTest {
     private val occurrence =
         SunriseOccurrence(
             "morning-1",
-            LocalDate.of(2026, 10, 20),
+            LocalDate(2026, 10, 20),
             Instant.parse("2026-10-20T14:00:00Z"),
         )
     private val campaigns = MemoryCampaigns()
@@ -58,7 +59,7 @@ class SunriseCampaignRuntimeTest {
 
             assertNotNull(
                 runCatching {
-                    runtime.arm(occurrence.copy(startsAt = occurrence.startsAt.plusSeconds(3_600)), "new-condition")
+                    runtime.arm(occurrence.copy(startsAt = occurrence.startsAt.plus(3_600.seconds)), "new-condition")
                 }.exceptionOrNull(),
             )
 

@@ -82,7 +82,8 @@ private data class SetupPaneMetrics(
  * `movableContentOf`, `animateBounds`, and [SupportingPaneScaffold] so transitions between paired,
  * stacked, and hinged layouts preserve live child state and animate without jumping. Pass [railArt]
  * when the task is only text and a button or two: beside the navigation rail its symbol then fills a
- * panel, instead of the buttons standing alone in a second column.
+ * panel, instead of the buttons standing alone in a second column. Setup screens pass [centered]
+ * so a short task sits in the middle of the window.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -91,6 +92,7 @@ internal fun SetupTaskContent(
     pairedMinWidth: Dp = CurfewBreakpoints.PairedSetupWidth,
     bottomBar: (@Composable ColumnScope.() -> Unit)? = null,
     railArt: Int? = null,
+    centered: Boolean = false,
     introduction: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -178,6 +180,7 @@ internal fun SetupTaskContent(
                                 maxWidth = maxWidth,
                                 maxHeight = maxHeight,
                                 boundsTransform = boundsTransform,
+                                centered = centered,
                                 purposeSlot = { purposeSlot(isPaired, metrics.gutter) },
                                 workSlot = { workSlot(isPaired, metrics.gutter) },
                             )
@@ -196,6 +199,7 @@ internal fun SetupTaskContent(
                             StackedSetupLayout(
                                 viewport = maxHeight,
                                 boundsTransform = boundsTransform,
+                                centered = centered,
                                 purposeSlot = { purposeSlot(false, metrics.gutter) },
                                 workSlot = { workSlot(false, metrics.gutter) },
                             )
@@ -356,6 +360,7 @@ private fun LookaheadScope.SetupScrollablePane(
     boundsTransform: BoundsTransform,
     minHeight: Dp,
     fixedHeight: Dp? = null,
+    contentAlignment: Alignment = Alignment.TopStart,
     content: @Composable () -> Unit,
 ) {
     val sizeModifier = if (fixedHeight != null) Modifier.fillMaxWidth().height(fixedHeight) else Modifier.fillMaxSize()
@@ -364,6 +369,7 @@ private fun LookaheadScope.SetupScrollablePane(
             .verticalScroll(rememberScrollState(LocalTaskInitialScroll.current))
             .heightIn(min = minHeight)
             .animateBounds(this, boundsTransform = boundsTransform),
+        contentAlignment = contentAlignment,
     ) {
         content()
     }
@@ -401,9 +407,11 @@ private fun LookaheadScope.PairedSetupLayout(
     maxWidth: Dp,
     maxHeight: Dp,
     boundsTransform: BoundsTransform,
+    centered: Boolean,
     purposeSlot: @Composable () -> Unit,
     workSlot: @Composable () -> Unit,
 ) {
+    val paneAlignment = Alignment.CenterStart.takeIf { centered } ?: Alignment.TopStart
     SupportingPaneScaffold(
         directive =
             calculatePaneScaffoldDirective(windowInfo, HingePolicy.AlwaysAvoid).copy(
@@ -413,12 +421,12 @@ private fun LookaheadScope.PairedSetupLayout(
         value = ThreePaneScaffoldValue(PaneAdaptedValue.Expanded, PaneAdaptedValue.Expanded, PaneAdaptedValue.Hidden),
         mainPane = {
             AnimatedPane {
-                SetupScrollablePane(boundsTransform, minHeight = maxHeight) { purposeSlot() }
+                SetupScrollablePane(boundsTransform, maxHeight, contentAlignment = paneAlignment) { purposeSlot() }
             }
         },
         supportingPane = {
             AnimatedPane {
-                SetupScrollablePane(boundsTransform, minHeight = maxHeight) { workSlot() }
+                SetupScrollablePane(boundsTransform, maxHeight, contentAlignment = paneAlignment) { workSlot() }
             }
         },
         modifier = Modifier.fillMaxSize(),
@@ -431,6 +439,7 @@ private fun LookaheadScope.PairedSetupLayout(
 private fun LookaheadScope.StackedSetupLayout(
     viewport: Dp,
     boundsTransform: BoundsTransform,
+    centered: Boolean,
     purposeSlot: @Composable () -> Unit,
     workSlot: @Composable () -> Unit,
 ) {
@@ -445,8 +454,9 @@ private fun LookaheadScope.StackedSetupLayout(
         val purpose = children[0].measure(constraints.copy(minHeight = 0))
         val height = maxOf(viewport.roundToPx(), purpose.height + work.height)
         layout(constraints.maxWidth, height) {
-            purpose.placeRelative(0, 0)
-            work.placeRelative(0, purpose.height)
+            val top = ((height - purpose.height - work.height) / 2).takeIf { centered } ?: 0
+            purpose.placeRelative(0, top)
+            work.placeRelative(0, top + purpose.height)
         }
     }
 }

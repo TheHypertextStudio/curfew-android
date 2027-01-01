@@ -15,18 +15,19 @@ import org.junit.Test
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
 import studio.hypertext.curfew.persistence.CurfewDatabase
-import java.time.Instant
-import java.util.UUID
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
 
 class AlarmRecoveryConcurrencyInstrumentedTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val repository = AlarmRuntimeRepository(context)
     private val dao = CurfewDatabase.open(context).alarmCampaignDao()
-    private val id = "recovery-race-${UUID.randomUUID()}"
+    private val id = "recovery-race-${Uuid.random()}"
     private val scheduled =
         AlarmCampaignState.Scheduled(
             id,
-            Instant.now().plusSeconds(3_600),
+            Clock.System.now().plus(3_600.seconds),
             AlarmRecurrencePolicy.default(),
             setOf("fixture"),
         )
@@ -77,7 +78,7 @@ class AlarmRecoveryConcurrencyInstrumentedTest {
                     }
                 }
             read.await()
-            val edited = scheduled.copy(startsAt = scheduled.startsAt.plusSeconds(900))
+            val edited = scheduled.copy(startsAt = scheduled.startsAt.plus(900.seconds))
             val edit = async(start = CoroutineStart.UNDISPATCHED) { repository.save(edited) }
             withTimeoutOrNull(250) { edit.await() }
             continueRecovery.complete(Unit)

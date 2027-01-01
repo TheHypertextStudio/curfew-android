@@ -1,8 +1,12 @@
 package studio.hypertext.curfew.alarm
-
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Instant
 
 enum class SunriseOccurrencePhase { SCHEDULED, ACTIVE, FINISHED }
 
@@ -16,7 +20,7 @@ class SunriseSchedulePlanner {
     fun plan(
         schedule: SunriseSchedule,
         now: Instant,
-        zone: ZoneId,
+        zone: TimeZone,
         previous: SunriseOccurrence?,
         phase: SunriseOccurrencePhase?,
         completedThrough: LocalDate? = null,
@@ -40,10 +44,9 @@ class SunriseSchedulePlanner {
                 maxOf(
                     now,
                     consumedDate
-                        .plusDays(1)
-                        .atStartOfDay(zone)
-                        .toInstant()
-                        .minusNanos(1),
+                        .plus(1, DateTimeUnit.DAY)
+                        .atStartOfDayIn(zone)
+                        .minus(1.nanoseconds),
                 )
             } else {
                 now

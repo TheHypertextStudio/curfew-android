@@ -1,10 +1,12 @@
 package studio.hypertext.curfew.ui
 
 import androidx.compose.runtime.saveable.Saver
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.isoDayNumber
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
+import studio.hypertext.curfew.alarm.WeeklyTimes
 
 internal val AlarmSetupDraftSaver =
     Saver<AlarmSetupDraft?, List<String>>(
@@ -14,7 +16,9 @@ internal val AlarmSetupDraftSaver =
                     it.id,
                     it.wakeTime.toString(),
                     it.onceDate?.toString().orEmpty(),
-                    it.weekdays.joinToString(",") { day -> day.value.toString() },
+                    it.weekdays.joinToString(",") { day -> day.isoDayNumber.toString() },
+                    WeeklyTimes.encode(it.times.wakeTimes).joinToString(","),
+                    WeeklyTimes.encode(it.times.bedtimes).joinToString(","),
                 )
             }
         },
@@ -26,8 +30,12 @@ internal val AlarmSetupDraftSaver =
                 values[3]
                     .takeIf(String::isNotBlank)
                     ?.split(",")
-                    ?.map { DayOfWeek.of(it.toInt()) }
+                    ?.map { DayOfWeek(it.toInt()) }
                     ?.toSet() ?: emptySet(),
+                WeeklyTimes(savedTimes(values[4]), savedTimes(values[5])),
             )
         },
     )
+
+/** Reads one comma-separated list of day times from saved instance state. */
+private fun savedTimes(value: String) = WeeklyTimes.decode(value.split(",").filter(String::isNotBlank).toSet())

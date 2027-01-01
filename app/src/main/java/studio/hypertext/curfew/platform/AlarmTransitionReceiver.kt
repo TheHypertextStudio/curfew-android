@@ -17,8 +17,9 @@ import studio.hypertext.curfew.di.ApplicationScope
 import studio.hypertext.curfew.di.IoDispatcher
 import studio.hypertext.curfew.di.suspendRunCatching
 import studio.hypertext.curfew.sync.WakeStatusPublisher
-import java.time.Instant
 import javax.inject.Inject
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * Handles scheduled Android alarm transitions. It applies local campaign state and playback
@@ -111,7 +112,7 @@ class AlarmTransitionReceiver : BroadcastReceiver() {
 
     private fun transitionInstant(state: AlarmCampaignState): Instant =
         when (state) {
-            is AlarmCampaignState.Scheduled -> Instant.now()
+            is AlarmCampaignState.Scheduled -> Clock.System.now()
             is AlarmCampaignState.Ringing -> state.ringStartedAt
             is AlarmCampaignState.Quiet -> state.nextAttemptAt.minus(state.policy.quietDuration)
             is AlarmCampaignState.Satisfied -> state.satisfiedAt

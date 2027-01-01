@@ -19,7 +19,7 @@ import studio.hypertext.curfew.security.AndroidDeviceEncryptionKey
 import studio.hypertext.curfew.security.AndroidDeviceSigner
 import studio.hypertext.curfew.security.NativeDeviceProofFactory
 import studio.hypertext.curfew.sync.CurfewHttpClient
-import java.time.Instant
+import kotlin.time.Clock
 
 /** Enrolls this device's hardware-backed signing and encryption public keys after OAuth exchange. */
 class NativeDeviceEnrollmentClient(
@@ -37,7 +37,7 @@ class NativeDeviceEnrollmentClient(
     ) {
         val deviceId = proofAuthenticator.deviceId()
         val challenge = proofAuthenticator.challenge(accessToken)
-        val enrolledAt = Instant.now().toString()
+        val enrolledAt = Clock.System.now().toString()
         val signingJwk = signingKey.publicJwk()
         val encryptionJwk = encryptionKey.publicJwk()
         val unsignedBody =
@@ -72,7 +72,7 @@ class NativeDeviceEnrollmentClient(
                 keyEpoch = 1,
                 protocolVersion = "0.3",
                 pkceChallenge = pkceChallenge,
-                // Android has not offered remote-control consent in its setup flow.
+                // Native enrollment must register with remoteControlEnabled = false; curfew-sync rejects true with remote_control_requires_portal_consent and requires fresh web AAL2 consent in the Account Portal.
                 remoteControlEnabled = false,
                 signingPublicKeyJwk = signingJwk,
                 state = state,

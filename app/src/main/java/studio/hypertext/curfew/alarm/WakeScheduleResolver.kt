@@ -1,29 +1,29 @@
 package studio.hypertext.curfew.alarm
 
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
-import java.time.ZoneId
-import java.time.ZonedDateTime
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalDateTimeOffsetInfo
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlin.time.Instant
 
+/**
+ * Resolves a local date and wall-clock time in [TimeZone] to an [Instant]. Spring-forward gaps
+ * land on the transition instant (first valid moment after the gap), and fall-back overlaps pick
+ * the earlier occurrence.
+ */
 class WakeScheduleResolver {
     fun resolve(
         date: LocalDate,
         time: LocalTime,
-        zoneId: ZoneId,
-    ): ZonedDateTime {
-        val local = LocalDateTime.of(date, time)
-        val rules = zoneId.rules
-        val offsets = rules.getValidOffsets(local)
-        return when {
-            offsets.isNotEmpty() -> {
-                ZonedDateTime.ofLocal(local, zoneId, offsets.first())
-            }
-
-            else -> {
-                val transition = requireNotNull(rules.getTransition(local))
-                ZonedDateTime.ofLocal(transition.dateTimeAfter, zoneId, transition.offsetAfter)
-            }
+        zoneId: TimeZone,
+    ): Instant {
+        val local = LocalDateTime(date, time)
+        return when (val info = zoneId.offsetInfoFor(local)) {
+            is LocalDateTimeOffsetInfo.Regular -> local.toInstant(info.offset)
+            is LocalDateTimeOffsetInfo.Overlap -> local.toInstant(info.offsetBefore)
+            is LocalDateTimeOffsetInfo.Gap -> info.transitionInstant
         }
     }
 }

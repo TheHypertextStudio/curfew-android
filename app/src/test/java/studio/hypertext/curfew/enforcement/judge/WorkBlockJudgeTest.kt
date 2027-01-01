@@ -9,7 +9,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.hypertext.curfew.enforcement.AppCategory
-import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.incrementAndFetch
 
 /**
  * Tests the work-block judge's order (list, cache, model, list only) and its fail-closed rule,
@@ -24,7 +25,7 @@ class WorkBlockJudgeTest {
             WorkBlockModelAnswer(WorkBlockDecision.ALLOW, "Looks like work.")
         },
     ) : WorkBlockModelJudge {
-        val calls = AtomicInteger()
+        val calls = AtomicInt(0)
 
         override suspend fun isReady() = ready
 
@@ -32,7 +33,7 @@ class WorkBlockJudgeTest {
             request: WorkBlockJudgeRequest,
             input: WorkBlockJudgeInput,
         ): WorkBlockModelAnswer {
-            calls.incrementAndGet()
+            calls.incrementAndFetch()
             return answer(request)
         }
     }
@@ -79,7 +80,7 @@ class WorkBlockJudgeTest {
         val verdict = judge(model).decide("com.android.settings")
         assertEquals(WorkBlockDecision.ALLOW, verdict.decision)
         assertEquals(WorkBlockDecidedBy.SAFETY_SET, verdict.decidedBy)
-        assertEquals(0, model.calls.get())
+        assertEquals(0, model.calls.load())
     }
 
     @Test
@@ -110,7 +111,7 @@ class WorkBlockJudgeTest {
         val second = judge.decide("com.instagram.android")
         assertEquals(WorkBlockDecidedBy.CACHE, second.decidedBy)
         assertEquals(WorkBlockDecision.BLOCK, second.decision)
-        assertEquals(1, model.calls.get())
+        assertEquals(1, model.calls.load())
     }
 
     @Test
@@ -120,7 +121,7 @@ class WorkBlockJudgeTest {
         judge.decide("com.reddit.frontpage")
         val next = judge.decide("com.reddit.frontpage", input = input.copy(blockKey = "block-2"))
         assertEquals(WorkBlockDecidedBy.MODEL, next.decidedBy)
-        assertEquals(2, model.calls.get())
+        assertEquals(2, model.calls.load())
     }
 
     @Test
@@ -141,7 +142,7 @@ class WorkBlockJudgeTest {
         assertEquals(WorkBlockDecision.BLOCK, blocked.decision)
         assertEquals(WorkBlockJudge.LIST_ONLY_REASON, blocked.reason)
         assertEquals(WorkBlockDecision.ALLOW, judge.decide("com.google.android.apps.docs", input = focus).decision)
-        assertEquals(0, model.calls.get())
+        assertEquals(0, model.calls.load())
     }
 
     @Test
@@ -151,7 +152,7 @@ class WorkBlockJudgeTest {
         val verdict = judge.decide("com.reddit.frontpage")
         assertEquals(WorkBlockJudge.LIST_ONLY_REASON, verdict.reason)
         assertFalse(judge.checksWithModel.value)
-        assertEquals(0, nano.calls.get())
+        assertEquals(0, nano.calls.load())
     }
 
     @Test
@@ -161,8 +162,8 @@ class WorkBlockJudgeTest {
         val judge = judge(nano, floor)
         assertEquals(WorkBlockDecidedBy.MODEL, judge.decide("com.reddit.frontpage").decidedBy)
         assertTrue(judge.checksWithModel.value)
-        assertEquals(0, nano.calls.get())
-        assertEquals(1, floor.calls.get())
+        assertEquals(0, nano.calls.load())
+        assertEquals(1, floor.calls.load())
     }
 
     @Test
@@ -190,7 +191,7 @@ class WorkBlockJudgeTest {
         assertEquals(WorkBlockDecidedBy.FAIL_CLOSED, verdict.decidedBy)
         assertEquals(WorkBlockJudge.FAIL_CLOSED_REASON, verdict.reason)
         assertEquals(WorkBlockDecidedBy.FAIL_CLOSED, judge.decide("com.reddit.frontpage").decidedBy)
-        assertEquals(2, model.calls.get())
+        assertEquals(2, model.calls.load())
     }
 
     @Test
@@ -233,7 +234,7 @@ class WorkBlockJudgeTest {
                 (1..4).map { async { judge.verdict(request("com.reddit.frontpage"), input) { false } } }.awaitAll()
             }
         assertTrue(verdicts.all { it.decision == WorkBlockDecision.BLOCK })
-        assertEquals(1, model.calls.get())
+        assertEquals(1, model.calls.load())
     }
 
     @Test

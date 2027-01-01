@@ -5,7 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import studio.hypertext.curfew.MainActivity
-import java.time.Instant
+import kotlin.time.Instant
 
 class AndroidAlarmClockGateway(
     context: Context,
@@ -30,7 +30,7 @@ class AndroidAlarmClockGateway(
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         alarmManager.setAlarmClock(
-            AlarmManager.AlarmClockInfo(triggerAt.toEpochMilli(), showIntent),
+            AlarmManager.AlarmClockInfo(triggerAt.toEpochMilliseconds(), showIntent),
             transitionIntent(campaignId),
         )
     }

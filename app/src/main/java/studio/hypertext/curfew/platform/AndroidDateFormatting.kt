@@ -1,9 +1,12 @@
 package studio.hypertext.curfew.platform
 
 import android.text.format.DateFormat
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.YearMonth
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toJavaLocalTime
+import kotlinx.datetime.toJavaYearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -20,7 +23,7 @@ internal fun formatLocalizedTime(
     val skeleton = if (use24Hour) "Hm" else "hm"
     val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
     // ICU puts U+202F before AM/PM, which the display typeface draws with no width at all.
-    return time.format(DateTimeFormatter.ofPattern(pattern, locale)).replace('\u202F', '\u00A0')
+    return time.toJavaLocalTime().format(DateTimeFormatter.ofPattern(pattern, locale)).replace('\u202F', '\u00A0')
 }
 
 /**
@@ -29,7 +32,10 @@ internal fun formatLocalizedTime(
 internal fun formatLocalizedYearMonth(
     month: YearMonth,
     locale: Locale,
-): String = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale).format(month)
+): String =
+    DateTimeFormatter
+        .ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale)
+        .format(month.toJavaYearMonth())
 
 /**
  * Formats [date] with a localized abbreviated weekday, month and day for [locale], such as
@@ -38,4 +44,7 @@ internal fun formatLocalizedYearMonth(
 internal fun formatLocalizedWeekdayMonthDay(
     date: LocalDate,
     locale: Locale,
-): String = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMEEEd"), locale).format(date)
+): String =
+    DateTimeFormatter
+        .ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMEEEd"), locale)
+        .format(date.toJavaLocalDate())

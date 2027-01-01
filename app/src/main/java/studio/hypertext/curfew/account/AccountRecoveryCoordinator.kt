@@ -4,8 +4,9 @@ import studio.hypertext.curfew.protocols.RecoveryKeyEnvelope
 import studio.hypertext.curfew.protocols.RootKeyEnvelope
 import studio.hypertext.curfew.security.AccountRootKeyRecovery
 import java.security.SecureRandom
-import java.time.Instant
-import java.util.Base64
+import kotlin.io.encoding.Base64
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 interface AccountRecoveryTransport {
     suspend fun getRootEnvelope(): RootKeyEnvelope?
@@ -39,7 +40,8 @@ class AccountRecoveryCoordinator(
     private val keySink: AccountRootKeySink,
     private val rootEnvelopeOpener: (RootKeyEnvelope) -> ByteArray,
     private val randomBytes: (Int) -> ByteArray = ::secureRandomBytes,
-    private val now: () -> String = { Instant.now().toString() },
+    // Curfew for Mac up to 0.5 reads this time only in whole seconds, and can't open the account otherwise.
+    private val now: () -> String = { Instant.fromEpochSeconds(Clock.System.now().epochSeconds).toString() },
 ) {
     suspend fun resumeAfterEnrollment(): AccountRecoveryState {
         transport.getRootEnvelope()?.let { envelope ->
@@ -71,7 +73,7 @@ class AccountRecoveryCoordinator(
 
         keySink.storeRootKey(rootKey.copyOf())
         keySink.storePendingRecoveryKey(recoveryKey.copyOf())
-        val encodedRecoveryKey = Base64.getUrlEncoder().withoutPadding().encodeToString(recoveryKey)
+        val encodedRecoveryKey = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(recoveryKey)
         rootKey.fill(0)
         recoveryKey.fill(0)
         return AccountRecoveryState.SaveRecoveryKey(encodedRecoveryKey)
@@ -80,7 +82,7 @@ class AccountRecoveryCoordinator(
     suspend fun restore(encodedRecoveryKey: String): AccountRecoveryState {
         val recoveryKey =
             try {
-                Base64.getUrlDecoder().decode(encodedRecoveryKey)
+                Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(encodedRecoveryKey)
             } catch (error: IllegalArgumentException) {
                 throw IllegalArgumentException("Curfew Recovery Key is not valid base64url", error)
             }.requireSize(ROOT_KEY_BYTES)

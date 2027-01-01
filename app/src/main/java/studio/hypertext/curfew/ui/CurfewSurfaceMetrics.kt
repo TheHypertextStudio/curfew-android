@@ -44,6 +44,12 @@ internal object CurfewRadii {
  * Shared control footprints, icon dimensions, border strokes, and adaptive chip heights.
  */
 internal object CurfewControls {
+    /** Widest a task's button grows, so it never spans a wide window. */
+    val MaxActionWidth = 400.dp
+
+    /** Narrowest two buttons sharing a row get before they stack. */
+    val PairedActionMinWidth = 150.dp
+
     /** Accessibility minimum interactive target height and width across clickable controls. */
     val MinTouchTarget = 48.dp
 
