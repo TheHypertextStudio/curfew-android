@@ -27,6 +27,8 @@ internal data class AlarmSetupActions(
     val onToggleAlarm: (Boolean) -> Unit,
     val onPrepareDraft: suspend (AlarmSetupDraft) -> Unit,
     val onSetupActivated: () -> Unit,
+    val onPlayAlarmSound: () -> Unit = {},
+    val onStopAlarmSound: () -> Unit = {},
 )
 
 /**

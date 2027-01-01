@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -43,7 +46,13 @@ internal fun Modifier.fullWidthTouchTarget(): Modifier = fillMaxWidth().heightIn
  */
 @Composable
 internal fun Modifier.taskAction(minHeight: Dp = CurfewControls.HeroActionHeight): Modifier =
-    (if (LocalCurfewHasNavigationRail.current) this else fillMaxWidth()).heightIn(min = minHeight)
+    (
+        this.takeIf { LocalCurfewHasNavigationRail.current }
+            ?: fillMaxWidth()
+                .wrapContentWidth(Alignment.CenterHorizontally)
+                .widthIn(max = CurfewControls.MaxActionWidth)
+                .fillMaxWidth()
+    ).heightIn(min = minHeight)
 
 /**
  * Marks a heading text element for screen readers and keyboard accessibility traversal without
