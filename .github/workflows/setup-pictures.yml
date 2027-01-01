@@ -12,6 +12,7 @@ jobs:
     timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
+      ANDROID_AVD_HOME: /home/runner/avd
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
@@ -25,12 +26,16 @@ jobs:
         run: |
           sudo chmod 0666 /dev/kvm
           sdk="$ANDROID_HOME"; bin="$sdk/cmdline-tools/latest/bin"
+          mkdir -p "$ANDROID_AVD_HOME"; df -h /home/runner
           yes | "$bin/sdkmanager" --install platform-tools emulator 'system-images;android-36;google_apis;x86_64' > /dev/null
           echo no | "$bin/avdmanager" create avd -n phone -d pixel_8 -k 'system-images;android-36;google_apis;x86_64'
-          nohup "$sdk/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          nohup setsid "$sdk/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          sleep 25; cat "$RUNNER_TEMP/emulator.log"; pgrep -fa qemu || exit 1
           echo "$sdk/platform-tools" >> "$GITHUB_PATH"
       - name: Take the pictures
         run: |
+          trap 'tail -30 "$RUNNER_TEMP/emulator.log"' ERR
+          adb devices
           timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           python3 .github/setup-pictures/walk.py "$RUNNER_TEMP/curfew.apk" "$RUNNER_TEMP/out"
       - if: always()
