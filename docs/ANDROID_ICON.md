@@ -8,12 +8,12 @@ around the window is orange. It is the light version of the Mac app's icon.
 
 ## Files
 
-| Drawable                     | What it is                                                                  |
-| ---------------------------- | --------------------------------------------------------------------------- |
-| `ic_launcher_background.xml` | The orange wall, `#FFA35C` at the top to `#E8662F` at the bottom            |
-| `ic_launcher_foreground.xml` | The window: sky, sun, sea and their glow, with a thin frame                 |
-| `ic_launcher_monochrome.xml` | The wall and sun as one shape with an open sky, for icons that follow the wallpaper |
-| `ic_notification.xml`        | A small outline of the window for the status bar                            |
+| Drawable                     | What it is                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `ic_launcher_background.xml` | The orange wall, `#FFA35C` at the top to `#E8662F` at the bottom                      |
+| `ic_launcher_foreground.xml` | The window: sky, sun, sea and their glow, with a thin frame                           |
+| `ic_launcher_monochrome.xml` | The sky and sea as solid shapes with an open sun, for icons that follow the wallpaper |
+| `ic_notification.xml`        | A small outline of the window for the status bar                                      |
 
 Android keeps only the shape of a status bar icon. The launcher window is filled,
 so it would show there as a solid block. That is why notifications have their own

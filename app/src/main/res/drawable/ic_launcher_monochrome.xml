@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The same window in one color. The wall and the sun are solid, the sky is open, and the launcher picks both colors. -->
+<!-- The same window in one color. The sky and the sea are solid, the sun and the horizon are open, and the launcher picks both colors. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -7,6 +7,5 @@
     android:viewportHeight="108">
     <path
         android:fillColor="#FFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M0,0H108V108H0ZM32.484,66.516V50.062A21.516,21.516 0,0 1,75.516,50.062V66.516H63.141A9.197,9.197 0,0 0,44.859,66.516Z" />
+        android:pathData="M31.641,51.469A22.359,22.359 0,0 1,76.359,51.469L76.359,65.461L62.086,65.461A8.163,8.163 0,0 0,45.914,65.461L31.641,65.461ZM31.641,67.57L76.359,67.57L76.359,75.094A2.391,2.391 0,0 1,73.969,77.484L34.031,77.484A2.391,2.391 0,0 1,31.641,75.094Z" />
 </vector>

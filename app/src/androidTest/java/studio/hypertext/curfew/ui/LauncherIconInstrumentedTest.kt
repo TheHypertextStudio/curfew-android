@@ -143,11 +143,12 @@ class LauncherIconInstrumentedTest {
     @Test fun themedIconKeepsTheWindowReadableInOneColor() {
         val icon = context.getDrawable(R.mipmap.ic_launcher) as AdaptiveIconDrawable
         val themed = render(requireNotNull(icon.monochrome))
-        assertEquals("The wall fills the icon", 255, Color.alpha(themed.getPixel(0, 0)))
-        assertEquals("The wall goes on under the window", 255, Color.alpha(themed.getPixel(54, 75)))
-        assertEquals("The sky is open", 0, Color.alpha(themed.getPixel(54, 44)))
-        assertEquals("The sky is open beside the sun", 0, Color.alpha(themed.getPixel(38, 63)))
-        assertEquals("The sun is solid", 255, Color.alpha(themed.getPixel(54, 62)))
+        assertEquals("The wall is open", 0, Color.alpha(themed.getPixel(24, 54)))
+        assertEquals("The sky is solid", 255, Color.alpha(themed.getPixel(54, 44)))
+        assertEquals("The sun is open", 0, Color.alpha(themed.getPixel(54, 63)))
+        assertEquals("The sea is solid", 255, Color.alpha(themed.getPixel(54, 72)))
+        val horizon = Color.alpha(themed.getPixel(38, 66))
+        assertTrue("A gap at the horizon keeps the sky and sea apart", horizon < 128)
     }
 
     @Test fun statusBarIconIsAnOutlineAndNotABlock() {
