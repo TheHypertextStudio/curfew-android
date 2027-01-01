@@ -81,7 +81,7 @@ class CurfewOnboardingInstrumentedTest {
             }
         }
         compose.runOnIdle { assertEquals(0, activations) }
-        compose.onNodeWithText("Morning check-in").assertIsDisplayed()
+        compose.onNodeWithText("Morning check-in").revealed().assertIsDisplayed()
         capture("review")
         compose.onNodeWithText("Turn on alarm").revealed().performClick()
         compose.runOnIdle { assertEquals(1, activations) }

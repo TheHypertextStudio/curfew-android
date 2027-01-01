@@ -4,14 +4,16 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -51,7 +53,7 @@ internal fun PlaceNameScreen(
 ) {
     var name by rememberSaveable { mutableStateOf(initialName) }
     val submit = { if (!busy && name.isNotBlank()) onNext(name.trim()) }
-    SetupTaskContent(introduction = {
+    SetupTaskContent(centered = true, introduction = {
         SetupIntroduction(
             R.drawable.ic_qr_code_scanner_rounded,
             "Where will your code go?",
@@ -94,20 +96,37 @@ internal fun PlaceCodeScreen(
     onPrint: () -> Unit,
     onScan: () -> Unit,
 ) {
-    SetupTaskContent(introduction = {
+    SetupTaskContent(centered = true, introduction = {
         PlaceCodeCard(placeName, code)
     }) {
-        ActionButton(
-            label = "Save to Photos",
-            doneLabel = "Saved",
-            doneMessage = "Code saved to Photos.",
-            onAction = onSave,
-            icon = R.drawable.ic_download_rounded,
-            modifier = Modifier.taskAction(),
-        )
-        OutlinedButton(onClick = onPrint, modifier = Modifier.taskAction(CurfewControls.PrimaryActionHeight)) {
-            ButtonLeadingIcon(R.drawable.ic_print_rounded)
-            Text("Print")
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
+            verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
+            maxItemsInEachRow = 2,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .wrapContentWidth(Alignment.CenterHorizontally)
+                    .widthIn(max = CurfewControls.MaxActionWidth),
+        ) {
+            val half =
+                Modifier
+                    .weight(1f)
+                    .widthIn(min = CurfewControls.PairedActionMinWidth)
+                    .heightIn(min = CurfewControls.PrimaryActionHeight)
+            ActionButton(
+                label = "Save to Photos",
+                doneLabel = "Saved",
+                doneMessage = "Code saved to Photos.",
+                onAction = onSave,
+                style = ActionButtonStyle.Outlined,
+                icon = R.drawable.ic_download_rounded,
+                modifier = half,
+            )
+            OutlinedButton(onClick = onPrint, modifier = half) {
+                ButtonLeadingIcon(R.drawable.ic_print_rounded)
+                Text("Print")
+            }
         }
         error?.let { TaskMessage(it, error = true) }
         Text(
@@ -116,7 +135,7 @@ internal fun PlaceCodeScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
         )
-        FilledTonalButton(onClick = onScan, modifier = Modifier.taskAction()) {
+        Button(onClick = onScan, modifier = Modifier.taskAction()) {
             ButtonLeadingIcon(R.drawable.ic_qr_code_scanner_rounded)
             Text("Scan code")
         }
@@ -170,7 +189,7 @@ internal fun PlaceDoneScreen(
     placeName: String,
     onContinue: () -> Unit,
 ) {
-    SetupTaskContent(railArt = R.drawable.ic_check_circle_rounded, introduction = {
+    SetupTaskContent(railArt = R.drawable.ic_check_circle_rounded, centered = true, introduction = {
         SetupIntroduction(
             R.drawable.ic_check_circle_rounded,
             "Your code works",
