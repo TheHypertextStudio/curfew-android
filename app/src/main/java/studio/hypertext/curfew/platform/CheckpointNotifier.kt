@@ -80,7 +80,7 @@ object CheckpointNotifier {
         val builder =
             NotificationCompat
                 .Builder(context, channelId(definition.cue))
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(definition.name)
                 .setContentText(definition.questions.first().prompt)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -90,7 +90,7 @@ object CheckpointNotifier {
                 .setPublicVersion(
                     NotificationCompat
                         .Builder(context, channelId(definition.cue))
-                        .setSmallIcon(R.drawable.ic_launcher_foreground)
+                        .setSmallIcon(R.drawable.ic_notification)
                         .setContentTitle(context.getString(R.string.checkpoint_public_title))
                         .build(),
                 ).setContentIntent(open)
