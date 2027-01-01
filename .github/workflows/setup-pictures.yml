@@ -1,0 +1,38 @@
+# Temporary: photographs the setup screens of a signed candidate. Never merged.
+name: setup-pictures
+on:
+  push:
+    branches: ['claude/project-thread-fyyzlz']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - name: Get the signed app
+        run: |
+          gh run download 53204765680 --repo "$GITHUB_REPOSITORY" --name candidate-53204765680-1 --dir "$RUNNER_TEMP/candidate"
+          find "$RUNNER_TEMP/candidate" -name '*.apk' -exec sha256sum {} +
+          apk="$(find "$RUNNER_TEMP/candidate" -name '*.apk' -exec sha256sum {} + | awk '$1=="b2fff79c8667ba82af461e93edff3cd7242af85c8c489c79d9cf49266abd8c7c"{print $2; exit}')"
+          test -n "$apk" && cp "$apk" "$RUNNER_TEMP/curfew.apk"
+      - name: Start a phone
+        run: |
+          sudo chmod 0666 /dev/kvm
+          sdk="$ANDROID_HOME"; bin="$sdk/cmdline-tools/latest/bin"
+          yes | "$bin/sdkmanager" --install platform-tools emulator 'system-images;android-36;google_apis;x86_64' > /dev/null
+          echo no | "$bin/avdmanager" create avd -n phone -d pixel_8 -k 'system-images;android-36;google_apis;x86_64'
+          nohup "$sdk/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+      - name: Take the pictures
+        run: |
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          python3 .github/setup-pictures/walk.py "$RUNNER_TEMP/curfew.apk" "$RUNNER_TEMP/out"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: {name: setup-pictures, path: '${{ runner.temp }}/out', retention-days: 2}
