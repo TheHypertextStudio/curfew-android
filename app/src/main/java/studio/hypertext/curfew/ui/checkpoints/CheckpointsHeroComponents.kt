@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.TimeZoneContext
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.CheckpointSchedule
@@ -56,7 +57,6 @@ import studio.hypertext.curfew.ui.describeHeroSchedule
 import studio.hypertext.curfew.ui.describeWeekdays
 import studio.hypertext.curfew.ui.fullWidthPrimaryAction
 import studio.hypertext.curfew.ui.fullWidthTouchTarget
-import java.time.ZoneId
 
 /** Subhead opacity for descriptive empty-state guidance on the tinted hero container. */
 private const val EMPTY_HERO_BODY_ALPHA = 0.80f
@@ -82,7 +82,7 @@ internal fun NextUpHeroStage(
     val onNew = actions.onNew
     val scheme = MaterialTheme.colorScheme
     val scheduler = remember { CheckpointScheduler() }
-    val zone = remember { ZoneId.systemDefault() }
+    val zone = remember { TimeZoneContext.System.currentTimeZone() }
     val now = currentInstant()
     val nextEntry =
         remember(definitions, now) {

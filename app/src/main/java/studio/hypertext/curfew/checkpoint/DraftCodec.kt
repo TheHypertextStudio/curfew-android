@@ -1,7 +1,7 @@
 package studio.hypertext.curfew.checkpoint
-
-import java.time.DayOfWeek
-import java.time.LocalTime
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.isoDayNumber
 
 /** Flattens a CheckpointDraft into a Bundle-safe list of strings for SavedStateHandle. */
 object DraftCodec {
@@ -21,7 +21,7 @@ object DraftCodec {
         out += minutes(draft.intervalFrom).toString()
         out += minutes(draft.intervalUntil).toString()
         out += draft.everyMinutes.toString()
-        out += draft.weekdays.fold(0) { mask, day -> mask or (1 shl (day.value - 1)) }.toString()
+        out += draft.weekdays.fold(0) { mask, day -> mask or (1 shl (day.isoDayNumber - 1)) }.toString()
         out += draft.cue.name
         out += draft.enabled.toString()
         out += draft.questions.size.toString()
@@ -77,7 +77,7 @@ object DraftCodec {
             intervalFrom = iFrom,
             intervalUntil = iUntil,
             everyMinutes = every,
-            weekdays = DayOfWeek.values().filter { mask and (1 shl (it.value - 1)) != 0 }.toSet(),
+            weekdays = DayOfWeek.entries.filter { mask and (1 shl (it.isoDayNumber - 1)) != 0 }.toSet(),
             cue = cue,
             enabled = enabled,
             questions = questions,
@@ -87,5 +87,5 @@ object DraftCodec {
     private fun minutes(time: LocalTime): Int = time.hour * 60 + time.minute
 
     private fun time(minuteOfDay: Int): LocalTime? =
-        if (minuteOfDay in 0 until 24 * 60) LocalTime.of(minuteOfDay / 60, minuteOfDay % 60) else null
+        if (minuteOfDay in 0 until 24 * 60) LocalTime(minuteOfDay / 60, minuteOfDay % 60) else null
 }

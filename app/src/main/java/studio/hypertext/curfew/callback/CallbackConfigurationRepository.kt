@@ -13,10 +13,10 @@ import studio.hypertext.curfew.protocols.CallbackPollPolicy
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
 import studio.hypertext.curfew.security.SecretStore
 import java.security.SecureRandom
-import java.util.Base64
-import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.io.encoding.Base64
+import kotlin.uuid.Uuid
 
 /**
  * Persists verifier configuration in Room and stores its shared secret separately in secure
@@ -40,7 +40,7 @@ class CallbackConfigurationRepository
             displayLabel: String,
             endpoint: String,
             actionUrl: String?,
-            callbackId: String = UUID.randomUUID().toString(),
+            callbackId: String = Uuid.random().toString(),
         ): CallbackDefinition =
             withContext(ioDispatcher) {
                 require(displayLabel.isNotBlank())
@@ -88,7 +88,7 @@ class CallbackConfigurationRepository
                         maximumBackoffSeconds = maximumBackoffSeconds,
                         requestTimeoutSeconds = requestTimeoutSeconds,
                     ),
-                secret = Base64.getUrlEncoder().withoutPadding().encodeToString(secret),
+                secret = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(secret),
             )
 
         private fun secretIdentifier(callbackId: String) = "callback:$callbackId"

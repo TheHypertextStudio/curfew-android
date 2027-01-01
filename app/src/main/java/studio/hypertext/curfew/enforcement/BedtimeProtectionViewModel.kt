@@ -9,9 +9,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Duration
-import java.util.UUID
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.minutes
+import kotlin.uuid.Uuid
 
 /**
  * Provides the two time sources needed for bounded protection sessions, an immediate in-memory
@@ -87,12 +87,12 @@ internal class BedtimeProtectionViewModel
                 val now = runtime.wallClockMillis()
                 preferences.saveSession(
                     EnforcementSession(
-                        sessionId = UUID.randomUUID().toString(),
+                        sessionId = Uuid.random().toString(),
                         purpose = purpose,
                         startEpochMs = now,
                         elapsedRealtimeStartMs = runtime.elapsedRealtimeMillis(),
                         durationMinutes = durationMinutes,
-                        wallClockExpiryEpochMs = now + Duration.ofMinutes(durationMinutes.toLong()).toMillis(),
+                        wallClockExpiryEpochMs = now + (durationMinutes.toLong()).minutes.inWholeMilliseconds,
                         chosenAppPackages = preferences.readChosenApps(),
                         consentRevision = INITIAL_CONSENT_REVISION,
                         state = EnforcementSessionState.ACTIVE,

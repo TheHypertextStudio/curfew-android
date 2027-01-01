@@ -1,5 +1,7 @@
 package studio.hypertext.curfew.sync
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import studio.hypertext.curfew.di.suspendRunCatching
 import studio.hypertext.curfew.persistence.CheckpointRepository
 import studio.hypertext.curfew.persistence.SyncableCheckpoint
@@ -9,8 +11,7 @@ import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
 import studio.hypertext.curfew.security.EncryptedRecordSealer
 import studio.hypertext.curfew.security.RecordSigner
-import java.time.Instant
-import java.time.ZoneId
+import kotlin.time.Instant
 
 /** The account side of checkpoint sync. [CheckpointSyncHttpTransport] is the production implementation. */
 internal interface CheckpointSyncTransport {
@@ -48,8 +49,11 @@ internal class CheckpointSynchronizer(
     private val historyClearedAt: suspend () -> Long?,
     /** Runs after definitions from another device were stored, with the ids that changed. */
     private val onDefinitionsChanged: suspend (Set<String>) -> Unit,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val zone: () -> TimeZone = TimeZoneContext.System::currentTimeZone,
 ) {
+    /** Records the account did not take. They go last, so they cannot use up every pass and hold back the rest. */
+    private val refused = mutableSetOf<String>()
+
     suspend fun sync(): SyncRecordDelivery {
         val key = rootKey() ?: return SyncRecordDelivery.DELIVERED
         return try {
@@ -92,15 +96,12 @@ internal class CheckpointSynchronizer(
                 it.record.response.id
                     .lowercase()
             }
-        val clearedAt = historyClearedAt()?.let(Instant::ofEpochMilli)
+        val clearedAt = historyClearedAt()?.let(Instant::fromEpochMilliseconds)
         for ((id, record) in remote) {
             val known = local[id]
             if (known != null && !record.isNewerThan(known.updatedAt)) continue
             val incoming = inbox.entry(record) ?: continue
-            if (clearedAt != null &&
-                !incoming.record.response.firedAt
-                    .isAfter(clearedAt)
-            ) {
+            if (clearedAt != null && incoming.record.response.firedAt <= clearedAt) {
                 continue
             }
             repository.applyRemote(incoming)
@@ -115,9 +116,14 @@ internal class CheckpointSynchronizer(
         writer: Writer,
     ) {
         var conflicts = 0
-        for (item in outgoing.take(MAX_UPLOADS_PER_PASS)) {
+        val next = outgoing.sortedBy { it.recordId in refused }.take(CurfewSyncCoordinator.HISTORY_UPLOADS_PER_PASS)
+        for (item in next) {
             val counter = reserveWriterCounter() ?: return
-            val record = runCatching { writer.seal(item, counter) }.getOrNull() ?: continue
+            val record = runCatching { writer.seal(item, counter) }.getOrNull()
+            if (record == null) {
+                refused += item.recordId
+                continue
+            }
             when (val status = transport.upload(record)) {
                 // Another device wrote first. The next pass reads its version and compares again.
                 409 -> {
@@ -127,9 +133,13 @@ internal class CheckpointSynchronizer(
 
                 else -> {
                     val delivery = CurfewSyncCoordinator.classifyHttpStatus(status)
-                    // One record the server calls malformed must not hold back the others.
-                    if (delivery != SyncRecordDelivery.DELIVERED && delivery != SyncRecordDelivery.PARSE_ERROR) {
-                        throw CheckpointSyncException(delivery)
+                    when (delivery) {
+                        SyncRecordDelivery.DELIVERED -> refused -= item.recordId
+
+                        // One record the server calls malformed must not hold back the others.
+                        SyncRecordDelivery.PARSE_ERROR -> refused += item.recordId
+
+                        else -> throw CheckpointSyncException(delivery)
                     }
                 }
             }
@@ -143,24 +153,31 @@ internal class CheckpointSynchronizer(
     ): Long? {
         if (remote == null) return 1L
         val remoteUpdatedAt = remote.updatedAtOrNull() ?: return remote.version + 1L
-        return (remote.version + 1L).takeIf { localUpdatedAt.toEpochMilli() > remoteUpdatedAt.toEpochMilli() }
+        return (remote.version + 1L).takeIf {
+            localUpdatedAt.toEpochMilliseconds() > remoteUpdatedAt.toEpochMilliseconds()
+        }
     }
 
     private fun EncryptedRecord.isNewerThan(local: Instant): Boolean =
-        (updatedAtOrNull() ?: return false).toEpochMilli() > local.toEpochMilli()
+        (updatedAtOrNull() ?: return false).toEpochMilliseconds() > local.toEpochMilliseconds()
 
     private sealed interface Outgoing {
+        val recordId: String
         val version: Long
 
         data class Definition(
             val checkpoint: SyncableCheckpoint,
             override val version: Long,
-        ) : Outgoing
+        ) : Outgoing {
+            override val recordId get() = checkpoint.definition.id
+        }
 
         data class Entry(
             val entry: SyncableEntry,
             override val version: Long,
-        ) : Outgoing
+        ) : Outgoing {
+            override val recordId get() = entry.record.response.id
+        }
     }
 
     private inner class Writer(
@@ -231,8 +248,6 @@ internal class CheckpointSynchronizer(
     }
 
     private companion object {
-        // Each upload is two requests, so a long first backfill continues on the next pass.
-        const val MAX_UPLOADS_PER_PASS = 200
         const val MAX_CONFLICTS_PER_PASS = 3
     }
 }

@@ -19,9 +19,10 @@ import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.platform.AlarmRuntimeRepository
 import studio.hypertext.curfew.platform.AndroidAlarmClockGateway
 import studio.hypertext.curfew.platform.cleanupAlarmFixture
-import java.time.Instant
-import java.util.Date
-import java.util.UUID
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 class AlarmClockPresentationInstrumentedTest {
     @Test
@@ -30,10 +31,10 @@ class AlarmClockPresentationInstrumentedTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val repository = AlarmRuntimeRepository(context)
             assertTrue("The fixture must not replace a pending alarm", repository.pending().isEmpty())
-            val now = Instant.now()
-            val nextWall = Instant.ofEpochSecond(((now.epochSecond - 15) / 30) * 30 + 75)
-            val logicalNow = now.minusSeconds(300)
-            val id = UUID.randomUUID().toString()
+            val now = Clock.System.now()
+            val nextWall = Instant.fromEpochSeconds(((now.epochSeconds - 15) / 30) * 30 + 75)
+            val logicalNow = now.minus(300.seconds)
+            val id = Uuid.random().toString()
             val dao = CurfewDatabase.open(context).alarmCampaignDao()
             try {
                 repository
@@ -41,7 +42,7 @@ class AlarmClockPresentationInstrumentedTest {
                         AlarmCampaignState.Quiet(
                             id,
                             1,
-                            nextWall.minusSeconds(300),
+                            nextWall.minus(300.seconds),
                             AlarmRecurrencePolicy.default(),
                             setOf("fixture"),
                         ),
@@ -51,11 +52,12 @@ class AlarmClockPresentationInstrumentedTest {
                     .upsert(
                         requireNotNull(dao.find(id))
                             .copy(
-                                persistedAtWall = logicalNow.toEpochMilli(),
+                                persistedAtWall = logicalNow.toEpochMilliseconds(),
                                 persistedAtElapsed = SystemClock.elapsedRealtime(),
                             ),
                     )
-                val expected = "Next ring at ${DateFormat.getTimeFormat(context).format(Date.from(nextWall))}"
+                val expectedTime = DateFormat.getTimeFormat(context).format(nextWall.toEpochMilliseconds())
+                val expected = "Next ring at $expectedTime"
                 val intent =
                     Intent(context, MainActivity::class.java)
                         .putExtra(MainActivity.EXTRA_SHOW_ALARM, true)

@@ -1,5 +1,13 @@
 package studio.hypertext.curfew.collateral
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.yearMonth
 import studio.hypertext.curfew.checkpoint.Answer
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.CheckpointHistory
@@ -13,12 +21,9 @@ import studio.hypertext.curfew.ui.checkpoints.HistoryMonthSummary
 import studio.hypertext.curfew.ui.checkpoints.HistoryQueryEngine
 import studio.hypertext.curfew.ui.checkpoints.QuestionTrend
 import studio.hypertext.curfew.ui.checkpoints.toHistoryEntry
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.YearMonth
-import java.time.ZoneId
-import java.time.ZonedDateTime
 import java.util.Locale
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** One afternoon's answers. A null [rating] means the person skipped that prompt. */
 private data class Afternoon(
@@ -66,14 +71,14 @@ private const val ANSWER_SECONDS = 40L
  * calendar and formatting code. [string] resolves a string resource with its arguments.
  */
 internal fun collateralHistory(
-    now: ZonedDateTime,
+    now: Instant,
+    zone: TimeZone,
     locale: Locale,
     use24Hour: Boolean,
     string: (Int, Array<out Any>) -> String,
 ): CheckpointHistoryUiState {
-    val zone = now.zone
-    val today = now.toLocalDate()
-    val month = YearMonth.from(today)
+    val today = now.toLocalDateTime(zone).date
+    val month = today.yearMonth
     val records = collateralRecords(today, zone)
     val responses = records.map { it.response }
     val afternoon = CollateralStory.checkpoints.first()
@@ -110,7 +115,7 @@ internal fun collateralHistory(
                         CheckpointHistory.trend(
                             responses = responses,
                             questionId = question.id,
-                            days = today.dayOfMonth,
+                            days = today.day,
                             today = today,
                             zone = zone,
                             checkpointId = afternoon.id,
@@ -129,10 +134,10 @@ internal fun collateralHistory(
 /** Every prompt from the first of the month through the day before [today], oldest first. */
 internal fun collateralRecords(
     today: LocalDate,
-    zone: ZoneId,
+    zone: TimeZone,
 ): List<HistoryRecord> {
     val (afternoon, evening) = CollateralStory.checkpoints
-    val days = (1 until today.dayOfMonth).map { today.withDayOfMonth(it) }
+    val days = (1 until today.day).map { LocalDate(today.year, today.month, it) }
     val afternoonRecords =
         days.filter { it.dayOfWeek in afternoon.weekdays }.mapIndexed { index, date ->
             val day = afternoons[index % afternoons.size]
@@ -154,18 +159,18 @@ internal fun collateralRecords(
         }
     val eveningRecords =
         days.map { date ->
-            val missed = date.dayOfMonth in missedEvenings
+            val missed = date.day in missedEvenings
             record(
                 checkpoint = evening,
                 date = date,
-                time = LocalTime.of(20, EVENING_MINUTE),
+                time = LocalTime(20, EVENING_MINUTE),
                 zone = zone,
                 status = if (missed) ResponseStatus.MISSED else ResponseStatus.ANSWERED,
                 answers =
                     if (missed) {
                         emptyMap()
                     } else {
-                        mapOf(CollateralStory.STOPPED_QUESTION to Answer.YesNo(date.dayOfMonth !in lateEvenings))
+                        mapOf(CollateralStory.STOPPED_QUESTION to Answer.YesNo(date.day !in lateEvenings))
                     },
             )
         }
@@ -177,11 +182,11 @@ private fun record(
     checkpoint: CheckpointDefinition,
     date: LocalDate,
     time: LocalTime,
-    zone: ZoneId,
+    zone: TimeZone,
     status: ResponseStatus,
     answers: Map<String, Answer>,
 ): HistoryRecord {
-    val fired = date.atTime(time).atZone(zone).toInstant()
+    val fired = date.atTime(time).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
     return HistoryRecord(
         response =
             CheckpointResponse(
@@ -190,7 +195,7 @@ private fun record(
                 firedAt = fired,
                 status = status,
                 answers = answers,
-                resolvedAt = fired.plusSeconds(ANSWER_SECONDS),
+                resolvedAt = fired + ANSWER_SECONDS.seconds,
                 checkpointName = checkpoint.name,
             ),
         prompts = checkpoint.questions.associate { it.id to it.prompt },

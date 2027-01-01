@@ -1,7 +1,7 @@
 package studio.hypertext.curfew.alarm
 
 import studio.hypertext.curfew.protocols.Result
-import java.time.Instant
+import kotlin.time.Instant
 
 /** Publishes an alarm stopped on this phone to the account's other devices, when there is an account. */
 internal interface AlarmReleasePublisher {

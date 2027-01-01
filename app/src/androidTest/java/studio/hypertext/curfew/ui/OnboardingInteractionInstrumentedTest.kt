@@ -2,12 +2,12 @@ package studio.hypertext.curfew.ui
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -15,8 +15,6 @@ import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.readiness.AlarmSoundCheckState
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.time.DayOfWeek
-import java.time.LocalTime
 
 class OnboardingInteractionInstrumentedTest {
     @get:Rule val compose = createComposeRule()
@@ -73,7 +71,7 @@ class OnboardingInteractionInstrumentedTest {
                 SavedSunriseAlarm(
                     SunriseSchedule(
                         "alarm-1",
-                        LocalTime.of(7, 0),
+                        LocalTime(7, 0),
                         null,
                         DayOfWeek.entries.toSet(),
                         true,
@@ -102,11 +100,7 @@ class OnboardingInteractionInstrumentedTest {
             }
         }
         compose.onNodeWithText("Save alarm").revealed().performClick()
-        compose
-            .onNodeWithContentDescription("Repeat on Sunday")
-            .performScrollTo()
-            .assertIsEnabled()
-            .performClick()
+        compose.turnOffSunday()
         compose.runOnIdle {
             alarm.value = SavedSunriseAlarm(requireNotNull(pending), null, null)
             busy.value = false

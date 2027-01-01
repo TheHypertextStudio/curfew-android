@@ -18,7 +18,7 @@ import java.security.KeyFactory
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.ECParameterSpec
 import java.security.spec.ECPrivateKeySpec
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 class AccountRootKeyRecoveryTest {
     private val expectedRootKey = decode("ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8")
@@ -145,9 +145,10 @@ class AccountRootKeyRecoveryTest {
         )
     }
 
-    private fun decode(value: String): ByteArray = Base64.getUrlDecoder().decode(value)
+    private fun decode(value: String): ByteArray =
+        Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(value)
 
-    private fun encode(value: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(value)
+    private fun encode(value: ByteArray): String = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(value)
 
     private fun parameters(): ECParameterSpec =
         AlgorithmParameters.getInstance("EC").run {

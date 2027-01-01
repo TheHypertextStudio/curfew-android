@@ -20,14 +20,14 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.scale
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.time.LocalDate
-import java.time.LocalTime
 
 class AlarmPickerLayoutInstrumentedTest {
     @get:Rule val compose = createComposeRule()
@@ -47,9 +47,9 @@ class AlarmPickerLayoutInstrumentedTest {
             key(current.generation) {
                 CurfewTheme(darkTheme = current.dark, dynamicColor = false) {
                     if (current.time) {
-                        AlarmTimePicker(LocalTime.of(7, 0), {}, { accepted++ })
+                        AlarmTimePicker(LocalTime(7, 0), {}, { accepted++ })
                     } else {
-                        AlarmDatePicker(LocalDate.of(2026, 10, 20), {}, { accepted++ })
+                        AlarmDatePicker(LocalDate(2026, 10, 20), {}, { accepted++ })
                     }
                 }
             }

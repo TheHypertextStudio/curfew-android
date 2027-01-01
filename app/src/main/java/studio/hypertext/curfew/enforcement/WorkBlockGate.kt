@@ -8,7 +8,7 @@ import studio.hypertext.curfew.enforcement.judge.WorkBlockJudge
 import studio.hypertext.curfew.enforcement.judge.WorkBlockJudgeInputs
 import studio.hypertext.curfew.enforcement.judge.WorkBlockJudgeRequest
 import studio.hypertext.curfew.enforcement.judge.WorkBlockVerdict
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicBoolean
 
 /** What Curfew knows about an installed app when it judges it: its label and categories. */
 data class WorkBlockAppFacts(

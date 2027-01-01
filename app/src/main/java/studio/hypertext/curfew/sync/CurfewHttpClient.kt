@@ -20,6 +20,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.encodedPath
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.utils.io.readBuffer
+import kotlinx.datetime.format.DateTimeComponents
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
@@ -27,12 +28,10 @@ import studio.hypertext.curfew.BuildConfig
 import java.io.IOException
 import java.net.InetAddress
 import java.net.Socket
-import java.time.Duration
-import java.time.Instant
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 import javax.net.SocketFactory
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * Shared non-redirecting Kotlin-native Ktor [HttpClient] factory and response helpers for Curfew
@@ -141,7 +140,7 @@ internal object CurfewHttpClient {
         engine: HttpClientEngine,
         retryBaseDelayMs: Long = 10L,
         maxRetryDelayMs: Long = DEFAULT_TEST_MAX_RETRY_DELAY_MILLIS,
-        now: () -> Instant = Instant::now,
+        now: () -> Instant = Clock.System::now,
     ): HttpClient =
         HttpClient(engine) {
             configureCommon(
@@ -161,7 +160,7 @@ internal object CurfewHttpClient {
      */
     internal fun parseRetryAfterMillis(
         headerValue: String?,
-        now: Instant = Instant.now(),
+        now: Instant = Clock.System.now(),
         maxRetryDelayMs: Long = MAX_RETRY_DELAY_MILLIS,
     ): Long? {
         val trimmed = headerValue?.trim()?.takeIf(String::isNotEmpty) ?: return null
@@ -178,15 +177,11 @@ internal object CurfewHttpClient {
         }
         val targetInstant =
             runCatching {
-                ZonedDateTime.parse(trimmed, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant()
+                DateTimeComponents.Formats.RFC_1123
+                    .parse(trimmed)
+                    .toInstantUsingOffset()
             }.getOrNull() ?: return null
-        val deltaMillis =
-            try {
-                Duration.between(now, targetInstant).toMillis()
-            } catch (_: ArithmeticException) {
-                if (targetInstant.isAfter(now)) ceilingMs else 0L
-            }
-        return deltaMillis.coerceIn(0L, ceilingMs)
+        return (targetInstant - now).inWholeMilliseconds.coerceIn(0L, ceilingMs)
     }
 
     private fun HttpClientConfig<*>.configureCommon(
@@ -195,7 +190,7 @@ internal object CurfewHttpClient {
         socketTimeoutMs: Long,
         requestTimeoutMs: Long,
         includeWebSockets: Boolean,
-        now: () -> Instant = Instant::now,
+        now: () -> Instant = Clock.System::now,
     ) {
         expectSuccess = false
         followRedirects = false

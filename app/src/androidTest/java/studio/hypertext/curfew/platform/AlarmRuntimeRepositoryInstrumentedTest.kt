@@ -15,13 +15,14 @@ import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.protocols.UnlockAuthority
 import studio.hypertext.curfew.protocols.UnlockRecordV1
 import studio.hypertext.curfew.protocols.UnlockSubject
-import java.time.Instant
-import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 class AlarmRuntimeRepositoryInstrumentedTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val repository = AlarmRuntimeRepository(context)
-    private val id = UUID.randomUUID().toString()
+    private val id = Uuid.random().toString()
     private val now = Instant.parse("2026-10-20T14:00:00Z")
     private val ringing =
         AlarmCampaignEngine().advanceTo(
@@ -36,7 +37,7 @@ class AlarmRuntimeRepositoryInstrumentedTest {
     fun aLatePollCannotReopenAReleasedOccurrence() =
         runBlocking {
             repository.save(ringing, callbackId = "fixture-condition")
-            val released = AlarmCampaignEngine().satisfy(ringing, now.plusSeconds(1), "Verified wake")
+            val released = AlarmCampaignEngine().satisfy(ringing, now.plus(1.seconds), "Verified wake")
             repository.save(released)
             repository.save(ringing)
             assertEquals(released, repository.load(id))
@@ -48,9 +49,9 @@ class AlarmRuntimeRepositoryInstrumentedTest {
         runBlocking {
             repository.save(ringing)
             val overridden =
-                AlarmCampaignEngine().override(ringing, now.plusSeconds(1), "owner-recovery", now.plusSeconds(60))
+                AlarmCampaignEngine().override(ringing, now.plus(1.seconds), "owner-recovery", now.plus(60.seconds))
             repository.save(overridden)
-            repository.save(AlarmCampaignEngine().satisfy(ringing, now.plusSeconds(2), "Late approval"))
+            repository.save(AlarmCampaignEngine().satisfy(ringing, now.plus(2.seconds), "Late approval"))
             assertEquals(overridden, repository.load(id))
         }
 
@@ -58,11 +59,11 @@ class AlarmRuntimeRepositoryInstrumentedTest {
     fun anOverrideIsKeptInHistoryOnlyWhenItEndsTheAlarm() =
         runBlocking {
             val engine = AlarmCampaignEngine()
-            val first = UUID.randomUUID().toString()
-            val late = UUID.randomUUID().toString()
+            val first = Uuid.random().toString()
+            val late = Uuid.random().toString()
             repository.save(ringing)
             listOf(first, late).forEach { overrideId ->
-                val overridden = engine.override(ringing, now.plusSeconds(1), overrideId, now.plusSeconds(60))
+                val overridden = engine.override(ringing, now.plus(1.seconds), overrideId, now.plus(60.seconds))
                 repository.saveOverride(overridden as AlarmCampaignState.Overridden, 1, unlock(overrideId))
             }
             val kept =
@@ -83,15 +84,15 @@ class AlarmRuntimeRepositoryInstrumentedTest {
             reason = "Fixture override",
             schemaVersion = 1,
             startsAt = now.toString(),
-            targetDeviceIds = listOf(UUID.randomUUID().toString()),
+            targetDeviceIds = listOf(Uuid.random().toString()),
         )
 
     @Test
     fun aLateQuietSnapshotCannotMovePlaybackBackToThePreviousAttempt() =
         runBlocking {
             val engine = AlarmCampaignEngine()
-            val quiet = engine.advanceTo(ringing, now.plusSeconds(120))
-            val nextRing = engine.advanceTo(ringing, now.plusSeconds(180))
+            val quiet = engine.advanceTo(ringing, now.plus(120.seconds))
+            val nextRing = engine.advanceTo(ringing, now.plus(180.seconds))
             repository.save(nextRing)
             repository.save(quiet)
             assertEquals(nextRing, repository.load(id))

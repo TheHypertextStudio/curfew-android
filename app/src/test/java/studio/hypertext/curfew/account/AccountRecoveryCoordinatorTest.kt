@@ -3,6 +3,7 @@ package studio.hypertext.curfew.account
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.hypertext.curfew.protocols.CipherSuite
 import studio.hypertext.curfew.protocols.Kdf
@@ -12,7 +13,9 @@ import studio.hypertext.curfew.protocols.RecoveryKeyEnvelope
 import studio.hypertext.curfew.protocols.RootKeyEnvelope
 import studio.hypertext.curfew.protocols.RootKeyEnvelopeInfo
 import studio.hypertext.curfew.security.AccountRootKeyRecovery
-import java.util.Base64
+import java.io.IOException
+import kotlin.io.encoding.Base64
+import kotlin.time.Duration.Companion.milliseconds
 
 class AccountRecoveryCoordinatorTest {
     @Test
@@ -49,6 +52,43 @@ class AccountRecoveryCoordinatorTest {
         }
 
     @Test
+    fun keySharedAfterSignInFinishesSetupWithoutTheRecoveryKey() =
+        runBlocking {
+            val rootKey = ByteArray(32) { it.toByte() }
+            val sink = FakeSink()
+            val transport = FakeTransport(recoveryEnvelope = recoveryEnvelope())
+            val coordinator =
+                AccountRecoveryCoordinator(
+                    transport = transport,
+                    keySink = sink,
+                    rootEnvelopeOpener = { rootKey },
+                )
+            assertEquals(AccountRecoveryState.EnterRecoveryKey, coordinator.resumeAfterEnrollment())
+
+            var tries = 0
+            awaitSharedKey(retryEvery = 1.milliseconds) {
+                tries += 1
+                if (tries == 3) transport.rootEnvelope = rootEnvelope()
+                coordinator.receiveSharedKey().also { received -> assertEquals(tries == 3, received) }
+            }
+
+            assertEquals(3, tries)
+            assertArrayEquals(rootKey, sink.rootKey)
+        }
+
+    @Test
+    fun waitingForTheKeySurvivesALostConnection() =
+        runBlocking {
+            var tries = 0
+            awaitSharedKey(retryEvery = 1.milliseconds) {
+                tries += 1
+                if (tries == 1) throw IOException("offline")
+                true
+            }
+            assertEquals(2, tries)
+        }
+
+    @Test
     fun firstDeviceCreatesAndDisplaysASeparateRecoveryKey() =
         runBlocking {
             val rootKey = ByteArray(32) { (0x20 + it).toByte() }
@@ -80,6 +120,23 @@ class AccountRecoveryCoordinatorTest {
                 rootKey,
                 AccountRootKeyRecovery.openRecoveryEnvelope(uploaded, recoveryKey),
             )
+        }
+
+    @Test
+    fun newAccountRecordsItsTimeInWholeSecondsSoAMacCanOpenIt() =
+        runBlocking {
+            val transport = FakeTransport()
+            val coordinator =
+                AccountRecoveryCoordinator(
+                    transport = transport,
+                    keySink = FakeSink(),
+                    rootEnvelopeOpener = { error("no peer envelope") },
+                )
+
+            coordinator.resumeAfterEnrollment()
+
+            val createdAt = requireNotNull(transport.uploadedRecoveryEnvelope).createdAt
+            assertTrue(createdAt, Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z""").matches(createdAt))
         }
 
     @Test
@@ -139,7 +196,7 @@ class AccountRecoveryCoordinatorTest {
     }
 
     private class FakeTransport(
-        private val rootEnvelope: RootKeyEnvelope? = null,
+        var rootEnvelope: RootKeyEnvelope? = null,
         private val recoveryEnvelope: RecoveryKeyEnvelope? = null,
     ) : AccountRecoveryTransport {
         var uploadedRecoveryEnvelope: RecoveryKeyEnvelope? = null
@@ -196,5 +253,5 @@ class AccountRecoveryCoordinatorTest {
             salt = "S".repeat(22),
         )
 
-    private fun encode(value: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(value)
+    private fun encode(value: ByteArray): String = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(value)
 }

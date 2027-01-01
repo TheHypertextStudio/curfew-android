@@ -4,8 +4,7 @@ import studio.hypertext.curfew.enforcement.EnforcementSession
 import studio.hypertext.curfew.enforcement.ScheduleWorkSource
 import studio.hypertext.curfew.enforcement.WorkBlockClaim
 import studio.hypertext.curfew.enforcement.WorkBlockSource
-import java.time.Instant
-import java.time.temporal.ChronoUnit
+import kotlin.time.Instant
 
 /** Builds the judge's protocol-shaped input from Curfew's stored work-block session. */
 object WorkBlockJudgeInputs {
@@ -58,7 +57,7 @@ object WorkBlockJudgeInputs {
             platform = WorkBlockPlatform.ANDROID,
             appID = packageName,
             appName = appName,
-            observedAt = Instant.ofEpochMilli(epochMs).truncatedTo(ChronoUnit.MILLIS).toString(),
+            observedAt = Instant.fromEpochMilliseconds(epochMs).toString(),
         )
 
     /** Names a source gives a block when the owner wrote nothing, compared without case. */

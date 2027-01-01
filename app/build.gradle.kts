@@ -246,6 +246,12 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        optIn.add("kotlin.concurrent.atomics.ExperimentalAtomicApi")
+    }
+}
+
 // A manifest set on these build types' source sets never reaches the build, so theirs is added here.
 androidComponents {
     profilingBuildTypes.forEach { name ->
@@ -301,6 +307,7 @@ dependencies {
     implementation(libs.androidx.browser)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.datetime)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)

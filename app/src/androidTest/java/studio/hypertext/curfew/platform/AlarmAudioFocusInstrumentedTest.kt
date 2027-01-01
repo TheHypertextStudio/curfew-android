@@ -20,8 +20,8 @@ import studio.hypertext.curfew.MainActivity
 import studio.hypertext.curfew.alarm.AlarmCampaignEngine
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.alarm.AlarmRecurrencePolicy
-import java.time.Instant
-import java.util.UUID
+import kotlin.time.Clock
+import kotlin.uuid.Uuid
 
 class AlarmAudioFocusInstrumentedTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -65,9 +65,9 @@ class AlarmAudioFocusInstrumentedTest {
                         .readBytes()
                 }
             }
-            val id = UUID.randomUUID().toString()
+            val id = Uuid.random().toString()
             val repository = AlarmRuntimeRepository(context)
-            val now = Instant.now()
+            val now = Clock.System.now()
             val ringing =
                 AlarmCampaignEngine().advanceTo(
                     AlarmCampaignState.Scheduled(id, now, AlarmRecurrencePolicy.default(), setOf("fixture")),

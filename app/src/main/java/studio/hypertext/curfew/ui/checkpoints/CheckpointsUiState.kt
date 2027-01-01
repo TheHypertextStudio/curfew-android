@@ -1,10 +1,14 @@
 package studio.hypertext.curfew.ui.checkpoints
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.yearMonth
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.CheckpointDraft
 import studio.hypertext.curfew.checkpoint.DraftError
-import java.time.LocalDate
-import java.time.YearMonth
+import kotlin.time.Clock
 
 /**
  * What the Checkpoints overview shows: the saved definitions and whether checkpoint alerts
@@ -32,8 +36,17 @@ internal data class CheckpointEditorUiState(
  * rotation or process restart returns to the same month, checkpoint, day, and search.
  */
 internal data class HistoryFilterState(
-    val selectedMonth: YearMonth = YearMonth.now(),
-    val availableYearRange: IntRange = YearMonth.now().year..YearMonth.now().year,
+    val selectedMonth: YearMonth =
+        Clock.System
+            .now()
+            .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+            .date.yearMonth,
+    val availableYearRange: IntRange =
+        Clock.System
+            .now()
+            .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+            .year
+            .let { it..it },
     val availableCheckpoints: List<Pair<String, String>> = emptyList(),
     val selectedCheckpointId: String? = null,
     val selectedDate: LocalDate? = null,

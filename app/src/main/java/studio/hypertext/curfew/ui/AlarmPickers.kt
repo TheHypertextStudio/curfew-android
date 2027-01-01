@@ -56,11 +56,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneOffset
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toJavaLocalTime
+import kotlinx.datetime.toLocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,6 +74,7 @@ internal fun AlarmTimePicker(
     initialInputMode: Boolean = false,
     initialHourText: String? = null,
     initialMinuteText: String? = null,
+    title: String = "Wake time",
 ) {
     val locale = rememberAppLocale()
     val use24Hour = rememberUse24HourFormat()
@@ -85,14 +89,14 @@ internal fun AlarmTimePicker(
         mutableStateOf(initialMinuteText ?: state.minute.toString().padStart(2, '0'))
     }
     var afternoon by rememberSaveable(state.hour) { mutableStateOf(state.hour >= 12) }
-    AlarmPickerSurface("Wake time", onCancel) { compact ->
+    AlarmPickerSurface(title, onCancel) { compact ->
         val showInput = compact || inputMode
         LaunchedEffect(compact) { if (compact) inputMode = true }
         val hour = hourText.toIntOrNull()?.takeIf { it in if (use24Hour) 0..23 else 1..12 }
         val minute = minuteText.toIntOrNull()?.takeIf { it in 0..59 }
         val pendingTime =
             if (hour != null && minute != null) {
-                LocalTime.of(
+                LocalTime(
                     if (use24Hour) hour else hour % 12 + if (afternoon) 12 else 0,
                     minute,
                 )
@@ -103,7 +107,7 @@ internal fun AlarmTimePicker(
         val canChangeMode = !showInput || valid
         PickerContents(
             onCancel = onCancel,
-            onDone = { onDone(if (showInput) requireNotNull(pendingTime) else LocalTime.of(state.hour, state.minute)) },
+            onDone = { onDone(if (showInput) requireNotNull(pendingTime) else LocalTime(state.hour, state.minute)) },
             valid = valid,
             modeToggle =
                 if (compact) {
@@ -196,8 +200,8 @@ internal fun AlarmTimePicker(
                                     onClick = { afternoon = pm },
                                     label = {
                                         Text(
-                                            LocalTime
-                                                .of(if (pm) 12 else 0, 0)
+                                            LocalTime(if (pm) 12 else 0, 0)
+                                                .toJavaLocalTime()
                                                 .format(DateTimeFormatter.ofPattern("a", locale)),
                                         )
                                     },
@@ -238,14 +242,16 @@ internal fun AlarmDatePicker(
     AlarmPickerSurface("One-night date", onCancel, comfortableWidth = 360.dp, outsidePadding = 12.dp) { compact ->
         val state =
             rememberDatePickerState(
-                initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+                initialSelectedDateMillis = initial.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
                 initialDisplayMode = if (compact) DisplayMode.Input else DisplayMode.Picker,
             )
         LaunchedEffect(compact) { if (compact) state.displayMode = DisplayMode.Input }
         PickerContents(
             onCancel,
             {
-                state.selectedDateMillis?.let { onDone(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
+                state.selectedDateMillis?.let {
+                    onDone(Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.UTC).date)
+                }
             },
             valid = state.selectedDateMillis != null,
             bodyHorizontalPadding = 0.dp,

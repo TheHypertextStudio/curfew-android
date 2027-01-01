@@ -5,12 +5,12 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import kotlinx.datetime.DayOfWeek
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
 import studio.hypertext.curfew.alarm.SunriseSchedule
-import java.time.DayOfWeek
 
 /** Covers saving, setup mode, and recurring-only enforcement in the schedule editor. */
 class SunriseScheduleEditorInstrumentedTest : SunriseEditorTestBase() {

@@ -27,18 +27,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import studio.hypertext.curfew.ui.theme.CurfewTheme
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicLong
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.incrementAndFetch
 
 class AlarmRecoveryScreenInstrumentedTest {
     @get:Rule val compose = createComposeRule()
     private lateinit var activity: Activity
     private lateinit var inputMode: InputModeManager
-    private val startedAt = AtomicLong()
-    private val confirmedAt = AtomicLong()
-    private val starts = AtomicInteger()
-    private val confirmations = AtomicInteger()
-    private val cancellations = AtomicInteger()
+    private val startedAt = AtomicLong(0L)
+    private val confirmedAt = AtomicLong(0L)
+    private val starts = AtomicInt(0)
+    private val confirmations = AtomicInt(0)
+    private val cancellations = AtomicInt(0)
     private val reason = "My morning check-in is unavailable and I have to leave for work."
 
     private fun show(
@@ -57,13 +58,13 @@ class AlarmRecoveryScreenInstrumentedTest {
                         error = null,
                         onBack = {},
                         onBeginHold = {
-                            startedAt.set(SystemClock.elapsedRealtime())
-                            starts.incrementAndGet()
+                            startedAt.store(SystemClock.elapsedRealtime())
+                            starts.incrementAndFetch()
                         },
-                        onCancelHold = { cancellations.incrementAndGet() },
+                        onCancelHold = { cancellations.incrementAndFetch() },
                         onConfirm = {
-                            confirmedAt.set(SystemClock.elapsedRealtime())
-                            confirmations.incrementAndGet()
+                            confirmedAt.store(SystemClock.elapsedRealtime())
+                            confirmations.incrementAndFetch()
                         },
                         onSecuritySettings = {},
                     )
@@ -84,7 +85,7 @@ class AlarmRecoveryScreenInstrumentedTest {
     fun releasingEarlyCancelsTheHold() {
         show()
         compose.onNodeWithText("What happened?").performTextInput(reason)
-        val previousCancellations = cancellations.get()
+        val previousCancellations = cancellations.load()
         compose
             .onNodeWithText("Hold for 3 seconds")
             .assertIsEnabled()
@@ -93,9 +94,9 @@ class AlarmRecoveryScreenInstrumentedTest {
                 down(center)
                 up()
             }
-        compose.waitUntil(2_000) { cancellations.get() > previousCancellations }
-        assertEquals(1, starts.get())
-        assertEquals(0, confirmations.get())
+        compose.waitUntil(2_000) { cancellations.load() > previousCancellations }
+        assertEquals(1, starts.load())
+        assertEquals(0, confirmations.load())
     }
 
     @Test
@@ -103,11 +104,11 @@ class AlarmRecoveryScreenInstrumentedTest {
         show()
         compose.onNodeWithText("What happened?").performTextInput(reason)
         compose.onNodeWithText("Hold for 3 seconds").performSemanticsAction(SemanticsActions.OnClick) { it() }
-        compose.waitUntil(5_000) { confirmations.get() == 1 }
-        assertEquals(1, starts.get())
+        compose.waitUntil(5_000) { confirmations.load() == 1 }
+        assertEquals(1, starts.load())
         assertTrue(
             "Accessible confirmation must wait three real seconds",
-            confirmedAt.get() - startedAt.get() >= 3_000,
+            confirmedAt.load() - startedAt.load() >= 3_000,
         )
     }
 
@@ -121,19 +122,19 @@ class AlarmRecoveryScreenInstrumentedTest {
         show(owner = owner)
         compose.onNodeWithText("What happened?").performTextInput(reason)
         compose.waitForIdle()
-        val previousCancellations = cancellations.get()
+        val previousCancellations = cancellations.load()
         compose.onNodeWithText("Hold for 3 seconds").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.mainClock.advanceTimeByFrame()
         compose.runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.CREATED }
-        compose.waitUntil(1_000) { cancellations.get() > previousCancellations }
+        compose.waitUntil(1_000) { cancellations.load() > previousCancellations }
         compose.runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
         try {
-            compose.waitUntil(4_000) { confirmations.get() > 0 }
+            compose.waitUntil(4_000) { confirmations.load() > 0 }
         } catch (_: ComposeTimeoutException) {
             // Keep pumping the test dispatcher beyond the full real-time hold.
         }
-        assertEquals(1, starts.get())
-        assertEquals(0, confirmations.get())
+        assertEquals(1, starts.load())
+        assertEquals(0, confirmations.load())
     }
 
     @Test
@@ -162,8 +163,8 @@ class AlarmRecoveryScreenInstrumentedTest {
                     ),
                 )
             }
-            assertEquals("The focused button must receive the initial key down", 1, starts.get())
-            compose.waitUntil(8_000) { confirmations.get() == 1 }
+            assertEquals("The focused button must receive the initial key down", 1, starts.load())
+            compose.waitUntil(8_000) { confirmations.load() == 1 }
             compose.runOnUiThread {
                 activity.window.decorView.dispatchKeyEvent(
                     android.view.KeyEvent(
@@ -175,7 +176,7 @@ class AlarmRecoveryScreenInstrumentedTest {
                     ),
                 )
             }
-            assertEquals("One physical press must start only one hold", 1, starts.get())
+            assertEquals("One physical press must start only one hold", 1, starts.load())
         } finally {
             compose.runOnUiThread {
                 activity.window.decorView.dispatchKeyEvent(

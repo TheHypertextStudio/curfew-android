@@ -35,11 +35,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.LocalTime
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.ui.theme.AppearanceSettings
 import studio.hypertext.curfew.ui.theme.CurfewTheme
 import studio.hypertext.curfew.ui.theme.ThemePalette
-import java.time.LocalTime
 
 /** Previews in each row of the palette grid. */
 private const val PREVIEW_COLUMNS = 2
@@ -51,7 +51,7 @@ private const val PREVIEW_SCENE_RATIO = 1.7f
 private const val PREVIEW_SCENE_WIDTH_DP = 260f
 
 /** The wake time every preview shows, so only the colors differ between them. */
-private val PreviewWakeTime = LocalTime.of(7, 0)
+private val PreviewWakeTime = LocalTime(7, 0)
 
 /** The palettes as two columns of small Curfew scenes, each drawn in the colors it offers. */
 @Composable

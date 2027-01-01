@@ -30,11 +30,12 @@ import studio.hypertext.curfew.sync.CurfewHttpClient
 import studio.hypertext.curfew.sync.WakeOutboxPublisher
 import studio.hypertext.curfew.sync.WakeStatusPublisher
 import studio.hypertext.curfew.sync.WakeSyncScheduler
-import java.time.Duration
-import java.time.Instant
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Instant
 import studio.hypertext.curfew.protocols.Result as ProtocolResult
 import studio.hypertext.curfew.protocols.WakeOutcome as ProtocolWakeOutcome
 
@@ -75,7 +76,7 @@ class CallbackPollWorker
         override suspend fun doWork(): Result {
             val campaignId = inputData.getString(KEY_CAMPAIGN_ID) ?: return Result.failure()
             val failureCount = inputData.getInt(KEY_FAILURE_COUNT, 0)
-            val now = Instant.now()
+            val now = Clock.System.now()
             val state = runtime.recover(campaignId) ?: return Result.success()
             if (state !is AlarmCampaignState.Scheduled &&
                 state !is AlarmCampaignState.Ringing &&
@@ -203,7 +204,7 @@ class CallbackPollScheduler
             val request =
                 OneTimeWorkRequestBuilder<CallbackPollWorker>()
                     .setInputData(input)
-                    .setInitialDelay(delay.toMillis(), TimeUnit.MILLISECONDS)
+                    .setInitialDelay(delay.inWholeMilliseconds, TimeUnit.MILLISECONDS)
                     .build()
             return manager.enqueueUniqueWork(
                 workName(campaignId),

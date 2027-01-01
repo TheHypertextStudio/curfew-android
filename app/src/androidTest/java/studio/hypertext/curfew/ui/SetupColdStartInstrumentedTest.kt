@@ -33,6 +33,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -46,9 +52,7 @@ import studio.hypertext.curfew.callback.CallbackConfigurationRepository
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.persistence.FirstUsePreferences
 import studio.hypertext.curfew.platform.SunriseScheduler
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
+import kotlin.time.Clock
 
 /**
  * Exercises real Activity startup on isolated setup journals, including the Welcome screen and
@@ -82,7 +86,7 @@ class SetupColdStartInstrumentedTest {
             SunriseScheduler(context).save(
                 SunriseSchedule(
                     "export-fixture",
-                    LocalTime.of(7, 0),
+                    LocalTime(7, 0),
                     null,
                     DayOfWeek.entries.toSet(),
                     false,
@@ -201,7 +205,7 @@ class SetupColdStartInstrumentedTest {
             SunriseScheduler(context).save(
                 SunriseSchedule(
                     "keyboard-fixture",
-                    LocalTime.of(7, 0),
+                    LocalTime(7, 0),
                     null,
                     DayOfWeek.entries.toSet(),
                     false,
@@ -276,7 +280,18 @@ class SetupColdStartInstrumentedTest {
             preferences.markCallbackVerifiedIfSelected(connection.callbackId)
             preferences.setTestSoundConfirmed(false)
             firstUse
-                .saveDraft(AlarmSetupDraft("cold-start", LocalTime.of(7, 0), LocalDate.now().plusDays(1), emptySet()))
+                .saveDraft(
+                    AlarmSetupDraft(
+                        "cold-start",
+                        LocalTime(7, 0),
+                        Clock.System
+                            .now()
+                            .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+                            .date
+                            .plus(1, DateTimeUnit.DAY),
+                        emptySet(),
+                    ),
+                )
             try {
                 ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                     compose.waitUntil(10_000) {

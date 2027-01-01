@@ -109,8 +109,10 @@
     <string name="checkpoint_clear_dialog_title">Clear all answers?</string>
     <string name="checkpoint_clear_dialog_body">This deletes your checkpoint history from this device. Answers you already synced stay in your account and on your other devices. You can’t undo this.</string>
     <string name="checkpoint_dialog_clear">Clear</string>
-    <string name="checkpoint_trend_average_best">Average %1$.1f · Best on %2$s</string>
-    <string name="checkpoint_trend_average">Average %1$.1f</string>
+    <string name="checkpoint_trend_average_label">average</string>
+    <string name="checkpoint_trend_day_rating">%1$s out of %2$d</string>
+    <string name="checkpoint_trend_missed">Missed</string>
+    <string name="checkpoint_trend_chart_description">Daily ratings, average %1$s</string>
     <string name="checkpoint_trend_empty">No ratings this month</string>
     <string name="checkpoint_status_answered">Answered</string>
     <string name="checkpoint_status_skipped">Skipped</string>

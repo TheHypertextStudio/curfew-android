@@ -12,12 +12,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toLocalDateTime
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.alarm.OwnerRecoveryResult
 import studio.hypertext.curfew.alarm.campaignStartedAt
 import studio.hypertext.curfew.checkin.PlaceApprovalResult
 import studio.hypertext.curfew.platform.rememberOwnerRecovery
-import java.time.ZoneId
 
 /**
  * Switches between the active alarm, its place-code scanner, and owner recovery. The running
@@ -110,10 +111,10 @@ internal fun AlarmRingingHost(
         }
 
         else -> {
-            val zone = ZoneId.systemDefault()
+            val zone = TimeZoneContext.System.currentTimeZone()
             AlarmRingingScreen(
-                time = formatTime(campaign.campaignStartedAt().atZone(zone).toLocalTime()),
-                nextRingTime = alarm.nextRingAt?.let { formatTime(it.atZone(zone).toLocalTime()) },
+                time = formatTime(campaign.campaignStartedAt().toLocalDateTime(zone).time),
+                nextRingTime = alarm.nextRingAt?.let { formatTime(it.toLocalDateTime(zone).time) },
                 onRecover = { recoveryVisible = true },
                 conditionLabel = conditionLabel,
                 statusText = if (condition == null) stringResource(R.string.alarm_tap_stop_hint) else null,

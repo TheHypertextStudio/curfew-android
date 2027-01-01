@@ -10,9 +10,9 @@ import studio.hypertext.curfew.di.IoDispatcher
 import studio.hypertext.curfew.persistence.CurfewPreferences
 import studio.hypertext.curfew.platform.AlarmRuntimeRepository
 import studio.hypertext.curfew.security.SecretStore
-import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Clock
 
 /** Reports whether the local alarm stopped and whether the next alarm needs attention. */
 enum class PlaceApprovalResult { CHECKED_IN, NOT_ACTIVE, NEXT_ALARM_UNAVAILABLE }
@@ -137,7 +137,8 @@ class PlaceCheckInRepository
                         }
                         val binding = requireNotNull(runtime.callbackId(campaignId))
                         val enrollment = find(binding)
-                        val terminal = PlaceCheckIn.approve(enrollment, scanned, campaignId, current, Instant.now())
+                        val terminal =
+                            PlaceCheckIn.approve(enrollment, scanned, campaignId, current, Clock.System.now())
                         (terminal as AlarmCampaignState.Satisfied).also { released = it }
                     }
                 }

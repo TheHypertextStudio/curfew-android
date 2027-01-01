@@ -12,10 +12,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.hypertext.curfew.R
+import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
- * Checks the packaged launcher and status bar icons, which show a square window with a white sash over the sea.
+ * Checks the packaged launcher and status bar icons, which show an arched window in front of a sunset.
  * Colors and positions come from the Mac app's icon. docs/ANDROID_ICON.md lists them.
  */
 class LauncherIconInstrumentedTest {
@@ -114,14 +115,11 @@ class LauncherIconInstrumentedTest {
     @Test fun windowKeepsTheMacColorsInsideEveryLauncherMask() {
         val icon = context.getDrawable(R.mipmap.ic_launcher) as AdaptiveIconDrawable
         val foreground = render(icon.foreground)
-        assertEquals("The setting sun", Color.rgb(255, 251, 240), foreground.getPixel(54, 64))
-        assertEquals("The sea", Color.rgb(36, 51, 91), foreground.getPixel(40, 72))
-        val sky = foreground.getPixel(54, 36)
-        assertTrue("The sky is blue at the top", Color.blue(sky) > Color.red(sky) + 80)
-        val dusk = foreground.getPixel(38, 63)
-        assertTrue("The sky is orange above the sea", Color.red(dusk) > Color.blue(dusk) + 80)
-        val bar = foreground.getPixel(40, 52)
-        assertTrue("The white sash crosses the window", minOf(Color.red(bar), Color.green(bar), Color.blue(bar)) > 220)
+        assertNear("The setting sun", Color.rgb(255, 228, 174), foreground.getPixel(54, 64))
+        assertNear("The night at the top of the sky", Color.rgb(74, 42, 101), foreground.getPixel(54, 32))
+        assertNear("The sunset beside the sun", Color.rgb(247, 154, 103), foreground.getPixel(38, 63))
+        assertNear("The sea", Color.rgb(62, 30, 74), foreground.getPixel(40, 74))
+        assertEquals("The arch leaves the wall clear beside its top", 0, Color.alpha(foreground.getPixel(34, 32)))
         assertEquals("The wall belongs to the background", 0, Color.alpha(foreground.getPixel(24, 54)))
         val bounds = visibleBounds(foreground)
         assertEquals("The window is centered", 54f, bounds.centerX(), 1f)
@@ -135,30 +133,47 @@ class LauncherIconInstrumentedTest {
         }
     }
 
-    @Test fun wallIsIvoryFromEdgeToEdge() {
+    @Test fun wallIsOrangeFromEdgeToEdge() {
         val icon = context.getDrawable(R.mipmap.ic_launcher) as AdaptiveIconDrawable
         val background = render(icon.background)
-        assertEquals(Color.rgb(252, 249, 244), background.getPixel(0, 0))
-        assertEquals(Color.rgb(239, 233, 223), background.getPixel(107, 107))
+        assertNear("The top of the wall", Color.rgb(255, 163, 92), background.getPixel(0, 0))
+        assertNear("The bottom of the wall", Color.rgb(232, 102, 47), background.getPixel(107, 107))
     }
 
     @Test fun themedIconKeepsTheWindowReadableInOneColor() {
         val icon = context.getDrawable(R.mipmap.ic_launcher) as AdaptiveIconDrawable
         val themed = render(requireNotNull(icon.monochrome))
-        assertEquals("Both icons are the same size", visibleBounds(render(icon.foreground)), visibleBounds(themed))
+        assertEquals("The wall fills the icon", 255, Color.alpha(themed.getPixel(0, 0)))
+        assertEquals("The wall goes on under the window", 255, Color.alpha(themed.getPixel(54, 75)))
         assertEquals("The sky is open", 0, Color.alpha(themed.getPixel(54, 44)))
-        assertEquals("The sun is solid", 255, Color.alpha(themed.getPixel(54, 64)))
-        assertEquals("The sea is solid", 255, Color.alpha(themed.getPixel(40, 72)))
+        assertEquals("The sky is open beside the sun", 0, Color.alpha(themed.getPixel(38, 63)))
+        assertEquals("The sun is solid", 255, Color.alpha(themed.getPixel(54, 62)))
     }
 
     @Test fun statusBarIconIsAnOutlineAndNotABlock() {
         val glyph = render(requireNotNull(context.getDrawable(R.drawable.ic_notification)))
         // The 24dp drawing fills the 108px canvas, so one of its units is 4.5 pixels.
-        assertEquals("The frame is solid", 255, Color.alpha(glyph.getPixel(13, 60)))
-        assertEquals("The sky is open", 0, Color.alpha(glyph.getPixel(28, 36)))
-        assertEquals("The sun is solid", 255, Color.alpha(glyph.getPixel(54, 31)))
+        assertEquals("The frame is solid", 255, Color.alpha(glyph.getPixel(18, 60)))
+        assertEquals("The sky is open", 0, Color.alpha(glyph.getPixel(28, 60)))
+        assertEquals("The sun is solid", 255, Color.alpha(glyph.getPixel(54, 49)))
         assertEquals("The sea is solid", 255, Color.alpha(glyph.getPixel(54, 88)))
         assertEquals("Nothing fills the corners", 0, Color.alpha(glyph.getPixel(1, 1)))
+    }
+
+    /** Gradients round a little differently on each Android version, so a few steps of difference pass. */
+    private fun assertNear(
+        what: String,
+        expected: Int,
+        actual: Int,
+    ) {
+        val difference =
+            maxOf(
+                abs(Color.red(expected) - Color.red(actual)),
+                abs(Color.green(expected) - Color.green(actual)),
+                abs(Color.blue(expected) - Color.blue(actual)),
+                abs(Color.alpha(expected) - Color.alpha(actual)),
+            )
+        assertTrue("$what is ${Integer.toHexString(actual)}", difference <= COLOR_TOLERANCE)
     }
 
     private fun visibleBounds(bitmap: Bitmap): RectF {
@@ -179,5 +194,8 @@ class LauncherIconInstrumentedTest {
     private companion object {
         /** Radius of the circle that every launcher shows, in the icon's 108 units. */
         const val SAFE_RADIUS = 33f
+
+        /** Largest difference allowed in one color channel, out of 255. */
+        const val COLOR_TOLERANCE = 8
     }
 }

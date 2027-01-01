@@ -1,5 +1,8 @@
 package studio.hypertext.curfew.sync
 
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -24,18 +27,14 @@ import studio.hypertext.curfew.security.EncryptedRecordSealer
 import studio.hypertext.curfew.security.base64Url
 import studio.hypertext.curfew.security.canonicalJson
 import studio.hypertext.curfew.security.hkdfSha256
-import java.nio.charset.StandardCharsets
 import java.security.KeyPairGenerator
 import java.security.MessageDigest
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalTime
-import java.time.ZoneId
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import kotlin.time.Instant
 
 /**
  * Verifies the encrypted round-trip for `checkpoints` and `checkpoint_entries` using real
@@ -76,7 +75,7 @@ class CheckpointSyncTransportTest {
             id = "11111111-2222-4333-8444-555555555555",
             name = "Morning check-in",
             questions = listOf(CheckpointQuestion.YesNo(id = "slept", prompt = "Slept well?")),
-            schedule = CheckpointSchedule.Fixed(LocalTime.of(8, 30)),
+            schedule = CheckpointSchedule.Fixed(LocalTime(8, 30)),
             weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
         )
 
@@ -129,7 +128,7 @@ class CheckpointSyncTransportTest {
         val decodedWire = Json.decodeFromString(EncryptedRecord.serializer(), wire)
         assertEquals(EncryptedRecordNamespace.Checkpoints, decodedWire.namespace)
 
-        val plaintext = testOpener(pair.public).open(decodedWire, rootKey).toString(StandardCharsets.UTF_8)
+        val plaintext = testOpener(pair.public).open(decodedWire, rootKey).toString(Charsets.UTF_8)
         val decoded = CheckpointSyncCodec.decodeDefinition(plaintext)
         assertTrue(decoded.deleted)
         assertEquals(sampleDefinition(), decoded.definition)
@@ -142,7 +141,7 @@ class CheckpointSyncTransportTest {
         assertNull(
             CheckpointRecordFactory.buildEntryRecord(
                 record = sampleEntry(ResponseStatus.OPEN),
-                zoneId = ZoneId.of("America/Los_Angeles"),
+                zoneId = TimeZoneContext.System.get("America/Los_Angeles"),
                 rootKey = rootKey,
                 writerDeviceId = "dddddddd-0000-4000-8000-000000000001",
                 writerCounter = 1,
@@ -156,7 +155,7 @@ class CheckpointSyncTransportTest {
             checkNotNull(
                 CheckpointRecordFactory.buildEntryRecord(
                     record = sampleEntry(),
-                    zoneId = ZoneId.of("America/Los_Angeles"),
+                    zoneId = TimeZoneContext.System.get("America/Los_Angeles"),
                     rootKey = rootKey,
                     writerDeviceId = "dddddddd-0000-4000-8000-000000000001",
                     writerCounter = 2,
@@ -167,7 +166,7 @@ class CheckpointSyncTransportTest {
                 ),
             )
         assertEquals(EncryptedRecordNamespace.CheckpointEntries, sealed.namespace)
-        val plaintext = testOpener(pair.public).open(sealed, rootKey).toString(StandardCharsets.UTF_8)
+        val plaintext = testOpener(pair.public).open(sealed, rootKey).toString(Charsets.UTF_8)
         val json = Json.parseToJsonElement(plaintext).jsonObject
         assertEquals("2026-11-29", json["askedOn"]?.jsonPrimitive?.content)
         assertEquals("answered", json["status"]?.jsonPrimitive?.content)
@@ -218,7 +217,7 @@ class CheckpointSyncTransportTest {
 
         val record = sealWithTimestampText("2026-11-30T02:00:00.000Z", plaintext, rootKey, pair.private)
 
-        assertEquals("{}", testOpener(pair.public).open(record, rootKey).toString(StandardCharsets.UTF_8))
+        assertEquals("{}", testOpener(pair.public).open(record, rootKey).toString(Charsets.UTF_8))
     }
 
     /** Seals the way the Mac app does, which signs its own timestamp text instead of `Instant.toString()`. */

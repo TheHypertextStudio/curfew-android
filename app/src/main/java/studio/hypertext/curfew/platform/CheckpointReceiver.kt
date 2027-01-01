@@ -8,6 +8,7 @@ import android.media.AudioManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.datetime.TimeZoneContext
 import studio.hypertext.curfew.alarm.AlarmCampaignState
 import studio.hypertext.curfew.checkpoint.CheckpointDeferralPolicy
 import studio.hypertext.curfew.checkpoint.CheckpointPlanner
@@ -18,9 +19,9 @@ import studio.hypertext.curfew.di.ApplicationScope
 import studio.hypertext.curfew.di.IoDispatcher
 import studio.hypertext.curfew.di.goAsyncBounded
 import studio.hypertext.curfew.persistence.CheckpointRepository
-import java.time.Instant
-import java.time.ZoneId
 import javax.inject.Inject
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** Rebuilds every checkpoint alarm from storage. Alarms do not survive a reboot or an app update. */
 object CheckpointScheduling {
@@ -29,7 +30,12 @@ object CheckpointScheduling {
         knownIds: Set<String> = emptySet(),
     ) {
         val planner = CheckpointPlanner(CheckpointScheduler(), AndroidCheckpointAlarmGateway(context))
-        planner.rescheduleAll(CheckpointRepository(context).definitions(), ZoneId.systemDefault(), knownIds)
+        planner
+            .rescheduleAll(
+                CheckpointRepository(context).definitions(),
+                TimeZoneContext.System.currentTimeZone(),
+                knownIds,
+            )
     }
 }
 
@@ -59,7 +65,7 @@ class CheckpointReceiver : BroadcastReceiver() {
             intent
                 .getLongExtra(AndroidCheckpointAlarmGateway.EXTRA_SCHEDULED_AT, -1L)
                 .takeIf { it > 0L }
-                ?.let(Instant::ofEpochMilli)
+                ?.let(Instant::fromEpochMilliseconds)
         val deferred = intent.getBooleanExtra(AndroidCheckpointAlarmGateway.EXTRA_DEFERRED, false)
         goAsyncBounded(applicationScope, ioDispatcher) {
             fire(context.applicationContext, checkpointId, scheduledAt, deferred)
@@ -81,7 +87,7 @@ class CheckpointReceiver : BroadcastReceiver() {
         // Reschedule recurring alarms first so a failure while posting cannot silence later days.
         if (!deferred) {
             CheckpointPlanner(CheckpointScheduler(), gateway)
-                .rescheduleAfterFire(definition, scheduledAt, ZoneId.systemDefault())
+                .rescheduleAfterFire(definition, scheduledAt, TimeZoneContext.System.currentTimeZone())
         }
         if (!definition.enabled) return
 
@@ -101,7 +107,7 @@ class CheckpointReceiver : BroadcastReceiver() {
             filter != NotificationManager.INTERRUPTION_FILTER_ALL &&
                 filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
 
-        val now = Instant.now()
+        val now = Clock.System.now()
         when (
             val decision =
                 CheckpointDeferralPolicy.decide(DeferralContext(wakeAlarmActive, inPhoneCall, dndActive, deferred))

@@ -18,7 +18,9 @@ import studio.hypertext.curfew.enforcement.judge.WorkBlockJudgeInput
 import studio.hypertext.curfew.enforcement.judge.WorkBlockJudgeRequest
 import studio.hypertext.curfew.enforcement.judge.WorkBlockModelAnswer
 import studio.hypertext.curfew.enforcement.judge.WorkBlockModelJudge
-import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.fetchAndIncrement
+import kotlin.concurrent.atomics.incrementAndFetch
 
 /**
  * Runs a one-tap focus block through the same reconciler, judge, gate and engine the
@@ -38,16 +40,16 @@ class FocusBlockInstrumentedTest {
     /** A model that becomes ready only after its first check, like the floor model loading late. */
     private class LateLenientModel : WorkBlockModelJudge {
         override val name = "late-lenient"
-        val checks = AtomicInteger()
-        val calls = AtomicInteger()
+        val checks = AtomicInt(0)
+        val calls = AtomicInt(0)
 
-        override suspend fun isReady() = checks.getAndIncrement() > 0
+        override suspend fun isReady() = checks.fetchAndIncrement() > 0
 
         override suspend fun judge(
             request: WorkBlockJudgeRequest,
             input: WorkBlockJudgeInput,
         ): WorkBlockModelAnswer {
-            calls.incrementAndGet()
+            calls.incrementAndFetch()
             return WorkBlockModelAnswer(WorkBlockDecision.ALLOW, "Fits the focus block.")
         }
     }
@@ -128,7 +130,7 @@ class FocusBlockInstrumentedTest {
         distractions.forEach { app ->
             assertEquals("$app a minute in", WorkBlockJudge.LIST_ONLY_REASON, open(gate, session, app))
         }
-        assertEquals("A block that names no work never asks a model", 0, model.calls.get())
+        assertEquals("A block that names no work never asks a model", 0, model.calls.load())
     }
 
     @Test

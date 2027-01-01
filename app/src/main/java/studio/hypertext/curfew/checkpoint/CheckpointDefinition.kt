@@ -1,9 +1,12 @@
 package studio.hypertext.curfew.checkpoint
 
-import java.time.DayOfWeek
-import java.time.Duration
-import java.time.LocalTime
-import java.util.UUID
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
 
 /**
  * One question in a checkpoint prompt.
@@ -90,13 +93,13 @@ sealed interface CheckpointSchedule {
         val end: LocalTime,
     ) : CheckpointSchedule {
         init {
-            require(Duration.between(start, end) >= MINIMUM_SPAN) {
+            require((end.toSecondOfDay() - start.toSecondOfDay()).seconds >= MINIMUM_SPAN) {
                 "a window must be at least 1 minute"
             }
         }
 
         companion object {
-            val MINIMUM_SPAN: Duration = Duration.ofMinutes(1)
+            val MINIMUM_SPAN: Duration = 1.minutes
         }
     }
 
@@ -106,14 +109,14 @@ sealed interface CheckpointSchedule {
         val every: Duration,
     ) : CheckpointSchedule {
         init {
-            require(!until.isBefore(from)) { "an interval must not end before it starts" }
+            require(until >= from) { "an interval must not end before it starts" }
             require(every >= MINIMUM_EVERY) { "an interval must be at least 30 minutes" }
             require(every <= MAXIMUM_EVERY) { "an interval must be at most 12 hours" }
         }
 
         companion object {
-            val MINIMUM_EVERY: Duration = Duration.ofMinutes(30)
-            val MAXIMUM_EVERY: Duration = Duration.ofHours(12)
+            val MINIMUM_EVERY: Duration = 30.minutes
+            val MAXIMUM_EVERY: Duration = 12.hours
         }
     }
 }
@@ -153,7 +156,7 @@ data class CheckpointDefinition(
         fun default(
             id: String,
             name: String = "Afternoon checkpoint",
-            starterQuestionId: String = UUID.randomUUID().toString(),
+            starterQuestionId: String = Uuid.random().toString(),
             starterPrompt: String = "How is your day going?",
             lowLabel: String = "Rough",
             highLabel: String = "Great",
@@ -171,7 +174,7 @@ data class CheckpointDefinition(
                             highLabel = highLabel,
                         ),
                     ),
-                schedule = CheckpointSchedule.Window(LocalTime.of(14, 0), LocalTime.of(16, 0)),
+                schedule = CheckpointSchedule.Window(LocalTime(14, 0), LocalTime(16, 0)),
                 weekdays =
                     setOf(
                         DayOfWeek.MONDAY,

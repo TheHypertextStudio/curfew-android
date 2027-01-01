@@ -13,6 +13,8 @@ import androidx.work.Data
 import androidx.work.testing.TestListenableWorkerBuilder
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -36,9 +38,9 @@ import studio.hypertext.curfew.platform.PerpetualAlarmService
 import studio.hypertext.curfew.platform.SunriseScheduler
 import studio.hypertext.curfew.platform.createAndroidPlaceCheckInRepository
 import studio.hypertext.curfew.security.AndroidKeystoreSecretStore
-import java.time.Instant
-import java.time.ZoneOffset
-import java.util.UUID
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
 
 /**
  * Exercises scheduled Sunrise playback and local or verifier release on an isolated Android
@@ -116,18 +118,22 @@ class SunriseReleaseJourneyInstrumentedTest {
     }
 
     private suspend fun scheduleOneShotAlarm(callbackId: String): String {
-        val start = Instant.now().plusSeconds(4).atZone(ZoneOffset.UTC)
+        val start =
+            Clock.System
+                .now()
+                .plus(4.seconds)
+                .toLocalDateTime(TimeZone.UTC)
         val saved =
             scheduler.save(
                 SunriseSchedule(
-                    id = UUID.randomUUID().toString(),
-                    wakeTime = start.toLocalTime(),
-                    onceDate = start.toLocalDate(),
+                    id = Uuid.random().toString(),
+                    wakeTime = start.time,
+                    onceDate = start.date,
                     weekdays = emptySet(),
                     enabled = true,
                     callbackId = callbackId,
                 ),
-                zone = ZoneOffset.UTC,
+                zone = TimeZone.UTC,
             )
         return requireNotNull(saved.occurrence).campaignId
     }
@@ -189,9 +195,9 @@ class SunriseReleaseJourneyInstrumentedTest {
             runtime.save(
                 AlarmCampaignEngine().override(
                     remaining,
-                    Instant.now(),
+                    Clock.System.now(),
                     "test-cleanup",
-                    Instant.now().plusSeconds(60),
+                    Clock.System.now().plus(60.seconds),
                 ),
             )
         }
@@ -253,7 +259,7 @@ class SunriseReleaseJourneyInstrumentedTest {
                     assertEquals("Morning check-in", (runtime.load(id) as AlarmCampaignState.Satisfied).conditionLabel)
                     assertEquals(null, scheduler.state.first()?.occurrence)
                     assertNotNull(scheduler.state.first()?.completedThrough)
-                    assertTrue("Expected actual TLS callback exchanges", verifier.requests.get() >= 11)
+                    assertTrue("Expected actual TLS callback exchanges", verifier.requests.load() >= 11)
                     worker.doWork()
                     assertFalse(ringingNotification())
                 } finally {

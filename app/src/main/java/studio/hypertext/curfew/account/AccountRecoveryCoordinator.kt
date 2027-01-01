@@ -4,8 +4,9 @@ import studio.hypertext.curfew.protocols.RecoveryKeyEnvelope
 import studio.hypertext.curfew.protocols.RootKeyEnvelope
 import studio.hypertext.curfew.security.AccountRootKeyRecovery
 import java.security.SecureRandom
-import java.time.Instant
-import java.util.Base64
+import kotlin.io.encoding.Base64
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 interface AccountRecoveryTransport {
     suspend fun getRootEnvelope(): RootKeyEnvelope?
@@ -39,13 +40,11 @@ class AccountRecoveryCoordinator(
     private val keySink: AccountRootKeySink,
     private val rootEnvelopeOpener: (RootKeyEnvelope) -> ByteArray,
     private val randomBytes: (Int) -> ByteArray = ::secureRandomBytes,
-    private val now: () -> String = { Instant.now().toString() },
+    // Curfew for Mac up to 0.5 reads this time only in whole seconds, and can't open the account otherwise.
+    private val now: () -> String = { Instant.fromEpochSeconds(Clock.System.now().epochSeconds).toString() },
 ) {
     suspend fun resumeAfterEnrollment(): AccountRecoveryState {
-        transport.getRootEnvelope()?.let { envelope ->
-            keySink.storeRootKey(rootEnvelopeOpener(envelope).requireRootKey())
-            return AccountRecoveryState.Ready
-        }
+        if (receiveSharedKey()) return AccountRecoveryState.Ready
 
         if (transport.getRecoveryEnvelope() != null) {
             return AccountRecoveryState.EnterRecoveryKey
@@ -71,16 +70,23 @@ class AccountRecoveryCoordinator(
 
         keySink.storeRootKey(rootKey.copyOf())
         keySink.storePendingRecoveryKey(recoveryKey.copyOf())
-        val encodedRecoveryKey = Base64.getUrlEncoder().withoutPadding().encodeToString(recoveryKey)
+        val encodedRecoveryKey = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(recoveryKey)
         rootKey.fill(0)
         recoveryKey.fill(0)
         return AccountRecoveryState.SaveRecoveryKey(encodedRecoveryKey)
     }
 
+    /** Stores the account key if another device has shared it with this one. Returns false when none has yet. */
+    suspend fun receiveSharedKey(): Boolean {
+        val envelope = transport.getRootEnvelope() ?: return false
+        keySink.storeRootKey(rootEnvelopeOpener(envelope).requireRootKey())
+        return true
+    }
+
     suspend fun restore(encodedRecoveryKey: String): AccountRecoveryState {
         val recoveryKey =
             try {
-                Base64.getUrlDecoder().decode(encodedRecoveryKey)
+                Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(encodedRecoveryKey)
             } catch (error: IllegalArgumentException) {
                 throw IllegalArgumentException("Curfew Recovery Key is not valid base64url", error)
             }.requireSize(ROOT_KEY_BYTES)

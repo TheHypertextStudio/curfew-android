@@ -5,7 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import studio.hypertext.curfew.checkpoint.CheckpointAlarmGateway
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * Checkpoints use plain exact alarms rather than `setAlarmClock`. An alarm-clock entry
@@ -32,8 +32,8 @@ class AndroidCheckpointAlarmGateway(
     }
 
     override fun cancel(checkpointId: String) {
-        alarmManager.cancel(fireIntent(checkpointId, scheduledAt = Instant.EPOCH, deferred = false))
-        alarmManager.cancel(fireIntent(checkpointId, scheduledAt = Instant.EPOCH, deferred = true))
+        alarmManager.cancel(fireIntent(checkpointId, scheduledAt = Instant.fromEpochSeconds(0), deferred = false))
+        alarmManager.cancel(fireIntent(checkpointId, scheduledAt = Instant.fromEpochSeconds(0), deferred = true))
     }
 
     private fun arm(
@@ -42,9 +42,9 @@ class AndroidCheckpointAlarmGateway(
     ) {
         // Without exact-alarm access the prompt still fires, only a few minutes late.
         if (alarmManager.canScheduleExactAlarms()) {
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), intent)
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilliseconds(), intent)
         } else {
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), intent)
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilliseconds(), intent)
         }
     }
 
@@ -59,7 +59,7 @@ class AndroidCheckpointAlarmGateway(
             Intent(applicationContext, CheckpointReceiver::class.java)
                 .setAction(ACTION_FIRE)
                 .putExtra(EXTRA_CHECKPOINT_ID, checkpointId)
-                .putExtra(EXTRA_SCHEDULED_AT, scheduledAt.toEpochMilli())
+                .putExtra(EXTRA_SCHEDULED_AT, scheduledAt.toEpochMilliseconds())
                 .putExtra(EXTRA_DEFERRED, deferred),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

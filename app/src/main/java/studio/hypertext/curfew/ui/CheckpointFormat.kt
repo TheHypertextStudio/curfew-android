@@ -3,14 +3,15 @@ package studio.hypertext.curfew.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toJavaDayOfWeek
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.CheckpointCue
 import studio.hypertext.curfew.checkpoint.CheckpointSchedule
 import studio.hypertext.curfew.checkpoint.QuestionDraft
 import studio.hypertext.curfew.checkpoint.QuestionKind
 import studio.hypertext.curfew.platform.formatLocalizedTime
-import java.time.DayOfWeek
-import java.time.LocalTime
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -65,7 +66,7 @@ internal fun describeHeroSchedule(schedule: CheckpointSchedule): String =
         is CheckpointSchedule.Interval -> {
             stringResource(
                 R.string.checkpoint_schedule_hero_interval,
-                describeMinutes(schedule.every.toMinutes().toInt()),
+                describeMinutes(schedule.every.inWholeMinutes.toInt()),
             )
         }
     }
@@ -132,7 +133,7 @@ internal fun describeWeekdays(days: Set<DayOfWeek>): String {
         else -> {
             DayOfWeek.entries
                 .filter { it in days }
-                .joinToString(", ") { it.getDisplayName(TextStyle.SHORT, locale) }
+                .joinToString(", ") { it.toJavaDayOfWeek().getDisplayName(TextStyle.SHORT, locale) }
         }
     }
 }

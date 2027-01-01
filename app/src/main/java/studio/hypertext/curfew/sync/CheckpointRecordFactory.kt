@@ -1,13 +1,12 @@
 package studio.hypertext.curfew.sync
 
+import kotlinx.datetime.TimeZone
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
 import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.protocols.EncryptedRecord
 import studio.hypertext.curfew.protocols.EncryptedRecordNamespace
 import studio.hypertext.curfew.security.EncryptedRecordSealer
-import java.nio.charset.StandardCharsets
-import java.time.Instant
-import java.time.ZoneId
+import kotlin.time.Instant
 
 /** Seals checkpoint definitions and finished entries as end-to-end encrypted account records. */
 internal object CheckpointRecordFactory {
@@ -25,7 +24,7 @@ internal object CheckpointRecordFactory {
         val plaintext =
             CheckpointSyncCodec
                 .encodeDefinition(definition, deleted = deleted)
-                .toByteArray(StandardCharsets.UTF_8)
+                .toByteArray(Charsets.UTF_8)
         return sealer.seal(
             plaintextCanonical = plaintext,
             rootKey = rootKey,
@@ -41,7 +40,7 @@ internal object CheckpointRecordFactory {
 
     fun buildEntryRecord(
         record: HistoryRecord,
-        zoneId: ZoneId,
+        zoneId: TimeZone,
         rootKey: ByteArray,
         writerDeviceId: String,
         writerCounter: Long,
@@ -52,7 +51,7 @@ internal object CheckpointRecordFactory {
     ): EncryptedRecord? {
         val encoded = CheckpointEntryCodec.encodeEntry(record, zoneId) ?: return null
         return sealer.seal(
-            plaintextCanonical = encoded.toByteArray(StandardCharsets.UTF_8),
+            plaintextCanonical = encoded.toByteArray(Charsets.UTF_8),
             rootKey = rootKey,
             namespace = EncryptedRecordNamespace.CheckpointEntries,
             keyEpoch = keyEpoch,

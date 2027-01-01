@@ -9,15 +9,15 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.protocols.DeviceProofClaims
-import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.time.Instant
-import java.util.UUID
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 class NativeDeviceProofFactory(
     private val signer: RecordSigner,
-    private val now: () -> Instant = Instant::now,
-    private val uuid: () -> String = { UUID.randomUUID().toString() },
+    private val now: () -> Instant = Clock.System::now,
+    private val uuid: () -> String = { Uuid.random().toString() },
 ) {
     fun create(
         accessToken: String,
@@ -32,12 +32,12 @@ class NativeDeviceProofFactory(
         require(ProductionServices.isSyncRequest(java.net.URI(canonicalUrl)))
         val claims =
             DeviceProofClaims(
-                accessTokenHash = sha256Base64Url(accessToken.toByteArray(StandardCharsets.UTF_8)),
+                accessTokenHash = sha256Base64Url(accessToken.toByteArray(Charsets.UTF_8)),
                 bodyDigest =
                     jsonBody?.let {
                         sha256Base64Url(
                             canonicalJsonElement(Json.parseToJsonElement(it))
-                                .toByteArray(StandardCharsets.UTF_8),
+                                .toByteArray(Charsets.UTF_8),
                         )
                     },
                 canonicalUrl = canonicalUrl,
@@ -49,11 +49,11 @@ class NativeDeviceProofFactory(
         val header =
             base64Url(
                 "{\"alg\":\"ES256\",\"typ\":\"curfew-device-proof+jws\"}"
-                    .toByteArray(StandardCharsets.UTF_8),
+                    .toByteArray(Charsets.UTF_8),
             )
-        val payload = base64Url(Json.encodeToString(claims).toByteArray(StandardCharsets.UTF_8))
+        val payload = base64Url(Json.encodeToString(claims).toByteArray(Charsets.UTF_8))
         val signingInput = "$header.$payload"
-        val signature = signer.sign(signingInput.toByteArray(StandardCharsets.US_ASCII))
+        val signature = signer.sign(signingInput.toByteArray(Charsets.US_ASCII))
         require(signature.size == 64) { "device proof signature must use ES256 P1363" }
         return "$signingInput.${base64Url(signature)}"
     }

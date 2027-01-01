@@ -1,13 +1,16 @@
 package studio.hypertext.curfew.ui.checkpoints
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.yearMonth
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.Answer
 import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.checkpoint.ResponseStatus
 import studio.hypertext.curfew.ui.formatTimeFor
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZoneId
 import java.util.Locale
 
 /** Visual weight of a History row's outcome badge. */
@@ -53,15 +56,15 @@ internal object HistoryQueryEngine {
         checkpointId: String?,
         date: LocalDate?,
         query: String,
-        zone: ZoneId,
+        zone: TimeZone,
     ): List<HistoryRecord> {
         val normalizedQuery = query.trim()
         return records.filter { record ->
             val checkpointMatch = checkpointId == null || record.response.checkpointId == checkpointId
             val dateMatch =
                 date == null || record.response.firedAt
-                    .atZone(zone)
-                    .toLocalDate() == date
+                    .toLocalDateTime(zone)
+                    .date == date
             val queryMatch = normalizedQuery.isEmpty() || matchesQuery(record, normalizedQuery)
             checkpointMatch && dateMatch && queryMatch
         }
@@ -94,16 +97,16 @@ internal object HistoryQueryEngine {
         records: List<HistoryRecord>,
         month: YearMonth,
         checkpointId: String?,
-        zone: ZoneId,
+        zone: TimeZone,
     ): Map<LocalDate, DayActivity> {
         val grouped =
             records
                 .filter { checkpointId == null || it.response.checkpointId == checkpointId }
                 .groupBy {
                     it.response.firedAt
-                        .atZone(zone)
-                        .toLocalDate()
-                }.filterKeys { YearMonth.from(it) == month }
+                        .toLocalDateTime(zone)
+                        .date
+                }.filterKeys { it.yearMonth == month }
         return grouped.mapValues { (_, dayRecords) ->
             val hasAnswered = dayRecords.any { it.response.status == ResponseStatus.ANSWERED }
             val hasGap =
@@ -134,12 +137,12 @@ internal fun toHistoryEntry(
     record: HistoryRecord,
     use24Hour: Boolean,
     locale: Locale,
-    zone: ZoneId = ZoneId.systemDefault(),
+    zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
     resolveString: (Int, Array<out Any>) -> String,
 ): HistoryEntry {
     val response = record.response
-    val fired = response.firedAt.atZone(zone)
-    val timeLabel = formatTimeFor(fired.toLocalTime(), use24Hour, locale)
+    val fired = response.firedAt.toLocalDateTime(zone)
+    val timeLabel = formatTimeFor(fired.time, use24Hour, locale)
     val firstEntry = response.answers.entries.firstOrNull()
     val firstRating = firstEntry?.value as? Answer.Rating
     val leadRatingId = if (firstRating != null) firstEntry.key else null
@@ -154,7 +157,7 @@ internal fun toHistoryEntry(
     return HistoryEntry(
         responseId = response.id,
         checkpointId = response.checkpointId,
-        date = fired.toLocalDate(),
+        date = fired.date,
         title = response.checkpointName.ifBlank { resolveString.text(R.string.checkpoint_public_title) },
         timeLabel = timeLabel,
         answers = answers,

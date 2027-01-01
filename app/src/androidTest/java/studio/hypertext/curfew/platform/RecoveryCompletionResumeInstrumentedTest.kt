@@ -7,6 +7,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.hypertext.curfew.alarm.AlarmCampaignEngine
@@ -19,10 +22,9 @@ import studio.hypertext.curfew.callback.LocalHttpsVerifier
 import studio.hypertext.curfew.callback.callbackPollScheduler
 import studio.hypertext.curfew.persistence.CurfewDatabase
 import studio.hypertext.curfew.persistence.CurfewPreferences
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.ZoneOffset
-import java.util.UUID
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
 
 /**
  * Checks that a terminal occurrence left by an interrupted recovery can finish and schedule
@@ -56,18 +58,22 @@ class RecoveryCompletionResumeInstrumentedTest {
                 val definition = setup.save("Recovery continuation fixture", verifier.endpoint, null)
                 verifier.definition = definition
                 assertTrue(setup.verify(definition.callbackId))
-                val start = Instant.now().plusSeconds(3).atZone(ZoneOffset.UTC)
+                val start =
+                    Clock.System
+                        .now()
+                        .plus(3.seconds)
+                        .toLocalDateTime(TimeZone.UTC)
                 val saved =
                     scheduler.save(
                         SunriseSchedule(
-                            UUID.randomUUID().toString(),
-                            start.toLocalTime(),
+                            Uuid.random().toString(),
+                            start.time,
                             null,
                             DayOfWeek.entries.toSet(),
                             true,
                             definition.callbackId,
                         ),
-                        zone = ZoneOffset.UTC,
+                        zone = TimeZone.UTC,
                     )
                 val id = requireNotNull(saved.occurrence).campaignId
                 var nextId: String? = null

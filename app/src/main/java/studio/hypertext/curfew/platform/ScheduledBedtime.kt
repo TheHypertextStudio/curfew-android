@@ -5,6 +5,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import studio.hypertext.curfew.alarm.BedtimeWindow
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.bedtimeWindow
@@ -13,10 +15,10 @@ import studio.hypertext.curfew.enforcement.EnforcementPurpose
 import studio.hypertext.curfew.enforcement.EnforcementSession
 import studio.hypertext.curfew.enforcement.EnforcementSessionState
 import studio.hypertext.curfew.enforcement.UsageAccessEnforcementService
-import java.time.Duration
-import java.time.Instant
-import java.time.ZoneId
-import java.util.UUID
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 /**
  * Turns the saved week's bedtimes into protection sessions. It starts the night that is running
@@ -31,8 +33,8 @@ internal class ScheduledBedtime(
 
     suspend fun apply(
         schedule: SunriseSchedule?,
-        now: Instant = Instant.now(),
-        zone: ZoneId = ZoneId.systemDefault(),
+        now: Instant = Clock.System.now(),
+        zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
     ) {
         val window = schedule?.bedtimeWindow(now, zone)
         if (window != null && now in window) start(window, now)
@@ -45,21 +47,19 @@ internal class ScheduledBedtime(
     ) {
         // Rounded up, so elapsed time cannot end the session before the alarm time does.
         val minutes =
-            Duration
-                .between(now, window.endsAt)
-                .plusSeconds(SECONDS_PER_MINUTE - 1)
-                .toMinutes()
+            ((window.endsAt - now) + (SECONDS_PER_MINUTE - 1).seconds)
+                .inWholeMinutes
                 .toInt()
         val started =
             EnforcementPreferences(context).startScheduledBedtime(
                 window.morning,
                 EnforcementSession(
-                    sessionId = UUID.randomUUID().toString(),
+                    sessionId = Uuid.random().toString(),
                     purpose = EnforcementPurpose.BEDTIME,
-                    startEpochMs = now.toEpochMilli(),
+                    startEpochMs = now.toEpochMilliseconds(),
                     elapsedRealtimeStartMs = SystemClock.elapsedRealtime(),
                     durationMinutes = minutes,
-                    wallClockExpiryEpochMs = window.endsAt.toEpochMilli(),
+                    wallClockExpiryEpochMs = window.endsAt.toEpochMilliseconds(),
                     chosenAppPackages = emptySet(),
                     consentRevision = CONSENT_REVISION,
                     state = EnforcementSessionState.ACTIVE,
@@ -72,7 +72,7 @@ internal class ScheduledBedtime(
         schedule: SunriseSchedule?,
         window: BedtimeWindow?,
         now: Instant,
-        zone: ZoneId,
+        zone: TimeZone,
     ) {
         val intent =
             PendingIntent.getBroadcast(
@@ -89,9 +89,9 @@ internal class ScheduledBedtime(
         if (next == null) {
             alarms.cancel(intent)
         } else if (alarms.canScheduleExactAlarms()) {
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.startsAt.toEpochMilli(), intent)
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.startsAt.toEpochMilliseconds(), intent)
         } else {
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.startsAt.toEpochMilli(), intent)
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.startsAt.toEpochMilliseconds(), intent)
         }
     }
 

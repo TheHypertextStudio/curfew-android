@@ -6,11 +6,11 @@ import android.security.keystore.KeyProperties
 import java.io.File
 import java.security.KeyStore
 import java.security.MessageDigest
-import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlin.io.encoding.Base64
 
 /**
  * Encrypts local secrets with a device-held Android Keystore key and stores ciphertext in
@@ -97,7 +97,7 @@ class AndroidKeystoreSecretStore(
             MessageDigest
                 .getInstance("SHA-256")
                 .digest(identifier.toByteArray(Charsets.UTF_8))
-        val name = Base64.getUrlEncoder().withoutPadding().encodeToString(digest)
+        val name = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(digest)
         return File(directory, "$name.secret")
     }
 

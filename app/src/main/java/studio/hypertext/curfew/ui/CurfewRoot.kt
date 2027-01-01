@@ -32,6 +32,7 @@ import studio.hypertext.curfew.account.canUseAccountSignIn
 import studio.hypertext.curfew.alarm.AlarmSetupUiState
 import studio.hypertext.curfew.alarm.AlarmSetupViewModel
 import studio.hypertext.curfew.platform.SystemSettingsLauncher
+import studio.hypertext.curfew.readiness.AlarmSoundCheckViewModel
 import studio.hypertext.curfew.ui.checkpoints.CheckpointEditorEntry
 import studio.hypertext.curfew.ui.checkpoints.CheckpointHistoryEntry
 import studio.hypertext.curfew.ui.checkpoints.CheckpointsEntry
@@ -64,6 +65,7 @@ internal fun CurfewRoot(
     val setup: AlarmSetupViewModel = hiltViewModel()
     val checkpoints: CheckpointsViewModel = hiltViewModel()
     val appearanceModel: AppearanceViewModel = hiltViewModel()
+    val alarmSound: AlarmSoundCheckViewModel = hiltViewModel()
     val activeAlarm by ringing.presentation.collectAsStateWithLifecycle()
     val entry by setup.entry.collectAsStateWithLifecycle()
     val appearance by appearanceModel.appearance.collectAsStateWithLifecycle()
@@ -77,6 +79,7 @@ internal fun CurfewRoot(
         account.onResume()
     }
     AccountFeedback(account.messages)
+    FinishAccountSetupEffect(account)
     LocalActivity.current?.let { ShowOverKeyguardEffect(it, active = activeAlarm != null) }
 
     CurfewTheme(appearance = appearance) {
@@ -121,6 +124,8 @@ internal fun CurfewRoot(
                                 onToggleAlarm = setup::toggleAlarm,
                                 onPrepareDraft = setup::prepareDraft,
                                 onSetupActivated = setup::clearDraft,
+                                onPlayAlarmSound = alarmSound::play,
+                                onStopAlarmSound = alarmSound::cancel,
                             ),
                         onSignIn =
                             if (canUseAccountSignIn(rootContext.packageName)) {
@@ -342,6 +347,15 @@ private fun AccountFeedback(messages: Flow<Int>) {
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
         }
+    }
+}
+
+/** Lets a phone that is waiting for the account key finish as soon as another device shares it. */
+@Composable
+private fun FinishAccountSetupEffect(account: AccountViewModel) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(account, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { account.finishWhenKeyIsShared() }
     }
 }
 

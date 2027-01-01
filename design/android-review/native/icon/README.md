@@ -7,6 +7,5 @@ Action: Compare the Curfew window under Android launcher masks.
 square and a teardrop, in full color and in one color. The purple is a sample; a
 launcher takes the color from the wallpaper.
 
-This copy was drawn in a browser from the packaged vector files. To draw it with
-Android, run `LauncherIconInstrumentedTest`, which saves the same sheet in the
-app's files folder.
+`LauncherIconInstrumentedTest` draws it with Android from the packaged icon and
+saves it in the app's files folder. This copy came from an Android 16 emulator.

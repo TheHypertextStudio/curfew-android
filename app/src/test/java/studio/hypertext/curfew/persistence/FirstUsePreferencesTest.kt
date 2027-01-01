@@ -11,6 +11,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -45,8 +48,8 @@ class FirstUsePreferencesTest {
             val draft =
                 studio.hypertext.curfew.alarm.AlarmSetupDraft(
                     "draft-1",
-                    java.time.LocalTime.of(7, 45),
-                    java.time.LocalDate.of(2026, 10, 22),
+                    LocalTime(7, 45),
+                    LocalDate(2026, 10, 22),
                     emptySet(),
                 )
             withStore {
@@ -67,9 +70,9 @@ class FirstUsePreferencesTest {
             val draft =
                 studio.hypertext.curfew.alarm.AlarmSetupDraft(
                     "draft-2",
-                    java.time.LocalTime.of(6, 15),
+                    LocalTime(6, 15),
                     null,
-                    setOf(java.time.DayOfWeek.MONDAY, java.time.DayOfWeek.SUNDAY),
+                    setOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY),
                 )
             withStore { it.saveDraft(draft) }
             withStore { assertEquals(draft, it.state.first().draft) }

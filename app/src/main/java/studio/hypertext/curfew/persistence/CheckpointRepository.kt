@@ -8,16 +8,16 @@ import studio.hypertext.curfew.checkpoint.CheckpointQuestion
 import studio.hypertext.curfew.checkpoint.CheckpointResponse
 import studio.hypertext.curfew.checkpoint.HistoryRecord
 import studio.hypertext.curfew.checkpoint.ResponseStatus
-import java.time.Duration
-import java.time.Instant
-import java.util.UUID
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 /**
  * The checkpoint storage API for the UI, receiver, and planner. It maps between domain types and Room entities and stamps sync metadata using [clock]. Methods are `suspend` and must run off the main thread. The [Context] constructor opens the process-wide database.
  */
 class CheckpointRepository(
     private val dao: CheckpointDao,
-    private val clock: () -> Instant = Instant::now,
+    private val clock: () -> Instant = Clock.System::now,
 ) {
     constructor(context: Context) : this(CurfewDatabase.open(context).checkpointDao())
 
@@ -47,7 +47,7 @@ class CheckpointRepository(
     // Sync keeps the newest change, so an edit here must be newer than the copy it replaces even
     // when that copy came from a device whose clock runs ahead.
     private fun changeTimeAfter(existing: CheckpointDefinitionEntity?): Long =
-        maxOf(clock().toEpochMilli(), (existing?.updatedAt ?: 0L) + 1L)
+        maxOf(clock().toEpochMilliseconds(), (existing?.updatedAt ?: 0L) + 1L)
 
     /**
      * Starts a prompt. Closes any stale open prompts and any earlier open prompt for the
@@ -59,8 +59,8 @@ class CheckpointRepository(
         firedAt: Instant,
     ): String {
         expireStale()
-        dao.closeOpenForCheckpoint(checkpointId, clock().toEpochMilli())
-        val id = UUID.randomUUID().toString()
+        dao.closeOpenForCheckpoint(checkpointId, clock().toEpochMilliseconds())
+        val id = Uuid.random().toString()
         dao.upsertResponse(
             CheckpointMapper.toResponseEntity(
                 response =
@@ -72,7 +72,7 @@ class CheckpointRepository(
                         answers = emptyMap(),
                         checkpointName = checkpointName,
                     ),
-                updatedAt = clock().toEpochMilli(),
+                updatedAt = clock().toEpochMilliseconds(),
                 syncVersion = 1L,
             ),
         )
@@ -85,12 +85,12 @@ class CheckpointRepository(
         firedAt: Instant,
     ) {
         expireStale()
-        val now = clock().toEpochMilli()
+        val now = clock().toEpochMilliseconds()
         dao.upsertResponse(
             CheckpointMapper.toResponseEntity(
                 response =
                     CheckpointResponse(
-                        id = UUID.randomUUID().toString(),
+                        id = Uuid.random().toString(),
                         checkpointId = checkpointId,
                         firedAt = firedAt,
                         status = ResponseStatus.MISSED,
@@ -119,9 +119,9 @@ class CheckpointRepository(
         val existing = dao.response(responseId) ?: return false
         if (existing.status != ResponseStatus.OPEN.name) return false
         val now = clock()
-        val nowMillis = now.toEpochMilli()
+        val nowMillis = now.toEpochMilliseconds()
         // Reject late taps once the prompt has crossed the 30-minute timeout.
-        if (CheckpointExpiry.isExpired(Duration.between(Instant.ofEpochMilli(existing.firedAt), now))) {
+        if (CheckpointExpiry.isExpired((now - Instant.fromEpochMilliseconds(existing.firedAt)))) {
             dao.upsertResponse(
                 existing.copy(
                     status = ResponseStatus.MISSED.name,
@@ -145,12 +145,12 @@ class CheckpointRepository(
 
     suspend fun expireStale() {
         val now = clock()
-        dao.closeStale(now.minus(CheckpointExpiry.TIMEOUT).toEpochMilli(), now.toEpochMilli())
+        dao.closeStale(now.minus(CheckpointExpiry.TIMEOUT).toEpochMilliseconds(), now.toEpochMilliseconds())
     }
 
     suspend fun history(since: Instant): List<HistoryRecord> {
         expireStale()
-        return loadRecords(dao.responsesSince(since.toEpochMilli()))
+        return loadRecords(dao.responsesSince(since.toEpochMilliseconds()))
     }
 
     suspend fun historyBetween(
@@ -158,10 +158,10 @@ class CheckpointRepository(
         endExclusive: Instant,
     ): List<HistoryRecord> {
         expireStale()
-        return loadRecords(dao.responsesBetween(start.toEpochMilli(), endExclusive.toEpochMilli()))
+        return loadRecords(dao.responsesBetween(start.toEpochMilliseconds(), endExclusive.toEpochMilliseconds()))
     }
 
-    suspend fun earliestResponseInstant(): Instant? = dao.earliestFiredAt()?.let(Instant::ofEpochMilli)
+    suspend fun earliestResponseInstant(): Instant? = dao.earliestFiredAt()?.let(Instant::fromEpochMilliseconds)
 
     suspend fun allHistory(): List<HistoryRecord> {
         expireStale()
@@ -174,7 +174,7 @@ class CheckpointRepository(
             SyncableCheckpoint(
                 definition = CheckpointMapper.toDefinition(entity, dao.questions(entity.checkpointId)),
                 deleted = entity.deletedAt != null,
-                updatedAt = Instant.ofEpochMilli(entity.updatedAt),
+                updatedAt = Instant.fromEpochMilliseconds(entity.updatedAt),
             )
         }
 
@@ -182,7 +182,7 @@ class CheckpointRepository(
     suspend fun syncableEntries(): List<SyncableEntry> {
         expireStale()
         val rows = dao.allResponses().filter { it.status != ResponseStatus.OPEN.name }
-        val updatedAt = rows.associate { it.responseId to Instant.ofEpochMilli(it.updatedAt) }
+        val updatedAt = rows.associate { it.responseId to Instant.fromEpochMilliseconds(it.updatedAt) }
         return loadRecords(rows).map { SyncableEntry(it, updatedAt.getValue(it.response.id)) }
     }
 
@@ -193,7 +193,7 @@ class CheckpointRepository(
      */
     suspend fun applyRemote(checkpoint: SyncableCheckpoint): Boolean {
         val existing = dao.rawDefinition(checkpoint.definition.id)
-        val updatedAt = checkpoint.updatedAt.toEpochMilli()
+        val updatedAt = checkpoint.updatedAt.toEpochMilliseconds()
         if (existing != null && existing.updatedAt >= updatedAt) return false
         val (entity, questions) =
             CheckpointMapper.toEntities(
@@ -217,7 +217,7 @@ class CheckpointRepository(
         dao.resolveResponse(
             CheckpointMapper.toResponseEntity(
                 response = entry.record.response,
-                updatedAt = entry.updatedAt.toEpochMilli(),
+                updatedAt = entry.updatedAt.toEpochMilliseconds(),
             ),
             CheckpointMapper.toAnswerEntities(entry.record),
         )

@@ -10,13 +10,14 @@ import studio.hypertext.curfew.protocols.CallbackReceiptAcceptance
 import studio.hypertext.curfew.protocols.CampaignDisposition
 import studio.hypertext.curfew.protocols.MACDispositionEnum
 import studio.hypertext.curfew.protocols.NonceDispositionEnum
-import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.time.Duration
-import java.time.Instant
-import java.util.Base64
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
+import kotlin.io.encoding.Base64
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 private const val REQUEST_KEY_INFO = "curfew-callback-request-v1"
 private const val RESPONSE_KEY_INFO = "curfew-callback-response-v1"
@@ -68,8 +69,8 @@ class CallbackAuthenticator(
         validateDefinition(definition)
         require(campaignId.isNotBlank())
         require(nonce.isNotBlank())
-        require(!challengedAt.isBefore(campaignStartedAt))
-        val expiresAt = challengedAt.plusSeconds(definition.pollPolicy.requestTimeoutSeconds)
+        require(challengedAt >= campaignStartedAt)
+        val expiresAt = challengedAt.plus((definition.pollPolicy.requestTimeoutSeconds).seconds)
         val unsigned =
             canonicalObject(
                 "callbackId" to definition.callbackId,
@@ -150,8 +151,8 @@ class CallbackAuthenticator(
             )
         rejectUnless(
             MessageDigest.isEqual(
-                expectedChallengeMac.toByteArray(StandardCharsets.US_ASCII),
-                challenge.mac.toByteArray(StandardCharsets.US_ASCII),
+                expectedChallengeMac.toByteArray(Charsets.US_ASCII),
+                challenge.mac.toByteArray(Charsets.US_ASCII),
             ),
             "challenge MAC is invalid",
         )
@@ -166,13 +167,13 @@ class CallbackAuthenticator(
         val challengeExpiry = parseInstant(challenge.expiresAt, "challenge expiry")
         val observedAt = parseInstant(receipt.observedAt, "observation time")
         val receiptExpiry = parseInstant(receipt.expiresAt, "receipt expiry")
-        rejectUnless(!now.isAfter(challengeExpiry), "challenge expired")
-        rejectUnless(!observedAt.isBefore(challengedAt), "observation predates challenge")
-        rejectUnless(!observedAt.isAfter(now.plusSeconds(5)), "observation is in the future")
-        rejectUnless(!now.isAfter(receiptExpiry), "receipt expired")
-        rejectUnless(receiptExpiry.isAfter(observedAt), "receipt expiry is invalid")
+        rejectUnless(now <= challengeExpiry, "challenge expired")
+        rejectUnless(observedAt >= challengedAt, "observation predates challenge")
+        rejectUnless(observedAt <= now.plus(5.seconds), "observation is in the future")
+        rejectUnless(now <= receiptExpiry, "receipt expired")
+        rejectUnless(receiptExpiry > observedAt, "receipt expiry is invalid")
         rejectUnless(
-            Duration.between(observedAt, receiptExpiry) <= Duration.ofMinutes(1),
+            (receiptExpiry - observedAt) <= 1.minutes,
             "receipt expiry is too distant",
         )
     }
@@ -192,8 +193,8 @@ class CallbackAuthenticator(
         val expectedMac = sign(definition, RESPONSE_KEY_INFO, canonical)
         rejectUnless(
             MessageDigest.isEqual(
-                expectedMac.toByteArray(StandardCharsets.US_ASCII),
-                receipt.mac.toByteArray(StandardCharsets.US_ASCII),
+                expectedMac.toByteArray(Charsets.US_ASCII),
+                receipt.mac.toByteArray(Charsets.US_ASCII),
             ),
             "receipt MAC is invalid",
         )
@@ -224,14 +225,14 @@ class CallbackAuthenticator(
         val key =
             hkdfSha256(
                 inputKeyMaterial = decodeUrlSafe(definition.secret),
-                salt = definition.callbackId.toByteArray(StandardCharsets.UTF_8),
-                info = info.toByteArray(StandardCharsets.UTF_8),
+                salt = definition.callbackId.toByteArray(Charsets.UTF_8),
+                info = info.toByteArray(Charsets.UTF_8),
                 length = 32,
             )
         val mac = Mac.getInstance("HmacSHA256")
         mac.init(SecretKeySpec(key, "HmacSHA256"))
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(
-            mac.doFinal(canonical.toByteArray(StandardCharsets.UTF_8)),
+        return Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(
+            mac.doFinal(canonical.toByteArray(Charsets.UTF_8)),
         )
     }
 
@@ -263,10 +264,10 @@ class CallbackBackoff(
         val seconds =
             (policy.intervalSeconds * multiplier)
                 .coerceAtMost(policy.maximumBackoffSeconds)
-        return Duration.ofSeconds(seconds)
+        return (seconds).seconds
     }
 
-    fun afterSuccess(): Duration = Duration.ofSeconds(policy.intervalSeconds)
+    fun afterSuccess(): Duration = (policy.intervalSeconds).seconds
 }
 
 private fun hkdfSha256(
@@ -297,7 +298,8 @@ private fun hkdfSha256(
     return result
 }
 
-private fun decodeUrlSafe(value: String): ByteArray = Base64.getUrlDecoder().decode(value)
+private fun decodeUrlSafe(value: String): ByteArray =
+    Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(value)
 
 private fun canonicalObject(vararg fields: Pair<String, String>): String =
     fields.sortedBy(Pair<String, String>::first).joinToString(",", "{", "}") { (key, value) ->

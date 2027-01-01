@@ -14,9 +14,10 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
-import java.time.LocalDate
+import kotlin.uuid.Uuid
 
 /**
  * The single DataStore delegate for protection preferences in this process. All readers and
@@ -81,6 +82,65 @@ class EnforcementPreferences(
     /** Writes [session] over the stored one. */
     suspend fun saveSession(session: EnforcementSession) {
         dataStore.edit { prefs -> writeSession(prefs, session) }
+    }
+
+    /**
+     * Applies a strengthening-only remote lock ending no earlier than [targetExpiryEpochMs].
+     * Extends an active non-expired session without shortening it, or starts a new
+     * [EnforcementPurpose.BEDTIME] session with the chosen apps. Returns the effective expiry
+     * epoch milliseconds, or `null` when no apps are configured to start a new session.
+     */
+    suspend fun applyRemoteLock(
+        targetExpiryEpochMs: Long,
+        nowEpochMs: Long,
+        nowElapsedMs: Long,
+        label: String = "Remote lock",
+    ): Long? {
+        require(targetExpiryEpochMs > nowEpochMs) { "remote lock expiry must be in the future" }
+        var effectiveExpiryMs: Long? = null
+        dataStore.edit { prefs ->
+            val current = decodeSession(prefs)?.takeUnless { it.isExpired(nowEpochMs, nowElapsedMs) }
+            if (current != null) {
+                val extendedExpiryMs = maxOf(current.wallClockExpiryEpochMs, targetExpiryEpochMs)
+                val totalSpanMs = (extendedExpiryMs - current.startEpochMs).coerceAtLeast(MS_PER_MINUTE)
+                val extendedMinutes =
+                    maxOf(
+                        current.durationMinutes,
+                        ((totalSpanMs + MS_PER_MINUTE - 1L) / MS_PER_MINUTE).toInt(),
+                    )
+                writeSession(
+                    prefs,
+                    current.copy(
+                        durationMinutes = extendedMinutes,
+                        wallClockExpiryEpochMs = extendedExpiryMs,
+                    ),
+                )
+                effectiveExpiryMs = extendedExpiryMs
+            } else {
+                val apps = prefs[CONFIG_CHOSEN_APPS].orEmpty()
+                if (apps.isEmpty()) return@edit
+                val spanMs = targetExpiryEpochMs - nowEpochMs
+                val durationMinutes = ((spanMs + MS_PER_MINUTE - 1L) / MS_PER_MINUTE).coerceAtLeast(1L).toInt()
+                val consentRevision = (prefs[CONFIG_CONSENT_REVISION] ?: 0).coerceAtLeast(1)
+                writeSession(
+                    prefs,
+                    EnforcementSession(
+                        sessionId = Uuid.random().toString(),
+                        purpose = EnforcementPurpose.BEDTIME,
+                        startEpochMs = nowEpochMs,
+                        elapsedRealtimeStartMs = nowElapsedMs,
+                        durationMinutes = durationMinutes,
+                        wallClockExpiryEpochMs = targetExpiryEpochMs,
+                        chosenAppPackages = apps,
+                        consentRevision = consentRevision,
+                        state = EnforcementSessionState.ACTIVE,
+                        label = label,
+                    ),
+                )
+                effectiveExpiryMs = targetExpiryEpochMs
+            }
+        }
+        return effectiveExpiryMs
     }
 
     /**
@@ -353,6 +413,7 @@ class EnforcementPreferences(
         runCatching { json.decodeFromString(WorkBlockSettings.serializer(), text) }.getOrNull()
 
     companion object {
+        private const val MS_PER_MINUTE = 60_000L
         private val SESSION_ID = stringPreferencesKey("session_id")
         private val PURPOSE = stringPreferencesKey("purpose")
         private val START_EPOCH_MS = longPreferencesKey("start_epoch_ms")

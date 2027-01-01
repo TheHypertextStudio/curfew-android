@@ -5,7 +5,7 @@ import io.ktor.client.HttpClient
 import studio.hypertext.curfew.security.AccountKeyMaterialStore
 import studio.hypertext.curfew.security.AndroidDeviceEncryptionKey
 import studio.hypertext.curfew.sync.CurfewHttpClient
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 /** Coordinates Android account key-recovery state transitions and peer root-key distribution. */
 class AndroidAccountRecovery(
@@ -31,6 +31,12 @@ class AndroidAccountRecovery(
             if (it == AccountRecoveryState.Ready) distributor.distribute()
         }
 
+    /**
+     * Stores the account key if another device has shared it since this phone signed in. A phone that
+     * still has a recovery key to show made the account, so it already holds the key.
+     */
+    suspend fun receiveSharedKey(): Boolean = keyStore.pendingRecoveryKey() == null && coordinator.receiveSharedKey()
+
     suspend fun restore(encodedRecoveryKey: String): AccountRecoveryState =
         coordinator.restore(encodedRecoveryKey.trim()).also {
             if (it == AccountRecoveryState.Ready) distributor.distribute()
@@ -43,7 +49,7 @@ class AndroidAccountRecovery(
     fun pendingState(): AccountRecoveryState? =
         keyStore.pendingRecoveryKey()?.let { key ->
             AccountRecoveryState.SaveRecoveryKey(
-                Base64.getUrlEncoder().withoutPadding().encodeToString(key),
+                Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(key),
             )
         }
 }

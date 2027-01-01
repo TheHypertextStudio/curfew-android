@@ -14,11 +14,11 @@ import org.junit.Test
 import studio.hypertext.curfew.enforcement.EnforcementPurpose
 import studio.hypertext.curfew.enforcement.EnforcementSession
 import studio.hypertext.curfew.enforcement.EnforcementSessionState
-import java.time.Instant
+import kotlin.time.Instant
 
 class DeviceStatusPublisherTest {
     private val deviceId = "11111111-2222-4333-8444-555555555555"
-    private val nowMs = Instant.parse("2026-12-20T09:00:00Z").toEpochMilli()
+    private val nowMs = Instant.parse("2026-12-20T09:00:00Z").toEpochMilliseconds()
     private val elapsedMs = 100_000L
     private val digestRegex = Regex("^[A-Za-z0-9_-]{43}$")
     private val cursorRegex = Regex("^[A-Za-z0-9_-]{22,128}$")
@@ -86,7 +86,7 @@ class DeviceStatusPublisherTest {
     @Test
     fun `reporter saves incremented statusVersion only after HTTP 2xx`() =
         runBlocking {
-            val saved = mutableListOf<Long>()
+            val saved = mutableListOf<Pair<Long, String>>()
             var postedEndpoint: String? = null
             var postedBody: String? = null
             val okReporter =
@@ -94,7 +94,8 @@ class DeviceStatusPublisherTest {
                     loadSession = { activeSession(EnforcementPurpose.PROTECTED_WORK) },
                     resolveDeviceId = { deviceId },
                     readVersion = { 7L },
-                    saveVersion = { saved += it },
+                    saveVersion = { saved += it to "" },
+                    saveStatus = { version, digest -> saved += version to digest },
                     executePost = { endpoint, jsonBody ->
                         postedEndpoint = endpoint
                         postedBody = jsonBody
@@ -107,22 +108,18 @@ class DeviceStatusPublisherTest {
 
             assertTrue(okReporter.publish())
             assertTrue(postedEndpoint!!.endsWith("/sync/status"))
-            assertEquals(
-                8L,
-                Json
-                    .parseToJsonElement(postedBody!!)
-                    .jsonObject["statusVersion"]
-                    ?.jsonPrimitive
-                    ?.long,
-            )
-            assertEquals(listOf(8L), saved)
+            val postedJson = Json.parseToJsonElement(postedBody!!).jsonObject
+            assertEquals(8L, postedJson["statusVersion"]?.jsonPrimitive?.long)
+            val expectedDigest = postedJson["scheduleDigest"]!!.jsonPrimitive.content
+            assertEquals(listOf(8L to expectedDigest), saved)
 
             val failingReporter =
                 DeviceStatusReporter(
                     loadSession = { null },
                     resolveDeviceId = { deviceId },
                     readVersion = { 8L },
-                    saveVersion = { saved += it },
+                    saveVersion = { saved += it to "" },
+                    saveStatus = { version, digest -> saved += version to digest },
                     executePost = { _, _ -> 503 },
                     nowEpochMs = { nowMs },
                     elapsedRealtimeMs = { elapsedMs },
@@ -130,6 +127,6 @@ class DeviceStatusPublisherTest {
                 )
 
             assertFalse(failingReporter.publish())
-            assertEquals(listOf(8L), saved)
+            assertEquals(listOf(8L to expectedDigest), saved)
         }
 }

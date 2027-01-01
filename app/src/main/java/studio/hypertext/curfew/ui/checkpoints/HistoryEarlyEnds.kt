@@ -1,14 +1,17 @@
 package studio.hypertext.curfew.ui.checkpoints
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.yearMonth
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.protocols.UnlockRecordV1
 import studio.hypertext.curfew.protocols.UnlockSubject
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.YearMonth
-import java.time.ZoneId
 import java.util.Locale
+import kotlin.time.Instant
 
 /**
  * Work blocks, alarms and bedtimes the owner ended early on any of their devices, shown on the
@@ -23,7 +26,7 @@ internal object HistoryEarlyEnds {
         checkpointId: String?,
         date: LocalDate?,
         query: String,
-        zone: ZoneId,
+        zone: TimeZone,
     ): List<UnlockRecordV1> {
         if (checkpointId != null) return emptyList()
         val needle = query.trim().lowercase(Locale.ROOT)
@@ -31,7 +34,7 @@ internal object HistoryEarlyEnds {
         return records
             .filter { record ->
                 val day = record.endedDate(zone)
-                val inView = searching || (date?.let { it == day } ?: (YearMonth.from(day) == month))
+                val inView = searching || (date?.let { it == day } ?: (day.yearMonth == month))
                 val matches =
                     !searching ||
                         record.reason.lowercase(Locale.ROOT).contains(needle) ||
@@ -46,17 +49,17 @@ internal object HistoryEarlyEnds {
     /** Formats one record as a History row: what ended, when it ended, and the typed reason. */
     fun toEntry(
         record: UnlockRecordV1,
-        zone: ZoneId = ZoneId.systemDefault(),
+        zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
         formatTime: (LocalTime) -> String,
         resolveString: (Int) -> String,
     ): HistoryEntry {
-        val ended = record.endedAt().atZone(zone)
+        val ended = record.endedAt().toLocalDateTime(zone)
         return HistoryEntry(
             responseId = "early-end-${record.id}",
             checkpointId = "",
-            date = ended.toLocalDate(),
+            date = ended.date,
             title = record.label ?: resolveString(titleFor(record.kind)),
-            timeLabel = formatTime(ended.toLocalTime()),
+            timeLabel = formatTime(ended.time),
             answers = listOf(HistoryAnswerPreview(prompt = null, value = record.reason)),
             badge = resolveString(R.string.history_ended_early),
             tone = HistoryBadgeTone.MUTED,
@@ -66,7 +69,7 @@ internal object HistoryEarlyEnds {
     /** When this early end took effect. */
     fun UnlockRecordV1.endedAt(): Instant = Instant.parse(startsAt)
 
-    private fun UnlockRecordV1.endedDate(zone: ZoneId): LocalDate = endedAt().atZone(zone).toLocalDate()
+    private fun UnlockRecordV1.endedDate(zone: TimeZone): LocalDate = endedAt().toLocalDateTime(zone).date
 
     private fun titleFor(kind: UnlockSubject): Int =
         when (kind) {

@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import kotlinx.datetime.TimeZone
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkin.PlaceCodeImage
 import studio.hypertext.curfew.checkpoint.CheckpointDraft
@@ -46,7 +47,7 @@ import studio.hypertext.curfew.ui.rememberAppLocale
 import studio.hypertext.curfew.ui.rememberUse24HourFormat
 import studio.hypertext.curfew.ui.theme.AppearanceSettings
 import studio.hypertext.curfew.ui.theme.supportsDynamicWallpaperColor
-import java.time.ZonedDateTime
+import kotlin.time.Instant
 
 /** A phone that has passed every alarm check. */
 private val readyAlarm =
@@ -64,13 +65,14 @@ private val stillWorkBlocks = WorkBlocksActions({}, {}, {}, {}, { _, _ -> }, {},
 @Composable
 internal fun CollateralScreen(
     moment: CollateralMoment,
-    now: ZonedDateTime,
+    now: Instant,
+    zone: TimeZone,
 ) {
     when (moment) {
         CollateralMoment.ALARM_RINGING -> CollateralRingingAlarm()
-        CollateralMoment.WORK_BLOCK -> CollateralWorkBlock(now)
+        CollateralMoment.WORK_BLOCK -> CollateralWorkBlock(now, zone)
         CollateralMoment.CHECKPOINT_PROMPT -> CollateralCheckpointPrompt()
-        else -> CollateralShell(moment, now)
+        else -> CollateralShell(moment, now, zone)
     }
 }
 
@@ -78,7 +80,8 @@ internal fun CollateralScreen(
 @Composable
 private fun CollateralShell(
     moment: CollateralMoment,
-    now: ZonedDateTime,
+    now: Instant,
+    zone: TimeZone,
 ) {
     val navigation =
         remember(moment) {
@@ -106,7 +109,7 @@ private fun CollateralShell(
             }
         },
     ) { destination, _ ->
-        if (moment.inSetup) CollateralSetupPage(destination) else CollateralPage(destination, now)
+        if (moment.inSetup) CollateralSetupPage(destination) else CollateralPage(destination, now, zone)
     }
 }
 
@@ -175,12 +178,13 @@ private fun CollateralSetupPage(destination: CurfewDestination) {
 @Composable
 private fun CollateralPage(
     destination: CurfewDestination,
-    now: ZonedDateTime,
+    now: Instant,
+    zone: TimeZone,
 ) {
     when (destination) {
         CurfewDestination.Daily -> {
             SunriseDailyScreen(
-                alarm = CollateralStory.alarm(now),
+                alarm = CollateralStory.alarm(now, zone),
                 conditionLabel = CollateralStory.PLACE,
                 conditionVerified = true,
                 canArm = true,
@@ -212,7 +216,7 @@ private fun CollateralPage(
         }
 
         CurfewDestination.CheckpointHistory -> {
-            CollateralHistoryPage(now)
+            CollateralHistoryPage(now, zone)
         }
 
         CurfewDestination.Settings -> {
@@ -245,13 +249,16 @@ private fun CollateralPage(
 
 /** History over the story's month, formatted for the device's language and clock. */
 @Composable
-private fun CollateralHistoryPage(now: ZonedDateTime) {
+private fun CollateralHistoryPage(
+    now: Instant,
+    zone: TimeZone,
+) {
     val resources = LocalResources.current
     val locale = rememberAppLocale()
     val use24Hour = rememberUse24HourFormat()
     val state =
-        remember(now, locale, use24Hour, resources) {
-            collateralHistory(now, locale, use24Hour) { id, args -> resources.getString(id, *args) }
+        remember(now, zone, locale, use24Hour, resources) {
+            collateralHistory(now, zone, locale, use24Hour) { id, args -> resources.getString(id, *args) }
         }
     CheckpointHistoryScreen(state = state, actions = CheckpointHistoryActions())
 }
@@ -259,7 +266,7 @@ private fun CollateralHistoryPage(now: ZonedDateTime) {
 /** Settings with everything set up. Wide windows open [section], or the morning code, beside the list. */
 @Composable
 private fun CollateralSettings(
-    now: ZonedDateTime,
+    now: Instant,
     section: SettingsCategory? = null,
 ) {
     CurfewSettingsScreen(

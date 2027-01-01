@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -14,7 +15,6 @@ import studio.hypertext.curfew.docket.DocketActiveWork
 import studio.hypertext.curfew.docket.DocketActiveWorkTask
 import studio.hypertext.curfew.docket.DocketTrackingState
 import java.io.File
-import java.time.ZoneOffset
 
 /**
  * Tests one coordinator tick end to end against a real DataStore and a scripted Docket: a running
@@ -55,7 +55,7 @@ class WorkBlockCoordinatorTest {
                 )
             var now = 1_700_000_000_000L
             val docket = FakeDocket().apply { work = running }
-            val coordinator = WorkBlockCoordinator(store, null, docket, { now }, { now / 1000 }, { ZoneOffset.UTC })
+            val coordinator = WorkBlockCoordinator(store, null, docket, { now }, { now / 1000 }, { TimeZone.UTC })
 
             assertEquals(5_000L, coordinator.tick())
             assertEquals(EnforcementSessionState.ACTIVE, store.readSession()?.state)

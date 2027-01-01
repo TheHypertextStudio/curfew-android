@@ -15,7 +15,8 @@ import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.platform.AlarmRuntimeRepository
 import studio.hypertext.curfew.protocols.WakeCampaignState
 import studio.hypertext.curfew.protocols.WakeStatus
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** Builds serialized [WakeStatus] wire payloads from local [AlarmCampaignState] values. */
 object WakeStatusFactory {
@@ -69,7 +70,7 @@ class WakeStatusPublisher(
 
     suspend fun publish(
         state: AlarmCampaignState,
-        updatedAt: Instant = Instant.now(),
+        updatedAt: Instant = Clock.System.now(),
     ): Boolean =
         withContext(ioDispatcher) {
             val repository = AlarmRuntimeRepository(appContext)

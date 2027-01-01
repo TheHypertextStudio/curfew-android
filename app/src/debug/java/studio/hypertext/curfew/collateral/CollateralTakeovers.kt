@@ -13,6 +13,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.graphics.createBitmap
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.Answer
 import studio.hypertext.curfew.checkpoint.CheckpointSession
@@ -26,7 +31,7 @@ import studio.hypertext.curfew.ui.WorkBlockScreen
 import studio.hypertext.curfew.ui.WorkBlockScreenActions
 import studio.hypertext.curfew.ui.WorkBlockScreenState
 import studio.hypertext.curfew.ui.formatTime
-import java.time.ZonedDateTime
+import kotlin.time.Instant
 
 /** Side of a drawn app icon in pixels, the size the real block screen loads. */
 private const val ICON_PX = 144
@@ -74,7 +79,10 @@ internal fun CollateralRingingAlarm() {
 
 /** The screen over a blocked app, with the block's remaining time measured from [now]. */
 @Composable
-internal fun CollateralWorkBlock(now: ZonedDateTime) {
+internal fun CollateralWorkBlock(
+    now: Instant,
+    zone: TimeZone,
+) {
     val context = LocalContext.current
     val apps =
         remember(context) {
@@ -84,9 +92,18 @@ internal fun CollateralWorkBlock(now: ZonedDateTime) {
                 AllowedAppEntry(app.packageName, app.name, drawAppIcon(context, appIcons.getValue(app.name)))
             }
         }
-    val nowMs = now.toInstant().toEpochMilli()
-    val startMs = now.with(CollateralStory.BLOCK_START).toInstant().toEpochMilli()
-    val endMs = now.with(CollateralStory.BLOCK_END).toInstant().toEpochMilli()
+    val today = now.toLocalDateTime(zone).date
+    val nowMs = now.toEpochMilliseconds()
+    val startMs =
+        today
+            .atTime(CollateralStory.BLOCK_START)
+            .toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
+            .toEpochMilliseconds()
+    val endMs =
+        today
+            .atTime(CollateralStory.BLOCK_END)
+            .toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
+            .toEpochMilliseconds()
     val endLabel = formatTime(CollateralStory.BLOCK_END)
     WorkBlockScreen(
         state =

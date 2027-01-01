@@ -80,6 +80,8 @@ Four rules keep the devices in agreement:
 3. The server refuses a writer counter lower than one it has accepted. `RecordWriterOrder` therefore holds checkpoint uploads while a wake record waits in the outbox.
 4. Clearing history deletes the entries on this device and records the time. Entries asked before that time are not downloaded again. The wire format has no tombstone for an entry, so the account and the other devices keep their copies.
 
+A sync pass sends the outbox first, because it holds the morning unlock that opens the other devices. Peer keys, checkpoints and early unlock history follow. Checkpoints and early unlocks each send at most ten records in a pass, so a long first copy never uses up the account service's request limit while someone unlocks a device. The rest goes in later passes. A checkpoint record the service calls malformed moves to the end of the line, so it can't fill every pass.
+
 The Mac app asks its questions at the start and end of the day. Android has no matching trigger, so it shows the Mac's answers in History and skips the Mac's `day_start` and `bedtime` checkpoints.
 
 ## Early unlocks

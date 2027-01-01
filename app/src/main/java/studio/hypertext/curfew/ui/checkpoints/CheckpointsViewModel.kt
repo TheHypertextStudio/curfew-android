@@ -11,6 +11,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
+import kotlinx.datetime.onDay
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.yearMonth
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.checkpoint.Answer
 import studio.hypertext.curfew.checkpoint.CheckpointDefinition
@@ -31,12 +42,9 @@ import studio.hypertext.curfew.platform.CheckpointScheduling
 import studio.hypertext.curfew.protocols.UnlockRecordV1
 import studio.hypertext.curfew.sync.WakeSyncScheduler
 import studio.hypertext.curfew.ui.checkpoints.HistoryEarlyEnds.endedAt
-import java.time.Instant
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZoneId
-import java.util.UUID
 import javax.inject.Inject
+import kotlin.time.Clock
+import kotlin.uuid.Uuid
 
 /** A rating question's per-day trend for the selected History month. */
 internal data class QuestionTrend(
@@ -78,7 +86,7 @@ internal class CheckpointsViewModel
         private val unlocks: UnlockRepository,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
-        private val zone: ZoneId get() = ZoneId.systemDefault()
+        private val zone: TimeZone get() = TimeZoneContext.System.currentTimeZone()
         private val mutableState = MutableStateFlow(restoredState())
 
         /** The current state; collect it with lifecycle awareness. */
@@ -102,7 +110,7 @@ internal class CheckpointsViewModel
                 CheckpointEditorUiState(
                     draft =
                         CheckpointDraft.blank(
-                            id = UUID.randomUUID().toString(),
+                            id = Uuid.random().toString(),
                             defaultName = context.getString(R.string.checkpoint_default_name),
                             starterPrompt = context.getString(R.string.checkpoint_default_prompt),
                             lowLabel = context.getString(R.string.checkpoint_default_low_label),
@@ -223,12 +231,12 @@ internal class CheckpointsViewModel
 
         /** Shows [month], clamped to the current month, and drops a day filter from another month. */
         fun selectMonth(month: YearMonth) {
-            val clamped = minOf(month, YearMonth.now(zone))
+            val clamped = minOf(month, todayDate().yearMonth)
             updateFilter {
                 it
                     .copy(
                         selectedMonth = clamped,
-                        selectedDate = it.selectedDate?.takeIf { d -> YearMonth.from(d) == clamped },
+                        selectedDate = it.selectedDate?.takeIf { d -> d.yearMonth == clamped },
                     )
             }
         }
@@ -237,14 +245,14 @@ internal class CheckpointsViewModel
         fun previousMonth() =
             selectMonth(
                 mutableState.value.filter.selectedMonth
-                    .minusMonths(1),
+                    .minus(1, DateTimeUnit.MONTH),
             )
 
         /** Shows the month after the selected one. */
         fun nextMonth() =
             selectMonth(
                 mutableState.value.filter.selectedMonth
-                    .plusMonths(1),
+                    .plus(1, DateTimeUnit.MONTH),
             )
 
         /** Filters to one checkpoint; choosing the active one again clears the filter. */
@@ -264,7 +272,7 @@ internal class CheckpointsViewModel
         fun clearHistory() {
             viewModelScope.launch {
                 // Recorded first, so a sync that runs during the delete cannot bring entries back.
-                preferences.recordCheckpointHistoryCleared(Instant.now().toEpochMilli())
+                preferences.recordCheckpointHistoryCleared(Clock.System.now().toEpochMilliseconds())
                 repository.clearHistory()
                 updateFilter { it.copy(selectedDate = null) }
             }
@@ -297,22 +305,21 @@ internal class CheckpointsViewModel
         private suspend fun loadHistory() {
             val filter = mutableState.value.filter
             val definitions = repository.definitions()
-            val currentYear = YearMonth.now(zone).year
+            val currentYear = todayDate().year
             val earliest = repository.earliestResponseInstant()
             val earlyEnds = unlocks.all().map { it.record }
             val firstEntry = listOfNotNull(earliest, earlyEnds.minOfOrNull { it.endedAt() }).minOrNull()
-            val yearRange = (firstEntry?.atZone(zone)?.year ?: currentYear).coerceAtMost(currentYear)..currentYear
+            val yearRange =
+                (firstEntry?.toLocalDateTime(zone)?.year ?: currentYear).coerceAtMost(currentYear)..currentYear
             val monthStart =
                 filter.selectedMonth
-                    .atDay(1)
-                    .atStartOfDay(zone)
-                    .toInstant()
+                    .onDay(1)
+                    .atStartOfDayIn(zone)
             val monthEnd =
                 filter.selectedMonth
-                    .plusMonths(1)
-                    .atDay(1)
-                    .atStartOfDay(zone)
-                    .toInstant()
+                    .plus(1, DateTimeUnit.MONTH)
+                    .onDay(1)
+                    .atStartOfDayIn(zone)
             val monthStored = repository.historyBetween(monthStart, monthEnd)
             val scoped =
                 monthStored.filter {
@@ -401,16 +408,10 @@ internal class CheckpointsViewModel
                             .keys
                             .map { record.response.checkpointId to it }
                     }.distinct()
-            val today = LocalDate.now(zone)
-            val anchor = if (month == YearMonth.now(zone)) today else month.atEndOfMonth()
-            val days =
-                if (month ==
-                    YearMonth.now(zone)
-                ) {
-                    today.dayOfMonth.coerceAtLeast(MIN_TREND_DAYS)
-                } else {
-                    month.lengthOfMonth()
-                }
+            val today = todayDate()
+            val isCurrentMonth = month == today.yearMonth
+            val anchor = if (isCurrentMonth) today else month.lastDay
+            val days = if (isCurrentMonth) today.day.coerceAtLeast(MIN_TREND_DAYS) else month.numberOfDays
             val responses = scoped.map { it.response }
             return keys.map { key ->
                 val (checkpointId, questionId) = key
@@ -429,6 +430,12 @@ internal class CheckpointsViewModel
             }
         }
 
+        private fun todayDate(): LocalDate =
+            Clock.System
+                .now()
+                .toLocalDateTime(zone)
+                .date
+
         private fun restoredState(): CheckpointsModelState {
             val editor =
                 savedState.get<ArrayList<String>>(KEY_DRAFT)?.let(DraftCodec::decode)?.let { draft ->
@@ -446,7 +453,7 @@ internal class CheckpointsViewModel
                 editor = editor,
                 filter =
                     HistoryFilterState(
-                        selectedMonth = month ?: YearMonth.now(),
+                        selectedMonth = month ?: todayDate().yearMonth,
                         selectedCheckpointId = savedState.get<String>(KEY_HISTORY_CHECKPOINT),
                         selectedDate =
                             savedState.get<String>(KEY_HISTORY_DATE)?.let {

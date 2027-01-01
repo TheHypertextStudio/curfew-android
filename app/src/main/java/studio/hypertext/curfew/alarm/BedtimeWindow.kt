@@ -1,8 +1,11 @@
 package studio.hypertext.curfew.alarm
-
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 /**
  * One scheduled night, from its bedtime to the alarm it ends at.
@@ -29,22 +32,22 @@ private const val DAYS_SEARCHED = 8L
  */
 fun SunriseSchedule.bedtimeWindow(
     now: Instant,
-    zone: ZoneId,
+    zone: TimeZone,
 ): BedtimeWindow? {
     if (!enabled) return null
-    val today = now.atZone(zone).toLocalDate()
+    val today = now.toLocalDateTime(zone).date
     val resolver = WakeScheduleResolver()
     return (0L..DAYS_SEARCHED)
         .asSequence()
-        .map(today::plusDays)
+        .map { today.plus(it, DateTimeUnit.DAY) }
         .mapNotNull { morning ->
             val bedtime = times.bedtimes[morning.dayOfWeek] ?: return@mapNotNull null
             val wake = wakeTimeOn(morning.dayOfWeek)
-            val evening = if (bedtime < wake) morning else morning.minusDays(1)
+            val evening = if (bedtime < wake) morning else morning.minus(1, DateTimeUnit.DAY)
             BedtimeWindow(
                 morning,
-                resolver.resolve(evening, bedtime, zone).toInstant(),
-                resolver.resolve(morning, wake, zone).toInstant(),
+                resolver.resolve(evening, bedtime, zone),
+                resolver.resolve(morning, wake, zone),
             )
         }.firstOrNull { it.endsAt > now }
 }

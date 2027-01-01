@@ -14,7 +14,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 class AlarmNotificationChannelInstrumentedTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -83,7 +83,7 @@ class AlarmNotificationChannelInstrumentedTest {
     @Test
     fun persistedMigrationPreservesBlockedChannelAndDoesNotOverwriteLaterChoices() {
         val manager = context.getSystemService(NotificationManager::class.java)
-        val legacyId = "focus-migration-${UUID.randomUUID()}"
+        val legacyId = "focus-migration-${Uuid.random()}"
         val newId = "$legacyId-playback"
         try {
             manager.createNotificationChannel(
@@ -115,7 +115,7 @@ class AlarmNotificationChannelInstrumentedTest {
     @Test
     fun anExistingPlaybackChannelKeepsUserSelectedSoundAndRequiresRepair() {
         val manager = context.getSystemService(NotificationManager::class.java)
-        val id = "focus-owner-${UUID.randomUUID()}"
+        val id = "focus-owner-${Uuid.random()}"
         try {
             val selected =
                 PerpetualAlarmService.alarmNotificationChannel(context, null, id).apply {

@@ -1,5 +1,12 @@
 package studio.hypertext.curfew.screenshots
 
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseSchedule
@@ -8,12 +15,19 @@ import studio.hypertext.curfew.enforcement.EnforcementSession
 import studio.hypertext.curfew.enforcement.EnforcementSessionState
 import studio.hypertext.curfew.readiness.AlarmSoundCheckState
 import studio.hypertext.curfew.readiness.ReadinessAction
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
+import kotlin.time.Instant
 
-internal val fixedDate = LocalDate.of(2030, 10, 23)
-internal val fixedTime = LocalTime.of(7, 0)
+/**
+ * Fixed Sunday instant used by catalog screenshot fixtures so weekly alarm previews always
+ * resolve Monday as the next occurrence regardless of host date or timezone.
+ */
+internal val fixedCatalogInstant: Instant =
+    LocalDate(2030, 10, 20)
+        .atTime(12, 0)
+        .toInstant(TimeZoneContext.System.currentTimeZone(), TransitionHandler.USE_OFFSET_BEFORE)
+
+internal val fixedDate = LocalDate(2030, 10, 23)
+internal val fixedTime = LocalTime(7, 0)
 internal val weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)
 
 internal fun draft(weekly: Boolean) =

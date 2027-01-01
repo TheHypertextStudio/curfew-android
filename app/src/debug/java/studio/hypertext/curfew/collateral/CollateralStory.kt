@@ -1,5 +1,15 @@
 package studio.hypertext.curfew.collateral
 
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
+import kotlinx.datetime.atTime
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import studio.hypertext.curfew.account.AccountUiState
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
@@ -15,9 +25,8 @@ import studio.hypertext.curfew.enforcement.WeeklyWorkWindow
 import studio.hypertext.curfew.enforcement.WorkBlockPlatformState
 import studio.hypertext.curfew.enforcement.WorkBlockSettings
 import studio.hypertext.curfew.enforcement.WorkBlocksUiState
-import java.time.DayOfWeek
-import java.time.LocalTime
-import java.time.ZonedDateTime
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /**
  * The made-up person release captures follow. They run the spring fundraiser at Harbor Street
@@ -38,16 +47,16 @@ internal object CollateralStory {
     const val PLACE = "Bathroom"
 
     /** When the alarm rings. */
-    val WAKE_TIME: LocalTime = LocalTime.of(7, 0)
+    val WAKE_TIME: LocalTime = LocalTime(7, 0)
 
     /** When the morning work block starts. */
-    val BLOCK_START: LocalTime = LocalTime.of(10, 0)
+    val BLOCK_START: LocalTime = LocalTime(10, 0)
 
     /** When the morning work block ends. */
-    val BLOCK_END: LocalTime = LocalTime.NOON
+    val BLOCK_END: LocalTime = LocalTime(12, 0)
 
     /** When the afternoon checkpoint asks its questions. */
-    val CHECKPOINT_TIME: LocalTime = LocalTime.of(15, 0)
+    val CHECKPOINT_TIME: LocalTime = LocalTime(15, 0)
 
     /** The question the history trend follows. */
     const val DAY_QUESTION = "day"
@@ -71,16 +80,21 @@ internal object CollateralStory {
         AlarmSetupDraft(id = "weekday-alarm", wakeTime = WAKE_TIME, onceDate = null, weekdays = workdays)
 
     /** The saved alarm at [now]: this morning's is done and the next workday's is set. */
-    fun alarm(now: ZonedDateTime): SavedSunriseAlarm {
-        val today = now.toLocalDate()
-        val next = generateSequence(today.plusDays(1)) { it.plusDays(1) }.first { it.dayOfWeek in workdays }
+    fun alarm(
+        now: Instant,
+        zone: TimeZone,
+    ): SavedSunriseAlarm {
+        val today = now.toLocalDateTime(zone).date
+        val next =
+            generateSequence(today.plus(1, DateTimeUnit.DAY)) { it.plus(1, DateTimeUnit.DAY) }
+                .first { it.dayOfWeek in workdays }
         return SavedSunriseAlarm(
             schedule = alarmDraft.toSchedule(callbackId = place.id),
             occurrence =
                 SunriseOccurrence(
                     campaignId = "weekday-alarm-next",
                     localDate = next,
-                    startsAt = next.atTime(WAKE_TIME).atZone(now.zone).toInstant(),
+                    startsAt = next.atTime(WAKE_TIME).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE),
                 ),
             completedThrough = today,
         )
@@ -110,7 +124,7 @@ internal object CollateralStory {
                 id = "evening",
                 name = "Evening checkpoint",
                 questions = listOf(CheckpointQuestion.YesNo(STOPPED_QUESTION, "Did you stop work on time?")),
-                schedule = CheckpointSchedule.Window(LocalTime.of(20, 0), LocalTime.of(21, 0)),
+                schedule = CheckpointSchedule.Window(LocalTime(20, 0), LocalTime(21, 0)),
                 weekdays = DayOfWeek.entries.toSet(),
             ),
         )
@@ -133,7 +147,7 @@ internal object CollateralStory {
                         listOf(
                             WeeklyWorkWindow(
                                 id = "mornings",
-                                days = workdays.map { it.value }.toSet(),
+                                days = workdays.map { it.isoDayNumber }.toSet(),
                                 startMinute = BLOCK_START.toSecondOfDay() / SECONDS_PER_MINUTE,
                                 endMinute = BLOCK_END.toSecondOfDay() / SECONDS_PER_MINUTE,
                             ),
@@ -151,12 +165,12 @@ internal object CollateralStory {
         )
 
     /** The signed-in account at [now], synced a few minutes earlier. */
-    fun account(now: ZonedDateTime) =
+    fun account(now: Instant) =
         AccountUiState(
             accountEnrolled = true,
             accountSignedIn = true,
             accountLabel = ACCOUNT,
-            lastSyncedAtEpochMs = now.minusMinutes(SYNC_AGE_MINUTES).toInstant().toEpochMilli(),
+            lastSyncedAtEpochMs = (now - SYNC_AGE_MINUTES.minutes).toEpochMilliseconds(),
             isStagingEnvironment = false,
         )
 

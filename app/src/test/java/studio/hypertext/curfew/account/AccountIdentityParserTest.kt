@@ -3,7 +3,7 @@ package studio.hypertext.curfew.account
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 /**
  * Verifies JVM display identity resolution across `id_token`, `access_token`, `sub` fallback,
@@ -49,7 +49,7 @@ class AccountIdentityParserTest {
     @Test
     fun rejectsMalformedOrOversizedPayloadsWithoutThrowing() {
         val hugePayload =
-            Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(20_000) { 'a'.code.toByte() })
+            Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(ByteArray(20_000) { 'a'.code.toByte() })
         val oversizedJwt = "eyJhbGciOiJFUzI1NiJ9.$hugePayload.sig"
 
         val parsed =
@@ -65,8 +65,8 @@ class AccountIdentityParserTest {
     }
 
     private fun jwtWithPayload(json: String): String {
-        val header = Base64.getUrlEncoder().withoutPadding().encodeToString("""{"alg":"ES256"}""".toByteArray())
-        val payload = Base64.getUrlEncoder().withoutPadding().encodeToString(json.toByteArray())
+        val header = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode("""{"alg":"ES256"}""".toByteArray())
+        val payload = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(json.toByteArray())
         return "$header.$payload.signature"
     }
 }

@@ -9,9 +9,8 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import studio.hypertext.curfew.config.ProductionServices
 import java.net.URI
-import java.nio.charset.StandardCharsets
-import java.time.Instant
-import java.util.Base64
+import kotlin.io.encoding.Base64
+import kotlin.time.Instant
 
 class NativeDeviceProofFactoryTest {
     @Test
@@ -40,13 +39,16 @@ class NativeDeviceProofFactoryTest {
         val segments = proof.split('.')
         assertEquals(3, segments.size)
         assertEquals(
-            signedInputs.single().toString(StandardCharsets.US_ASCII),
+            signedInputs.single().toString(Charsets.US_ASCII),
             "${segments[0]}.${segments[1]}",
         )
         val payload =
             Json
                 .parseToJsonElement(
-                    String(Base64.getUrlDecoder().decode(segments[1]), StandardCharsets.UTF_8),
+                    String(
+                        Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(segments[1]),
+                        Charsets.UTF_8,
+                    ),
                 ).jsonObject
         assertEquals("POST", payload.getValue("httpMethod").jsonPrimitive.content)
         assertEquals("N".repeat(43), payload.getValue("nonce").jsonPrimitive.content)
@@ -87,5 +89,5 @@ class NativeDeviceProofFactoryTest {
     }
 
     private fun base64UrlForTest(value: ByteArray): String =
-        Base64.getUrlEncoder().withoutPadding().encodeToString(value)
+        Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(value)
 }

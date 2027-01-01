@@ -7,8 +7,9 @@ import studio.hypertext.curfew.protocols.RemoteOverride
 import studio.hypertext.curfew.protocols.Result
 import studio.hypertext.curfew.protocols.WakeCampaignState
 import studio.hypertext.curfew.protocols.WakeStatus
-import java.time.Clock
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 data class WakeConvergenceResult(
     val outcome: Result,
@@ -19,7 +20,7 @@ data class WakeConvergenceResult(
 
 class WakeConvergenceReducer(
     private val engine: AlarmCampaignEngine = AlarmCampaignEngine(),
-    private val clock: Clock = Clock.systemUTC(),
+    private val clock: Clock = Clock.System,
 ) {
     fun apply(
         local: AlarmCampaignState,
@@ -74,8 +75,8 @@ class WakeConvergenceReducer(
             "override targets an unselected device"
         }
         val startsAt = Instant.parse(override.startsAt)
-        val validUntil = startsAt.plusSeconds(override.durationMinutes * 60)
-        val now = clock.instant()
+        val validUntil = startsAt.plus((override.durationMinutes * 60).seconds)
+        val now = clock.now()
         require(now >= startsAt) { "override has not started" }
         require(now < validUntil) { "override has expired" }
         return engine.override(

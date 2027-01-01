@@ -16,8 +16,9 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
 import studio.hypertext.curfew.persistence.CurfewPreferences
-import java.time.Duration
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaDuration
 
 /**
  * WorkManager background worker delivering encrypted outbox wake records via the injected
@@ -73,7 +74,7 @@ object WakeSyncScheduler {
         val request =
             PeriodicWorkRequestBuilder<WakeSyncWorker>(15, TimeUnit.MINUTES)
                 .setConstraints(networkConstraint)
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, Duration.ofSeconds(15))
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15.seconds.toJavaDuration())
                 .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             PERIODIC_SYNC,
@@ -89,7 +90,7 @@ object WakeSyncScheduler {
         val request =
             OneTimeWorkRequestBuilder<WakeSyncWorker>()
                 .setConstraints(networkConstraint)
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, Duration.ofSeconds(15))
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15.seconds.toJavaDuration())
                 .build()
         WorkManager.getInstance(appContext).enqueueUniqueWork(
             ACCELERATED_SYNC,

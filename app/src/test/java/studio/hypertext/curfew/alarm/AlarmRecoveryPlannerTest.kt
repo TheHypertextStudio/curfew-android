@@ -2,7 +2,8 @@ package studio.hypertext.curfew.alarm
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class AlarmRecoveryPlannerTest {
     @Test
@@ -19,7 +20,7 @@ class AlarmRecoveryPlannerTest {
         val recovered =
             AlarmRecoveryPlanner(AlarmCampaignEngine()).recover(
                 snapshot,
-                start.plusSeconds(24 * 60 * 60),
+                start.plus((24 * 60 * 60).seconds),
                 1,
                 "new-boot",
             )

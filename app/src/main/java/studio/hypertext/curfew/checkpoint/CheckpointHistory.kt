@@ -1,8 +1,10 @@
 package studio.hypertext.curfew.checkpoint
-
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 /**
  * Lifecycle of one fired prompt. OPEN is unresolved, and the other three are terminal. Stored by name in `checkpoint_responses.status` and referenced as string literals in DAO queries, so do not rename constants.
@@ -59,16 +61,16 @@ object CheckpointHistory {
         questionId: String,
         days: Int,
         today: LocalDate,
-        zone: ZoneId,
+        zone: TimeZone,
         checkpointId: String? = null,
     ): CheckpointTrend {
         require(days > 0) { "days must be positive" }
-        val dates = (days - 1 downTo 0).map { today.minusDays(it.toLong()) }
+        val dates = (days - 1 downTo 0).map { today.minus(it.toLong(), DateTimeUnit.DAY) }
         val ratings = dates.associateWith { mutableListOf<Int>() }
         val gaps = dates.associateWith { 0 }.toMutableMap()
         for (response in responses) {
             if (checkpointId != null && response.checkpointId != checkpointId) continue
-            val date = response.firedAt.atZone(zone).toLocalDate()
+            val date = response.firedAt.toLocalDateTime(zone).date
             if (date !in ratings) continue
             when (response.status) {
                 ResponseStatus.ANSWERED -> {

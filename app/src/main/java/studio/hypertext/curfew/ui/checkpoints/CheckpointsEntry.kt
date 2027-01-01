@@ -110,14 +110,14 @@ internal fun CheckpointHistoryEntry(
         remember(state.records, state.earlyEnds, use24Hour, locale, resources) {
             val answered =
                 state.records.map { record ->
-                    record.response.firedAt.toEpochMilli() to
+                    record.response.firedAt.toEpochMilliseconds() to
                         toHistoryEntry(record, use24Hour, locale) { id, args ->
                             if (args.isEmpty()) resources.getString(id) else resources.getString(id, *args)
                         }
                 }
             val endedEarly =
                 state.earlyEnds.map { record ->
-                    record.endedAt().toEpochMilli() to
+                    record.endedAt().toEpochMilliseconds() to
                         HistoryEarlyEnds.toEntry(
                             record = record,
                             formatTime = { formatTimeFor(it, use24Hour, locale) },
