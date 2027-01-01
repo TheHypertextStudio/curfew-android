@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The same sunset in one color. Everything but one band of sky is solid, and the launcher picks both colors. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M39.234375,56.3203125a14.765625,14.765625 0,1 0,29.53125 0a14.765625,14.765625 0,1 0,-29.53125 0z" />
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M0,0H108V108H0ZM25.875,67.5A28.125,28.125 0,0 1,82.125,67.5H65.602A11.602,11.602 0,0 0,42.398,67.5Z" />
 </vector>

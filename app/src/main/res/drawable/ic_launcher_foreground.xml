@@ -1,7 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The sun on the horizon, from the Mac app's icon. The ground runs past every edge, so launchers can move this layer. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#EE873B"
-        android:pathData="M39.234375,56.3203125a14.765625,14.765625 0,1 0,29.53125 0a14.765625,14.765625 0,1 0,-29.53125 0z" />
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer band -->
+    <path
+        android:fillColor="#895193"
+        android:pathData="M14.625,67.5A39.375,39.375 0,0 1,93.375,67.5Z" />
+    <!-- Middle band -->
+    <path
+        android:fillColor="#CA6C7B"
+        android:pathData="M24.469,67.5A29.531,29.531 0,0 1,83.531,67.5Z" />
+    <!-- Inner band -->
+    <path
+        android:fillColor="#F39247"
+        android:pathData="M33.609,67.5A20.391,20.391 0,0 1,74.391,67.5Z" />
+    <!-- Ground -->
+    <path
+        android:fillColor="#1C1640"
+        android:pathData="M0,67.5H108V108H0Z" />
+    <!-- Sun -->
+    <path
+        android:fillColor="#FFE392"
+        android:pathData="M44.156,67.5A9.844,9.844 0,0 1,63.844,67.5Z" />
 </vector>
