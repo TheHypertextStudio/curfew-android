@@ -3,8 +3,9 @@ name: setup-pictures
 on:
   push:
     branches: ['claude/project-thread-fyyzlz']
+    paths-ignore: ['setup-pictures/**']
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   pictures:
@@ -15,7 +16,6 @@ jobs:
       ANDROID_AVD_HOME: /home/runner/avd
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: {persist-credentials: false}
       - name: Get the signed app
         run: |
           gh run download 53204765680 --repo "$GITHUB_REPOSITORY" --name candidate-53204765680-1 --dir "$RUNNER_TEMP/candidate"
@@ -39,5 +39,11 @@ jobs:
           timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           python3 .github/setup-pictures/walk.py "$RUNNER_TEMP/curfew.apk" "$RUNNER_TEMP/out"
       - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with: {name: setup-pictures, path: '${{ runner.temp }}/out', retention-days: 2}
+        name: Keep the pictures on this branch
+        run: |
+          rm -rf setup-pictures && mkdir setup-pictures && cp "$RUNNER_TEMP"/out/* setup-pictures/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add setup-pictures
+          git commit -qm "chore(dx): Keep the setup pictures of a signed build"
+          git push origin HEAD:${GITHUB_REF_NAME}

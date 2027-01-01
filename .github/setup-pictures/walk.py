@@ -69,15 +69,16 @@ for _ in range(40):
     if labels != last:
         shot(re.sub(r"[^a-z0-9]+", "-", (labels or ["blank"])[0].lower())[:40].strip("-"))
     last = labels
-    if "Turn on alarm" in labels:
+    if "Your alarm" in labels and "Next alarm" in " ".join(labels):
         adb("shell", "cmd", "uimode", "night", "yes")
         time.sleep(6)
         shot("review-dark")
         adb("shell", "cmd", "uimode", "night", "no")
         time.sleep(4)
         adb("shell", "input", "swipe", "500", "1700", "500", "600")
-        time.sleep(2)
+        time.sleep(3)
         shot("review-scrolled")
+        print([label for label, _ in nodes()])
         break
     where = dict(reversed(seen))
     if "Print" in where:
@@ -90,19 +91,8 @@ for _ in range(40):
         if made_code:
             adb("shell", "input", "keyevent", "BACK")
             continue
-        field = next((point for label, point in seen if label in ("<field>", "Place")), None)
-        if field:
-            tap(field)
-            time.sleep(1)
-            adb("shell", "input", "text", "Bathroom")
-            time.sleep(1)
-            adb("shell", "input", "keyevent", "ESCAPE")
-            time.sleep(1)
-            shot("place-name")
-            where = dict(reversed(nodes()))
-            if "Make code" in where:
-                tap(where["Make code"])
-            continue
+        tap(where["Make code"])
+        continue
     choices = ["Skip for now"] + PRESS if made_code else PRESS
     target = next((where[text] for text in choices if text in where), None)
     if target and same < 2:
