@@ -1,7 +1,7 @@
 
 studio.hypertext.curfew.ui.LauncherIconInstrumentedTest:.....
 
-Time: 1.045
+Time: 0.89
 
 OK (5 tests)
 
