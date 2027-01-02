@@ -59,4 +59,25 @@ class BedtimeWindowTest {
     fun `a disabled schedule has no night`() {
         assertNull(schedule.copy(enabled = false).bedtimeWindow(Instant.parse("2026-10-22T20:00:00Z"), zone))
     }
+
+    /** The time limit stops a search that never ends. The scheduler runs this search on every save. */
+    @Test(timeout = 5_000)
+    fun `an alarm with no bedtime has no night`() {
+        val alarmOnly = schedule.copy(times = WeeklyTimes.NONE)
+
+        assertNull(alarmOnly.bedtimeWindow(Instant.parse("2026-10-22T20:00:00Z"), zone))
+    }
+
+    @Test
+    fun `a weekly bedtime comes round again once its alarm has passed`() {
+        val fridayOnly =
+            schedule.copy(
+                weekdays = setOf(DayOfWeek.FRIDAY),
+                times = WeeklyTimes(bedtimes = mapOf(DayOfWeek.FRIDAY to LocalTime(22, 30))),
+            )
+
+        val night = fridayOnly.bedtimeWindow(Instant.parse("2026-10-23T14:00:00Z"), zone)
+
+        assertEquals(LocalDate(2026, 10, 30), night?.morning)
+    }
 }

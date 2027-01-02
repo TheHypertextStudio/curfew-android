@@ -23,6 +23,13 @@ data class BedtimeWindow(
 }
 
 /**
+ * The last day [bedtimeWindow] looks at, counted from today. A week from today has the same weekday
+ * as today, so the search meets every weekday again even when this morning's alarm has passed. The
+ * search needs this end because a schedule with an alarm but no bedtime never has a night to find.
+ */
+private const val DAYS_SEARCHED = 8L
+
+/**
  * The night that is running at [now], or else the next one to come. Returns null when the schedule
  * is off or has no bedtime. A bedtime earlier than the wake time falls after midnight, on the
  * morning's own date. Any other bedtime falls on the evening before.
@@ -34,7 +41,8 @@ fun SunriseSchedule.bedtimeWindow(
     if (!enabled) return null
     val today = now.toLocalDateTime(zone).date
     val resolver = WakeScheduleResolver()
-    return generateSequence(0L) { it + 1 }
+    return (0L..DAYS_SEARCHED)
+        .asSequence()
         .map { today.plus(it, DateTimeUnit.DAY) }
         .mapNotNull { morning ->
             val bedtime = times.bedtimes[morning.dayOfWeek] ?: return@mapNotNull null
