@@ -1,16 +1,23 @@
 package studio.hypertext.curfew.ui
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
+import studio.hypertext.curfew.alarm.PendingWeek
 import studio.hypertext.curfew.alarm.SunriseSchedule
+import studio.hypertext.curfew.alarm.week
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 
 /** Covers saving, setup mode, and recurring-only enforcement in the schedule editor. */
 class SunriseScheduleEditorInstrumentedTest : SunriseEditorTestBase() {
@@ -81,5 +88,42 @@ class SunriseScheduleEditorInstrumentedTest : SunriseEditorTestBase() {
         compose.onNodeWithText("Done").assertIsDisplayed()
         compose.onNodeWithText("Cancel").assertIsDisplayed().performClick()
         compose.onNodeWithText("Save alarm").revealed().assertIsDisplayed()
+    }
+
+    @Test
+    fun aDayOffNamesItsWaitBeforeAndAfterSaving() {
+        val saved = mutableStateOf(alarm)
+        val startsAt = Clock.System.now() + 24.hours
+        compose.setContent {
+            EditorFixture {
+                SunriseScheduleEditor(
+                    saved.value,
+                    "condition-1",
+                    canArm = true,
+                    busy = false,
+                    error = null,
+                    onSave = { saved.value = alarm.copy(pending = PendingWeek(requireNotNull(it.week), startsAt)) },
+                    onFinishSetup = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Later times and days off", substring = true).assertDoesNotExist()
+
+        compose.onNodeWithText("Turn off Monday").performScrollTo().performClick()
+        compose
+            .onNodeWithText("Later times and days off start 24 hours after you save.")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        compose.onNodeWithText("Save alarm").revealed().performClick()
+        val weekday =
+            startsAt
+                .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+                .dayOfWeek
+                .name
+        compose
+            .onNodeWithText("Later times and days off start $weekday", substring = true, ignoreCase = true)
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 }

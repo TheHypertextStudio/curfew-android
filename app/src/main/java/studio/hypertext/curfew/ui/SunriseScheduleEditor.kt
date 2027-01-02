@@ -19,6 +19,9 @@ import studio.hypertext.curfew.alarm.Night
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.WeekPlan
+import studio.hypertext.curfew.alarm.editableWeek
+import studio.hypertext.curfew.alarm.week
+import studio.hypertext.curfew.alarm.withWeek
 import kotlin.uuid.Uuid
 
 /**
@@ -44,7 +47,7 @@ internal fun SunriseScheduleEditor(
 ) {
     val saved = alarm?.schedule
     val id = rememberSaveable { initialDraft?.id ?: saved?.id ?: Uuid.random().toString() }
-    var planText by rememberSaveable { mutableStateOf(startingPlan(initialDraft, saved, initialWeekdayMask).encode()) }
+    var planText by rememberSaveable { mutableStateOf(startingPlan(initialDraft, alarm, initialWeekdayMask).encode()) }
     val plan = WeekPlan.decode(planText)
     // The last step can change the draft while this editor waits behind it in the back stack.
     val draftText = initialDraft?.plan?.encode()
@@ -55,9 +58,11 @@ internal fun SunriseScheduleEditor(
     }
     var selected by rememberSaveable { mutableStateOf(DayOfWeek.entries.first { it in plan.days }) }
     var submitted by remember { mutableStateOf<SunriseSchedule?>(null) }
-    val savedSnapshot = submitted != null && !busy && error == null && alarm?.schedule == submitted
+    val savedSnapshot =
+        submitted != null && !busy && error == null &&
+            alarm?.editableWeek?.let { alarm.schedule.withWeek(it) } == submitted
     val unsavedChanges =
-        submitted?.let { WeekPlan.of(it.wakeTime, it.weekdays, it.times) != plan || it.onceDate != null } ?: false
+        submitted?.let { it.week != plan } ?: false
     val isSetup = setupMode || saved == null
     val effectiveCallbackId = callbackId ?: saved?.callbackId
     val editable = !busy || !isSetup
@@ -121,6 +126,7 @@ internal fun SunriseScheduleEditor(
         },
     ) {
         NightEditor(plan, selected, editable, onChange = { planText = it.encode() })
+        if (!isSetup) LaterTimesNotice(alarm, plan)
         if (savedSnapshot) {
             TaskMessage(
                 if (unsavedChanges) "Previous changes saved. You have unsaved changes." else "Alarm saved.",
@@ -136,13 +142,13 @@ internal fun SunriseScheduleEditor(
  */
 private fun startingPlan(
     draft: AlarmSetupDraft?,
-    saved: SunriseSchedule?,
+    alarm: SavedSunriseAlarm?,
     weekdayMask: Int?,
 ): WeekPlan {
     val stored =
         draft?.takeIf { it.weekdays.isNotEmpty() }?.let { WeekPlan.of(it.wakeTime, it.weekdays, it.times) }
-            ?: saved?.takeIf { it.weekdays.isNotEmpty() }?.let { WeekPlan.of(it.wakeTime, it.weekdays, it.times) }
-    val wake = draft?.wakeTime ?: saved?.wakeTime
+            ?: alarm?.editableWeek
+    val wake = draft?.wakeTime ?: alarm?.schedule?.wakeTime
     val base =
         stored
             ?: wake?.let { time -> WeekPlan(DayOfWeek.entries.associateWith { Night(time) }) }

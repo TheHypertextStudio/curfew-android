@@ -9,12 +9,14 @@ import kotlin.time.Instant
 
 /**
  * Persisted Sunrise schedule and its currently assigned occurrence. [completedThrough]
- * prevents a completed local date from being selected again.
+ * prevents a completed local date from being selected again. [pending] is a saved week that waits
+ * to replace the one in [schedule].
  */
 data class SavedSunriseAlarm(
     val schedule: SunriseSchedule,
     val occurrence: SunriseOccurrence?,
     val completedThrough: LocalDate? = null,
+    val pending: PendingWeek? = null,
 )
 
 /**
@@ -59,11 +61,46 @@ class SunriseScheduleController(
     private val runtime: SunriseScheduleRuntime,
     private val mutex: Mutex = Mutex(),
 ) {
+    /** Saves a person's edit. The parts of it that [changedTo] holds back wait as the pending week. */
     suspend fun save(
         schedule: SunriseSchedule,
         now: Instant,
         zone: TimeZone,
-    ): SavedSunriseAlarm = mutex.withLock { apply(schedule, store.read(), now, zone, requireOccurrence = true) }
+    ): SavedSunriseAlarm =
+        mutex.withLock {
+            val previous = store.read()?.startingDueWeek(now)
+            val change = schedule.week?.let { previous?.changedTo(it, now) }
+            val next = if (change == null) schedule else schedule.withWeek(change.week)
+            apply(next, change?.pending, previous, now, zone, requireOccurrence = true)
+        }
+
+    /** Turns the saved alarm on or off. A waiting week keeps waiting. Returns null when none is saved. */
+    suspend fun setEnabled(
+        enabled: Boolean,
+        now: Instant,
+        zone: TimeZone,
+    ): SavedSunriseAlarm? =
+        mutex.withLock {
+            val previous = store.read()?.startingDueWeek(now) ?: return@withLock null
+            val next = previous.schedule.copy(enabled = enabled)
+            apply(next, previous.pending, previous, now, zone, requireOccurrence = true)
+        }
+
+    /** Takes the week another device set. It waited there, so it applies here at once. */
+    suspend fun adopt(
+        schedule: SunriseSchedule,
+        now: Instant,
+        zone: TimeZone,
+    ): SavedSunriseAlarm =
+        mutex.withLock {
+            val previous = store.read()?.startingDueWeek(now)
+            val replaced = previous?.schedule?.week
+            val adopted = schedule.week
+            val pending = previous?.pending
+            val moved =
+                if (replaced != null && adopted != null) pending?.movedOnto(replaced, adopted) else pending
+            apply(schedule, moved, previous, now, zone, requireOccurrence = true)
+        }
 
     suspend fun revokeCondition(
         callbackId: String,
@@ -73,18 +110,20 @@ class SunriseScheduleController(
     ) = mutex.withLock {
         val previous = store.read()
         if (previous?.schedule?.callbackId == callbackId && previous.schedule.enabled) {
-            apply(previous.schedule.copy(enabled = false), previous, now, zone, requireOccurrence = false)
+            val next = previous.schedule.copy(enabled = false)
+            apply(next, previous.pending, previous, now, zone, requireOccurrence = false)
         }
         revoke()
     }
 
+    /** Rebuilds the alarm from storage and starts a waiting week whose time has come. */
     suspend fun restore(
         now: Instant,
         zone: TimeZone,
     ): SavedSunriseAlarm? =
         mutex.withLock {
-            val previous = store.read() ?: return@withLock null
-            apply(previous.schedule, previous, now, zone, requireOccurrence = false)
+            val previous = store.read()?.startingDueWeek(now) ?: return@withLock null
+            apply(previous.schedule, previous.pending, previous, now, zone, requireOccurrence = false)
         }
 
     suspend fun consume(campaignId: String): SavedSunriseAlarm? =
@@ -109,6 +148,7 @@ class SunriseScheduleController(
 
     private suspend fun apply(
         schedule: SunriseSchedule,
+        pending: PendingWeek?,
         previous: SavedSunriseAlarm?,
         now: Instant,
         zone: TimeZone,
@@ -133,7 +173,7 @@ class SunriseScheduleController(
                 phase,
                 previous?.completedThrough?.takeIf { sameAlarm },
             )
-        val next = SavedSunriseAlarm(schedule, plan.occurrence, plan.completedThrough)
+        val next = SavedSunriseAlarm(schedule, plan.occurrence, plan.completedThrough, pending)
         if (requireOccurrence && schedule.enabled && plan.occurrence == null) throw FutureAlarmTimeRequired()
         val shouldArm = plan.occurrence != null && phase != SunriseOccurrencePhase.ACTIVE
         if (schedule.enabled && plan.occurrence != null &&

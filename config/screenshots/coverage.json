@@ -164,6 +164,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/DailyAlarmTime.kt": "c2b09096035bcc541b7c4dc16b369b53ded633f0ab389b348ae138d3f61aa378",
     "app/src/main/java/studio/hypertext/curfew/ui/ExpressiveControls.kt": "3392c1680728f924b3deaa6ed0bd1aba48417877fab3ff4ef25dab1c438835dc",
     "app/src/main/java/studio/hypertext/curfew/ui/FirstUseLoadErrorScreen.kt": "8b47cf47fab0dd57ac2b44901aa63ae73e684c3682668e08ace5fde8249f7928",
+    "app/src/main/java/studio/hypertext/curfew/ui/LaterTimesNotice.kt": "92a70d33fb245e7ed000234f396a30857dad687d4ac228bb2b6561c119571ce1",
     "app/src/main/java/studio/hypertext/curfew/ui/NavigationBarScrollState.kt": "9fcfcb57b9959bceb85621c1d19a9d3d9833a6d210a3b9e29c844d51afc2b128",
     "app/src/main/java/studio/hypertext/curfew/ui/NightEditor.kt": "97461f1e99154e72c22331d100268a2fc98987ff35451347ace261a8a8d52762",
     "app/src/main/java/studio/hypertext/curfew/ui/PalettePreviewGrid.kt": "583a797f9328b383ea830e0506b79d4837def6fff806cb87060c6741e6a1772a",
@@ -193,7 +194,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseDailyScreen.kt": "19b49ca1ff1e1340b77716665a78c36d1ed248de87b79a564ad02c1be7d66446",
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseDailyStage.kt": "91222302031ec8e4cb8447f030caab73cd5f11bb823013950cb8d7419453906d",
     "app/src/main/java/studio/hypertext/curfew/ui/SunriseScenery.kt": "dcb589d39fbe44445f2487e1c202d597fd99c03f46e7418f8da8a6de7ad807ef",
-    "app/src/main/java/studio/hypertext/curfew/ui/SunriseScheduleEditor.kt": "ab58b5c76b602ba425b22f47bd065a322e3d1d8961edf631710facc915c3759a",
+    "app/src/main/java/studio/hypertext/curfew/ui/SunriseScheduleEditor.kt": "9f9463bd115407dce05548c5580196ee71428516850c54a230a317f2d4752d15",
     "app/src/main/java/studio/hypertext/curfew/ui/WeekChart.kt": "6cbec04b89eaa61baf9317ba4268b88023e757774e6e84c0643b269d199415d0",
     "app/src/main/java/studio/hypertext/curfew/ui/WeekChartGestures.kt": "93bca10c3612ea9fa1e8c404ee5771b07c1bab8aab4bc3ae0a3b5a50e943562d",
     "app/src/main/java/studio/hypertext/curfew/ui/WelcomeNavRoutes.kt": "bea311d692f686e061032efabc615c0d6f89be9a207f635bfaf2a769e9ed422e",
@@ -232,7 +233,7 @@
     "app/src/main/java/studio/hypertext/curfew/ui/theme/CurfewAppearance.kt": "c022b33214b27246589dd7bf587a114840e76f397f49942c9e84738e6d4cfce2",
     "app/src/main/java/studio/hypertext/curfew/ui/theme/Theme.kt": "ff52df4d5311025ca89e940fb7840f6ff233959b69f2d5f59d3991b75dfc48e8",
     "app/src/main/java/studio/hypertext/curfew/ui/theme/Type.kt": "d777de48b9eb016992bebc1a0e9981e12bb32ebf81ed614d98169dbdfd39141b",
-    "app/src/main/res/values/strings.xml": "9220544becbaf168a8d2afac949559587f6dba0927e1cacdd7e2308ff291b1b3",
+    "app/src/main/res/values/strings.xml": "eb44cef5af9290b4393a3beb50edbdbe2665c599bb508bd5506f8eb5d7287ae0",
     "app/src/screenshotTest/kotlin/studio/hypertext/curfew/screenshots/CatalogFixtures.kt": "b442bcc7d0d8a2e5e9e2ef34174e96bb38c040d20dd75d2a9f825337e0334c92"
   },
   "notes": [

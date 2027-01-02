@@ -8,6 +8,7 @@ import android.os.SystemClock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import studio.hypertext.curfew.alarm.BedtimeWindow
+import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.bedtimeWindow
 import studio.hypertext.curfew.enforcement.EnforcementPreferences
@@ -22,8 +23,8 @@ import kotlin.uuid.Uuid
 
 /**
  * Turns the saved week's bedtimes into protection sessions. It starts the night that is running
- * and arms one alarm for the next bedtime. Call [apply] whenever the schedule is saved or
- * restored, and when that alarm fires.
+ * and arms one alarm for the next bedtime and one for the start of a waiting week. Call [apply]
+ * whenever the schedule is saved or restored, and when either alarm fires.
  */
 internal class ScheduledBedtime(
     context: Context,
@@ -32,13 +33,15 @@ internal class ScheduledBedtime(
     private val alarms = this.context.getSystemService(AlarmManager::class.java)
 
     suspend fun apply(
-        schedule: SunriseSchedule?,
+        alarm: SavedSunriseAlarm?,
         now: Instant = Clock.System.now(),
         zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
     ) {
+        val schedule = alarm?.schedule
         val window = schedule?.bedtimeWindow(now, zone)
         if (window != null && now in window) start(window, now)
-        arm(schedule, window, now, zone)
+        arm(NEXT_BEDTIME, nextBedtime(schedule, window, now, zone))
+        arm(WEEK_START, alarm?.pending?.startsAt)
     }
 
     private suspend fun start(
@@ -68,35 +71,41 @@ internal class ScheduledBedtime(
         if (started) UsageAccessEnforcementService.sync(context)
     }
 
-    private fun arm(
+    private fun nextBedtime(
         schedule: SunriseSchedule?,
         window: BedtimeWindow?,
         now: Instant,
         zone: TimeZone,
+    ): Instant? {
+        if (window == null || window.startsAt > now) return window?.startsAt
+        // During a night, the next bedtime is the one after this night ends.
+        return schedule?.bedtimeWindow(window.endsAt, zone)?.startsAt
+    }
+
+    /** Sets the alarm named [requestCode] to restore the schedule [at] that time, or clears it. */
+    private fun arm(
+        requestCode: Int,
+        at: Instant?,
     ) {
         val intent =
             PendingIntent.getBroadcast(
                 context,
-                REQUEST_CODE,
+                requestCode,
                 Intent(context, BedtimeReceiver::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-        // During a night, the next bedtime is the one after this night ends.
-        val next =
-            window?.let {
-                if (it.startsAt > now) it else schedule?.bedtimeWindow(it.endsAt, zone)
-            }
-        if (next == null) {
+        if (at == null) {
             alarms.cancel(intent)
         } else if (alarms.canScheduleExactAlarms()) {
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.startsAt.toEpochMilliseconds(), intent)
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilliseconds(), intent)
         } else {
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.startsAt.toEpochMilliseconds(), intent)
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilliseconds(), intent)
         }
     }
 
     private companion object {
-        const val REQUEST_CODE = 0x42454454
+        const val NEXT_BEDTIME = 0x42454454
+        const val WEEK_START = 0x5745454B
         const val CONSENT_REVISION = 1
         const val SECONDS_PER_MINUTE = 60L
     }

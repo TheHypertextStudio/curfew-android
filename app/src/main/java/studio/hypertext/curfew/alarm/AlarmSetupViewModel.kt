@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -124,11 +123,7 @@ internal class AlarmSetupViewModel
 
         fun saveAlarm(schedule: SunriseSchedule) = runSave { scheduler.save(schedule) }
 
-        fun toggleAlarm(enabled: Boolean) =
-            runSave {
-                val schedule = scheduler.state.first()?.schedule ?: return@runSave
-                scheduler.save(schedule.copy(enabled = enabled))
-            }
+        fun toggleAlarm(enabled: Boolean) = runSave { scheduler.setEnabled(enabled) }
 
         private fun runSave(operation: suspend () -> Unit) {
             // Writing a schedule while the saved one is unreadable could replace an alarm the

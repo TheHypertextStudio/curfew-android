@@ -52,6 +52,10 @@ notification's "End early" button opens this question in Curfew. A session that
 Curfew cannot enforce (access turned off) blocks nothing, so it still ends at
 once from the app and records no reason.
 
+Moving a scheduled bedtime later or removing it waits 24 hours after it is saved
+(`SavedSunriseAlarm.changedTo`). A session that has started keeps its end time
+whatever the schedule becomes. Turning the whole alarm off has no wait.
+
 Covering an app does not stop its picture-in-picture window. YouTube shrinks
 into picture-in-picture when the block screen covers it, and only an
 accessibility service can close that window. The block screen therefore holds

@@ -12,10 +12,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import studio.hypertext.curfew.alarm.PendingWeek
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.SunriseScheduleStore
+import studio.hypertext.curfew.alarm.WeekPlan
 import studio.hypertext.curfew.alarm.WeeklyTimes
 import kotlin.time.Instant
 
@@ -47,6 +49,10 @@ class SunriseAlarmPreferences(
                 preferences[STARTS_AT] = it.startsAt.toString()
             }
             alarm.completedThrough?.let { preferences[COMPLETED_THROUGH] = it.toString() }
+            alarm.pending?.let {
+                preferences[PENDING_WEEK] = it.week.encode()
+                preferences[PENDING_STARTS_AT] = it.startsAt.toString()
+            }
         }
     }
 
@@ -79,6 +85,9 @@ class SunriseAlarmPreferences(
             schedule,
             occurrence,
             preferences[COMPLETED_THROUGH]?.let(LocalDate::parse),
+            preferences[PENDING_WEEK]?.let {
+                PendingWeek(WeekPlan.decode(it), Instant.parse(requireNotNull(preferences[PENDING_STARTS_AT])))
+            },
         )
     }
 
@@ -95,5 +104,7 @@ class SunriseAlarmPreferences(
         val OCCURRENCE_DATE = stringPreferencesKey("occurrence_date")
         val STARTS_AT = stringPreferencesKey("starts_at")
         val COMPLETED_THROUGH = stringPreferencesKey("completed_through")
+        val PENDING_WEEK = stringPreferencesKey("pending_week")
+        val PENDING_STARTS_AT = stringPreferencesKey("pending_starts_at")
     }
 }

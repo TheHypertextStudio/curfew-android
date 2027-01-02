@@ -137,7 +137,7 @@ internal fun androidScheduleSynchronizer(
         week =
             AlarmSharedWeekStore(
                 readAlarm = { scheduler.saved()?.schedule },
-                saveAlarm = { scheduler.save(it) },
+                saveAlarm = { scheduler.adopt(it) },
                 readAgreed = preferences::sharedWeek,
                 writeAgreed = preferences::recordSharedWeek,
             ),

@@ -18,6 +18,7 @@ import studio.hypertext.curfew.alarm.SunriseOccurrencePhase
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.SunriseScheduleController
 import studio.hypertext.curfew.alarm.SunriseScheduleLock
+import studio.hypertext.curfew.alarm.startingDueWeek
 import studio.hypertext.curfew.callback.CallbackPollScheduler
 import studio.hypertext.curfew.callback.callbackPollScheduler
 import studio.hypertext.curfew.checkin.CheckInCatalog
@@ -99,7 +100,27 @@ internal class SunriseScheduler(
         zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
     ): SavedSunriseAlarm =
         withContext(ioDispatcher) {
-            controller.save(schedule, now, zone).also { bedtime.apply(it.schedule, now, zone) }
+            controller.save(schedule, now, zone).also { bedtime.apply(it, now, zone) }
+        }
+
+    /** Turns the saved alarm on or off without changing its week. */
+    suspend fun setEnabled(
+        enabled: Boolean,
+        now: Instant = Clock.System.now(),
+        zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
+    ): SavedSunriseAlarm? =
+        withContext(ioDispatcher) {
+            controller.setEnabled(enabled, now, zone)?.also { bedtime.apply(it, now, zone) }
+        }
+
+    /** Takes the week another of the account's devices set. */
+    suspend fun adopt(
+        schedule: SunriseSchedule,
+        now: Instant = Clock.System.now(),
+        zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
+    ): SavedSunriseAlarm =
+        withContext(ioDispatcher) {
+            controller.adopt(schedule, now, zone).also { bedtime.apply(it, now, zone) }
         }
 
     override suspend fun revokeCondition(
@@ -107,7 +128,7 @@ internal class SunriseScheduler(
         revoke: suspend () -> Unit,
     ) = withContext(ioDispatcher) {
         controller.revokeCondition(id, Clock.System.now(), TimeZoneContext.System.currentTimeZone(), revoke)
-        bedtime.apply(preferences.read()?.schedule)
+        bedtime.apply(preferences.read())
     }
 
     suspend fun restore(
@@ -116,7 +137,7 @@ internal class SunriseScheduler(
     ): SavedSunriseAlarm? =
         withContext(ioDispatcher) {
             // Bedtime does not depend on whether the morning alarm can still be armed.
-            bedtime.apply(preferences.read()?.schedule, now, zone)
+            bedtime.apply(preferences.read()?.startingDueWeek(now), now, zone)
             controller.restore(now, zone)
         }
 
@@ -136,8 +157,7 @@ internal class SunriseScheduler(
                 ?.startsAt
         }
 
-    suspend fun consume(campaignId: String): SavedSunriseAlarm? =
-        withContext(ioDispatcher) { controller.consume(campaignId) }
+    suspend fun consume(campaignId: String): SavedSunriseAlarm? = withContext(ioDispatcher) { controller.consume(campaignId) }
 
     suspend fun completeOccurrence(campaignId: String) =
         withContext(ioDispatcher) {

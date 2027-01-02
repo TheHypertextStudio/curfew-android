@@ -12,7 +12,10 @@ import studio.hypertext.curfew.di.goAsyncBounded
 import studio.hypertext.curfew.di.suspendRunCatching
 import javax.inject.Inject
 
-/** Fires at a scheduled bedtime. Restoring the schedule starts the night and arms the next one. */
+/**
+ * Fires at a scheduled bedtime and when a waiting week starts. Restoring the schedule starts whichever
+ * is due and arms the next one.
+ */
 @AndroidEntryPoint
 class BedtimeReceiver : BroadcastReceiver() {
     @Inject @ApplicationScope

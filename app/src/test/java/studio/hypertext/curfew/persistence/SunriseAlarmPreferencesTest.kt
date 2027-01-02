@@ -19,9 +19,11 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import studio.hypertext.curfew.alarm.PendingWeek
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseSchedule
+import studio.hypertext.curfew.alarm.WeekPlan
 import java.io.File
 import kotlin.time.Instant
 
@@ -90,6 +92,18 @@ class SunriseAlarmPreferencesTest {
 
             withStore(file) { it.write(alarm) }
             withStore(file) { assertEquals(alarm, it.read()) }
+        }
+
+    @Test
+    fun `reopening storage keeps a week that waits to start`() =
+        runBlocking {
+            val file = File(directory.root, "pending.preferences_pb")
+            val alarm = SavedSunriseAlarm(schedule, occurrence, null, PendingWeek(WeekPlan.NEW, occurrence.startsAt))
+
+            withStore(file) { it.write(alarm) }
+            withStore(file) { assertEquals(alarm, it.read()) }
+            withStore(file) { it.write(alarm.copy(pending = null)) }
+            withStore(file) { assertNull(it.read()?.pending) }
         }
 
     @Test

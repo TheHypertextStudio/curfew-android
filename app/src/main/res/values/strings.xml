@@ -72,6 +72,8 @@
     <string name="daily_recurrence_every_day">Every day</string>
     <string name="daily_recurrence_weekdays">Monday–Friday</string>
     <string name="daily_occurrence_state">%1$s, %2$s</string>
+    <string name="schedule_later_times_start">Later times and days off start %1$s.</string>
+    <string name="schedule_later_times_wait">Later times and days off start 24 hours after you save.</string>
     <string name="system_destination_unavailable">Couldn’t open this screen on your device.</string>
     <string name="accessibility_service_description">Interrupts the apps you choose during bedtime and focus blocks. Only sees which app is open while bedtime or focus is on. Never reads screen contents, collects keystrokes, or transmits activity.</string>
     <string name="enforcement_watch_channel_name">Work-block watcher</string>

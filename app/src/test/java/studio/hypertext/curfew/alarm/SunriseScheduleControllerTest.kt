@@ -14,6 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -269,6 +270,64 @@ class SunriseScheduleControllerTest {
 
             assertEquals(replacement.nextOccurrence(now, zone), saved.occurrence)
             assertNull(saved.completedThrough)
+        }
+
+    @Test
+    fun `a later alarm rings at its old time until its wait is over`() =
+        runBlocking {
+            initial()
+            val later = schedule.copy(wakeTime = LocalTime(8, 0))
+
+            val saved = controller.save(later, now, zone)
+
+            assertEquals(schedule.wakeTime, saved.schedule.wakeTime)
+            assertEquals(occurrence, saved.occurrence)
+            assertEquals(saved, controller.restore(now + 23.hours, zone))
+
+            runtime.phases[occurrence.campaignId] = SunriseOccurrencePhase.FINISHED
+            controller.consume(occurrence.campaignId)
+            val started = requireNotNull(controller.restore(now + 24.hours, zone))
+            assertEquals(later, started.schedule)
+            assertNull(started.pending)
+            assertEquals(later.nextOccurrence(now + 24.hours, zone), started.occurrence)
+        }
+
+    @Test
+    fun `turning the alarm off and on keeps the later week waiting`() =
+        runBlocking {
+            initial()
+            val pending = controller.save(schedule.copy(wakeTime = LocalTime(8, 0)), now, zone).pending
+
+            controller.setEnabled(false, now, zone)
+            val on = requireNotNull(controller.setEnabled(true, now, zone))
+
+            assertNotNull(pending)
+            assertEquals(pending, on.pending)
+            assertEquals(schedule, on.schedule)
+        }
+
+    @Test
+    fun `a new check-in applies at once while a later alarm waits`() =
+        runBlocking {
+            initial()
+
+            val edited = schedule.copy(wakeTime = LocalTime(8, 0), callbackId = "callback-2")
+            val saved = controller.save(edited, now, zone)
+
+            assertEquals(schedule.copy(callbackId = "callback-2"), saved.schedule)
+            assertEquals("callback-2", runtime.scheduled[occurrence.campaignId]?.second)
+        }
+
+    @Test
+    fun `a week from another device applies at once`() =
+        runBlocking {
+            initial()
+            val later = schedule.copy(wakeTime = LocalTime(8, 0))
+
+            val saved = controller.adopt(later, now, zone)
+
+            assertEquals(later, saved.schedule)
+            assertNull(saved.pending)
         }
 
     private fun initial(): SavedSunriseAlarm {
