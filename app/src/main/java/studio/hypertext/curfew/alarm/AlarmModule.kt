@@ -2,7 +2,6 @@ package studio.hypertext.curfew.alarm
 
 import android.content.Context
 import android.os.SystemClock
-import android.provider.Settings
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -13,6 +12,7 @@ import studio.hypertext.curfew.platform.AndroidAlarmReadiness
 import studio.hypertext.curfew.platform.AndroidAlarmSoundPreview
 import studio.hypertext.curfew.platform.BootIdProvider
 import studio.hypertext.curfew.platform.SunriseScheduler
+import studio.hypertext.curfew.platform.currentBootId
 import studio.hypertext.curfew.readiness.AlarmSoundOutput
 import studio.hypertext.curfew.ui.NextAlarmTransition
 import javax.inject.Singleton
@@ -30,10 +30,7 @@ object AlarmModule {
     @Singleton
     fun provideBootIdProvider(
         @ApplicationContext context: Context,
-    ): BootIdProvider =
-        BootIdProvider {
-            "boot-${Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)}"
-        }
+    ): BootIdProvider = BootIdProvider { context.currentBootId() }
 
     @Provides
     internal fun provideNextAlarmTransition(bootId: BootIdProvider): NextAlarmTransition =

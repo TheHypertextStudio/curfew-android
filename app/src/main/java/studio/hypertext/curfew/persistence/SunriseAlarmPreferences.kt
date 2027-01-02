@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
@@ -17,6 +18,7 @@ import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.SunriseScheduleStore
+import studio.hypertext.curfew.alarm.WaitEnd
 import studio.hypertext.curfew.alarm.WeekPlan
 import studio.hypertext.curfew.alarm.WeeklyTimes
 import kotlin.time.Instant
@@ -51,7 +53,10 @@ class SunriseAlarmPreferences(
             alarm.completedThrough?.let { preferences[COMPLETED_THROUGH] = it.toString() }
             alarm.pending?.let {
                 preferences[PENDING_WEEK] = it.week.encode()
-                preferences[PENDING_STARTS_AT] = it.startsAt.toString()
+                it.lock?.let { lock -> preferences[PENDING_LOCK] = lock.encode() }
+                preferences[PENDING_END] = it.end.at.toString()
+                preferences[PENDING_ELAPSED] = it.end.elapsedMillis
+                preferences[PENDING_BOOT] = it.end.bootId
             }
         }
     }
@@ -85,11 +90,23 @@ class SunriseAlarmPreferences(
             schedule,
             occurrence,
             preferences[COMPLETED_THROUGH]?.let(LocalDate::parse),
-            preferences[PENDING_WEEK]?.let {
-                PendingWeek(WeekPlan.decode(it), Instant.parse(requireNotNull(preferences[PENDING_STARTS_AT])))
-            },
+            decodePending(preferences),
         )
     }
+
+    private fun decodePending(preferences: Preferences): PendingWeek? =
+        preferences[PENDING_WEEK]?.let { week ->
+            PendingWeek(
+                week = WeekPlan.decode(week),
+                lock = preferences[PENDING_LOCK]?.let(WeekPlan::decode),
+                end =
+                    WaitEnd(
+                        at = Instant.parse(requireNotNull(preferences[PENDING_END])),
+                        elapsedMillis = requireNotNull(preferences[PENDING_ELAPSED]),
+                        bootId = requireNotNull(preferences[PENDING_BOOT]),
+                    ),
+            )
+        }
 
     private companion object {
         val SCHEDULE_ID = stringPreferencesKey("schedule_id")
@@ -105,6 +122,9 @@ class SunriseAlarmPreferences(
         val STARTS_AT = stringPreferencesKey("starts_at")
         val COMPLETED_THROUGH = stringPreferencesKey("completed_through")
         val PENDING_WEEK = stringPreferencesKey("pending_week")
-        val PENDING_STARTS_AT = stringPreferencesKey("pending_starts_at")
+        val PENDING_LOCK = stringPreferencesKey("pending_lock")
+        val PENDING_END = stringPreferencesKey("pending_end")
+        val PENDING_ELAPSED = longPreferencesKey("pending_elapsed")
+        val PENDING_BOOT = stringPreferencesKey("pending_boot")
     }
 }

@@ -39,6 +39,7 @@ import studio.hypertext.curfew.enforcement.EnforcementSession
 import studio.hypertext.curfew.enforcement.EnforcementSessionState
 import studio.hypertext.curfew.enforcement.PickableApp
 import studio.hypertext.curfew.enforcement.ProtectionAvailability
+import kotlin.time.Instant
 
 /** Largest text scale at which an unfolded phone still has room for both Bedtime columns. */
 private const val SIDE_BY_SIDE_MAX_FONT_SCALE = 1.3f
@@ -66,6 +67,7 @@ internal fun BedtimeProtectionScreen(
     onAllowSlowerMode: () -> Unit = {},
     pickerSource: AppPickerSource = AppPickerSource(emptyList()),
     stopQuestion: (@Composable () -> Unit)? = null,
+    removedAppsHeldUntil: Instant? = null,
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
     if (picking) {
@@ -96,6 +98,7 @@ internal fun BedtimeProtectionScreen(
             onAllowSlowerMode = onAllowSlowerMode,
             pickerSource = pickerSource,
             stopQuestion = stopQuestion,
+            removedAppsHeldUntil = removedAppsHeldUntil,
         )
     }
     CurfewSupportingPaneLayout(
@@ -153,6 +156,7 @@ private fun ColumnScope.BedtimeNowCards(
     onAllowSlowerMode: () -> Unit,
     pickerSource: AppPickerSource,
     stopQuestion: (@Composable () -> Unit)?,
+    removedAppsHeldUntil: Instant?,
 ) {
     val buttonWidth = if (besideRail) Modifier else Modifier.fillMaxWidth()
     if (interceptedPackage != null) {
@@ -334,6 +338,7 @@ private fun ColumnScope.BedtimeNowCards(
                 summary = AppPickerModel.summary("Interrupting", chosenApps, pickerSource.apps),
                 onEdit = onPickApps,
             )
+            WaitNotice(R.string.bedtime_removed_apps_wait, removedAppsHeldUntil)
         }
     }
 }

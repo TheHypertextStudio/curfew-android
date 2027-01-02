@@ -222,6 +222,7 @@ internal fun DailyAlarmCard(
                     )
                 }
                 DailyAlarmTimeRow(alarm, saved, complete, canArm, busy, metrics, onEdit, onToggle)
+                BedtimesStopNotice(alarm)
                 if (saved.onceDate == null) {
                     DailyWeekdayRow(saved.weekdays, metrics)
                 }

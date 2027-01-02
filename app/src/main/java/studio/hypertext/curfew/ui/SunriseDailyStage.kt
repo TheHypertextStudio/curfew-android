@@ -90,7 +90,10 @@ internal fun DailyAlarmStage(
                     .padding(CurfewSpacing.SectionPadding),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                DailyStageHeader(alarm, canArm, busy, onToggle)
+                Column {
+                    DailyStageHeader(alarm, canArm, busy, onToggle)
+                    BedtimesStopNotice(alarm)
+                }
                 DailyStageTime(alarm, timeSize, onEdit)
                 Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.PaneGap)) {
                     DailyStageDays(alarm, metrics)

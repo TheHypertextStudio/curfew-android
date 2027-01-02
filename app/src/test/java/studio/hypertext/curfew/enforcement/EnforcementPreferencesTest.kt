@@ -105,7 +105,7 @@ class EnforcementPreferencesTest {
             val file = File(directory.root, "config.preferences_pb")
             withStore(file) { store ->
                 store.setConsentRevision(3)
-                store.setChosenApps(setOf("app.one", "app.two"))
+                store.setChosenApps(setOf("app.one", "app.two"), 0L, 0L)
 
                 assertEquals(3, store.readConsentRevision())
                 assertEquals(setOf("app.one", "app.two"), store.readChosenApps())

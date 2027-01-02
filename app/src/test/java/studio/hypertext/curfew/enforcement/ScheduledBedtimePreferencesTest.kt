@@ -8,12 +8,15 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import kotlin.time.Instant
 
 /** Covers when a scheduled night may start a session in the real DataStore. */
 class ScheduledBedtimePreferencesTest {
@@ -47,7 +50,7 @@ class ScheduledBedtimePreferencesTest {
     @Test
     fun `a night that was ended early does not start again`() =
         runBlocking {
-            val store = store().apply { setChosenApps(setOf("com.example.video")) }
+            val store = store().apply { setChosenApps(setOf("com.example.video"), 0L, 0L) }
 
             assertTrue(store.startScheduledBedtime(morning, night))
             store.emergencyStop()
@@ -60,5 +63,30 @@ class ScheduledBedtimePreferencesTest {
     fun `a night with no chosen apps starts nothing`() =
         runBlocking {
             assertFalse(store().startScheduledBedtime(morning, night))
+        }
+
+    @Test
+    fun `a night still blocks an app removed just before it`() =
+        runBlocking {
+            val store = store()
+            store.setChosenApps(setOf("com.example.video"), 0L, 0L)
+            store.setChosenApps(emptySet(), 0L, 0L)
+
+            assertTrue(store.startScheduledBedtime(morning, night))
+            assertEquals(setOf("com.example.video"), store.readSession()?.chosenAppPackages)
+        }
+
+    @Test
+    fun `a night kept out by another session is tried again when that session ends`() =
+        runBlocking {
+            val store = store().apply { setChosenApps(setOf("com.example.video"), 0L, 0L) }
+            val now = Instant.fromEpochMilliseconds(0L)
+            store.saveSession(night.copy(sessionId = "focus", durationMinutes = 60, wallClockExpiryEpochMs = 3_600_000L))
+
+            assertFalse(store.startScheduledBedtime(morning, night))
+            assertEquals(Instant.fromEpochMilliseconds(3_600_000L), store.bedtimeRetryAt(morning, now))
+            store.emergencyStop()
+            assertTrue(store.startScheduledBedtime(morning, night))
+            assertNull(store.bedtimeRetryAt(morning, now))
         }
 }

@@ -15,6 +15,7 @@ import org.junit.Test
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
 import studio.hypertext.curfew.alarm.PendingWeek
 import studio.hypertext.curfew.alarm.SunriseSchedule
+import studio.hypertext.curfew.alarm.WaitEnd
 import studio.hypertext.curfew.alarm.week
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -102,7 +103,10 @@ class SunriseScheduleEditorInstrumentedTest : SunriseEditorTestBase() {
                     canArm = true,
                     busy = false,
                     error = null,
-                    onSave = { saved.value = alarm.copy(pending = PendingWeek(requireNotNull(it.week), startsAt)) },
+                    onSave = {
+                        val end = WaitEnd(startsAt, 0, "boot-1")
+                        saved.value = alarm.copy(pending = PendingWeek(requireNotNull(it.week), lock = null, end = end))
+                    },
                     onFinishSetup = {},
                 )
             }

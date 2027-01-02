@@ -11,7 +11,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.hypertext.curfew.alarm.Night
 import studio.hypertext.curfew.alarm.SharedDay
-import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.WeekPlan
 import studio.hypertext.curfew.alarm.sharedOver
 import studio.hypertext.curfew.protocols.AccountDeviceEnrollment
@@ -152,18 +151,6 @@ class ScheduleSynchronizerTest {
             phone.outboxBlocked = false
             phone.sync()
             assertTrue(phone.id in records)
-        }
-
-    @Test
-    fun onlyARepeatingAlarmThatIsOnIsShared() =
-        runBlocking {
-            val alarm = SunriseSchedule("id", LocalTime(7, 0), null, setOf(DayOfWeek.MONDAY), enabled = false)
-            var saved = alarm
-            val store = AlarmSharedWeekStore({ saved }, { saved = it }, { null }, {})
-
-            assertNull(store.localPlan())
-            saved = alarm.copy(enabled = true)
-            assertEquals(WeekPlan(mapOf(DayOfWeek.MONDAY to Night(LocalTime(7, 0)))), store.localPlan())
         }
 
     /** Stores the week another device wrote before these two signed in. */

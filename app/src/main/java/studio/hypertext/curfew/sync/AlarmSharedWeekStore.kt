@@ -1,6 +1,5 @@
 package studio.hypertext.curfew.sync
 
-import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.WeekPlan
 import kotlin.time.Instant
 
@@ -9,20 +8,14 @@ import kotlin.time.Instant
  * turning the alarm off or setting it for one night never changes another device.
  */
 internal class AlarmSharedWeekStore(
-    private val readAlarm: suspend () -> SunriseSchedule?,
-    private val saveAlarm: suspend (SunriseSchedule) -> Unit,
+    private val readWeek: suspend () -> WeekPlan?,
+    private val adoptWeek: suspend (WeekPlan) -> Unit,
     private val readAgreed: suspend () -> String?,
     private val writeAgreed: suspend (String) -> Unit,
 ) : SharedWeekStore {
-    override suspend fun localPlan(): WeekPlan? =
-        readAlarm()
-            ?.takeIf { it.enabled && it.weekdays.isNotEmpty() }
-            ?.let { WeekPlan.of(it.wakeTime, it.weekdays, it.times) }
+    override suspend fun localPlan(): WeekPlan? = readWeek()
 
-    override suspend fun adopt(plan: WeekPlan) {
-        val schedule = readAlarm() ?: return
-        saveAlarm(schedule.copy(wakeTime = plan.usualWake, weekdays = plan.days, times = plan.times))
-    }
+    override suspend fun adopt(plan: WeekPlan) = adoptWeek(plan)
 
     override suspend fun agreed(): AgreedWeek? =
         readAgreed()?.let { text ->

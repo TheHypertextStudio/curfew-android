@@ -11,6 +11,7 @@ import studio.hypertext.curfew.alarm.BedtimeWindow
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.bedtimeWindow
+import studio.hypertext.curfew.alarm.lockSchedule
 import studio.hypertext.curfew.enforcement.EnforcementPreferences
 import studio.hypertext.curfew.enforcement.EnforcementPurpose
 import studio.hypertext.curfew.enforcement.EnforcementSession
@@ -30,6 +31,7 @@ internal class ScheduledBedtime(
     context: Context,
 ) {
     private val context = context.applicationContext
+    private val preferences = EnforcementPreferences(context)
     private val alarms = this.context.getSystemService(AlarmManager::class.java)
 
     suspend fun apply(
@@ -37,11 +39,15 @@ internal class ScheduledBedtime(
         now: Instant = Clock.System.now(),
         zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
     ) {
-        val schedule = alarm?.schedule
+        // The nights that block can outlast the alarm they were saved with.
+        val schedule = alarm?.lockSchedule
         val window = schedule?.bedtimeWindow(now, zone)
+        preferences.settleHeldApps(context.deviceClock(now))
         if (window != null && now in window) start(window, now)
-        arm(NEXT_BEDTIME, nextBedtime(schedule, window, now, zone))
-        arm(WEEK_START, alarm?.pending?.startsAt)
+        // A session that was already running can end before the night does.
+        val retry = window?.takeIf { now in it }?.let { preferences.bedtimeRetryAt(it.morning, now) }
+        arm(NEXT_BEDTIME, retry ?: nextBedtime(schedule, window, now, zone))
+        arm(WEEK_START, alarm?.pending?.end?.at)
     }
 
     private suspend fun start(
@@ -54,7 +60,7 @@ internal class ScheduledBedtime(
                 .inWholeMinutes
                 .toInt()
         val started =
-            EnforcementPreferences(context).startScheduledBedtime(
+            preferences.startScheduledBedtime(
                 window.morning,
                 EnforcementSession(
                     sessionId = Uuid.random().toString(),

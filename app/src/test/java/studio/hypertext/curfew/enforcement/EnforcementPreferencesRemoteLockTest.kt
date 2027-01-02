@@ -39,7 +39,7 @@ class EnforcementPreferencesRemoteLockTest {
             withStore(file) { prefs ->
                 assertNull(prefs.applyRemoteLock(nowMs + 1_800_000L, nowMs, elapsedMs))
 
-                prefs.setChosenApps(setOf("com.example.social"))
+                prefs.setChosenApps(setOf("com.example.social"), 0L, 0L)
                 val firstExpiry = prefs.applyRemoteLock(nowMs + 1_800_000L, nowMs, elapsedMs)
                 assertEquals(nowMs + 1_800_000L, firstExpiry)
                 val started = prefs.readSession()

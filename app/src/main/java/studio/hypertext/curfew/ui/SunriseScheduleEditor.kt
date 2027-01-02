@@ -126,7 +126,7 @@ internal fun SunriseScheduleEditor(
         },
     ) {
         NightEditor(plan, selected, editable, onChange = { planText = it.encode() })
-        if (!isSetup) LaterTimesNotice(alarm, plan)
+        if (!isSetup) LooserWeekNotice(alarm, plan)
         if (savedSnapshot) {
             TaskMessage(
                 if (unsavedChanges) "Previous changes saved. You have unsaved changes." else "Alarm saved.",

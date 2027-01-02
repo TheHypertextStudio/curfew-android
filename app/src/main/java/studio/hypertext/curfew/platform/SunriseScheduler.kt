@@ -18,7 +18,9 @@ import studio.hypertext.curfew.alarm.SunriseOccurrencePhase
 import studio.hypertext.curfew.alarm.SunriseSchedule
 import studio.hypertext.curfew.alarm.SunriseScheduleController
 import studio.hypertext.curfew.alarm.SunriseScheduleLock
-import studio.hypertext.curfew.alarm.startingDueWeek
+import studio.hypertext.curfew.alarm.WeekPlan
+import studio.hypertext.curfew.alarm.sharedWeek
+import studio.hypertext.curfew.alarm.withWeek
 import studio.hypertext.curfew.callback.CallbackPollScheduler
 import studio.hypertext.curfew.callback.callbackPollScheduler
 import studio.hypertext.curfew.checkin.CheckInCatalog
@@ -92,7 +94,7 @@ internal class SunriseScheduler(
         }
     }
 
-    private val controller by lazy { SunriseScheduleController(preferences, runtime, SunriseScheduleLock.mutex) }
+    private val controller by lazy { SunriseScheduleController(preferences, runtime, this.context::deviceClock, SunriseScheduleLock.mutex) }
 
     suspend fun save(
         schedule: SunriseSchedule,
@@ -103,7 +105,7 @@ internal class SunriseScheduler(
             controller.save(schedule, now, zone).also { bedtime.apply(it, now, zone) }
         }
 
-    /** Turns the saved alarm on or off without changing its week. */
+    /** Turns the saved alarm on or off. Its bedtimes go on for 24 hours after it is turned off. */
     suspend fun setEnabled(
         enabled: Boolean,
         now: Instant = Clock.System.now(),
@@ -115,12 +117,12 @@ internal class SunriseScheduler(
 
     /** Takes the week another of the account's devices set. */
     suspend fun adopt(
-        schedule: SunriseSchedule,
+        week: WeekPlan,
         now: Instant = Clock.System.now(),
         zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
-    ): SavedSunriseAlarm =
+    ): SavedSunriseAlarm? =
         withContext(ioDispatcher) {
-            controller.adopt(schedule, now, zone).also { bedtime.apply(it, now, zone) }
+            controller.adopt(week, now, zone)?.also { bedtime.apply(it, now, zone) }
         }
 
     override suspend fun revokeCondition(
@@ -137,14 +139,14 @@ internal class SunriseScheduler(
     ): SavedSunriseAlarm? =
         withContext(ioDispatcher) {
             // Bedtime does not depend on whether the morning alarm can still be armed.
-            bedtime.apply(preferences.read()?.startingDueWeek(now), now, zone)
+            bedtime.apply(controller.settle(now), now, zone)
             controller.restore(now, zone)
         }
 
     /** The saved alarm, or null before the first one is set. */
     suspend fun saved(): SavedSunriseAlarm? = withContext(ioDispatcher) { preferences.read() }
 
-    /** Resolves the next scheduled wake instant strictly after [after], or null when none is enabled. */
+    /** Resolves the next end of a night strictly after [after], or null when the alarm is off. */
     suspend fun nextScheduledUnlock(
         after: Instant,
         zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
@@ -152,7 +154,7 @@ internal class SunriseScheduler(
         withContext(ioDispatcher) {
             preferences
                 .read()
-                ?.schedule
+                ?.let { saved -> saved.sharedWeek?.let(saved.schedule::withWeek) ?: saved.schedule }
                 ?.nextOccurrence(after, zone)
                 ?.startsAt
         }

@@ -9,6 +9,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonArray
 import studio.hypertext.curfew.account.NativeAccountRecoveryTransport
 import studio.hypertext.curfew.account.NativeDeviceProofAuthenticator
+import studio.hypertext.curfew.alarm.sharedWeek
 import studio.hypertext.curfew.config.ProductionServices
 import studio.hypertext.curfew.persistence.CheckpointRepository
 import studio.hypertext.curfew.persistence.CurfewPreferences
@@ -136,8 +137,8 @@ internal fun androidScheduleSynchronizer(
     return ScheduleSynchronizer(
         week =
             AlarmSharedWeekStore(
-                readAlarm = { scheduler.saved()?.schedule },
-                saveAlarm = { scheduler.adopt(it) },
+                readWeek = { scheduler.saved()?.sharedWeek },
+                adoptWeek = { scheduler.adopt(it) },
                 readAgreed = preferences::sharedWeek,
                 writeAgreed = preferences::recordSharedWeek,
             ),

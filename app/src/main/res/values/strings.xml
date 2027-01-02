@@ -74,6 +74,10 @@
     <string name="daily_occurrence_state">%1$s, %2$s</string>
     <string name="schedule_later_times_start">Later times and days off start %1$s.</string>
     <string name="schedule_later_times_wait">Later times and days off start 24 hours after you save.</string>
+    <string name="schedule_bedtime_end_until">Bedtime keeps its old end until %1$s.</string>
+    <string name="schedule_bedtime_end_wait">Bedtime keeps its old end for 24 hours after you save.</string>
+    <string name="daily_bedtimes_stop">Bedtimes stop %1$s.</string>
+    <string name="bedtime_removed_apps_wait">Scheduled bedtimes block removed apps until %1$s.</string>
     <string name="system_destination_unavailable">Couldn’t open this screen on your device.</string>
     <string name="accessibility_service_description">Interrupts the apps you choose during bedtime and focus blocks. Only sees which app is open while bedtime or focus is on. Never reads screen contents, collects keystrokes, or transmits activity.</string>
     <string name="enforcement_watch_channel_name">Work-block watcher</string>

@@ -59,47 +59,73 @@ internal class FutureAlarmTimeRequired : IllegalArgumentException()
 class SunriseScheduleController(
     private val store: SunriseScheduleStore,
     private val runtime: SunriseScheduleRuntime,
+    private val clockAt: (Instant) -> DeviceClock,
     private val mutex: Mutex = Mutex(),
 ) {
-    /** Saves a person's edit. The parts of it that [changedTo] holds back wait as the pending week. */
+    /** Saves a person's edit. Whatever [changedTo] holds back waits as the pending week. */
     suspend fun save(
         schedule: SunriseSchedule,
         now: Instant,
         zone: TimeZone,
     ): SavedSunriseAlarm =
         mutex.withLock {
-            val previous = store.read()?.startingDueWeek(now)
-            val change = schedule.week?.let { previous?.changedTo(it, now) }
-            val next = if (change == null) schedule else schedule.withWeek(change.week)
-            apply(next, change?.pending, previous, now, zone, requireOccurrence = true)
+            val previous = readAt(now)
+            val proposed = schedule.week
+            if (previous == null || proposed == null) {
+                return@withLock apply(schedule, null, previous, now, zone, requireOccurrence = true)
+            }
+            val change = previous.changedTo(proposed, schedule.enabled)
+            val pending = previous.pendingAfter(change, proposed, clockAt(now))
+            apply(schedule.withWeek(change.week), pending, previous, now, zone, requireOccurrence = true)
         }
 
-    /** Turns the saved alarm on or off. A waiting week keeps waiting. Returns null when none is saved. */
+    /**
+     * Turns the saved alarm on or off. Off stops the alarm at once, while its bedtimes go on for the
+     * wait. Returns null when no alarm is saved.
+     */
     suspend fun setEnabled(
         enabled: Boolean,
         now: Instant,
         zone: TimeZone,
     ): SavedSunriseAlarm? =
         mutex.withLock {
-            val previous = store.read()?.startingDueWeek(now) ?: return@withLock null
-            val next = previous.schedule.copy(enabled = enabled)
-            apply(next, previous.pending, previous, now, zone, requireOccurrence = true)
+            val previous = readAt(now) ?: return@withLock null
+            if (!enabled) return@withLock turnOff(previous, now, zone, requireOccurrence = true)
+            val proposed = previous.editableWeek
+            val change = proposed?.let { previous.changedTo(it, enabled = true) }
+            val schedule = previous.schedule.copy(enabled = true)
+            apply(
+                schedule = if (change == null) schedule else schedule.withWeek(change.week),
+                pending = change?.let { previous.pendingAfter(it, proposed, clockAt(now)) },
+                previous = previous,
+                now = now,
+                zone = zone,
+                requireOccurrence = true,
+            )
         }
 
     /** Takes the week another device set. It waited there, so it applies here at once. */
     suspend fun adopt(
-        schedule: SunriseSchedule,
+        week: WeekPlan,
         now: Instant,
         zone: TimeZone,
-    ): SavedSunriseAlarm =
+    ): SavedSunriseAlarm? =
         mutex.withLock {
-            val previous = store.read()?.startingDueWeek(now)
-            val replaced = previous?.schedule?.week
-            val adopted = schedule.week
-            val pending = previous?.pending
-            val moved =
-                if (replaced != null && adopted != null) pending?.movedOnto(replaced, adopted) else pending
-            apply(schedule, moved, previous, now, zone, requireOccurrence = true)
+            val previous = readAt(now) ?: return@withLock null
+            val next = previous.adopting(week)
+            apply(next.schedule, next.pending, previous, now, zone, requireOccurrence = true)
+        }
+
+    /**
+     * Reads the saved alarm and keeps the end of its wait right after the phone's date or time
+     * changed. Call it before [restore], which writes nothing while the alarm cannot be armed.
+     */
+    suspend fun settle(now: Instant): SavedSunriseAlarm? =
+        mutex.withLock {
+            val saved = store.read()
+            val current = saved?.readOn(clockAt(now))
+            if (current?.pending != null && current != saved) store.write(current)
+            current
         }
 
     suspend fun revokeCondition(
@@ -108,10 +134,9 @@ class SunriseScheduleController(
         zone: TimeZone,
         revoke: suspend () -> Unit,
     ) = mutex.withLock {
-        val previous = store.read()
+        val previous = readAt(now)
         if (previous?.schedule?.callbackId == callbackId && previous.schedule.enabled) {
-            val next = previous.schedule.copy(enabled = false)
-            apply(next, previous.pending, previous, now, zone, requireOccurrence = false)
+            turnOff(previous, now, zone, requireOccurrence = false)
         }
         revoke()
     }
@@ -122,7 +147,7 @@ class SunriseScheduleController(
         zone: TimeZone,
     ): SavedSunriseAlarm? =
         mutex.withLock {
-            val previous = store.read()?.startingDueWeek(now) ?: return@withLock null
+            val previous = readAt(now) ?: return@withLock null
             apply(previous.schedule, previous.pending, previous, now, zone, requireOccurrence = false)
         }
 
@@ -145,6 +170,18 @@ class SunriseScheduleController(
             store.write(completed)
             completed
         }
+
+    private suspend fun readAt(now: Instant): SavedSunriseAlarm? = store.read()?.readOn(clockAt(now))
+
+    private suspend fun turnOff(
+        previous: SavedSunriseAlarm,
+        now: Instant,
+        zone: TimeZone,
+        requireOccurrence: Boolean,
+    ): SavedSunriseAlarm {
+        val pending = previous.pendingAfterTurningOff(clockAt(now))
+        return apply(previous.schedule.copy(enabled = false), pending, previous, now, zone, requireOccurrence)
+    }
 
     private suspend fun apply(
         schedule: SunriseSchedule,

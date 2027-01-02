@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import studio.hypertext.curfew.alarm.DeviceClock
+import studio.hypertext.curfew.platform.currentBootId
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
@@ -34,8 +37,12 @@ val Context.enforcementDataStore by preferencesDataStore(name = "curfew_enforcem
  */
 class EnforcementPreferences(
     private val dataStore: DataStore<Preferences>,
+    private val bootId: () -> String = { "" },
 ) {
-    constructor(context: Context) : this(context.applicationContext.enforcementDataStore)
+    constructor(context: Context) : this(
+        context.applicationContext.enforcementDataStore,
+        context.applicationContext::currentBootId,
+    )
 
     val sessionFlow: Flow<EnforcementSession?> = dataStore.data.map(::decodeSession)
     val chosenAppsFlow: Flow<Set<String>> = dataStore.data.map { it[CONFIG_CHOSEN_APPS] ?: emptySet() }
@@ -117,7 +124,7 @@ class EnforcementPreferences(
                 )
                 effectiveExpiryMs = extendedExpiryMs
             } else {
-                val apps = prefs[CONFIG_CHOSEN_APPS].orEmpty()
+                val apps = blockedApps(prefs, clock(nowEpochMs, nowElapsedMs))
                 if (apps.isEmpty()) return@edit
                 val spanMs = targetExpiryEpochMs - nowEpochMs
                 val durationMinutes = ((spanMs + MS_PER_MINUTE - 1L) / MS_PER_MINUTE).coerceAtLeast(1L).toInt()
@@ -145,7 +152,7 @@ class EnforcementPreferences(
 
     /**
      * Starts [session] for the scheduled night that ends on [morning], with the apps chosen for
-     * bedtime. Returns false, and writes nothing, when that night already started once, when no
+     * bedtime and the ones removed too recently. Returns false, and writes nothing, when that night already started once, when no
      * app is chosen, or while another session is still running. Ending a night early therefore
      * keeps it ended.
      */
@@ -155,7 +162,7 @@ class EnforcementPreferences(
     ): Boolean {
         var started = false
         dataStore.edit { prefs ->
-            val apps = prefs[CONFIG_CHOSEN_APPS].orEmpty()
+            val apps = blockedApps(prefs, clock(session.startEpochMs, session.elapsedRealtimeStartMs))
             val running = decodeSession(prefs)?.isExpired(session.startEpochMs, session.elapsedRealtimeStartMs) == false
             if (prefs[BEDTIME_NIGHT] == morning.toString() || apps.isEmpty() || running) return@edit
             writeSession(prefs, session.copy(chosenAppPackages = apps))
@@ -163,6 +170,20 @@ class EnforcementPreferences(
             started = true
         }
         return started
+    }
+
+    /**
+     * When to try the night that ends on [morning] again, because the session running at [now] kept
+     * it from starting. Returns null when the night has started or nothing else is running.
+     */
+    suspend fun bedtimeRetryAt(
+        morning: LocalDate,
+        now: Instant,
+    ): Instant? {
+        val prefs = dataStore.data.first()
+        if (prefs[BEDTIME_NIGHT] == morning.toString()) return null
+        val running = decodeSession(prefs)?.takeIf { it.state == EnforcementSessionState.ACTIVE }
+        return running?.let { Instant.fromEpochMilliseconds(it.wallClockExpiryEpochMs) }?.takeIf { it > now }
     }
 
     /** Writes every session field into [prefs] inside the caller's edit transaction. */
@@ -366,9 +387,41 @@ class EnforcementPreferences(
 
     suspend fun readChosenApps(): Set<String> = chosenAppsFlow.first()
 
-    suspend fun setChosenApps(apps: Set<String>) {
-        dataStore.edit { it[CONFIG_CHOSEN_APPS] = apps }
+    /** Saves the bedtime list. Scheduled bedtimes keep blocking the apps it drops for 24 hours. */
+    suspend fun setChosenApps(
+        apps: Set<String>,
+        nowEpochMs: Long,
+        nowElapsedMs: Long,
+    ) {
+        dataStore.edit { prefs ->
+            val before = prefs[CONFIG_CHOSEN_APPS].orEmpty()
+            prefs[HELD_APPS] = heldApps(prefs).after(before, apps, clock(nowEpochMs, nowElapsedMs)).encode()
+            prefs[CONFIG_CHOSEN_APPS] = apps
+        }
     }
+
+    /** Apps dropped from the bedtime list that scheduled bedtimes still block. */
+    internal val heldAppsFlow: Flow<HeldApps> = dataStore.data.map(::heldApps)
+
+    /** Keeps the ends of the held apps right after the phone's date or time changed. */
+    suspend fun settleHeldApps(clock: DeviceClock) {
+        dataStore.edit { prefs ->
+            val held = heldApps(prefs)
+            if (held.ends.isNotEmpty()) prefs[HELD_APPS] = held.readOn(clock).encode()
+        }
+    }
+
+    private fun heldApps(prefs: Preferences): HeldApps = HeldApps.decode(prefs[HELD_APPS].orEmpty())
+
+    private fun blockedApps(
+        prefs: Preferences,
+        clock: DeviceClock,
+    ): Set<String> = prefs[CONFIG_CHOSEN_APPS].orEmpty() + heldApps(prefs).at(clock)
+
+    private fun clock(
+        epochMs: Long,
+        elapsedMs: Long,
+    ): DeviceClock = DeviceClock(Instant.fromEpochMilliseconds(epochMs), elapsedMs, bootId())
 
     private fun decodeSession(prefs: Preferences): EnforcementSession? {
         val id = prefs[SESSION_ID] ?: return null
@@ -437,6 +490,7 @@ class EnforcementPreferences(
         private val EXIT_REQUEST = stringPreferencesKey("work_block_exit_request")
         private val EXIT_HISTORY = stringPreferencesKey("work_block_exit_history")
 
+        private val HELD_APPS = stringSetPreferencesKey("config_held_apps")
         private val CONFIG_CHOSEN_APPS = stringSetPreferencesKey("config_chosen_apps")
         private val CONFIG_CONSENT_REVISION = intPreferencesKey("config_consent_revision")
     }

@@ -52,9 +52,25 @@ notification's "End early" button opens this question in Curfew. A session that
 Curfew cannot enforce (access turned off) blocks nothing, so it still ends at
 once from the app and records no reason.
 
-Moving a scheduled bedtime later or removing it waits 24 hours after it is saved
-(`SavedSunriseAlarm.changedTo`). A session that has started keeps its end time
-whatever the schedule becomes. Turning the whole alarm off has no wait.
+## The 24-hour wait
+
+Loosening the schedule waits 24 hours (`SavedSunriseAlarm.changedTo`). The
+nights that still block are kept apart from the alarm, in `PendingWeek.lock`,
+so an earlier alarm, the alarm switch and a removed check-in cannot end them.
+Apps dropped from the bedtime list are held the same way (`HeldApps`). A bedtime
+that another session kept from starting is tried again when that session ends.
+
+The wait follows elapsed time, and each date or time change is corrected for
+before a restart (`WaitEnd`), so changing the clock does not shorten it. It does
+not cover:
+
+- Clearing the app's data or reinstalling it, which erases the schedule.
+- Force-stopping Curfew or taking away its accessibility or usage access.
+- Changing the phone's date, time or time zone during a night. Nights follow the
+  phone's clock, and a running session ends when the clock moves before its
+  start or past its end.
+- Restarting the phone, which ends a running bedtime.
+- Ending a bedtime early with a written reason, which is the intended way out.
 
 Covering an app does not stop its picture-in-picture window. YouTube shrinks
 into picture-in-picture when the block screen covers it, and only an

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
@@ -38,6 +39,7 @@ internal data class BedtimeProtectionUiState(
     val accessibilityEnabled: Boolean = false,
     val availability: ProtectionAvailability =
         if (accessibilityEnabled) ProtectionAvailability.READY else ProtectionAvailability.NEEDS_ACCESS,
+    val removedAppsHeldUntil: Instant? = null,
 )
 
 /**
@@ -62,8 +64,19 @@ internal class BedtimeProtectionViewModel
                 preferences.chosenAppsFlow,
                 preferences.accessibilityEnableRequestedFlow,
                 accessibilityRevision,
-            ) { session, apps, asked, _ ->
-                BedtimeProtectionUiState(session, apps, accessibility.isEnabled(), availability.read(asked))
+                preferences.heldAppsFlow,
+            ) { session, apps, asked, _, held ->
+                val now = Instant.fromEpochMilliseconds(runtime.wallClockMillis())
+                BedtimeProtectionUiState(
+                    session = session,
+                    chosenApps = apps,
+                    accessibilityEnabled = accessibility.isEnabled(),
+                    availability = availability.read(asked),
+                    removedAppsHeldUntil =
+                        held.ends.values
+                            .maxOfOrNull { it.at }
+                            ?.takeIf { it > now },
+                )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BedtimeProtectionUiState())
 
         fun refreshAccessibility() {
@@ -76,7 +89,9 @@ internal class BedtimeProtectionViewModel
         }
 
         fun setChosenApps(apps: Set<String>) {
-            viewModelScope.launch { preferences.setChosenApps(apps) }
+            viewModelScope.launch {
+                preferences.setChosenApps(apps, runtime.wallClockMillis(), runtime.elapsedRealtimeMillis())
+            }
         }
 
         fun startSession(

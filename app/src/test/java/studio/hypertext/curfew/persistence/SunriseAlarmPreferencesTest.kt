@@ -23,6 +23,7 @@ import studio.hypertext.curfew.alarm.PendingWeek
 import studio.hypertext.curfew.alarm.SavedSunriseAlarm
 import studio.hypertext.curfew.alarm.SunriseOccurrence
 import studio.hypertext.curfew.alarm.SunriseSchedule
+import studio.hypertext.curfew.alarm.WaitEnd
 import studio.hypertext.curfew.alarm.WeekPlan
 import java.io.File
 import kotlin.time.Instant
@@ -98,10 +99,15 @@ class SunriseAlarmPreferencesTest {
     fun `reopening storage keeps a week that waits to start`() =
         runBlocking {
             val file = File(directory.root, "pending.preferences_pb")
-            val alarm = SavedSunriseAlarm(schedule, occurrence, null, PendingWeek(WeekPlan.NEW, occurrence.startsAt))
+            val end = WaitEnd(occurrence.startsAt, 86_400_000, "boot-1")
+            val pending = PendingWeek(WeekPlan.NEW, lock = WeekPlan.NEW, end = end)
+            val alarm = SavedSunriseAlarm(schedule, occurrence, null, pending)
 
             withStore(file) { it.write(alarm) }
             withStore(file) { assertEquals(alarm, it.read()) }
+            val unlocked = alarm.copy(pending = pending.copy(lock = null))
+            withStore(file) { it.write(unlocked) }
+            withStore(file) { assertEquals(unlocked, it.read()) }
             withStore(file) { it.write(alarm.copy(pending = null)) }
             withStore(file) { assertNull(it.read()?.pending) }
         }

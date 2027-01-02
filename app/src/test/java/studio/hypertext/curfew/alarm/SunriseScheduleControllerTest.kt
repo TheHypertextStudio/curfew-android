@@ -33,7 +33,8 @@ class SunriseScheduleControllerTest {
     private val occurrence = requireNotNull(schedule.nextOccurrence(now, zone))
     private val store = MemoryStore()
     private val runtime = LocalRuntime()
-    private val controller = SunriseScheduleController(store, runtime)
+    private val controller =
+        SunriseScheduleController(store, runtime, { DeviceClock(it, (it - now).inWholeMilliseconds, "boot-1") })
 
     @Test
     fun `saving an alarm schedules the selected occurrence without an account`() =
@@ -293,17 +294,40 @@ class SunriseScheduleControllerTest {
         }
 
     @Test
-    fun `turning the alarm off and on keeps the later week waiting`() =
+    fun `turning the alarm off stops it at once and keeps its bedtimes for a day`() =
+        runBlocking {
+            val night = WeeklyTimes(bedtimes = DayOfWeek.entries.associateWith { LocalTime(23, 0) })
+            controller.save(schedule.copy(times = night), now, zone)
+
+            val off = requireNotNull(controller.setEnabled(false, now, zone))
+
+            assertNull(off.occurrence)
+            assertEquals(listOf(occurrence.campaignId), runtime.cancelled)
+            assertEquals(night.bedtimes.keys, off.lock?.days)
+            assertNull(controller.restore(now + 24.hours, zone)?.lock)
+        }
+
+    @Test
+    fun `removing the check-in turns the alarm off and keeps its bedtimes for a day`() =
+        runBlocking {
+            val night = WeeklyTimes(bedtimes = DayOfWeek.entries.associateWith { LocalTime(23, 0) })
+            controller.save(schedule.copy(times = night), now, zone)
+
+            controller.revokeCondition("callback-1", now, zone) {}
+
+            assertFalse(requireNotNull(store.value).schedule.enabled)
+            assertEquals(night.bedtimes.keys, store.value?.lock?.days)
+        }
+
+    @Test
+    fun `a wait keeps its end when the alarm cannot be armed`() =
         runBlocking {
             initial()
-            val pending = controller.save(schedule.copy(wakeTime = LocalTime(8, 0)), now, zone).pending
+            controller.save(schedule.copy(wakeTime = LocalTime(8, 0)), now, zone)
+            runtime.ready = false
 
-            controller.setEnabled(false, now, zone)
-            val on = requireNotNull(controller.setEnabled(true, now, zone))
-
-            assertNotNull(pending)
-            assertEquals(pending, on.pending)
-            assertEquals(schedule, on.schedule)
+            assertNotNull(controller.settle(now + 23.hours)?.pending)
+            assertNull(controller.settle(now + 24.hours)?.pending)
         }
 
     @Test
@@ -324,7 +348,7 @@ class SunriseScheduleControllerTest {
             initial()
             val later = schedule.copy(wakeTime = LocalTime(8, 0))
 
-            val saved = controller.adopt(later, now, zone)
+            val saved = requireNotNull(controller.adopt(requireNotNull(later.week), now, zone))
 
             assertEquals(later, saved.schedule)
             assertNull(saved.pending)

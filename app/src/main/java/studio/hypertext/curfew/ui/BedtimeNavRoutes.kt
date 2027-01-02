@@ -83,6 +83,7 @@ internal fun BedtimeEntry(
     BedtimeRoute(
         state = state,
         onSetChosenApps = model::setChosenApps,
+        removedAppsHeldUntil = state.removedAppsHeldUntil,
         onOpenAccessibilitySettings = {
             model.noteAccessibilitySettingsOpened()
             systemSettings.openAccessibilitySettings()
