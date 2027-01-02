@@ -106,7 +106,7 @@ class EnforcementPreferences(
         require(targetExpiryEpochMs > nowEpochMs) { "remote lock expiry must be in the future" }
         var effectiveExpiryMs: Long? = null
         dataStore.edit { prefs ->
-            val current = decodeSession(prefs)?.takeUnless { it.isExpired(nowEpochMs, nowElapsedMs) }
+            val current = decodeSession(prefs)?.takeUnless { it.isExpired(nowEpochMs, nowElapsedMs) }?.atClock(nowEpochMs, nowElapsedMs)
             if (current != null) {
                 val extendedExpiryMs = maxOf(current.wallClockExpiryEpochMs, targetExpiryEpochMs)
                 val totalSpanMs = (extendedExpiryMs - current.startEpochMs).coerceAtLeast(MS_PER_MINUTE)
@@ -395,28 +395,31 @@ class EnforcementPreferences(
     ) {
         dataStore.edit { prefs ->
             val before = prefs[CONFIG_CHOSEN_APPS].orEmpty()
-            prefs[HELD_APPS] = heldApps(prefs).after(before, apps, clock(nowEpochMs, nowElapsedMs)).encode()
+            HeldApps.write(prefs, HeldApps.from(prefs).after(before, apps, clock(nowEpochMs, nowElapsedMs)))
             prefs[CONFIG_CHOSEN_APPS] = apps
         }
     }
 
     /** Apps dropped from the bedtime list that scheduled bedtimes still block. */
-    internal val heldAppsFlow: Flow<HeldApps> = dataStore.data.map(::heldApps)
+    internal val heldAppsFlow: Flow<HeldApps> = dataStore.data.map(HeldApps::from)
 
-    /** Keeps the ends of the held apps right after the phone's date or time changed. */
-    suspend fun settleHeldApps(clock: DeviceClock) {
+    /** Keeps the ends of a running bedtime and of the held apps right after the date or time changed. */
+    suspend fun settleClock(
+        nowEpochMs: Long,
+        nowElapsedMs: Long,
+    ) {
         dataStore.edit { prefs ->
-            val held = heldApps(prefs)
-            if (held.ends.isNotEmpty()) prefs[HELD_APPS] = held.readOn(clock).encode()
+            val session = decodeSession(prefs)
+            session?.atClock(nowEpochMs, nowElapsedMs)?.takeIf { it != session }?.let { writeSession(prefs, it) }
+            val held = HeldApps.from(prefs)
+            if (held.ends.isNotEmpty()) HeldApps.write(prefs, held.readOn(clock(nowEpochMs, nowElapsedMs)))
         }
     }
-
-    private fun heldApps(prefs: Preferences): HeldApps = HeldApps.decode(prefs[HELD_APPS].orEmpty())
 
     private fun blockedApps(
         prefs: Preferences,
         clock: DeviceClock,
-    ): Set<String> = prefs[CONFIG_CHOSEN_APPS].orEmpty() + heldApps(prefs).at(clock)
+    ): Set<String> = prefs[CONFIG_CHOSEN_APPS].orEmpty() + HeldApps.from(prefs).at(clock)
 
     private fun clock(
         epochMs: Long,
@@ -490,7 +493,6 @@ class EnforcementPreferences(
         private val EXIT_REQUEST = stringPreferencesKey("work_block_exit_request")
         private val EXIT_HISTORY = stringPreferencesKey("work_block_exit_history")
 
-        private val HELD_APPS = stringSetPreferencesKey("config_held_apps")
         private val CONFIG_CHOSEN_APPS = stringSetPreferencesKey("config_chosen_apps")
         private val CONFIG_CONSENT_REVISION = intPreferencesKey("config_consent_revision")
     }

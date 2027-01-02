@@ -42,7 +42,7 @@ internal class ScheduledBedtime(
         // The nights that block can outlast the alarm they were saved with.
         val schedule = alarm?.lockSchedule
         val window = schedule?.bedtimeWindow(now, zone)
-        preferences.settleHeldApps(context.deviceClock(now))
+        preferences.settleClock(now.toEpochMilliseconds(), SystemClock.elapsedRealtime())
         if (window != null && now in window) start(window, now)
         // A session that was already running can end before the night does.
         val retry = window?.takeIf { now in it }?.let { preferences.bedtimeRetryAt(it.morning, now) }

@@ -198,19 +198,55 @@ class EnforcementSafetyPolicyTest {
     }
 
     @Test
-    fun `detects clock rollback and does not prolong session`() {
-        // Wall clock moved backwards before start
-        val rolledBackEpoch = activeSession.startEpochMs - 1000L
-        val decision =
-            EnforcementSafetyPolicy.evaluate(
-                packageName = "com.zhiliaoapp.musically",
-                session = activeSession,
-                safetyContext = safetyContext,
-                currentEpochMs = rolledBackEpoch,
-                currentElapsedRealtimeMs = 110_000L,
-            )
-        assertEquals(InterceptionDecision.ALLOW, decision)
+    fun `changing the date or time neither ends nor lengthens a bedtime`() {
+        val hour = 60 * 60 * 1000L
+        val dates = listOf(activeSession.startEpochMs - 24 * hour, activeSession.startEpochMs + 24 * hour)
+
+        dates.forEach { date ->
+            assertEquals(InterceptionDecision.INTERCEPT, decideAt(date, activeSession.elapsedRealtimeStartMs + 1_000L))
+            assertEquals(InterceptionDecision.ALLOW, decideAt(date, activeSession.elapsedRealtimeStartMs + hour))
+        }
     }
+
+    @Test
+    fun `a bedtime that outlived a restart blocks nothing`() {
+        val afterRestart = activeSession.elapsedRealtimeStartMs - 1
+
+        assertEquals(InterceptionDecision.ALLOW, decideAt(activeSession.startEpochMs + 1_000L, afterRestart))
+    }
+
+    @Test
+    fun `a bedtime shows its real end after the time is changed`() {
+        val later = activeSession.startEpochMs + 60_000L
+        val elapsed = activeSession.elapsedRealtimeStartMs + 60_000L
+
+        assertEquals(activeSession, activeSession.atClock(later, elapsed))
+        val moved = activeSession.atClock(later + 7_200_000L, elapsed)
+        assertEquals(activeSession.wallClockExpiryEpochMs + 7_200_000L, moved.wallClockExpiryEpochMs)
+        assertEquals(moved, moved.atClock(later + 7_200_000L, elapsed))
+    }
+
+    @Test
+    fun `calls and emergency apps stay open when a bedtime blocks them by name and the clock moved`() {
+        val calling = setOf("com.google.android.dialer", "com.android.phone", "com.android.emergency")
+        val blocksCalls = activeSession.copy(chosenAppPackages = chosenApps + calling)
+        val movedClock = activeSession.startEpochMs + 86_400_000L
+        val elapsed = activeSession.elapsedRealtimeStartMs + 1_000L
+
+        calling.forEach {
+            assertEquals(InterceptionDecision.ALLOW, decideAt(movedClock, elapsed, it, blocksCalls))
+        }
+        val inCall = safetyContext.copy(isInCall = true)
+        assertEquals(InterceptionDecision.ALLOW, decideAt(movedClock, elapsed, context = inCall))
+    }
+
+    private fun decideAt(
+        epochMs: Long,
+        elapsedMs: Long,
+        packageName: String = "com.zhiliaoapp.musically",
+        session: EnforcementSession = activeSession,
+        context: SafetyContext = safetyContext,
+    ): InterceptionDecision = EnforcementSafetyPolicy.evaluate(packageName, session, context, epochMs, elapsedMs)
 
     @Test
     fun `disarmed after reboot resumes disarmed`() {

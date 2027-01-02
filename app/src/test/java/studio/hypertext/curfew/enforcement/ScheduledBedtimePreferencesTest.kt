@@ -89,4 +89,24 @@ class ScheduledBedtimePreferencesTest {
             assertTrue(store.startScheduledBedtime(morning, night))
             assertNull(store.bedtimeRetryAt(morning, now))
         }
+
+    @Test
+    fun `a written reason still ends a night that the wait keeps going, and it stays ended`() =
+        runBlocking {
+            val store = store()
+            store.setChosenApps(setOf("com.example.video"), 0L, 0L)
+            store.setChosenApps(emptySet(), 0L, 0L)
+            assertTrue(store.startScheduledBedtime(morning, night))
+            // The phone's date was moved a day ahead while the night ran.
+            val movedMs = 86_400_000L + 60_000L
+            store.settleClock(movedMs, 60_000L)
+            assertEquals(false, store.readSession()?.isExpired(movedMs, 60_000L))
+
+            val reason = "My sister is at the airport and I have to find her a ride home."
+            assertTrue(store.endBedtime(reason, movedMs))
+
+            assertEquals(EnforcementSessionState.CANCELLED_EMERGENCY, store.readSession()?.state)
+            assertFalse(store.startScheduledBedtime(morning, night))
+            assertNull(store.bedtimeRetryAt(morning, Instant.fromEpochMilliseconds(movedMs)))
+        }
 }

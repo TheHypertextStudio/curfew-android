@@ -1,5 +1,8 @@
 package studio.hypertext.curfew.enforcement
 
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import studio.hypertext.curfew.alarm.DeviceClock
 import studio.hypertext.curfew.alarm.WaitEnd
 import kotlin.time.Instant
@@ -28,6 +31,19 @@ internal data class HeldApps(
     fun encode(): Set<String> = ends.map { (app, end) -> listOf(app, end.at, end.elapsedMillis, end.bootId).joinToString("|") }.toSet()
 
     companion object {
+        private val KEY = stringSetPreferencesKey("config_held_apps")
+
+        /** Reads the holds stored in [prefs]. */
+        fun from(prefs: Preferences): HeldApps = decode(prefs[KEY].orEmpty())
+
+        /** Stores [held] inside the caller's edit. */
+        fun write(
+            prefs: MutablePreferences,
+            held: HeldApps,
+        ) {
+            prefs[KEY] = held.encode()
+        }
+
         /** Restores holds written by [encode], leaving out any entry that cannot be read. */
         fun decode(entries: Set<String>): HeldApps =
             HeldApps(

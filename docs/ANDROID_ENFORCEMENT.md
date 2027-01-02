@@ -66,11 +66,19 @@ not cover:
 
 - Clearing the app's data or reinstalling it, which erases the schedule.
 - Force-stopping Curfew or taking away its accessibility or usage access.
-- Changing the phone's date, time or time zone during a night. Nights follow the
-  phone's clock, and a running session ends when the clock moves before its
-  start or past its end.
+- Changing the phone's date, time or time zone before a night starts. Nights
+  start by the phone's clock, which is what makes them right while travelling.
 - Restarting the phone, which ends a running bedtime.
 - Ending a bedtime early with a written reason, which is the intended way out.
+
+A bedtime that is running ends by elapsed time, so changing the date or time
+neither ends nor lengthens it (`EnforcementSession.isExpired`). Crossing a time
+zone keeps its length too, and the next night follows the new zone.
+
+Nothing in the wait can hold someone in. Ending a bedtime early works the same
+during a wait, the night then stays ended, and calls, emergency apps and the
+rest of the safety list stay open even when they are on the bedtime list. Two
+nights that do not overlap are never joined, so the hours between them stay free.
 
 Covering an app does not stop its picture-in-picture window. YouTube shrinks
 into picture-in-picture when the block screen covers it, and only an

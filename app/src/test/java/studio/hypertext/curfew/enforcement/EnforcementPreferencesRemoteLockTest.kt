@@ -59,4 +59,22 @@ class EnforcementPreferencesRemoteLockTest {
                 assertEquals(60, prefs.readSession()!!.durationMinutes)
             }
         }
+
+    @Test
+    fun `a longer remote lock adds no time for a clock that was moved ahead`() =
+        runBlocking {
+            val nowMs = 1_700_000_000_000L
+            withStore(File(directory.root, "moved_clock.preferences_pb")) { prefs ->
+                prefs.setChosenApps(setOf("com.example.social"), 0L, 0L)
+                prefs.applyRemoteLock(nowMs + 1_800_000L, nowMs, 0L)
+
+                // A day ahead on the clock, one minute later in fact.
+                val movedMs = nowMs + 86_400_000L
+                prefs.applyRemoteLock(movedMs + 3_600_000L, movedMs, 60_000L)
+
+                val session = prefs.readSession()!!
+                assertEquals(false, session.isExpired(movedMs, 60_000L))
+                assertEquals(true, session.isExpired(movedMs, 60_000L + 3_600_000L))
+            }
+        }
 }
