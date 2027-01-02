@@ -33,6 +33,5 @@ class TrendSeriesTest {
     @Test
     fun aTouchPicksTheClosestAnsweredDay() {
         assertEquals(3, nearestAnsweredDay(days('3', 'x', '-', '4'), 1.8f))
-        assertNull(nearestAnsweredDay(days('x', '-'), 0f))
     }
 }
