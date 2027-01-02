@@ -17,7 +17,7 @@ import kotlin.math.hypot
 
 /**
  * Checks the packaged launcher and status bar icons, which show an arched window in front of a sunset.
- * Colors and positions come from the Mac app's icon. docs/ANDROID_ICON.md lists them.
+ * docs/ANDROID_ICON.md explains the drawing and how it differs from the Mac app's icon.
  */
 class LauncherIconInstrumentedTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -112,13 +112,13 @@ class LauncherIconInstrumentedTest {
         }
     }
 
-    @Test fun windowKeepsTheMacColorsInsideEveryLauncherMask() {
+    @Test fun windowKeepsItsColorsInsideEveryLauncherMask() {
         val icon = context.getDrawable(R.mipmap.ic_launcher) as AdaptiveIconDrawable
         val foreground = render(icon.foreground)
-        assertNear("The setting sun", Color.rgb(255, 228, 174), foreground.getPixel(54, 64))
-        assertNear("The night at the top of the sky", Color.rgb(74, 42, 101), foreground.getPixel(54, 32))
-        assertNear("The sunset beside the sun", Color.rgb(247, 154, 103), foreground.getPixel(38, 63))
-        assertNear("The sea", Color.rgb(62, 30, 74), foreground.getPixel(40, 74))
+        assertNear("The setting sun", Color.rgb(255, 240, 200), foreground.getPixel(54, 62))
+        assertNear("The night at the top of the sky", Color.rgb(80, 44, 103), foreground.getPixel(54, 32))
+        assertNear("The sunset beside the sun", Color.rgb(239, 135, 100), foreground.getPixel(34, 60))
+        assertNear("The sea", Color.rgb(58, 27, 78), foreground.getPixel(40, 74))
         assertEquals("The arch leaves the wall clear beside its top", 0, Color.alpha(foreground.getPixel(34, 32)))
         assertEquals("The wall belongs to the background", 0, Color.alpha(foreground.getPixel(24, 54)))
         val bounds = visibleBounds(foreground)
@@ -145,10 +145,9 @@ class LauncherIconInstrumentedTest {
         val themed = render(requireNotNull(icon.monochrome))
         assertEquals("The wall is open", 0, Color.alpha(themed.getPixel(24, 54)))
         assertEquals("The sky is solid", 255, Color.alpha(themed.getPixel(54, 44)))
-        assertEquals("The sun is open", 0, Color.alpha(themed.getPixel(54, 63)))
+        assertEquals("The sun is open", 0, Color.alpha(themed.getPixel(54, 60)))
         assertEquals("The sea is solid", 255, Color.alpha(themed.getPixel(54, 72)))
-        val horizon = Color.alpha(themed.getPixel(38, 66))
-        assertTrue("A gap at the horizon keeps the sky and sea apart", horizon < 128)
+        assertEquals("A gap at the horizon keeps the sky and sea apart", 0, Color.alpha(themed.getPixel(34, 65)))
     }
 
     @Test fun statusBarIconIsAnOutlineAndNotABlock() {

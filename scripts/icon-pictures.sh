@@ -25,7 +25,7 @@ m=re.search(r'<node[^>]*(?:text|content-desc)="Curfew[^"]*"[^>]*bounds="\[(\d+),
 print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else None
 P
 )
-adb shell input draganddrop $at $((w/2)) $((h*45/100)) 3000
+adb shell input draganddrop $at $((w/2)) $((h*45/100)) 4000
 adb shell input keyevent KEYCODE_HOME
 shot home-color
 for path in icon_themed set_icon_themed; do

@@ -1,23 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The window in front of the sunset, from the Mac app's icon. All of it stays inside the 66dp circle every launcher shows. -->
+<!-- The Mac app icon's window in fewer, larger shapes. All of it stays inside the 66dp circle every launcher shows. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Frame -->
-    <path
-        android:fillColor="#F59A5E"
-        android:pathData="M31.43,51.469A22.57,22.57 0,0 1,76.57,51.469L76.57,75.094A2.602,2.602 0,0 1,73.969,77.695L34.031,77.695A2.602,2.602 0,0 1,31.43,75.094Z" />
     <!-- Sky -->
-    <path android:pathData="M31.922,51.469A22.078,22.078 0,0 1,76.078,51.469L76.078,75.094A2.109,2.109 0,0 1,73.969,77.203L34.031,77.203A2.109,2.109 0,0 1,31.922,75.094Z">
+    <path android:pathData="M29.16,52.92A24.84,24.84 0,0 1,78.84,52.92L78.84,70.56A9.36,9.36 0,0 1,69.48,79.92L38.52,79.92A9.36,9.36 0,0 1,29.16,70.56Z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:startX="54"
-                android:startY="29.391"
+                android:startY="28.08"
                 android:endX="54"
-                android:endY="66.516"
+                android:endY="65.52"
                 android:type="linear">
                 <item android:color="#3B2560" android:offset="0" />
                 <item android:color="#4D2B66" android:offset="0.1" />
@@ -33,68 +29,12 @@
             </gradient>
         </aapt:attr>
     </path>
-    <!-- Glow around the sun -->
-    <path android:pathData="M31.922,51.469A22.078,22.078 0,0 1,76.078,51.469L76.078,75.094A2.109,2.109 0,0 1,73.969,77.203L34.031,77.203A2.109,2.109 0,0 1,31.922,75.094Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:centerX="54"
-                android:centerY="66.516"
-                android:gradientRadius="23.203"
-                android:type="radial">
-                <item android:color="#D9FFC98A" android:offset="0" />
-                <item android:color="#93FFC98A" android:offset="0.2" />
-                <item android:color="#3BFFC98A" android:offset="0.45" />
-                <item android:color="#0FFFC98A" android:offset="0.7" />
-                <item android:color="#00FFC98A" android:offset="1" />
-            </gradient>
-        </aapt:attr>
-    </path>
     <!-- Sun -->
-    <path android:pathData="M46.898,66.516A7.149,7.149 0,0 1,61.102,66.516Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:startX="54"
-                android:startY="60.188"
-                android:endX="54"
-                android:endY="66.516"
-                android:type="linear">
-                <item android:color="#FFF4D6" android:offset="0" />
-                <item android:color="#FFDD9C" android:offset="1" />
-            </gradient>
-        </aapt:attr>
-    </path>
+    <path
+        android:fillColor="#FFF0C8"
+        android:pathData="M41.76,65.52A12.24,12.24 0,0 1,66.24,65.52Z" />
     <!-- Sea -->
-    <path android:pathData="M31.922,66.516L76.078,66.516L76.078,75.094A2.109,2.109 0,0 1,73.969,77.203L34.031,77.203A2.109,2.109 0,0 1,31.922,75.094Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:startX="54"
-                android:startY="66.516"
-                android:endX="54"
-                android:endY="77.203"
-                android:type="linear">
-                <item android:color="#6A2A5C" android:offset="0" />
-                <item android:color="#2A1642" android:offset="1" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- Glow on the water, stretched sideways -->
-    <group
-        android:pivotX="54"
-        android:scaleX="1.5">
-        <path android:pathData="M39.281,66.516L68.719,66.516L68.719,75.094A1.406,2.109 0,0 1,67.312,77.203L40.688,77.203A1.406,2.109 0,0 1,39.281,75.094Z">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:centerX="54"
-                    android:centerY="66.516"
-                    android:gradientRadius="14.766"
-                    android:type="radial">
-                    <item android:color="#6BFFC98A" android:offset="0" />
-                    <item android:color="#49FFC98A" android:offset="0.2" />
-                    <item android:color="#1DFFC98A" android:offset="0.45" />
-                    <item android:color="#07FFC98A" android:offset="0.7" />
-                    <item android:color="#00FFC98A" android:offset="1" />
-                </gradient>
-            </aapt:attr>
-        </path>
-    </group>
+    <path
+        android:fillColor="#3A1B4E"
+        android:pathData="M29.16,65.52L78.84,65.52L78.84,70.56A9.36,9.36 0,0 1,69.48,79.92L38.52,79.92A9.36,9.36 0,0 1,29.16,70.56Z" />
 </vector>
