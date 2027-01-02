@@ -13,6 +13,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -34,7 +38,9 @@ import java.time.format.TextStyle
 
 /**
  * The last setup step: when the alarm next rings, the week behind it, how it is turned off, and a
- * way to hear it before turning it on.
+ * way to hear it before turning it on. Every part is changed in place. [onChange] receives each
+ * change to the draft, and only [onActivate] turns the alarm on. [onEdit] opens the schedule editor
+ * for a one-time alarm, which has no week to change here.
  */
 @Composable
 internal fun AlarmSetupReview(
@@ -43,9 +49,14 @@ internal fun AlarmSetupReview(
     busy: Boolean,
     error: String?,
     onEdit: () -> Unit = {},
+    onChange: (AlarmSetupDraft) -> Unit = {},
+    onCheckIn: () -> Unit = {},
     onPlaySound: () -> Unit = {},
     onActivate: () -> Unit,
 ) {
+    val plan = draft.plan
+    var opened by rememberSaveable { mutableStateOf<DayOfWeek?>(null) }
+    var pickingTime by rememberSaveable { mutableStateOf(false) }
     val locale = rememberAppLocale()
     val next =
         draft
@@ -70,8 +81,13 @@ internal fun AlarmSetupReview(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = !busy, role = Role.Button, onClick = onEdit)
-                    .semantics { contentDescription = "Edit wake time" },
+                    .clickable(enabled = !busy, role = Role.Button) {
+                        if (plan == null) {
+                            onEdit()
+                        } else {
+                            pickingTime = true
+                        }
+                    }.semantics { contentDescription = "Edit wake time" },
             ) {
                 DailyAlarmTime(
                     nextTime,
@@ -82,17 +98,27 @@ internal fun AlarmSetupReview(
             }
         },
     ) {
-        if (draft.onceDate == null) {
-            ReviewRow("Schedule") {
-                TextButton(onClick = onEdit, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Edit")
-                }
-            }
-            val plan = WeekPlan.of(draft.wakeTime, draft.weekdays, draft.times)
-            WeekChart(plan, nextDay, enabled = !busy, onSelect = { onEdit() })
+        plan?.let { week ->
+            val change = { changed: WeekPlan -> onChange(draft.with(changed)) }
+            Text("Schedule", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.sectionHeading())
+            WeekChart(
+                plan = week,
+                selected = opened ?: nextDay,
+                enabled = !busy,
+                onSelect = { day -> opened = day.takeIf { it != opened } },
+                onChange = change,
+                detail = WeekChartDetail(opened) { day -> NightEditor(week, day, enabled = !busy, onChange = change) },
+            )
         }
         ReviewRow("Check-in") {
-            Text(conditionLabel ?: "None", style = MaterialTheme.typography.titleMedium)
+            val action = "Add check-in".takeIf { conditionLabel == null } ?: "Change check-in, $conditionLabel"
+            TextButton(
+                onClick = onCheckIn,
+                enabled = !busy,
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = action },
+            ) {
+                Text(conditionLabel ?: "Add")
+            }
         }
         ReviewRow("Alarm sound") {
             TextButton(onClick = onPlaySound, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -104,6 +130,17 @@ internal fun AlarmSetupReview(
         Button(onClick = onActivate, enabled = !busy, modifier = Modifier.taskAction()) {
             Text(if (busy) "Turning on…" else "Turn on alarm")
         }
+    }
+    plan?.nights?.get(nextDay)?.takeIf { pickingTime }?.let { night ->
+        AlarmTimePicker(
+            initial = night.wake,
+            onCancel = { pickingTime = false },
+            onDone = { time ->
+                onChange(draft.with(plan.with(nextDay, night.copy(wake = time))))
+                pickingTime = false
+            },
+            title = "${nextDay.toJavaDayOfWeek().getDisplayName(TextStyle.FULL, locale)} wake time",
+        )
     }
 }
 

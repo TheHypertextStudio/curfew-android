@@ -6,6 +6,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,13 @@ internal fun SunriseScheduleEditor(
     val id = rememberSaveable { initialDraft?.id ?: saved?.id ?: Uuid.random().toString() }
     var planText by rememberSaveable { mutableStateOf(startingPlan(initialDraft, saved, initialWeekdayMask).encode()) }
     val plan = WeekPlan.decode(planText)
+    // The last step can change the draft while this editor waits behind it in the back stack.
+    val draftText = initialDraft?.plan?.encode()
+    var seenDraft by rememberSaveable { mutableStateOf(draftText) }
+    LaunchedEffect(draftText) {
+        if (draftText != null && draftText != seenDraft) planText = draftText
+        seenDraft = draftText
+    }
     var selected by rememberSaveable { mutableStateOf(DayOfWeek.entries.first { it in plan.days }) }
     var submitted by remember { mutableStateOf<SunriseSchedule?>(null) }
     val savedSnapshot = submitted != null && !busy && error == null && alarm?.schedule == submitted
@@ -102,7 +110,14 @@ internal fun SunriseScheduleEditor(
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.sectionHeading(),
             )
-            WeekChart(plan, selected, editable, onSelect = { selected = it })
+            WeekChart(
+                plan = plan,
+                selected = selected,
+                enabled = editable,
+                onSelect = { selected = it },
+                onChange = { planText = it.encode() },
+                onGrab = { selected = it },
+            )
         },
     ) {
         NightEditor(plan, selected, editable, onChange = { planText = it.encode() })

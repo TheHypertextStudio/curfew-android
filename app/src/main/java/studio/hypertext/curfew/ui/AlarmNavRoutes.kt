@@ -205,6 +205,12 @@ internal fun ReviewRoute(
             state.alarmBusy || appState.saving,
             alarmSaveMessage(state.alarmError) ?: appState.setupError?.let { stringResource(it) },
             onEdit = { appState.navigate(CurfewDestination.Edit) },
+            onChange = { appState.changeDraft(it, actions.onPrepareDraft) },
+            onCheckIn = {
+                appState.navigate(
+                    if (state.conditionVerified) CurfewDestination.CheckIn else CurfewDestination.CodeIntro,
+                )
+            },
             onPlaySound = onPlaySound,
         ) {
             if (!state.canArm) {

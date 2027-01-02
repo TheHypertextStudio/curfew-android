@@ -1,11 +1,14 @@
 package studio.hypertext.curfew.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -25,6 +28,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -32,11 +38,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
@@ -53,9 +62,24 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /**
+ * One morning's editor shown inside the chart.
+ *
+ * @property open The morning whose editor shows, or null when none does.
+ * @property content Draws the editor of the morning it is given.
+ */
+internal data class WeekChartDetail(
+    val open: DayOfWeek?,
+    val content: @Composable (DayOfWeek) -> Unit,
+)
+
+/**
  * The week's nights side by side on one clock, so a different bedtime or alarm is visible at a
- * glance. Wide space draws a column per morning and narrow space a row per morning. Choosing a
- * night selects it for editing.
+ * glance. Wide space draws a column per morning and narrow space a row per morning.
+ *
+ * Dragging either end of a bar moves that time and reports the new week through [onChange] at every
+ * step. Tapping a morning calls [onSelect]. With a [detail], the tap opens and closes the morning's
+ * editor: under its row, or under the chart when mornings are columns. The caller owns the week, so
+ * nothing here saves it.
  */
 @Composable
 internal fun WeekChart(
@@ -63,13 +87,19 @@ internal fun WeekChart(
     selected: DayOfWeek,
     enabled: Boolean,
     onSelect: (DayOfWeek) -> Unit,
+    onChange: (WeekPlan) -> Unit,
     modifier: Modifier = Modifier,
+    onGrab: (DayOfWeek) -> Unit = {},
+    detail: WeekChartDetail? = null,
 ) {
     val locale = rememberAppLocale()
     val use24Hour = rememberUse24HourFormat()
-    val axis = WeekAxis.of(plan)
+    // While a bar is dragged the clock only widens, so the other bars stay put.
+    var dragAxis by remember { mutableStateOf<WeekAxis?>(null) }
+    val axis = WeekAxis.of(plan).let { dragAxis?.including(it) ?: it }
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val effects = curfewEffectsSpec<Float>()
+    val haptics = LocalHapticFeedback.current
     BoxWithConstraints(modifier.fillMaxWidth().selectableGroup()) {
         val columns = maxWidth >= CurfewWeekChart.ColumnsMinWidth * fontScale
         AnimatedContent(
@@ -83,39 +113,89 @@ internal fun WeekChart(
                     day = day,
                     night = value,
                     description = nightDescription(day, value, use24Hour, locale),
-                    axis = axis,
-                    vertical = vertical,
-                    selected = day == selected,
-                    enabled = enabled,
-                    use24Hour = use24Hour,
-                    locale = locale,
-                    onSelect = onSelect,
+                    look =
+                        NightLook(
+                            axis = axis,
+                            vertical = vertical,
+                            selected = day == selected,
+                            dragging = dragAxis != null,
+                            enabled = enabled,
+                            use24Hour = use24Hour,
+                            locale = locale,
+                        ),
+                    opens = detail != null,
+                    onSelect = { onSelect(day) },
+                    drag =
+                        NightDragActions(
+                            onGrab = {
+                                dragAxis = axis
+                                onGrab(day)
+                            },
+                            onMove = { moved ->
+                                haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                                onChange(plan.with(day, moved))
+                            },
+                            onRelease = { dragAxis = null },
+                        ),
                     modifier = itemModifier,
                 )
             }
-            WeekNights(vertical, night)
+            WeekNights(vertical, detail, night)
         }
     }
 }
 
-/** Places the seven mornings in a row of columns or a stack of rows. */
+/** Places the seven mornings in a row of columns or a stack of rows, with the open editor. */
 @Composable
 private fun WeekNights(
     vertical: Boolean,
+    detail: WeekChartDetail?,
     night: @Composable (DayOfWeek, Modifier) -> Unit,
 ) {
     val columns: @Composable () -> Unit = {
-        Row(horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight)) {
-            DayOfWeek.entries.forEach { day -> night(day, Modifier.weight(1f)) }
+        Column {
+            Row(horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight)) {
+                DayOfWeek.entries.forEach { day -> night(day, Modifier.weight(1f)) }
+            }
+            DayOfWeek.entries.forEach { day -> NightDetail(detail, day) }
         }
     }
     val rows: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tiny)) {
-            DayOfWeek.entries.forEach { day -> night(day, Modifier.fillMaxWidth()) }
+            DayOfWeek.entries.forEach { day ->
+                Column {
+                    night(day, Modifier.fillMaxWidth())
+                    NightDetail(detail, day)
+                }
+            }
         }
     }
     (columns.takeIf { vertical } ?: rows)()
 }
+
+/** The editor of [day], shown while it is the open morning of [detail]. */
+@Composable
+private fun NightDetail(
+    detail: WeekChartDetail?,
+    day: DayOfWeek,
+) {
+    AnimatedVisibility(detail?.open == day) {
+        Column(Modifier.padding(horizontal = CurfewSpacing.Tight, vertical = CurfewSpacing.Compact)) {
+            detail?.content?.invoke(day)
+        }
+    }
+}
+
+/** How a night is drawn, shared by its row or column and its bar. */
+private data class NightLook(
+    val axis: WeekAxis,
+    val vertical: Boolean,
+    val selected: Boolean,
+    val dragging: Boolean,
+    val enabled: Boolean,
+    val use24Hour: Boolean,
+    val locale: Locale,
+)
 
 /** The spoken form of one morning: its day, then its bedtime and alarm, or that it is off. */
 internal fun nightDescription(
@@ -130,21 +210,29 @@ internal fun nightDescription(
     return "$name, $bedtime, wake ${formatLocalizedTime(night.wake, use24Hour, locale)}"
 }
 
-/** One selectable morning: its short day name and its bar, or "Off". */
+/**
+ * One morning: its short day name and its bar, or "Off". A tap selects it, or opens its editor when
+ * [opens] is true. Screen readers get an action for every step a drag can make.
+ */
 @Composable
 private fun WeekNight(
     day: DayOfWeek,
     night: Night?,
     description: String,
-    axis: WeekAxis,
-    vertical: Boolean,
-    selected: Boolean,
-    enabled: Boolean,
-    use24Hour: Boolean,
-    locale: Locale,
-    onSelect: (DayOfWeek) -> Unit,
+    look: NightLook,
+    opens: Boolean,
+    onSelect: () -> Unit,
+    drag: NightDragActions,
     modifier: Modifier,
 ) {
+    val (axis, vertical, selected) = look
+    val enabled = look.enabled
+    val steps = night?.takeIf { enabled }?.let { nightStepActions(it, drag.onMove) }.orEmpty()
+    val press =
+        Modifier
+            .clickable(enabled = enabled, onClickLabel = "Edit", role = Role.Button, onClick = onSelect)
+            .takeIf { opens }
+            ?: Modifier.selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
     val colors = MaterialTheme.colorScheme
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val container by animateColorAsState(
@@ -156,12 +244,15 @@ private fun WeekNight(
         shape = MaterialTheme.shapes.medium,
         modifier =
             modifier
-                .selectable(selected, enabled = enabled, role = Role.RadioButton) { onSelect(day) }
-                .semantics { contentDescription = description },
+                .then(press)
+                .semantics {
+                    contentDescription = description
+                    customActions = steps
+                },
     ) {
         val name: @Composable (Modifier) -> Unit = { labelModifier ->
             Text(
-                day.toJavaDayOfWeek().getDisplayName(TextStyle.SHORT, locale),
+                day.toJavaDayOfWeek().getDisplayName(TextStyle.SHORT, look.locale),
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 modifier = labelModifier.clearAndSetSemantics {},
@@ -169,7 +260,7 @@ private fun WeekNight(
         }
         val track: @Composable (Modifier) -> Unit = { trackModifier ->
             val silent = trackModifier.clearAndSetSemantics {}
-            NightTrack(night, axis, vertical, selected, use24Hour, locale, silent)
+            NightTrack(night, look, silent)
         }
         val asColumn: @Composable () -> Unit = {
             Column(
@@ -178,7 +269,12 @@ private fun WeekNight(
                 verticalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
             ) {
                 name(Modifier)
-                track(Modifier.fillMaxWidth().height(CurfewWeekChart.ColumnTrackHeight))
+                track(
+                    Modifier
+                        .fillMaxWidth()
+                        .nightDrag(night, axis, vertical = true, enabled, drag)
+                        .height(CurfewWeekChart.ColumnTrackHeight),
+                )
             }
         }
         val asRow: @Composable () -> Unit = {
@@ -188,7 +284,14 @@ private fun WeekNight(
                 horizontalArrangement = Arrangement.spacedBy(CurfewSpacing.Tight),
             ) {
                 name(Modifier.widthIn(min = CurfewWeekChart.DayLabelWidth))
-                track(Modifier.weight(1f).height(CurfewWeekChart.RowBarHeight * fontScale))
+                // The bar is thinner than a finger, so the space above and below it drags it too.
+                track(
+                    Modifier
+                        .weight(1f)
+                        .nightDrag(night, axis, vertical = false, enabled, drag)
+                        .padding(vertical = (CurfewWeekChart.RowHeight - CurfewWeekChart.RowBarHeight) / 2)
+                        .height(CurfewWeekChart.RowBarHeight * fontScale),
+                )
             }
         }
         (asColumn.takeIf { vertical } ?: asRow)()
@@ -203,15 +306,13 @@ private fun WeekNight(
 @Composable
 private fun NightTrack(
     night: Night?,
-    axis: WeekAxis,
-    vertical: Boolean,
-    selected: Boolean,
-    use24Hour: Boolean,
-    locale: Locale,
+    look: NightLook,
     modifier: Modifier,
 ) {
+    val (axis, vertical, selected) = look
     val colors = MaterialTheme.colorScheme
-    val motion = curfewEffectsSpec<Float>()
+    // A dragged bar follows the finger at once. Any other change glides.
+    val motion = snap<Float>().takeIf { look.dragging } ?: curfewEffectsSpec()
     val shown = night ?: Night(WeekPlan.DEFAULT_WAKE, WeekPlan.DEFAULT_BEDTIME)
     val end by animateFloatAsState(axis.wakeFraction(shown).coerceIn(0f, 1f), motion, label = "night_end")
     val start by animateFloatAsState(
@@ -224,16 +325,24 @@ private fun NightTrack(
         colors.onPrimary.takeIf { selected } ?: colors.onPrimaryContainer,
         curfewEffectsSpec(),
     )
+    val handles by animateFloatAsState(
+        1f.takeIf { selected && look.enabled && night != null } ?: 0f,
+        curfewEffectsSpec(),
+        label = "night_handles",
+    )
     val outline = colors.outline
-    val bed = night?.bedtime?.let { barTime(it, use24Hour, locale) }
-    val wake = night?.let { barTime(it.wake, use24Hour, locale) }
+    val bed = night?.bedtime?.let { barTime(it, look.use24Hour, look.locale) }
+    val wake = night?.let { barTime(it.wake, look.use24Hour, look.locale) }
     Layout(
         content = {
             Surface(
                 shape = MaterialTheme.shapes.small,
                 color = fill.takeIf { night != null } ?: Color.Transparent,
                 contentColor = ink.takeIf { night != null } ?: colors.onSurfaceVariant,
-                modifier = Modifier.dashedOutline(outline.takeIf { night == null }),
+                modifier =
+                    Modifier
+                        .dashedOutline(outline.takeIf { night == null })
+                        .nightHandles(ink, vertical, hasBedtime = bed != null) { handles },
             ) {
                 NightLabels(bed, wake, vertical)
             }
@@ -284,14 +393,14 @@ private fun NightLabels(
     val spread = Arrangement.SpaceBetween.takeIf { bedtime != null && wake != null }
     val stacked: @Composable () -> Unit = {
         Column(
-            Modifier.fillMaxSize().padding(vertical = CurfewSpacing.Tight),
+            Modifier.fillMaxSize().padding(vertical = CurfewSpacing.Compact),
             verticalArrangement = spread ?: Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) { labels() }
     }
     val inline: @Composable () -> Unit = {
         Row(
-            Modifier.fillMaxSize().padding(horizontal = CurfewSpacing.Tight),
+            Modifier.fillMaxSize().padding(horizontal = CurfewSpacing.Compact),
             horizontalArrangement = spread ?: Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) { labels() }

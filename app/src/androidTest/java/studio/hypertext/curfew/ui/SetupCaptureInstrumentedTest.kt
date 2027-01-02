@@ -236,7 +236,7 @@ class SetupCaptureInstrumentedTest {
         // Capture the actual shared wake-time transition with the navigation clock controlled.
         compose.onNodeWithContentDescription("Edit wake time").revealed()
         compose.mainClock.autoAdvance = false
-        compose.onNodeWithContentDescription("Edit wake time").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
         for (time in listOf(16L, 96L, 240L, 800L)) {
             compose.mainClock
                 .advanceTimeBy(

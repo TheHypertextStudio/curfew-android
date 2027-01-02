@@ -247,6 +247,18 @@ internal object CurfewWeekChart {
     /** Room for the short day name ahead of a row's bar, so every bar starts in line. */
     val DayLabelWidth = 40.dp
 
+    /** How far from an end of a column's bar a finger can grab it. Twice this is the touch area. */
+    val GrabReach = 24.dp
+
+    /** Thickness of the handle inside each end of the highlighted night's bar. */
+    val HandleThickness = 3.dp
+
+    /** Length of a handle across the bar. */
+    val HandleLength = 12.dp
+
+    /** Space between a handle and the end of its bar. */
+    val HandleInset = 4.dp
+
     /** Length of each dash and gap around a day that is off. */
     val OffDash = 4.dp
 

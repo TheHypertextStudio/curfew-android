@@ -164,8 +164,11 @@ Power-off, force-stop, uninstall, DND, and manufacturer policy remain limits.
 ### Review and activation
 
 Review shows the chosen time, selected days or one-night date, and named
-check-in. The time/day summary returns to editing. It does not repeat these
-values in explanatory paragraphs. Turn on alarm is the only activation action.
+check-in. Each is changed in place: the time opens its picker, the bars of the
+week can be dragged, a day opens its controls under it, and the check-in row
+adds or changes the check-in. Changes update the saved setup draft. Only a
+one-night alarm returns to the editor. Review does not repeat these values in
+explanatory paragraphs. Turn on alarm is the only activation action.
 
 Activation rechecks current access and the verified connection. A past one-night
 draft remains an error and offers editing. Registration or persistence errors

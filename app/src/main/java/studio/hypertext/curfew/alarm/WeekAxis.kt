@@ -1,15 +1,16 @@
 package studio.hypertext.curfew.alarm
 import kotlinx.datetime.LocalTime
 
-private const val MINUTES_PER_DAY = 24 * 60
+/** Minutes in one day on the clock a night is drawn against. */
+internal const val MINUTES_PER_DAY = 24 * 60
 private const val EARLIEST_EVENING = 20 * 60
 private const val LATEST_MORNING = MINUTES_PER_DAY + 8 * 60
 
 /** Minutes from the midnight that starts the evening before an alarm to its [wake] time. */
-private fun wakeMinute(wake: LocalTime): Int = MINUTES_PER_DAY + wake.toSecondOfDay() / 60
+internal fun wakeMinute(wake: LocalTime): Int = MINUTES_PER_DAY + wake.toSecondOfDay() / 60
 
 /** Minutes from the same midnight to [bedtime], which is after it when it is earlier than [wake]. */
-private fun bedtimeMinute(
+internal fun bedtimeMinute(
     bedtime: LocalTime,
     wake: LocalTime,
 ): Int = bedtime.toSecondOfDay() / 60 + if (bedtime < wake) MINUTES_PER_DAY else 0
@@ -30,6 +31,9 @@ data class WeekAxis(
 
     /** Where [night]'s alarm falls from 0 to 1. */
     fun wakeFraction(night: Night): Float = fraction(wakeMinute(night.wake))
+
+    /** The axis that covers this one and [other], so a bar can be dragged past either edge. */
+    fun including(other: WeekAxis): WeekAxis = WeekAxis(start = minOf(start, other.start), end = maxOf(end, other.end))
 
     private fun fraction(minute: Int): Float = (minute - start).toFloat() / (end - start)
 

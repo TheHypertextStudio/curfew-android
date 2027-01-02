@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import studio.hypertext.curfew.R
 import studio.hypertext.curfew.alarm.AlarmSetupDraft
@@ -49,6 +50,7 @@ internal class AlarmSetupJourney(
     var preparing by mutableStateOf(false)
         private set
     var setupError by mutableStateOf<Int?>(null)
+    private var draftSave: Job? = null
     var onCheckInBack: (() -> Boolean)? = null
 
     fun navigate(destination: CurfewDestination) = navigation.navigate(destination)
@@ -70,6 +72,27 @@ internal class AlarmSetupJourney(
     fun skipCheckIn(state: AlarmSetupUiState) {
         skippedCheckIn = true
         nextSetupTask(state)
+    }
+
+    /**
+     * Shows a change made on the last step at once and stores it. A newer change replaces a write
+     * that has not finished, because a drag reports many steps.
+     */
+    fun changeDraft(
+        changed: AlarmSetupDraft,
+        saveDraft: suspend (AlarmSetupDraft) -> Unit,
+    ) {
+        draft = changed
+        setupError = null
+        draftSave?.cancel()
+        draftSave =
+            scope.launch {
+                try {
+                    saveDraft(changed)
+                } catch (_: IOException) {
+                    setupError = R.string.setup_save_wake_time_failed
+                }
+            }
     }
 
     fun prepareDraft(

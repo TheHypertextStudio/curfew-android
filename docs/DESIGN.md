@@ -23,6 +23,8 @@ Daily use centers on the saved time, seven visual alarm days or one-night date, 
 
 Alarm editing uses native time and date controls and one Save action. Keep a draft until Save. Back cancels changes. Show the actual next occurrence in the user's locale. A completed one-night alarm does not become a recurring alarm. Future edits and toggles cannot dismiss an active occurrence.
 
+The week chart is edited where it is shown. Dragging either end of a bar moves that bedtime or alarm in 15-minute steps; the other end stays, and the two never pass each other. In a row the whole height of the row can be dragged. In a column only the 48dp around an end can, so the page still scrolls from the rest of the bar. The highlighted day shows a handle at each end. A tap opens the day's controls, which reach every exact time, so nothing depends on dragging. Screen readers get the same steps as actions. A drag changes only what the screen is editing: the setup draft, or the unsaved schedule that Save applies. It cannot end a bedtime that has started.
+
 First setup handles required access, an audible channel, a real sound check, and the wake check in focused steps. Show the current blocker and its next action. Keep Android enforcement limits accurate. A notification or stored test flag does not prove that the person heard audio.
 
 Copy names the task, current state, or action. Do not narrate the layout, describe visible controls, or repeat a heading in supporting text. Keep guidance only when it explains a prerequisite, consequence, recovery step, or non-obvious choice. Expose destination names to assistive technology through pane and heading semantics instead of adding visible labels.
