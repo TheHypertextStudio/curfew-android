@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [v1, claude/android-crash-proof]
+        engine: [claude/android-crash-proof]
     env:
       GITHUB_TOKEN: ${{ github.token }}
       GH_TOKEN: ${{ github.token }}
@@ -37,6 +37,12 @@ jobs:
         with:
           java-version: ''
       - run: python -I -m pip install --disable-pip-version-check ./engine
+      - name: Set up the product as the shared pipeline does
+        working-directory: product
+        run: |
+          python -I "$GITHUB_WORKSPACE/engine/scripts/build-release.py" --output "$RUNNER_TEMP/studio.pyz"
+          export STUDIO_ENGINE="$RUNNER_TEMP/studio.pyz"
+          ./run setup
       - name: Run the new tests with and without the fix
         run: |
           python -I - <<'PYTHON' | tee proof.json

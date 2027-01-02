@@ -30,13 +30,4 @@ internal fun trendRuns(days: List<TrendDay>): List<List<Int>> {
 internal fun nearestAnsweredDay(
     days: List<TrendDay>,
     index: Float,
-): Int? {
-    val tried = mutableListOf<Int>()
-    var distance = 0
-    while (true) {
-        val near = listOf(index.toInt() - distance, index.toInt() + 1 + distance)
-        near.firstOrNull { days.getOrNull(it)?.average != null }?.let { return it }
-        tried += near
-        distance++
-    }
-}
+): Int? = days.indices.filter { days[it].average != null }.minByOrNull { abs(it - index) }
