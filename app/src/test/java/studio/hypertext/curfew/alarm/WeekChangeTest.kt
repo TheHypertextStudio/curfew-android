@@ -80,6 +80,20 @@ class WeekChangeTest {
     }
 
     @Test
+    fun `moving to another part of the day never blocks the hours between the two nights`() {
+        val dayShift = week
+        val nightShift = week.with(DayOfWeek.MONDAY, Night(LocalTime(20, 0), LocalTime(14, 0)))
+
+        val toNights = alarm.saving(nightShift, start)
+        assertEquals(dayShift, toNights.schedule.week)
+        assertEquals(dayShift, toNights.lock)
+
+        val toDays = alarmWith(nightShift).saving(dayShift, start)
+        assertEquals(dayShift, toDays.schedule.week)
+        assertEquals(nightShift, toDays.lock)
+    }
+
+    @Test
     fun `tightening a waiting week keeps its end and loosening it waits again`() {
         val waiting = alarm.saving(week.with(DayOfWeek.MONDAY, night.copy(wake = LocalTime(9, 0))), start)
         val tighter = week.with(DayOfWeek.MONDAY, night.copy(wake = LocalTime(8, 0)))

@@ -203,7 +203,9 @@ private fun weekOf(night: (DayOfWeek) -> Night?): Map<DayOfWeek, Night> =
 private fun WeekPlan.strictestWith(other: WeekPlan): WeekPlan =
     WeekPlan(
         weekOf { day ->
-            nights[day]?.joinedWith(other.nights[day]) { mine, theirs -> minOf(mine, theirs) } ?: other.nights[day]
+            val mine = nights[day]
+            val theirs = other.nights[day]
+            if (mine != null && theirs != null) mine.strictestWith(theirs) else mine ?: theirs
         },
     )
 
@@ -213,17 +215,29 @@ private fun longestOf(
     second: WeekPlan?,
 ): WeekPlan? = weekOf { day -> first?.nights?.get(day)?.longestWith(second?.nights?.get(day)) ?: second?.nights?.get(day) }.toWeek()
 
-private fun Night.longestWith(other: Night?): Night = joinedWith(other) { mine, theirs -> maxOf(mine, theirs) }
+private fun Night.longestWith(other: Night?): Night =
+    if (other == null || !overlaps(other)) this else joinedWith(other, maxOf(wakeMinute(wake), wakeMinute(other.wake)))
 
-/** This night with the earlier bedtime of the two, ending where [end] picks. */
+/** The earlier bedtime and the earlier alarm, or the earlier night when the two do not overlap. */
+private fun Night.strictestWith(other: Night): Night =
+    if (overlaps(other)) {
+        joinedWith(other, minOf(wakeMinute(wake), wakeMinute(other.wake)))
+    } else {
+        minOf(this, other, compareBy { it.wake })
+    }
+
+/** False for two nights with time between them, which must not block the hours neither one covers. */
+private fun Night.overlaps(other: Night): Boolean =
+    bedtime == null || other.bedtime == null ||
+        (startMinute() <= wakeMinute(other.wake) && other.startMinute() <= wakeMinute(wake))
+
+/** A night from the earlier bedtime of the two to [wakeAt]. */
 private fun Night.joinedWith(
-    other: Night?,
-    end: (Int, Int) -> Int,
+    other: Night,
+    wakeAt: Int,
 ): Night {
-    if (other == null) return this
-    val wakeAt = end(wakeMinute(wake), wakeMinute(other.wake))
     val bedtimeAt = listOf(this, other).filter { it.bedtime != null }.minOfOrNull { it.startMinute() }
-    // A night is at most a day long, so two that barely overlap cannot be joined.
+    // A night is at most a day long.
     if (bedtimeAt != null && wakeAt - bedtimeAt > MINUTES_PER_DAY) return this
     return Night(wake = clockTime(wakeAt), bedtime = bedtimeAt?.let(::clockTime))
 }
