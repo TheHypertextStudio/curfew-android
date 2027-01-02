@@ -22,9 +22,6 @@ data class BedtimeWindow(
     operator fun contains(instant: Instant): Boolean = instant >= startsAt && instant < endsAt
 }
 
-/** How many mornings ahead cover every weekday once more than a full week from today. */
-private const val DAYS_SEARCHED = 8L
-
 /**
  * The night that is running at [now], or else the next one to come. Returns null when the schedule
  * is off or has no bedtime. A bedtime earlier than the wake time falls after midnight, on the
@@ -37,8 +34,7 @@ fun SunriseSchedule.bedtimeWindow(
     if (!enabled) return null
     val today = now.toLocalDateTime(zone).date
     val resolver = WakeScheduleResolver()
-    return (0L..DAYS_SEARCHED)
-        .asSequence()
+    return generateSequence(0L) { it + 1 }
         .map { today.plus(it, DateTimeUnit.DAY) }
         .mapNotNull { morning ->
             val bedtime = times.bedtimes[morning.dayOfWeek] ?: return@mapNotNull null
